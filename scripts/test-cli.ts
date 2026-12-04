@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { scanText, aggregateResults } from "../src/lib/scanner";
+
+const fixture = mkdtempSync(path.join(tmpdir(), "quantumsafe-cli-"));
+const project = path.join(fixture, "project");
+mkdirSync(project);
+const run = (...args: string[]) => spawnSync(process.execPath, [
+  path.resolve("node_modules/tsx/dist/cli.mjs"), "scripts/cli.ts", ...args,
+], { encoding: "utf8" });
+try {
+  const observations = scanText('sha256(data)\nhttp://127.0.0.1:18080\nhttp://[::1]:5000\nhttp://demo.test', "app.py");
+  assert.equal(observations.length, 4);
+  assert(observations.every(item => item.assessment === "inventory-only"));
+  assert.equal(aggregateResults(observations, 1).readiness.score, 100);
+  for (const url of ["http://localhost.evil.com", "http://127.0.0.1.evil.com", "http://192.168.1.2", "http://10.0.0.1", "http://public.example.com", "http://{host}:{port}"]) {
+    const detected = scanText(url, "app.py").filter(item => item.rule.name === "HTTP (no TLS)");
+    assert.equal(detected.length, 1, url);
+    assert.equal(detected[0].assessment, "needs-review", url);
+  }
+  writeFileSync(path.join(project, "app.py"), "import hashlib\nhashlib.md5(data)\n");
+  mkdirSync(path.join(project, "node_modules"));
+  writeFileSync(path.join(project, "node_modules", "ignored.py"), "MD4");
+  writeFileSync(path.join(project, ".env.local"), "MD4");
+  const first = run(project, "--format", "json");
+  assert.equal(first.status, 0, first.stderr);
+  const report = JSON.parse(first.stdout);
+  assert.equal(report.summary.totalFilesScanned, 1);
+  const md5 = report.inventory.find((item: { algorithm: string }) => item.algorithm === "MD5");
+  assert(md5);
+  assert(md5.recommendedChange);
+  assert(md5.locations.some((item: { line: number }) => item.line === 2));
+  assert(report.coverage.skipped.some((item: { path: string }) => item.path === ".env.local"));
+  assert.equal(run(project, "--fail-on", "high").status, 1);
+  assert.equal(run(project, "--exclude", "app.py").status, 2);
+  assert.equal(run(project, "--max-file-mb", "NaN").status, 2);
+  assert.equal(run(path.join(fixture, "missing")).status, 2);
+  writeFileSync(path.join(project, "long.js"), "a".repeat(2001));
+  assert.equal(run(project).status, 2);
+  writeFileSync(path.join(project, "binary.py"), Buffer.from([0, 1, 2]));
+  const output = path.join(fixture, "inventory.json");
+  const saved = run(project, "--format", "json", "--output", output);
+  assert.equal(saved.status, 2);
+  assert.equal(saved.stdout, "");
+  const partial = JSON.parse(readFileSync(output, "utf8"));
+  assert.equal(partial.summary.incomplete, true);
+  assert.equal(partial.coverage.longLines[0].count, 1);
+  assert(partial.coverage.skipped.some((item: { reason: string }) => item.reason === "Binary or UTF-16 input"));
+  assert.equal(run(project, "--format", "json", "--output", output).status, 2);
+  rmSync(path.join(project, "long.js"));
+  rmSync(path.join(project, "binary.py"));
+  writeFileSync(path.join(project, "app.py"), 'sha256(data)\nurl = "http://127.0.0.1:5000"\n');
+  mkdirSync(path.join(project, ".pytest_cache"));
+  writeFileSync(path.join(project, ".pytest_cache", "noise.py"), "MD4");
+  const contextual = run(project, "--format", "json", "--fail-on", "high");
+  assert.equal(contextual.status, 0, contextual.stderr);
+  const contextualReport = JSON.parse(contextual.stdout);
+  assert.equal(contextualReport.summary.reviewRequired, 0);
+  assert.equal(contextualReport.summary.inventoryOnly, 2);
+  const reviewPath = path.join(fixture, "reviews.json");
+  writeFileSync(path.join(project, "app.py"), 'url = "http://public.example.com"\n');
+  const seeded = run(project, "--format", "json", "--export-reviews", reviewPath);
+  assert.equal(seeded.status, 0, seeded.stderr);
+  const seededReport = JSON.parse(seeded.stdout);
+  const location = seededReport.inventory[0].locations[0];
+  assert.match(location.id, /^qs1-[a-f0-9]{64}$/);
+  assert.equal(seededReport.provenance.gitBefore.status, "unknown");
+  const store = JSON.parse(readFileSync(reviewPath, "utf8"));
+  Object.assign(store.records[0], { decision: "dismissed", reviewer: "Fixture reviewer", reason: "Controlled fixture", reviewedAt: new Date().toISOString() });
+  writeFileSync(reviewPath, JSON.stringify(store));
+  const reviewed = run(project, "--format", "json", "--reviews", reviewPath, "--fail-on", "high");
+  assert.equal(reviewed.status, 0, reviewed.stderr);
+  assert.equal(JSON.parse(reviewed.stdout).summary.reviewRequired, 0);
+  writeFileSync(path.join(project, "app.py"), '\nurl = "http://public.example.com"\n');
+  const changed = run(project, "--format", "json", "--reviews", reviewPath, "--fail-on", "high");
+  assert.equal(changed.status, 1, changed.stderr);
+  const changedReport = JSON.parse(changed.stdout);
+  assert.equal(changedReport.inventory[0].locations[0].id, location.id);
+  assert.equal(changedReport.summary.staleReviews, 1);
+  assert.equal(run(project, "--export-reviews", reviewPath).status, 2);
+  store.records.push(store.records[0]);
+  writeFileSync(reviewPath, JSON.stringify(store));
+  assert.equal(run(project, "--reviews", reviewPath).status, 2);
+  const snapshotPath = path.join(fixture, "python-snapshot.json");
+  writeFileSync(snapshotPath, JSON.stringify({ schemaVersion: "1.0", collectedAt: new Date().toISOString(),
+    environmentId: "local-fixture", origin: "local", imageDigest: null, pythonVersion: "3.12.0",
+    opensslVersion: "OpenSSL fixture", packages: [{ name: "Flask", version: "3.1.0" }], errors: [] }));
+  writeFileSync(path.join(project, "requirements.txt"), "flask>=3.0\n");
+  const imported = run(project, "--format", "json", "--python-snapshot", snapshotPath);
+  assert.equal(imported.status, 0, imported.stderr);
+  const pythonReport = JSON.parse(imported.stdout).python;
+  assert.equal(pythonReport.dependencies.declarations[0].constraint, ">=3.0");
+  assert.equal(pythonReport.runtime.snapshot.packages[0].version, "3.1.0");
+  assert.equal(pythonReport.deployedRuntimeStatus, "unknown");
+  assert.equal(run(project, "--python", "missing-qs-python", "--environment-id", "missing").status, 2);
+  writeFileSync(snapshotPath, "{}");
+  assert.equal(run(project, "--python-snapshot", snapshotPath).status, 2);
+  assert.equal(run(project, "--tls", "http://localhost").status, 2);
+  const unavailableTLS = run(project, "--format", "json", "--tls", "https://localhost:1", "--openssl", "missing-qs-openssl");
+  assert.equal(unavailableTLS.status, 2);
+  const tlsReport = JSON.parse(unavailableTLS.stdout);
+  assert.equal(tlsReport.tlsProbes[0].baseline.outcome, "client-unavailable");
+  assert.equal(tlsReport.tlsProbes[0].hybrid.verifiedHybridKeyExchange, false);
+  assert.equal(tlsReport.connectionMap.publicEndpoints.length, 1);
+  console.log("CLI integration checks passed");
+} finally {
+  rmSync(fixture, { recursive: true, force: true });
+}

@@ -1,0 +1,56 @@
+name: Linux validation
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    container: node:24-trixie
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      npm_config_fetch_retries: "2"
+      npm_config_fetch_timeout: "60000"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install runtime tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends openssl python3 python3-venv
+          node --version
+          openssl version
+          python3 --version
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+      - name: Validate code and inventory
+        run: |
+          npm run lint
+          npx tsc --noEmit --incremental false
+          npm test
+          npm run test:cli
+          python3 -m venv --without-pip /tmp/qs-empty
+          QS_TEST_EMPTY_VENV=/tmp/qs-empty/bin/python npm run test:python
+      - name: TLS negative and positive controls
+        run: QS_TEST_OPENSSL=openssl npm run test:tls
+      - name: Migration and rollback
+        run: |
+          mkdir -p validation
+          npm run migrate:staging -- --openssl openssl --output validation/migration.json
+          set +e
+          npm run migrate:staging -- --openssl openssl --exercise-rollback --output validation/rollback.json
+          code=$?
+          set -e
+          test "$code" -eq 1
+          node -e "const r=require('./validation/rollback.json');if(r.passed || !r.intentionalFailureExercise || !r.stages.find(s=>s.name==='rollback')?.passed)process.exit(1)"
+      - name: Production build
+        run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-staging-evidence
+          path: validation/*.json
+          if-no-files-found: ignore

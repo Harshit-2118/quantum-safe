@@ -1,0 +1,632 @@
+[
+  [
+    "MD2",
+    "Hash",
+    "Critical"
+  ],
+  [
+    "MD4",
+    "Hash",
+    "Critical"
+  ],
+  [
+    "MD5",
+    "Hash",
+    "Critical"
+  ],
+  [
+    "SHA-0",
+    "Hash",
+    "Critical"
+  ],
+  [
+    "SHA-1",
+    "Hash",
+    "Critical"
+  ],
+  [
+    "RIPEMD-128",
+    "Hash",
+    "Critical"
+  ],
+  [
+    "RIPEMD-160",
+    "Hash",
+    "High"
+  ],
+  [
+    "SHA-224",
+    "Hash",
+    "Medium"
+  ],
+  [
+    "SHA-256",
+    "Hash",
+    "Medium"
+  ],
+  [
+    "SHA3-224",
+    "Hash",
+    "Medium"
+  ],
+  [
+    "Whirlpool",
+    "Hash",
+    "Medium"
+  ],
+  [
+    "Tiger",
+    "Hash",
+    "Medium"
+  ],
+  [
+    "HMAC-MD5",
+    "Hash",
+    "Critical"
+  ],
+  [
+    "HMAC-SHA1",
+    "Hash",
+    "High"
+  ],
+  [
+    "Node crypto md5",
+    "Hash",
+    "Critical"
+  ],
+  [
+    "Node crypto sha1",
+    "Hash",
+    "Critical"
+  ],
+  [
+    "Python hashlib md5",
+    "Hash",
+    "Critical"
+  ],
+  [
+    "Python hashlib sha1",
+    "Hash",
+    "Critical"
+  ],
+  [
+    "Go crypto/md5",
+    "Hash",
+    "Critical"
+  ],
+  [
+    "Go crypto/sha1",
+    "Hash",
+    "Critical"
+  ],
+  [
+    "C# MD5",
+    "Hash",
+    "Critical"
+  ],
+  [
+    "C# SHA1",
+    "Hash",
+    "Critical"
+  ],
+  [
+    "OpenSSL EVP MD5",
+    "Hash",
+    "Critical"
+  ],
+  [
+    "DES",
+    "Symmetric",
+    "Critical"
+  ],
+  [
+    "3DES",
+    "Symmetric",
+    "Critical"
+  ],
+  [
+    "RC2",
+    "Symmetric",
+    "Critical"
+  ],
+  [
+    "RC4",
+    "Symmetric",
+    "Critical"
+  ],
+  [
+    "RC5",
+    "Symmetric",
+    "High"
+  ],
+  [
+    "RC6",
+    "Symmetric",
+    "High"
+  ],
+  [
+    "Blowfish",
+    "Symmetric",
+    "High"
+  ],
+  [
+    "Twofish",
+    "Symmetric",
+    "Medium"
+  ],
+  [
+    "CAST5",
+    "Symmetric",
+    "High"
+  ],
+  [
+    "IDEA",
+    "Symmetric",
+    "High"
+  ],
+  [
+    "ARIA",
+    "Symmetric",
+    "Medium"
+  ],
+  [
+    "Camellia",
+    "Symmetric",
+    "Medium"
+  ],
+  [
+    "SEED",
+    "Symmetric",
+    "High"
+  ],
+  [
+    "GOST 28147-89",
+    "Symmetric",
+    "High"
+  ],
+  [
+    "MISTY1",
+    "Symmetric",
+    "Medium"
+  ],
+  [
+    "AES-128",
+    "Symmetric",
+    "Medium"
+  ],
+  [
+    "AES-192",
+    "Symmetric",
+    "Medium"
+  ],
+  [
+    "ECB Mode",
+    "Symmetric",
+    "High"
+  ],
+  [
+    "CBC Mode",
+    "Symmetric",
+    "Medium"
+  ],
+  [
+    "CTR without Auth",
+    "Symmetric",
+    "Medium"
+  ],
+  [
+    "GCM Static IV",
+    "Symmetric",
+    "Critical"
+  ],
+  [
+    "ChaCha20 no Poly1305",
+    "Symmetric",
+    "Medium"
+  ],
+  [
+    "OFB Mode",
+    "Symmetric",
+    "Medium"
+  ],
+  [
+    "Weak PRNG",
+    "Symmetric",
+    "Critical"
+  ],
+  [
+    "Node crypto DES",
+    "Symmetric",
+    "Critical"
+  ],
+  [
+    "Node crypto RC4",
+    "Symmetric",
+    "Critical"
+  ],
+  [
+    "PyCryptodome DES",
+    "Symmetric",
+    "Critical"
+  ],
+  [
+    "PyCryptodome RC4",
+    "Symmetric",
+    "Critical"
+  ],
+  [
+    "PyCryptodome Blowfish",
+    "Symmetric",
+    "High"
+  ],
+  [
+    "Java Cipher DES",
+    "Symmetric",
+    "Critical"
+  ],
+  [
+    "Java Cipher 3DES",
+    "Symmetric",
+    "Critical"
+  ],
+  [
+    "Java Cipher ECB",
+    "Symmetric",
+    "High"
+  ],
+  [
+    "Java Cipher RC4",
+    "Symmetric",
+    "Critical"
+  ],
+  [
+    "Java SecureRandom weak",
+    "Symmetric",
+    "Critical"
+  ],
+  [
+    "Go crypto/des",
+    "Symmetric",
+    "Critical"
+  ],
+  [
+    "Go crypto/rc4",
+    "Symmetric",
+    "Critical"
+  ],
+  [
+    "C# DES",
+    "Symmetric",
+    "Critical"
+  ],
+  [
+    "RSA-512",
+    "Asymmetric",
+    "Critical"
+  ],
+  [
+    "RSA-1024",
+    "Asymmetric",
+    "Critical"
+  ],
+  [
+    "RSA-2048",
+    "Asymmetric",
+    "High"
+  ],
+  [
+    "RSA-3072",
+    "Asymmetric",
+    "Medium"
+  ],
+  [
+    "RSA-4096",
+    "Asymmetric",
+    "Medium"
+  ],
+  [
+    "ECC P-192",
+    "Asymmetric",
+    "Critical"
+  ],
+  [
+    "ECC P-224",
+    "Asymmetric",
+    "High"
+  ],
+  [
+    "secp256k1",
+    "Asymmetric",
+    "High"
+  ],
+  [
+    "ECC P-384",
+    "Asymmetric",
+    "Medium"
+  ],
+  [
+    "ECC P-521",
+    "Asymmetric",
+    "Medium"
+  ],
+  [
+    "brainpoolP256r1",
+    "Asymmetric",
+    "Medium"
+  ],
+  [
+    "brainpoolP384r1",
+    "Asymmetric",
+    "Medium"
+  ],
+  [
+    "ECDSA",
+    "Asymmetric",
+    "Medium"
+  ],
+  [
+    "DSA",
+    "Asymmetric",
+    "High"
+  ],
+  [
+    "Ed25519",
+    "Asymmetric",
+    "Medium"
+  ],
+  [
+    "Ed448",
+    "Asymmetric",
+    "Medium"
+  ],
+  [
+    "X25519",
+    "Asymmetric",
+    "Medium"
+  ],
+  [
+    "X448",
+    "Asymmetric",
+    "Medium"
+  ],
+  [
+    "ElGamal",
+    "Asymmetric",
+    "High"
+  ],
+  [
+    "RSA PKCS#1 v1.5",
+    "Asymmetric",
+    "Critical"
+  ],
+  [
+    "RSA NoPadding",
+    "Asymmetric",
+    "Critical"
+  ],
+  [
+    "RSA-Bleichenbacher",
+    "Asymmetric",
+    "Critical"
+  ],
+  [
+    "Schnorr Signature",
+    "Asymmetric",
+    "Medium"
+  ],
+  [
+    "Rabin Cryptosystem",
+    "Asymmetric",
+    "High"
+  ],
+  [
+    "NTRU (pre-standard)",
+    "Asymmetric",
+    "Medium"
+  ],
+  [
+    "C# RSA PKCS1",
+    "Asymmetric",
+    "Critical"
+  ],
+  [
+    "SSLv2",
+    "Protocol",
+    "Critical"
+  ],
+  [
+    "SSLv3",
+    "Protocol",
+    "Critical"
+  ],
+  [
+    "TLS 1.0",
+    "Protocol",
+    "Critical"
+  ],
+  [
+    "TLS 1.1",
+    "Protocol",
+    "Critical"
+  ],
+  [
+    "TLS 1.2",
+    "Protocol",
+    "Medium"
+  ],
+  [
+    "TLS NULL Cipher",
+    "Protocol",
+    "Critical"
+  ],
+  [
+    "TLS EXPORT Cipher",
+    "Protocol",
+    "Critical"
+  ],
+  [
+    "TLS RC4 Cipher",
+    "Protocol",
+    "Critical"
+  ],
+  [
+    "TLS 3DES Cipher",
+    "Protocol",
+    "High"
+  ],
+  [
+    "TLS DES Cipher",
+    "Protocol",
+    "Critical"
+  ],
+  [
+    "TLS MD5 MAC",
+    "Protocol",
+    "High"
+  ],
+  [
+    "TLS ANON Cipher",
+    "Protocol",
+    "High"
+  ],
+  [
+    "ssh-rsa",
+    "Protocol",
+    "High"
+  ],
+  [
+    "Telnet",
+    "Protocol",
+    "Critical"
+  ],
+  [
+    "FTP (unencrypted)",
+    "Protocol",
+    "High"
+  ],
+  [
+    "WEP",
+    "Protocol",
+    "Critical"
+  ],
+  [
+    "WPA",
+    "Protocol",
+    "High"
+  ],
+  [
+    "WPA2 TKIP",
+    "Protocol",
+    "High"
+  ],
+  [
+    "HTTP (no TLS)",
+    "Protocol",
+    "High"
+  ],
+  [
+    "SMTP Plain",
+    "Protocol",
+    "High"
+  ],
+  [
+    "LDAP (no TLS)",
+    "Protocol",
+    "High"
+  ],
+  [
+    "JWT HS256",
+    "Protocol",
+    "Medium"
+  ],
+  [
+    "JWT none algorithm",
+    "Protocol",
+    "Critical"
+  ],
+  [
+    "Kerberos DES",
+    "Protocol",
+    "High"
+  ],
+  [
+    "DH Small Group",
+    "Key Exchange",
+    "Critical"
+  ],
+  [
+    "ECDH Weak Curve",
+    "Key Exchange",
+    "Critical"
+  ],
+  [
+    "ECDH",
+    "Key Exchange",
+    "High"
+  ],
+  [
+    "DH-Group1-SHA1",
+    "Key Exchange",
+    "Critical"
+  ],
+  [
+    "DH-Group14-SHA1",
+    "Key Exchange",
+    "High"
+  ],
+  [
+    "DH-Group-Exchange-SHA1",
+    "Key Exchange",
+    "High"
+  ],
+  [
+    "TLS Static RSA Key Exchange",
+    "Key Exchange",
+    "High"
+  ],
+  [
+    "SRP",
+    "Key Exchange",
+    "Medium"
+  ],
+  [
+    "MQV",
+    "Key Exchange",
+    "Medium"
+  ],
+  [
+    "Anonymous DH",
+    "Key Exchange",
+    "High"
+  ],
+  [
+    "DH Generic (quantum)",
+    "Key Exchange",
+    "Medium"
+  ],
+  [
+    "Curve448 ECDH",
+    "Key Exchange",
+    "Medium"
+  ],
+  [
+    "ECDH P-224",
+    "Key Exchange",
+    "High"
+  ],
+  [
+    "ECDH P-256",
+    "Key Exchange",
+    "Medium"
+  ],
+  [
+    "ECDH P-384",
+    "Key Exchange",
+    "Medium"
+  ],
+  [
+    "ECDH P-521",
+    "Key Exchange",
+    "Medium"
+  ]
+]

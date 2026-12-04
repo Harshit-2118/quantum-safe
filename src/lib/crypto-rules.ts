@@ -1,0 +1,57 @@
+import type { QuantumScoreReport } from "./quantum-score";
+
+export interface DetectionRule {
+  name: string;
+  pattern: string;
+  category: 'Asymmetric' | 'Hash' | 'Symmetric' | 'Protocol' | 'Key Exchange';
+  severity: 'Critical' | 'High' | 'Medium';
+  recommendation: string;
+  explanation: string;
+  fixedExample: string;
+  realWorldAttack: string;
+  migrationDeadline: string;
+  commonLocation: string;
+  communityConsensus: string;
+  businessRisk: string;
+  detectionConfidence: string;
+  /** When true, the pattern matches case-sensitively (for acronyms that
+   *  collide with common English words: IDEA, SEED, ARIA, Tiger). */
+  caseSensitive?: boolean;
+  sourceReferences?: string[];
+  contentProvenance?: { version: string; license: string; method: string };
+}
+
+export interface Finding {
+  assessment?: "inventory-only" | "needs-review";
+  assessmentReason?: string;
+  id: string;
+  file: string;
+  line: number;
+  matchedText: string;
+  rule: DetectionRule;
+  explanation: string;
+}
+
+export interface ScanResult {
+  findings: Finding[];
+  summary: {
+    totalFilesScanned: number;
+    totalFindings: number;
+    critical: number;
+    high: number;
+    medium: number;
+    uniqueAlgorithms: string[];
+  };
+  /** Multi-factor quantum readiness assessment (score v2). */
+  readiness: QuantumScoreReport;
+}
+
+import identifiers from "./rule-identifiers.json";
+import { authoredPattern, authoredAdvice } from "./rule-content";
+
+// Algorithm and API identifiers are retained as factual compatibility labels.
+// Patterns and guidance are independently authored in rule-content.ts.
+export const DETECTION_RULES: DetectionRule[] = identifiers.map(([name, category, severity]) => ({
+  name, category: category as DetectionRule["category"], severity: severity as DetectionRule["severity"],
+  ...authoredPattern(name), ...authoredAdvice(name, category),
+}));

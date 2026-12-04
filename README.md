@@ -1,0 +1,326 @@
+# QuantumSafe Scanner 🔬
+
+**Post-Quantum Cryptography (PQC) Risk Scanner & Migration Advisor**
+
+Scan source code and configuration files for weak, quantum-vulnerable cryptographic algorithms and get actionable, NIST-aligned migration guidance — including a multi-factor **Quantum Readiness Score**.
+
+Built with **Next.js 16 · TypeScript · Tailwind CSS 4 · shadcn/ui · Recharts**.
+
+[Installation](docs/INSTALLATION.md) · [Contributing](CONTRIBUTING.md) ·
+[Security reporting](SECURITY.md) · [License review](docs/LICENSE_REVIEW.md)
+
+[Platform validation results](docs/VALIDATION.md)
+
+---
+
+## Local project inventory
+
+Run from this repository after installing dependencies. The CLI scans files locally.
+
+```powershell
+npm run scan -- "C:\path\to\your-project"
+npm run scan -- "C:\path\to\your-project" --format json --output inventory.json
+npm run scan -- "C:\path\to\your-project" --exclude tests --exclude fixtures --fail-on high
+npm run scan -- --help
+npm run test:cli
+```
+
+Each inventory entry includes the matched algorithm rule, severity, reason, suggested
+replacement, example, and relative file locations. JSON output includes PQC mentions
+and coverage details. The text report lists suggested changes and their locations.
+
+Exit codes are 0 for completion, 1 for the requested severity threshold, and 2 for
+errors or incomplete coverage. Empty projects, unreadable paths, oversized files,
+binary or invalid UTF-8 inputs, and omitted long lines produce incomplete coverage.
+The default file limit is 2 MiB, configurable up to 32 with `--max-file-mb`.
+
+The CLI scans recognized source and configuration extensions. Dependency folders,
+build output, VCS folders, lockfiles, credential configuration, and symbolic links
+are skipped. Every skipped path is listed in the report. `--exclude` accepts a name
+or relative path and can be repeated. Git ignore files are not interpreted.
+
+The inventory reflects the bundled regex rules and requires review of each use.
+PQC mentions require confirmation of active use. Python dependency and runtime
+inventory, explicit TLS probes, and the OpenSSL staging recipe are available below.
+
+Findings carry an assessment and a reason. SHA-256 mentions and literal loopback
+or reserved test HTTP destinations are inventory observations. Dynamic HTTP hosts
+and other rule matches require review. Private network HTTP still requires review.
+The fail-on threshold considers findings requiring review. Inventory observations
+remain in reports and are excluded from the readiness score. Severity reflects
+rule metadata, while the assessment describes whether the match needs review.
+
+## Provenance and review records
+
+JSON schema 1.1 adds tool version, a SHA-256 fingerprint of the full rule set,
+scan options, Git commit and dirty status before and after scanning, and hashes
+of the scanned UTF-8 contents after CRLF normalization. Git failures are reported
+as unknown. Files are read sequentially, so the report describes collected evidence
+and does not provide an atomic filesystem snapshot.
+
+Finding IDs use the qs1 algorithm. SHA-256 hashes the relative path, rule name,
+matched text, normalized source line hash, and duplicate occurrence number. IDs
+survive unrelated file additions and line insertions. Renaming a file, editing the
+matched line, or reordering identical duplicates can change their identity.
+
+```powershell
+npm run scan -- "C:\path\to\project" --format json --export-reviews reviews.json --output inventory.json
+npm run scan -- "C:\path\to\project" --format json --reviews reviews.json --output reviewed.json
+```
+
+Edit the separate review JSON to set decision to accepted or dismissed, with a
+reviewer, reason, and ISO reviewedAt timestamp. Accepted means the finding applies
+and keeps it actionable. Dismissed removes a current finding from the CLI failure
+threshold while retaining its evidence. Unreviewed is the default. These are local
+reviewer assertions, with no cryptographic authentication or verified migration claim.
+
+Review stores are tied to the canonical local project path through a hashed
+identity. Moving a checkout requires a new store. A whole-file evidence hash and
+rule-set hash guard each decision. Changes make decisions stale and actionable
+again. Unmatched records remain available for review. To renew a stale decision,
+compare the new evidence, update its evidenceHash from the current report, and
+record the new rationale and timestamp. Exporting reviews preserves old evidence
+hashes so stale decisions cannot silently become current.
+
+Review input is read-only. Review export creates a new file and refuses to overwrite
+one that exists. Use a new export path to retain existing and unmatched records.
+Malformed, duplicate, or foreign-project records fail with exit code 2. Review and
+report paths are excluded from scanning. The review file can contain sensitive
+reviewer information, so choose its storage and sharing deliberately.
+
+## Python dependency and runtime inventory
+
+Schema 1.2 adds Python declarations and optional runtime evidence. Scanning finds
+requirements*.txt files, follows local requirement and constraint includes, and
+records manifest paths, line numbers, hashes, normalized names, extras, version
+constraints, and environment markers. Markers are retained without evaluation.
+Constraints remain distinct from requirements. Include cycles, paths outside the
+project, excluded includes, unsupported syntax, and unreadable manifests appear
+as issues and produce incomplete coverage with exit code 2. Remote includes and
+editable or direct URL dependencies require manual review. pyproject.toml and
+lockfile dependency resolution are future capabilities.
+
+```powershell
+npm run scan -- "C:\path\to\project" --format json --python "C:\path\to\python.exe" --environment-id my-local-env --export-python-snapshot local-python.json --output inventory.json
+npm run scan -- "C:\path\to\project" --format json --python-snapshot local-python.json --output imported.json
+npm run test:python
+```
+
+Runtime collection is explicit. It starts the chosen interpreter with isolation
+and site initialization disabled, runs a fixed metadata collector from a temporary
+directory, and reads installed distribution metadata from that interpreter's
+standard installation paths. It does not install packages or import application
+packages. Custom site paths and editable installations can be absent. The snapshot
+includes Python version, linked OpenSSL version, collection time, environment label,
+all discovered exact package versions, and collection errors. Collection has a
+15-second timeout. Runtime failures yield an incomplete report.
+
+Collected snapshots have local origin. To import evidence collected in a container
+build or deployment, use the same schema with origin image-build or deployed and
+an accurate environmentId and collectedAt. The optional imageDigest must be a full
+sha256 digest. These labels are user-supplied assertions. Import preserves them
+without claiming deployment verification. Dependency versions from an imported
+snapshot remain separate from source constraints. Transitive packages are retained
+as supplied, without reconstructing the dependency graph.
+
+Dockerfile FROM references are declarations. A floating tag does not establish the
+resolved image digest. Unknown deployed runtime and image identities remain explicit.
+Flask, Gunicorn, and PyYAML presence alone produces no PQC replacement advice.
+Snapshot export creates a new file and refuses overwrite. No runtime collection or
+network request occurs during a default source and dependency scan.
+
+## TLS probes and connection map
+
+Schema 1.3 includes source URL references, explicitly probed public endpoints,
+and provider hops inferred from supported configuration. URLs are reduced to origins
+so source query parameters are omitted. Tests, examples, disabled features, and
+dynamic destinations still require human review. Each map entry records its evidence
+status and known or unknown configuration owner and data types. A Render services
+declaration adds the documented HTTP edge-to-application hop as an inference,
+with a provider documentation link. It does not establish the deployed topology.
+
+```powershell
+npm run scan -- "C:\path\to\project" --tls https://example.com --openssl "C:\path\to\openssl.exe" --ca-file "C:\path\to\ca-bundle.pem" --format json --output tls-inventory.json
+$env:QS_TEST_OPENSSL="C:\path\to\openssl.exe"
+npm run test:tls
+```
+
+Only explicit TLS targets are contacted. The CLI accepts HTTPS origins, up to eight
+targets, with no credentials, paths, query strings, or fragments. Probes run
+sequentially. Each command defaults to a 10-second timeout, configurable from 1 to
+30 seconds using --tls-timeout-ms. Captured command output is limited to 128 KiB.
+No repository scripts or server configuration are executed by the probe.
+
+OpenSSL first reports its version and supported TLS 1.3 groups. The normal handshake
+uses the client's compatible defaults. A separate TLS 1.3 handshake offers only
+X25519MLKEM768 when the client lists support. Certificate chain and hostname or IP
+verification are required in both handshakes. Supply a CA bundle when the client's
+default trust store is insufficient. Certificate validation is retained throughout.
+
+Results distinguish validated negotiation, certificate failure, unsupported client
+groups, network failure, timeout, protocol rejection, and unclassified failures.
+Raw output, timestamp, connected address, client version, protocol, cipher,
+negotiated group, and reported certificate signature algorithm are retained when
+available. Missing fields remain null. A probe failure or unsupported client produces
+incomplete coverage and exit code 2. A protocol rejection is a completed negative
+observation. The source severity threshold remains independent of TLS results.
+
+Verified hybrid key exchange requires a successful process, certificate validation,
+TLS 1.3, and the actual X25519MLKEM768 negotiated group. This status describes that
+connection's key exchange. Post-quantum certificate authentication and protection
+of other hops require their own evidence. A single rejected handshake cannot
+establish that a provider never supports PQC. The raw evidence and probe location
+can vary between runs. The CLI does not infer deployment association from a URL.
+
+The TLS tests always run parser and target-validation fixtures. With QS_TEST_OPENSSL
+set to OpenSSL 3.5 or newer, they also start temporary local classical and hybrid
+servers and verify successful trust, wrong-hostname rejection, untrusted certificate
+rejection, and expiry rejection using a controlled verification time.
+
+## Hybrid TLS migration staging
+
+The first supported recipe uses OpenSSL 3.5.x on loopback staging. It captures
+before and after TLS evidence, checks a classical-only client and HTTPS response,
+restores the original configuration, and verifies rollback. An intentional failure
+exercise tests the rollback path. Read the [recipe and runbook](docs/recipes/openssl35-hybrid.md)
+for supported versions, scope, commands, and acceptance gates.
+
+## Browser features
+
+| Feature | Description |
+|---|---|
+| **126 detection rules** | Hashes, symmetric ciphers, asymmetric keys, protocols, key exchange — regex-based with line-number pinpointing |
+| **Quantum Readiness Score v2** | 5-factor weighted model (see below) with grade A–F, factor breakdown, HNDL exposure, deadline urgency & crypto-agility credit |
+| **Migration Guide** | Per-finding modal with Overview / Fix / Threat Intel / Compliance tabs: original review guidance, evidence limits, technical references, and policy applicability |
+| **Knowledge Base** | Browse all 126 rules with live search, category & severity filters |
+| **9+ language support** | Python, Java, JavaScript/Node, Go, C#, PHP, Ruby, Rust, C/C++ + nginx, Apache, SSH, OpenSSL configs |
+| **Exports** | JSON, CSV, SARIF, CycloneDX CBOM, and printable reports |
+| **Finding triage** | Built-in offline analysis, with opt-in sharing to a configured model endpoint |
+| **Test suites** | `npm test` — 62 assertions (rule integrity, multi-language detection, false-positive regressions, precision/recall/F1) · `npm run stress` — depth, size ladder up to 16 MB, hostile shapes, 1000-file batch, throughput benchmarks |
+
+## 🚀 Quick start
+
+**Prerequisite:** Node.js 20.9 or newer. [nodejs.org](https://nodejs.org)
+
+```bash
+npm ci --legacy-peer-deps
+npm run dev
+```
+
+Open **http://localhost:3000**, paste code or drop files, hit **Scan for Weak Crypto**.
+
+<details>
+<summary>Other package managers</summary>
+
+```bash
+# pnpm
+pnpm install && pnpm dev
+
+# bun
+bun install && bun dev
+```
+</details>
+
+### Production build
+
+```bash
+npm run build
+npm start          # serves on port 3000
+```
+
+### Run the test & stress suites
+
+```bash
+npm run lint          # ESLint
+npm test              # correctness: 62 assertions (rules, accuracy, false positives, score)
+npm run stress        # stress: 20 checks (depth, 256 KB → 4 MB ladder, hostile shapes, 300-file batch)
+npm run stress -- --full   # adds the 16 MB / 352k-line monster file + 1000-file batch
+```
+
+`npm test` validates *detection quality* — precision / recall / F1 on a labeled corpus plus a lines/sec benchmark.
+
+`scripts/stress-benchmark.ts` validates *depth, scale and speed* in 5 sections:
+
+| Section | What it proves |
+|---|---|
+| **A · Depth** | 8 realistic multi-vuln files (Java/Python/Node/Go/C#/nginx/SSH/PHP) — every seeded vuln must be found, zero stray rules |
+| **B · Size ladder** | Generated files 256 KB → 16 MB with a planted vuln every 100 lines — 100% recall, 0 false positives, throughput measured |
+| **C · Hostile shapes** | 2 MB minified single-line bundle (skipped safely), 512 KB binary blob (no crash), 88-match dense line, unicode file |
+| **D · Batch volume** | 300–1000 file batch through the full scan → aggregate → score pipeline |
+| **E · Verdict** | Capacity statement + pass/fail thresholds — non-zero exit code on failure (CI-friendly) |
+
+Measured on the dev sandbox (expect similar on a laptop):
+
+| Metric | Result |
+|---|---|
+| Sustained throughput | ~28,000 lines/s (≈1.3 MB/s) |
+| 16 MB / 351,922-line file | 12.7 s — recall 100%, false positives 0 |
+| 1,000-file batch (61,000 lines) | 2.2 s incl. score computation |
+| 2 MB minified bundle (one line) | skipped safely in 2 ms |
+| 512 KB binary blob | no crash, no phantom findings |
+| Score pipeline on 1,400 findings | 3 ms |
+
+A 1,000,000-line monorepo scans in roughly 36 seconds.
+
+## Source-code handling
+
+The browser sends scanned text and files to the scanner server. Run the server locally to keep scans on your machine. The analyst offers offline triage on that same server. If an administrator configures `AI_BASE_URL`, `AI_API_KEY`, and `AI_MODEL`, selecting **Send to configured provider** sends the file name, matched text, and surrounding snippet to that endpoint. See `.env.example` for configuration.
+
+## 🧮 Quantum Readiness Score v2
+
+The score (0–100, grade A–F) is a weighted composite of five factors:
+
+| Factor | Weight | What it measures |
+|---|---|---|
+| **Algorithmic Risk** | 35% | Severity-weighted deduction per unique vulnerable algorithm, amplified (capped) by usage frequency |
+| **HNDL Exposure** | 20% | Share of weighted risk in *harvest-now-decrypt-later* exposed paths: key exchange, asymmetric crypto, transport protocols |
+| **Migration Urgency** | 20% | Proximity of the earliest date stored in the matched rule metadata |
+| **Crypto-Agility** | 15% | Positive credit when post-quantum / hybrid primitives (ML-KEM, ML-DSA, Kyber, Dilithium, X25519MLKEM768…) already appear in the code |
+| **Remediation Effort** | 10% | Migration surface breadth: unique algorithms × affected files |
+
+**Grades:** `A` ≥ 85 Low Detected Risk · `B` ≥ 70 Prepared · `C` ≥ 55 Transitioning · `D` ≥ 40 At Risk · `F` < 40 Quantum-Vulnerable
+
+A scan with no matches scores 100/A. The score describes evidence found by the configured patterns in the scanned input. Dependencies, runtime configuration, and network paths require their own evidence.
+
+## 🗂 Project structure
+
+```
+├── src/
+│   ├── app/
+│   │   ├── page.tsx                # Scanner UI + score dashboard + exports
+│   │   ├── layout.tsx              # Root layout (offline-safe system fonts)
+│   │   ├── globals.css             # Tailwind 4 theme
+│   │   └── api/route.ts            # POST /api — scan endpoint (multipart: files[] / text)
+│   ├── components/
+│   │   ├── knowledge-base.tsx      # 126-rule browser (search/filter)
+│   │   ├── migration-guide-dialog.tsx
+│   │   └── ui/                     # shadcn/ui primitives
+│   └── lib/
+│       ├── crypto-rules.ts         # 126 detection rules + types
+│       ├── scanner.ts              # Regex engine (pre-compiled, line-level)
+│       └── quantum-score.ts        # Score v2 engine
+├── scripts/
+│   ├── test-scanner.ts             # 62-test correctness suite (npm test)
+│   ├── stress-benchmark.ts         # Stress & scale suite (npm run stress)
+│   └── migrate-staging.ts          # Verified local migration and rollback
+├── components.json                 # shadcn/ui config
+└── package.json
+```
+
+## 🔌 API
+
+```bash
+curl -X POST http://localhost:3000/api \
+  -F "files=@server.js" \
+  -F "files=@nginx.conf"
+```
+
+Response: `{ findings[], summary{}, readiness{} }` — findings include the matched rule with `recommendation`, `fixedExample`, `realWorldAttack`, `migrationDeadline`, `businessRisk` and more.
+
+## 🧠 Scope & disclaimer
+
+The scanner flags **known weak / quantum-vulnerable** cryptography based on NIST SP 800-131A r3, NIST IR 8547, FIPS 140-3 / 203 / 204 / 205, CNSA 2.0, BSI TR-02102, IETF RFCs and community consensus. It is a *static pattern* analyzer: it reduces risk review effort but does not replace a full security audit.
+
+## 📄 License
+
+MIT — see [LICENSE](./LICENSE).

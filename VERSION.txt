@@ -1,0 +1,4 @@
+QuantumSafe Scanner
+Current capabilities and installation are documented in README.md.
+Rule content version is authored-2026-12-04.
+Package and report schemas carry their own versions.
