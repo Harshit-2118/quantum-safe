@@ -83,7 +83,7 @@ async function main() {
     'def run(obj):\n return obj.digest("m"+"d5")',
   ]) assert.equal((await analyze({ "app.py": plain + call })).findings.length, 0, call);
   for (const source of [
-    'import hashlib as h\nclass Base: pass\nclass H(Base):\n def digest(self,kind):\n  return h.new(kind)\nH().digest("m"+"d5")',
+    'import hashlib as h\nclass H(UnknownBase):\n def digest(self,kind):\n  return h.new(kind)\nH().digest("m"+"d5")',
     'import hashlib as h\n@decorate\nclass H:\n def digest(self,kind):\n  return h.new(kind)\nH().digest("m"+"d5")',
     'import hashlib as h\nclass H:\n def __getattr__(self,name):\n  return h.new\nH().make("m"+"d5")',
     'import hashlib as h\nclass H:\n def __init__(self):\n  self.digest=custom\n def digest(self,kind):\n  return h.new(kind)\nH().digest("m"+"d5")',

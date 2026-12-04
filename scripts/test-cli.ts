@@ -112,6 +112,16 @@ try {
     assert.equal(classLocation.line, 6);
     assert(classLocation.dataFlow.evidence.some((step: { kind: string }) => step.kind === "field-initialization"));
     assert(classReport.syntaxAnalysis.pythonProject.methodResolution.some((item: { className: string; attribute: string; status: string }) => item.className === "Hasher" && item.attribute === "digest" && item.status === "resolved"));
+    writeFileSync(path.join(project, "app.py"), 'from helper import Hasher\nclass Child(Hasher):\n def __init__(self,kind):\n  super().__init__(kind)\nChild("m"+"d5").digest()\n');
+    const inheritance = run(project, "--python-syntax", process.env.QS_TEST_PYTHON, "--format", "json", "--fail-on", "high");
+    assert.equal(inheritance.status, 1, inheritance.stderr);
+    const inheritanceReport = JSON.parse(inheritance.stdout);
+    assert(inheritanceReport.syntaxAnalysis.pythonProject.superResolution.some((item: { status: string; anchor: { name: string } }) => item.status === "resolved" && item.anchor.name === "Child"));
+    assert.deepEqual(inheritanceReport.syntaxAnalysis.pythonProject.classDefinitions.find((item: { name: string }) => item.name === "Child").mro.map((item: { name: string }) => item.name), ["Child", "Hasher", "builtins.object"]);
+    writeFileSync(path.join(project, "app.py"), 'super()\n'.repeat(260));
+    const superLimit = run(project, "--python-syntax", process.env.QS_TEST_PYTHON, "--format", "json");
+    assert.equal(superLimit.status, 2, superLimit.stderr);
+    assert.equal(JSON.parse(superLimit.stdout).syntaxAnalysis.pythonProject.superResolution.length, 256);
     rmSync(path.join(project, "helper.py"));
     writeFileSync(path.join(project, "app.py"), 'class Empty: pass\n' + 'Empty()\n'.repeat(260));
     const classLimit = run(project, "--python-syntax", process.env.QS_TEST_PYTHON, "--format", "json");

@@ -15,6 +15,7 @@
     "test:python-dynamic": "tsx scripts/test-python-dynamic.ts",
     "test:python-getattr": "tsx scripts/test-python-getattr.ts",
     "test:python-classes": "tsx scripts/test-python-classes.ts",
+    "test:python-inheritance": "tsx scripts/test-python-inheritance.ts",
     "migrate:staging": "tsx scripts/migrate-staging.ts",
     "dev": "next dev",
     "build": "next build",

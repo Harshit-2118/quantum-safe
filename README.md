@@ -87,7 +87,7 @@ interpreter path to exercise the Python fixtures.
 
 ### Python aliases and bounded value flow
 
-With --python-syntax, schema 1.11 also records resolved-call evidence for supported
+With --python-syntax, schema 1.12 also records resolved-call evidence for supported
 hashlib constructors, hashlib.new, and legacy MD5/SHA-1 digest selection in
 hmac.new. Module imports, imported callables, and callable aliases are tracked.
 Scalar string assignments, copies, and literal concatenation can identify a digest
@@ -289,7 +289,7 @@ with supported assignments, defaults, and positional/keyword arguments. Direct
 assignments to the receiver's fields carry supported values into read-only methods.
 Separate constructed instances have separate field state; aliases share receiver
 identity. Unknown assigned fields shadow class methods/attributes instead of falling
-back to a guessed class value. Calls involving the receiver during initialization,
+back to a guessed class value. Unanalyzed receiver escapes during initialization,
 complex control flow, receiver attribute chains/subscripts, and uncertain descriptor
 writes do not establish a usable constructed instance.
 
@@ -298,7 +298,7 @@ the class; static methods receive no extra argument. Explicit class access to an
 ordinary method remains unbound. These conventions follow Python's
 [method data model](https://docs.python.org/3/reference/datamodel.html#instance-methods).
 Only recognized built-in decorators establish these bindings. Properties remain
-opaque and are never evaluated. Inheritance beyond explicit object, metaclasses,
+opaque and are never evaluated. Metaclasses,
 class decorators (including dataclass), custom attribute/construction hooks, nested
 classes, dynamic class-body statements, and arbitrary descriptors remain unsupported.
 
@@ -323,6 +323,54 @@ Each analysis retains at most 256 class definitions, 256 constructed instances, 
 2. Existing import, helper-call, depth, statement, worker, and output limits still
 apply. Unsupported class/receiver behavior is exposed as a coverage limitation,
 with regex observations preserved. Run npm run test:python-classes for regressions.
+
+### Python inheritance and super
+
+Known source-defined bases now participate in a bounded
+[C3 method-resolution order](https://docs.python.org/3/howto/mro.html), including
+multiple inheritance and diamonds. Inherited constants, constructors, and ordinary,
+static, and class methods use the first definition in that order. An unknown or
+opaque override blocks fallback to a known parent value. Inherited class methods
+retain the concrete derived class as cls; method globals and lexical __class__
+remain attached to the defining class/module. No class is created or imported by
+the analyzer.
+
+Both zero-argument super() and explicit super(Type, receiver) are supported when the
+anchor and concrete receiver can be established. Lookup continues after the anchor
+in the receiver's MRO, following the documented
+[super semantics](https://docs.python.org/3/library/functions.html#super).
+It does not read the instance dictionary. Known aliases and getattr-selected super
+bindings can participate. Zero-argument calls require the method's lexical class
+cell and current first argument; unrelated helper functions cannot borrow a caller's
+frame. A one-argument unbound super, unknown/non-subtype receivers, shadowed super,
+invalid call shapes, and reflective proxy attributes remain unresolved.
+
+Inherited straight-line initializers and direct cooperative super().__init__ chains
+can initialize the same tracked instance, including across modules and diamonds.
+Every visited initializer is checked for supported writes and control flow. The
+object.__init__ terminator is modeled with its binding-dependent argument count.
+Branching expressions, unknown callbacks, expanded arguments, indirect initializer
+callbacks through ordinary helpers, and complex initializer bodies cannot establish
+complete receiver state. Unknown or incomplete initialization never restores stale
+field values. Existing descriptor, receiver escape, and mutation guards still apply.
+
+Schema 1.12 extends classDefinitions with source-qualified bases and MRO entries,
+and methodResolution with the defining class as well as the concrete receiver class.
+New superResolution records expose source coordinates, anchor, receiver, status,
+and unresolved reason in both the project and per-file metadata. Text output lists
+super resolutions too. Findings retain the crypto sink location, bounded
+inherited-member/super-proxy/super-binding evidence, and existing call chains.
+Changing a supplied base or overriding class invalidates review evidence through
+the project hash. Mutation of a base invalidates dependent hierarchy lookups.
+
+Unknown/unsupported bases, duplicate bases, inconsistent MROs, metaclasses, class
+decorators, custom object hooks, and dynamic base replacement remain coverage
+limitations. Unsupported classes retain explicit reasons and no claimed usable MRO.
+The pass permits at most sixteen direct bases and 32 MRO entries including object.
+At most 256 distinct super-resolution records are retained per analysis. Exceeding
+these limits marks the report incomplete and exits 2. Existing class, instance,
+member, import, helper-depth, statement, timeout, and output limits remain in force.
+Run npm run test:python-inheritance for the regression suite.
 
 ### JavaScript and TypeScript syntax context
 

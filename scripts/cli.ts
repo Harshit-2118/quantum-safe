@@ -268,7 +268,7 @@ async function main() {
         "import-depth-limit", "relative-import-outside-root", "module-mutation"].includes(issue.reason)))) ||
     skipped.some(file => ["File size limit", "Invalid UTF-8", "Binary or UTF-16 input"].includes(file.reason));
   const report = {
-    schemaVersion: "1.11", tool: "QuantumSafe Scanner", generatedAt: new Date().toISOString(),
+    schemaVersion: "1.12", tool: "QuantumSafe Scanner", generatedAt: new Date().toISOString(),
     syntaxAnalysis: { analyzerVersion: SOURCE_CONTEXT_VERSION,
       pythonAnalyzerVersion: values["python-syntax"] ? PYTHON_CONTEXT_VERSION : null, files: syntaxAnalysis, pythonProject },
     tlsProbes, connectionMap,
@@ -300,6 +300,9 @@ async function main() {
   const dynamicImports = pythonProject?.status === "parsed" ? pythonProject.dynamicImports : syntaxAnalysis.flatMap(file => file.flow?.dynamicImports ?? []);
   const dynamicDispatch = pythonProject?.status === "parsed" ? pythonProject.dynamicDispatch : syntaxAnalysis.flatMap(file => file.flow?.dynamicDispatch ?? []);
   const methodResolution = pythonProject?.status === "parsed" ? pythonProject.methodResolution : syntaxAnalysis.flatMap(file => file.flow?.methodResolution ?? []);
+  const superResolution = pythonProject?.status === "parsed" ? pythonProject.superResolution : syntaxAnalysis.flatMap(file => file.flow?.superResolution ?? []);
+  const inheritedClasses = (pythonProject?.status === "parsed" ? pythonProject.classDefinitions : syntaxAnalysis.flatMap(file => file.flow?.classDefinitions ?? []))
+    .filter(item => item.mro.length > 2 || item.bases.some(base => !base.builtin));
   const lines = [
     "QuantumSafe crypto inventory",
     "Tool " + toolVersion + "; rules " + ruleSetVersion + "; commit " + (gitBefore.commit ?? "unknown") + "; dirty " + gitBefore.dirty,
@@ -332,6 +335,12 @@ async function main() {
     ...(values["python-syntax"] ? ["Python class/member resolution: " + methodResolution.length,
       ...methodResolution.map(item => "  " + item.status + " " + item.className + "." + item.attribute + " [" + item.receiverKind + "]" +
         " at " + item.path + ":" + item.line + (item.reason ? " — " + item.reason : ""))] : []),
+    ...(values["python-syntax"] ? ["Python super resolution: " + superResolution.length,
+      ...superResolution.map(item => "  " + item.status + " " + (item.anchor?.name ?? "unknown anchor") + " on " + (item.receiver?.name ?? "unknown receiver") +
+        " at " + item.path + ":" + item.line + (item.reason ? " — " + item.reason : ""))] : []),
+    ...(values["python-syntax"] ? ["Python inherited hierarchies: " + inheritedClasses.length,
+      ...inheritedClasses.map(item => "  " + item.path + ":" + item.line + " " + item.name + " -> " +
+        (item.supported ? item.mro.slice(1).map(base => base.name).join(" -> ") : "unresolved — " + item.reason))] : []),
     ...pythonDependencies.declarations.map(item => "  " + item.name + " " + item.constraint + " (" + item.kind + ") " + item.manifest + ":" + item.line),
     ...pythonDependencies.issues.map(item => "  Dependency issue " + item.path + " — " + item.reason),
     "Python runtime: " + (pythonRuntime ? pythonRuntime.snapshot.environmentId + " [" + pythonRuntime.snapshot.origin + "] Python " + pythonRuntime.snapshot.pythonVersion + " / " + pythonRuntime.snapshot.opensslVersion + "; packages " + pythonRuntime.snapshot.packages.length : "unknown"),

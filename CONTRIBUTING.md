@@ -52,6 +52,9 @@ setattr/delattr mutation, lookup versus invocation, provenance, and record limit
 Run npm run test:python-classes for class/instance changes. Cover method binding
 modes, constructor fields, receiver aliases and escape/mutation, lexical globals,
 cross-file provenance, unsupported object protocols, and each resource cap.
+Run npm run test:python-inheritance for hierarchy changes. Cover C3 diamonds,
+overrides, concrete classmethod receivers, lexical and explicit super anchors,
+cooperative initializers, ancestor mutation, descriptor shadowing, and MRO/super caps.
 
 Run npm run test:tls with QS_TEST_OPENSSL set for TLS changes. Run the normal
 staging recipe and intentional rollback exercise for migration changes. The
