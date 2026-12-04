@@ -31,6 +31,10 @@ Run npm run test:context for changes affecting source classification or review
 evidence. Preserve regex findings when parsing fails and include both executable
 and inert-context cases in regressions.
 
+For Python syntax changes, set QS_TEST_PYTHON to the interpreter under test, run
+npm run test:python-context and npm run test:cli, and cover docstrings, aliases,
+Unicode positions, invalid input, and unavailable-interpreter fallback.
+
 Run npm run test:tls with QS_TEST_OPENSSL set for TLS changes. Run the normal
 staging recipe and intentional rollback exercise for migration changes. The
 rollback exercise must exit 1 and its report must show a passing rollback stage.

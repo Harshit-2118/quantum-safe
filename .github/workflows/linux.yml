@@ -31,8 +31,9 @@ jobs:
           npm run lint
           npx tsc --noEmit --incremental false
           npm test
-          npm run test:cli
+          QS_TEST_PYTHON=python3 npm run test:cli
           npm run test:context
+          QS_TEST_PYTHON=python3 npm run test:python-context
           python3 -m venv --without-pip /tmp/qs-empty
           QS_TEST_EMPTY_VENV=/tmp/qs-empty/bin/python npm run test:python
       - name: TLS negative and positive controls

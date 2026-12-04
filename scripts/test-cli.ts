@@ -35,6 +35,23 @@ try {
   assert(md5.locations.some((item: { line: number }) => item.line === 2));
   assert(report.coverage.skipped.some((item: { path: string }) => item.path === ".env.local"));
   assert.equal(run(project, "--fail-on", "high").status, 1);
+  if (process.env.QS_TEST_PYTHON) {
+    writeFileSync(path.join(project, "app.ts"), "const value = 1;\n");
+    writeFileSync(path.join(project, "app.py"), '"""MD5 documentation"""\n# MD5 note\nfrom hashlib import md5\n');
+    const pythonSyntax = run(project, "--format", "json", "--python-syntax", process.env.QS_TEST_PYTHON, "--fail-on", "high");
+    assert.equal(pythonSyntax.status, 0, pythonSyntax.stderr + pythonSyntax.stdout);
+    const pythonSyntaxReport = JSON.parse(pythonSyntax.stdout);
+    assert.equal(pythonSyntaxReport.summary.reviewRequired, 0);
+    assert.equal(pythonSyntaxReport.python.runtime, null);
+    assert(pythonSyntaxReport.syntaxAnalysis.files.some((file: { path: string; status: string }) => file.path === "app.py" && file.status === "parsed"));
+    writeFileSync(path.join(project, "app.py"), 'from hashlib import md5\nmd5(data)\n');
+    assert.equal(run(project, "--python-syntax", process.env.QS_TEST_PYTHON, "--fail-on", "high").status, 1);
+    assert.equal(run(project, "--python-syntax", "missing-qs-python").status, 2);
+    writeFileSync(path.join(project, "app.py"), '# MD5\nvalue = (');
+    assert.equal(run(project, "--python-syntax", process.env.QS_TEST_PYTHON).status, 2);
+    rmSync(path.join(project, "app.ts"));
+    writeFileSync(path.join(project, "app.py"), "import hashlib\nhashlib.md5(data)\n");
+  }
   assert.equal(run(project, "--exclude", "app.py").status, 2);
   assert.equal(run(project, "--max-file-mb", "NaN").status, 2);
   assert.equal(run(path.join(fixture, "missing")).status, 2);

@@ -52,6 +52,39 @@ rule metadata, while the assessment describes whether the match needs review.
 
 ## Provenance and review records
 
+### Python syntax context
+
+```powershell
+npm run scan -- "C:\path\to\project" --python-syntax "C:\path\to\python.exe" --format json --output inventory.json
+```
+
+```sh
+npm run scan -- /path/to/project --python-syntax python3 --format json --output inventory.json
+```
+
+Python syntax annotation is explicit and independent of runtime-package collection.
+The selected interpreter runs a fixed AST and tokenization worker with isolation
+and site initialization disabled. Source travels through a local pipe and is never
+executed or imported. No Python interpreter is launched by a default source scan.
+
+Schema 1.5 adds Python analyzer metadata and per-location syntax context. Parsed
+comments, true module/class/function docstrings, and ordinary imports remain
+inventory observations. Aliased imports retain their existing review assessment.
+Calls, call arguments, executable string literals, and other code also retain their
+existing assessment. Context identifies syntax and requires purpose review. Alias
+resolution and data-flow analysis are future capabilities.
+
+Python AST byte columns and tokenizer character columns are converted to the
+report's one-based UTF-16 columns. The parser version appears in each annotated
+finding and its review evidence hash. Finding IDs retain the existing algorithm.
+
+Files over 1 MiB, syntax errors, parser exceptions, interpreter failures, or the
+five-second per-file timeout preserve regex findings. Requested Python analysis
+with any such fallback produces incomplete coverage and exit code 2. The per-file
+syntaxAnalysis status explains the fallback. Use a Python version compatible with
+the scanned source. Run npm run test:python-context with QS_TEST_PYTHON set to the
+interpreter path to exercise the Python fixtures.
+
 ### JavaScript and TypeScript syntax context
 
 The CLI annotates supported JavaScript and TypeScript files using the installed

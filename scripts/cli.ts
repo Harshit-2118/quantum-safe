@@ -8,6 +8,7 @@ import { digest, gitProvenance, identifyFindings, loadReviews, ruleSetVersion, t
 import { pythonDeclarations, collectPython, validateSnapshot, type PythonSnapshot } from "../src/lib/python-inventory";
 import { probeTLS, parseTarget, connectionReferences, type ConnectionReference } from "../src/lib/tls-inventory";
 import { annotateSource, SOURCE_CONTEXT_VERSION } from "../src/lib/source-context";
+import { annotatePython, PYTHON_CONTEXT_VERSION } from "../src/lib/python-source-context";
 
 const HELP = [
   "Usage: npm run scan -- <project-folder> [options]",
@@ -24,6 +25,7 @@ const HELP = [
   "--reviews <file>        Apply saved review decisions",
   "--export-reviews <file> Create a review template (new file only)",
   "--python <executable>   Explicitly collect that local Python runtime",
+  "--python-syntax <exe>   Explicitly parse Python source without executing it",
   "--environment-id <id>   Required label for runtime collection",
   "--python-snapshot <file> Import an existing runtime/package snapshot",
   "--export-python-snapshot <file> Save collected snapshot (new file only)",
@@ -57,6 +59,7 @@ async function main() {
       reviews: { type: "string" },
       "export-reviews": { type: "string" },
       python: { type: "string" },
+      "python-syntax": { type: "string" },
       "environment-id": { type: "string" },
       "python-snapshot": { type: "string" },
       "export-python-snapshot": { type: "string" },
@@ -156,7 +159,10 @@ async function main() {
           if (from) declaredImages.push({ path: relative, line: index + 1, reference: from[1] });
         });
         if (omitted) longLines.push({ path: relative, count: omitted });
-        const annotated = annotateSource(content, relative, scanText(content, relative));
+        const rawFindings = scanText(content, relative);
+        const annotated = values["python-syntax"] && /\.py$/i.test(relative)
+          ? await annotatePython(content, values["python-syntax"], rawFindings)
+          : annotateSource(content, relative, rawFindings);
         syntaxAnalysis.push({ path: relative, status: annotated.status });
         findings.push(...identifyFindings(annotated.findings, content));
         sourceFiles.push({ path: relative, sha256: digest(content.replace(/\r\n/g, "\n")) });
@@ -231,10 +237,12 @@ async function main() {
   });
   const incomplete = errors.length > 0 || scanned === 0 || longLines.length > 0 || pythonDependencies.issues.length > 0 ||
     runtimeError !== null || tlsIncomplete || (pythonRuntime?.snapshot.errors.length ?? 0) > 0 ||
+    (Boolean(values["python-syntax"]) && syntaxAnalysis.some(file => /\.py$/i.test(file.path) && file.status !== "parsed")) ||
     skipped.some(file => ["File size limit", "Invalid UTF-8", "Binary or UTF-16 input"].includes(file.reason));
   const report = {
-    schemaVersion: "1.4", tool: "QuantumSafe Scanner", generatedAt: new Date().toISOString(),
-    syntaxAnalysis: { analyzerVersion: SOURCE_CONTEXT_VERSION, files: syntaxAnalysis },
+    schemaVersion: "1.5", tool: "QuantumSafe Scanner", generatedAt: new Date().toISOString(),
+    syntaxAnalysis: { analyzerVersion: SOURCE_CONTEXT_VERSION,
+      pythonAnalyzerVersion: values["python-syntax"] ? PYTHON_CONTEXT_VERSION : null, files: syntaxAnalysis },
     tlsProbes, connectionMap,
     python: { dependencies: pythonDependencies, runtime: pythonRuntime, runtimeError,
       declaredImages, imageIdentityStatus: pythonRuntime?.snapshot.imageDigest ? "user-supplied snapshot digest" : "resolved image digest unknown",
