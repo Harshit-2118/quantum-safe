@@ -1,11 +1,12 @@
 # QuantumSafe product requirements
 
-Draft version 1.0
+Version 1.1 - evidence update, December 5, 2026
 
-Status tracking — requirements below retain their original planning baseline.
-See [the frozen MVP acceptance ledger](MVP_ACCEPTANCE.md) for current implementation
-evidence, open gates, and the boundary before a real deployment migration.
-Prepared December 4, 2026
+Scope remains frozen. Requirements retain their original acceptance conditions;
+the live logging/runtime rollout does not satisfy the deployed PQ migration gate.
+See [MVP acceptance](MVP_ACCEPTANCE.md), [pilot review](PILOT_ACCEPTANCE.md), and
+the [reviewed public evidence summary](evidence/hex-render-2026-12-05.json).
+Original planning date: December 4, 2026.
 Product owner — Harshit
 Initial implementation — QuantumSafe Scanner
 Release target — a local application inventory, an evidence-based migration plan, and verification of one supported migration
@@ -18,25 +19,49 @@ The first release serves developers who control an application repository and ca
 
 ## Evidence from Hex Quirky
 
-The reviewed local application is Harshit-2118/quasi-hex-project at commit d85319d. The application maps geographic coordinates to names and includes a Flask API, static browser assets, a frozen vocabulary, benchmark tooling, and a Render Docker deployment.
+### Verified live rollout - December 5, 2026 (IST)
+
+[Application PR #1](https://github.com/Harshit-2118/quasi-hex-project/pull/1) was
+merged as `66a51549cc6e6d4754dbe265f155cb8249734a2d` and deployed to
+`quasi-hex-demo.onrender.com`. Render deploy `dep-dc9hgvc9v7es73ermq6g` was observed
+live at 2026-12-04T19:46:35Z (December 5 in IST). Observations below are tied to
+that rollout and their recorded times, not a continuing monitoring guarantee.
 
 | Observation | Evidence | Product implication |
 |---|---|---|
-| The revised source scan processed 50 files and recorded 16 matches | Scanner review against app commit d85319d | Preserve both findings and coverage |
-| Eleven SHA-256 matches support vocabulary integrity and reproducibility | compound_names.py, tools, and tests | Require purpose review before recommending a replacement |
-| Four HTTP matches refer to loopback or reserved test destinations | Docker health check, CI, and mocked tests | Classify destination context and preserve observations |
-| One HTTP host is dynamic in a development startup message | app.py line 376 and config.yaml | Show uncertainty, then let a reviewer resolve it with configuration evidence |
-| Production requirements declare Flask >=3.0, PyYAML >=6.0, and Gunicorn >=21.2 | requirements.txt | Declarations do not establish deployed versions |
-| The base image is python:3.12-slim | Dockerfile | Capture resolved image identity and runtime OpenSSL separately |
-| A public TLS probe negotiated TLS 1.3, TLS_AES_256_GCM_SHA384, and X25519 | Probe of quasi-hex-demo.onrender.com on December 4, 2026 | Record the negotiated group separately from the cipher suite |
-| Offering only X25519MLKEM768 produced a handshake failure | Same endpoint and probe session | Report failure for that offered group, endpoint, and observation time |
-| Certificate verification failed using the available local CA bundle | OpenSSL verification probe | Keep endpoint authentication unresolved and withhold verified protection status |
-| Render documents TLS termination at its load balancer and HTTP forwarding to the app | Provider documentation | Attribute the public TLS configuration to the hosting edge |
-| The browser uses external CDN and map endpoints, and reverse geocoding is optional | Templates and app.py | Inventory each connection and its data exposure independently |
+| Live Python 3.12.16, OpenSSL 3.5.9, Gunicorn 27.0.1, Flask 3.1.3 and PyYAML 6.0.4 | New-instance startup record matches the Render service and merged commit; 10 installed packages, no collection errors; snapshot contract passes | Deployed observations now supersede unknown runtime fields for this rollout; image digest remains unknown |
+| Authenticated TLS 1.3 X25519MLKEM768 succeeds at the public edge | Certificate-validating default and hybrid-only probes after deployment | Mark only this endpoint/time/key-agreement scope verified |
+| Classical X25519 clients still connect with certificate validation | Separate forced-classical probe | Preserve compatibility evidence and label that connection classical |
+| Gunicorn previously logged a public synthetic coordinate query | Authorized before request and application log observation | Sensitive-data retention can remain a problem even when public TLS is hybrid |
+| Logging patch verified on the deployed app | Complete new-instance application-log window: 20 restricted-format entries, five positive request/status/size matches, query/referrer/agent markers absent | Verified privacy hardening for this access stream; provider and historical logs are outside the claim |
+| Live functional smoke checks pass | Health, maps/static/PWA assets, encode/lookup, batch, geometry, invalid-input rejection and disabled geocoder | Preserve existing application and address-format behavior |
+| Merged application commit passes all CI jobs | [Application CI](https://github.com/Harshit-2118/quasi-hex-project/actions/runs/47411680502); real Gunicorn before/after/restored-config controls and Docker checks | Keep reproducible controls separate from production observations |
+| Render edge-to-app HTTP boundary remains blocked | Provider termination/forwarding documentation and observed HTTP Gunicorn listener; owner chose Render only | Application TLS/runtime settings cannot prove encryption across this provider-controlled boundary |
+| Production rollback target recorded; no rollback performed | Previous deploy `dep-dc7ts2d9fdbs73cbmrm0`, commit `d85319d`; configuration-restoration and reference rollback controls pass in staging | A prepared procedure is not a production artifact rollback rehearsal; reconfirm retained-artifact eligibility before use |
 
-These observations describe one checkout and one probe location and time. The live deployment commit, installed packages, runtime OpenSSL build, complete certificate chain, and other network paths require further evidence.
+The clean source scan at the deployed commit reports 55 files, 18 findings,
+16 inventory observations and two default review items, with complete coverage
+within its declared scope. Python AST analysis was not requested for this report.
+The review items are a dynamic development-server URL and a constructed loopback
+URL in the new Gunicorn test. Neither match establishes a production encryption
+gap. Review records must be scoped to the current checkout/evidence.
 
-The review supports preserving Hex Quirky's frozen SHA-256 format. It identifies public transport configuration and runtime inventory as migration work. Application-layer end-to-end encryption needs a separate design decision about who can read location requests.
+### Historical planning baseline
+
+The earlier frozen pilot at `d85319d` reported 50 files and 16 findings, including
+an AST-enabled review of 27 Python modules. Early December 4 probes included a
+classical result, rejected hybrid offer and local trust failure; later Phase 3
+and the live rollout established authenticated hybrid negotiation. Those early
+diagnostics do not describe the current recorded edge result. Preserve SHA-256
+vocabulary fingerprints and the frozen address format; no replacement follows
+from an algorithm mention alone.
+
+The deployed change fixes logging and collects runtime evidence. It did not
+introduce PQ key agreement at the already-hybrid public edge. The provider HTTP
+hop, third-party browser connections, sensitivity/retention assumptions, image
+digest and PQ certificate authentication remain separate evidence boundaries.
+Application-layer end-to-end encryption requires a reviewed trust/key-lifecycle
+design. The real deployed PQ migration milestone therefore remains open.
 
 ## Users and workflows
 
@@ -56,11 +81,24 @@ The initial product supports these roles in one repository. Organization-wide as
 
 ## Current implementation baseline
 
-The private repository already contains a Next.js interface, 126 regex rules, JSON and other export helpers, and a local CLI with text and JSON output. The CLI groups matches, reports file coverage, detects PQC text signals, and supports exclusions, size limits, and severity thresholds.
+The public repository contains the Next.js interface, 126 authored detection
+rules and a local text/JSON CLI. Inventory schema 1.13 includes provenance,
+stable finding IDs, evidence-bound reviews and operator action records. Six
+committed report contracts, synthetic fixtures, restricted redacted CLI exports,
+Python requirements/snapshot/runtime collection, explicit authenticated TLS
+probes, connection mapping and the OpenSSL 3.5 staging/rollback recipe are
+implemented and exercised by automated acceptance checks.
 
-Findings currently distinguish inventory observations from items needing review. SHA-256 mentions and literal loopback or reserved test HTTP destinations remain visible as observations. Dynamic destinations require review. Inventory observations are excluded from the readiness calculation and CLI failure threshold.
+Python analysis is frozen at `python-ast-flow-7`; no further language features,
+baseline comparison or SARIF enter this checkpoint. Dynamic source evidence
+still requires purpose and ownership review. Deployed runtime import is explicit;
+the pilot's authorized manual rollout does not add automatic production deployment
+to the scanner. The source score remains a heuristic and cannot certify complete
+cryptographic coverage or end-to-end protection.
 
-The current score is a heuristic over source evidence. Current dependency inspection and TLS probes were performed during the pilot review. Automated dependency resolution, endpoint probing, runtime collection, and migration verification remain proposed work.
+The [acceptance ledger](MVP_ACCEPTANCE.md) records implementation evidence and
+the still-open human, provider and deployed-migration gates. CI is not independent
+developer reproduction.
 
 ## MVP scope
 
@@ -212,9 +250,21 @@ Reuse the existing scanner and export logic where their behavior fits. Keep netw
 | AC-15 | Exercise privacy boundaries | Source scanning produces no outbound traffic, and version collection omits secrets |
 | AC-16 | Reproduce the CLI workflow | A second developer follows repository instructions on Windows and Linux and produces valid reports with documented exit codes |
 
-The Hex Quirky live endpoint may remain blocked on provider configuration or certificate verification. That state must be reported with its specific prerequisite. The first verification recipe can be demonstrated on controlled staging infrastructure while retaining Hex Quirky as the inventory pilot.
+The public Hex Quirky edge is verified for the recorded hybrid key-agreement
+observations. Its provider-controlled HTTP application hop remains **blocked**
+under the owner's Render-only constraint. AC-12 remains supported by the controlled
+reference migration; deployed logging hardening does not establish a deployed PQ
+change. Production artifact rollback and independent reproduction have not been
+rehearsed by this rollout.
 
 ## Roadmap and release gates
+
+Current checkpoint: Phases 1-3 have implemented collectors/contracts and automated
+evidence. Phase 4 has a verified controlled reference recipe; the live pilot has
+verified privacy/runtime improvements and a blocked provider hop, with no deployed
+PQ migration completed. Phase 5 has published documentation and platform CI;
+independent reproduction remains open. The gates below remain conditional, not
+completion claims.
 
 ### Phase 1 — Inventory foundation
 
@@ -248,7 +298,10 @@ Release gate — AC-15 and AC-16 pass, earlier gates remain green, and the owner
 
 ### Later expansion
 
-Add JavaScript and other dependency ecosystems, syntax-aware source analysis, more hosting adapters, supported migration patches, continuous deployment verification, and signature migration recipes as their protocol and client support can be tested.
+After the frozen acceptance and real-deployment gates, consider other dependency
+ecosystems, language coverage beyond the current bounded Python analyzer, hosting
+adapters, supported migration patches, continuous verification and signature recipes.
+Further Python features, baseline comparison and SARIF stay deferred now.
 
 Timing estimates follow implementation spikes for runtime collection and TLS verification. These phases are ordered by dependency rather than calendar commitments.
 
@@ -264,7 +317,7 @@ Publish the fixture count and measured precision and recall with every accuracy 
 
 | Risk or decision | Required treatment |
 |---|---|
-| Regex matches lack purpose and data flow | Keep review status and add syntax-aware analysis in later phases |
+| Source matches do not establish purpose or runtime use | Retain review status and the limits of the frozen bounded syntax/data-flow analyzer |
 | Provider controls public TLS | Track configuration ownership and provider prerequisites |
 | Probe behavior varies across edges | Record address, location when known, time, and offered groups |
 | Certificate trust cannot be established | Retain diagnostic evidence and require authenticated verification |
@@ -273,11 +326,18 @@ Publish the fixture count and measured precision and recall with every accuracy 
 | An edge proxy leaves another hop exposed | Require hop-by-hop evidence for complete-path claims |
 | Existing score suggests stronger assurance than evidence supports | Label it as a heuristic and keep verification status independent |
 
-Before Phase 4, choose the initial staging TLS stack, supported client matrix, acceptable fallback policy, and data confidentiality target. Before claiming application-layer end-to-end protection, decide which parties may access plaintext and define key lifecycle and recovery requirements.
+The reference recipe uses OpenSSL 3.5 `s_server` with hybrid, classical-only and
+HTTPS smoke clients. The real application's complete required-client matrix,
+sensitivity and retention assumptions still need owner approval. Before claiming
+application-layer end-to-end protection, decide which parties may access plaintext
+and define key distribution, authentication, lifecycle and recovery requirements.
 
 ## Source references
 
-The application evidence refers to the reviewed checkout and recorded probes from December 4, 2026. The deployment configuration may evolve independently.
+Historical planning evidence refers to December 4, 2026. The December 5 (IST)
+rollout observations are linked above and summarized in
+[the public evidence record](evidence/hex-render-2026-12-05.json). The deployment
+can evolve independently after any recorded observation.
 
 - [Hex Quirky source repository](https://github.com/Harshit-2118/quasi-hex-project)
 - [Render web services and TLS termination](https://render.com/docs/web-services)

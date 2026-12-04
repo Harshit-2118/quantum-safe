@@ -15,7 +15,9 @@ Current checkpoint: [frozen MVP acceptance ledger](docs/MVP_ACCEPTANCE.md).
 Python feature work, baseline comparison and SARIF are deferred. CLI inventory
 schema 1.13 adds [migration action records, contract validation and restricted
 redacted exports](docs/REPORTS_AND_ACTIONS.md). Independent reproduction and a
-real deployed migration remain explicit gates.
+real deployed PQ migration remain explicit gates. The
+[live pilot checkpoint](docs/PILOT_ACCEPTANCE.md) now records the deployed logging
+fix and observed runtime; the Render ingress requirement remains blocked.
 
 ---
 

@@ -1,58 +1,116 @@
 # Hex Quirky acceptance review
 
-Reviewed December 4, 2026 against clean application commit
-`d85319d65087ee13dcd1282379c0ef3738fd3ec8`. The frozen Python analyzer is
-`python-ast-flow-7`; no language support was added at this checkpoint.
+Updated December 5, 2026 (IST) with the verified live deployment. The source
+analyzer remains frozen at `python-ast-flow-7`; this update adds no detector features.
 
-The fresh scan inventories 50 files, 27 Python modules and 16 findings. Fifteen
-are inventory observations, including SHA-256 uses. One requires review:
-the dynamic HTTP URL in the development-server startup message at `app.py:376`.
-Coverage is complete within the declared source scope. This does not establish
-complete application cryptographic coverage or protection of runtime connections.
+## Source observations and review queue
 
-## Action and deployment decision
+The frozen `d85319d` pilot scan recorded 50 files, 27 Python modules and 16 findings:
+15 inventory observations and one dynamic development-server HTTP message needing
+review. Those counts remain historical evidence for that checkout/options.
 
-The outstanding HTTP finding is recorded as **blocked** in the local pilot action
-store, with its source evidence hash, prerequisites, version assumptions,
-compatibility checks and rollback requirements. This is the acceptance reviewer’s
-assessment; application-owner confirmation and assignment remain pending.
-No code migration is prescribed merely because a development log contains HTTP.
-The action remains subject to the severity gate and is not marked implemented
-or verified. Changed evidence invalidates the declaration.
+The latest clean default source scan at deployed commit
+`66a51549cc6e6d4754dbe265f155cb8249734a2d` records 55 files and 18 findings:
+16 inventory observations and two review items, with complete coverage within its
+declared scope. Python AST analysis was not requested for this report. The second
+dynamic URL is the constructed loopback target in the new Gunicorn test. The
+development message and test URL do not prove production cleartext exposure.
+Evidence-bound review records must still be recorded for the current queue;
+neither a default count nor source score certifies application protection.
 
-Declared versions are `python:3.12-slim`, Flask >=3.0, PyYAML >=6.0 and Gunicorn
->=21.2. These are constraints, not resolved deployed versions. The Render config
-declares a web service; it does not identify the currently deployed artifact or
-prove which traffic uses it. The connection map preserves source-declared
-browser/CDN/tile and application geocoder connections, an unresolved dynamic URL,
-loopback/test references, and the inferred provider hop. Unknown owners and
-runtime use remain explicit.
+## Deployment and actual runtime: verified for the recorded scope
 
-Historical Phase 3 evidence recorded authenticated X25519MLKEM768 at the public
-edge. This checkpoint's source scan makes no fresh external connections. Do not
-use the original PRD's earlier failed probe to invent an edge migration need.
-Neither historical edge result establishes all hops or application E2E encryption.
+[Application PR #1](https://github.com/Harshit-2118/quasi-hex-project/pull/1) merged
+as `66a5154`; Render deploy `dep-dc9hgvc9v7es73ermq6g` became live at
+2026-12-04T19:46:35Z (December 5 in IST). Auto-deploy remains off. The live startup
+record's service/commit association was corroborated with the Render deployment
+and new-instance log labels. It reports:
 
-## Next real-deployment milestone
+| Field | Observed deployed value |
+|---|---|
+| Python | 3.12.16 |
+| Linked OpenSSL | 3.5.9 |
+| Gunicorn | 27.0.1 |
+| Flask | 3.1.3 |
+| PyYAML | 6.0.4 |
+| Installed package count | 10 |
+| Collection errors | 0 |
+| Resolved application image digest | Unknown |
 
-Before choosing a change, collect the deployed commit/image identity, resolved
-Python/OpenSSL/package versions, termination ownership, and approved relevant-hop
-list. Confirm sensitivity, retention and required clients with the application
-owner. Gather authenticated before evidence for each relevant connection.
+The snapshot passes QuantumSafe's committed contract and was imported with the
+clean production-commit source inventory. This is an observed process inventory,
+not an inference from a Python tag or dependency constraint, and it does not prove
+active TLS negotiation inside the application. The service still uses TCP health
+checks; the rollout separately exercised `/api/health` and the app smoke suite.
 
-Select one necessary change within an operator-controlled component and supported
-version range. Produce a concrete configuration/code patch, staging deployment,
-client compatibility matrix, authenticated after evidence, and rehearsed rollback
-to the recorded previous artifact. A developer must be able to reproduce the
-commands and compare the observations. If the desired connection is already
-hybrid, record that result and select a different observed gap; do not downgrade
-it to manufacture a migration demonstration.
+## Actual deployed fix: privacy logging
 
-The current OpenSSL loopback recipe proves its own before/after/fallback/rollback
-behavior. It is not evidence of a Hex Quirky deployed migration. Provider-owned
-hops and unsupported runtime changes remain prerequisites rather than automated
-fixes.
+The before test deliberately used public synthetic zero coordinates and a unique
+marker; the application access stream retained the query. The reviewed patch
+omits request targets, queries, client IPs, referrers and user agents from that
+stream while retaining method, status, byte count and duration. It also emits
+bounded startup runtime inventory without a public diagnostic endpoint.
 
-Raw pilot inventories and operator records stay outside this public repository.
-Only synthetic schema fixtures are committed. Restricted exports remove project
-identity and endpoints as documented in `REPORTS_AND_ACTIONS.md`.
+After deployment, five controlled requests had matching method/status/size entries
+inside a complete 20-entry new-instance application-log window. All query/referrer/
+agent canaries were absent and every returned entry used the restricted format.
+This is a scoped positive-log check, not a conclusion drawn from an empty query.
+Provider request logs, browser history and historical application logs are outside
+the guarantee. No real user coordinates were inspected.
+
+Live compatibility passed for health, map/static/PWA routes, encode/lookup,
+address/geometry behavior, batch, invalid inputs, method rejection and disabled
+reverse geocoding. [Application CI](https://github.com/Harshit-2118/quasi-hex-project/actions/runs/47411680502)
+also passed Python 3.10/3.12, actual Gunicorn before/after/restored-config controls,
+optional H3 regression checks and non-root/read-only Docker tests on ports
+5000/10000. CI container observations remain separate from the deployed snapshot.
+
+## Public TLS and blocked Render boundary
+
+Fresh post-deploy probes validated the certificate and TLS 1.3 X25519MLKEM768.
+A separate authenticated X25519-only probe passed and is labelled classical.
+These observations cover one public endpoint/client/time. Early planning trust
+failures and rejected hybrid offers were superseded by later authenticated
+observations and cannot justify an invented edge change. Public-edge hybrid
+support existed before this patch.
+
+The owner explicitly chose **Render only**. The provider terminates public TLS
+and forwards HTTP to the application; the observed Gunicorn HTTP listener is
+consistent with that architecture. **State: blocked by provider-controlled
+ingress.** This is documentation/listener evidence, not an internal packet capture.
+Adding TLS settings inside the app cannot establish protection across the preceding
+provider HTTP hop. A supported provider mechanism or separately reviewed
+application-layer design would be required to close that requirement.
+
+Browser/CDN/tile connections need their own runtime scope and client evidence.
+The server-side geocoder remains disabled. PQ certificate authentication is not
+established. Owner-approved sensitivity, retention and required-client assumptions
+remain pending. The provider block is separate from the dynamic source-finding
+review records; it is not evidence that the development log itself is vulnerable.
+
+## Rollback and remaining acceptance
+
+Previous live deploy `dep-dc7ts2d9fdbs73cbmrm0` at `d85319d` was recorded as the
+rollback target. The [application runbook](https://github.com/Harshit-2118/quasi-hex-project/blob/66a51549cc6e6d4754dbe265f155cb8249734a2d/docs/QUANTUMSAFE_RENDER_REVIEW.md)
+defines failure triggers, deployment identity checks, artifact restoration and
+post-rollback compatibility checks. Artifact eligibility must be reconfirmed before
+use. No production rollback was needed or performed. CI configuration restoration
+and the OpenSSL reference rollback are verified controls, not a Render artifact
+rollback rehearsal.
+
+This checkpoint completes the authorized live logging/runtime rollout. It leaves
+the real deployed PQ-change milestone open: select a necessary supported change
+within the owner's allowed architecture, retain authenticated before/after scope,
+test required clients and rehearse its rollback. Independent developer reproduction,
+resolved image identity and remaining scope/review assumptions are still required.
+Do not replace SHA-256 vocabulary fingerprints or claim whole-application E2E PQ
+protection from the source score, runtime version or one successful TLS probe.
+
+## Published evidence policy
+
+[The reviewed public summary](evidence/hex-render-2026-12-05.json) records deployment
+identity, observations, gate states, CI references and checksums of owner-retained
+originals. It is a separately reviewed allowlist summary, not a restricted CLI
+report or runtime attestation. Raw inventories, package dumps, request markers,
+instance/log identifiers, local paths and logs are not committed. The existing
+schema fixtures remain synthetic. Saved observations do not guarantee future state.

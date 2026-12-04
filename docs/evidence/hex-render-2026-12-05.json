@@ -1,0 +1,147 @@
+{
+  "format": "quantumsafe-public-deployment-summary",
+  "summaryVersion": "1.0",
+  "reviewDate": "2026-12-05",
+  "application": {
+    "repository": "Harshit-2118/quasi-hex-project",
+    "commit": "66a51549cc6e6d4754dbe265f155cb8249734a2d",
+    "pullRequest": "https://github.com/Harshit-2118/quasi-hex-project/pull/1",
+    "ci": {
+      "status": "success",
+      "url": "https://github.com/Harshit-2118/quasi-hex-project/actions/runs/47411680502"
+    }
+  },
+  "deployment": {
+    "provider": "Render",
+    "origin": "https://quasi-hex-demo.onrender.com",
+    "deployId": "dep-dc9hgvc9v7es73ermq6g",
+    "observedState": "live",
+    "deployedAtUtc": "2026-12-04T19:46:35.229321Z",
+    "autoDeploy": "off"
+  },
+  "runtime": {
+    "observedAtUtc": "2026-12-04T19:46:29.849230+00:00",
+    "source": "Deployed Gunicorn startup record, associated with Render deploy/commit and new-instance log labels",
+    "python": "3.12.16",
+    "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+    "gunicorn": "27.0.1",
+    "flask": "3.1.3",
+    "pyyaml": "6.0.4",
+    "packageCount": 10,
+    "collectionErrors": 0,
+    "imageDigest": null,
+    "snapshotContract": "passed"
+  },
+  "sourceScan": {
+    "commit": "66a51549cc6e6d4754dbe265f155cb8249734a2d",
+    "dirty": false,
+    "schemaVersion": "1.13",
+    "pythonSyntaxRequested": false,
+    "summary": {
+      "totalFilesScanned": 55,
+      "totalFindings": 18,
+      "reviewRequired": 2,
+      "staleReviews": 0,
+      "inventoryOnly": 16,
+      "bytesScanned": 639160,
+      "incomplete": false
+    },
+    "scope": "Default source scan; frozen earlier AST-enabled scan is a different observation"
+  },
+  "loggingFix": {
+    "state": "verified-for-stated-scope",
+    "before": "Authorized public synthetic zero-coordinate query appeared in the application access stream",
+    "afterWindowUtc": {
+      "start": "2026-12-04T19:47:17Z",
+      "end": "2026-12-04T19:47:27Z"
+    },
+    "passed": true,
+    "positiveMatchedRequests": 5,
+    "observedLogEntries": 20,
+    "allCanariesAbsent": true,
+    "allAccessEntriesUseRestrictedFormat": true,
+    "note": "Status/size fragments match controlled requests; no per-request identifier is retained by design.",
+    "scope": "New instance application stream and bounded probe window only; not provider request logs or historical logs"
+  },
+  "compatibility": {
+    "status": "passed",
+    "coverage": [
+      "Health",
+      "Map routes and static/PWA assets",
+      "Encode/lookup round trip",
+      "Address and geometry compatibility",
+      "Batch behavior",
+      "Invalid inputs rejected",
+      "Disabled geocoder remains disabled",
+      "Method rejection remains compatible"
+    ]
+  },
+  "publicEdgeTls": {
+    "observedAtUtc": "2026-12-04T19:49:44.009Z",
+    "hybrid": {
+      "protocol": "TLSv1.3",
+      "group": "X25519MLKEM768",
+      "certificateValidation": "valid"
+    },
+    "classical": {
+      "observedAtUtc": "2026-12-04T19:48:32.060Z",
+      "protocol": "TLSv1.3",
+      "group": "X25519",
+      "certificateValidation": "valid",
+      "pqProtected": false
+    },
+    "postQuantumAuthentication": "not established",
+    "scope": "One public endpoint from the probe client and observation times; not every application hop"
+  },
+  "renderIngressGap": {
+    "state": "blocked",
+    "owner": "Render for managed ingress; application owner for the Render-only constraint",
+    "evidence": "Documented edge TLS termination and HTTP forwarding; observed HTTP Gunicorn listener. No packet capture of the provider internal network.",
+    "constraint": "Owner chose to keep Render only",
+    "unblockingCondition": "Establish a supported provider encryption mechanism or separately review an application-layer encryption design and its key lifecycle"
+  },
+  "rollback": {
+    "referenceAndConfigurationControls": "passed in staging/CI",
+    "productionArtifactRollbackPerformed": false,
+    "reason": "Rollout checks passed; no production rollback required",
+    "previousCommit": "d85319d65087ee13dcd1282379c0ef3738fd3ec8",
+    "previousDeployId": "dep-dc7ts2d9fdbs73cbmrm0",
+    "retentionEligibility": "Must be reconfirmed before a future rollback"
+  },
+  "openGates": [
+    "Provider-controlled HTTP hop and relevant-hop confidentiality scope",
+    "Resolved deployed image digest",
+    "Owner-approved sensitivity, retention and required-client assumptions",
+    "Explicit review records for current source queue",
+    "A necessary supported PQ change on a real deployment with scoped before/after and rollback evidence",
+    "Independent developer reproduction on Windows/Linux and of the staging workflow",
+    "Independent accuracy-corpus review"
+  ],
+  "rawEvidencePolicy": "Owner-retained originals stay outside the public repository; no raw logs, request markers, local paths, instance identifiers, runtime package dump or credentials are published here",
+  "ownerRetainedArtifactDigests": [
+    {
+      "file": "hex-deployed-runtime-snapshot.json",
+      "sha256": "9c1d44e996d691dc9a80605b10956d544399f753258caaac78f078d551e0147b"
+    },
+    {
+      "file": "hex-deployed-runtime-evidence.json",
+      "sha256": "11d95164aafdbe9226ff0320b633e2a0a496550f32b3e1dbb9dcb7adee783007"
+    },
+    {
+      "file": "hex-deployed-http-verification.json",
+      "sha256": "4b46846c1d51870b1973f3a2611e86e04de7e17c2a33fba665c86c99fa8a917f"
+    },
+    {
+      "file": "hex-deployed-logging-observation.json",
+      "sha256": "277f899a41117962d33065465b866ff98ab03dec7153ff7b78f6054414355cc5"
+    },
+    {
+      "file": "hex-deployed-inventory-tls.json",
+      "sha256": "5c517c8b012c687b27c8465660ebab00dabfae004561f950d860571eb07072c9"
+    },
+    {
+      "file": "hex-live-classical-after.json",
+      "sha256": "9469c8d0d9559ac774cd820ce4852badafb07e2115001f808c31149d42301aab"
+    }
+  ]
+}

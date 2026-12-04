@@ -20,3 +20,19 @@ The source implementation was also exercised on Windows during development.
 The staging recipe verifies key agreement and fallback on loopback. It does not
 establish protection for an unrelated deployed application or post-quantum
 certificate authentication.
+
+## Frozen acceptance and live pilot evidence
+
+QuantumSafe `36f9f47` passed clean Windows onboarding and full Linux acceptance in
+[run 47389185425](https://github.com/Harshit-2118/quantum-safe/actions/runs/47389185425).
+The [current acceptance ledger](MVP_ACCEPTANCE.md) separates those automated gates
+from independent developer reproduction.
+
+The December 5 (IST) [live pilot review](PILOT_ACCEPTANCE.md) records the deployed
+logging fix, actual runtime inventory, public TLS probes and compatibility checks.
+[Application merge CI](https://github.com/Harshit-2118/quasi-hex-project/actions/runs/47411680502)
+passed. The [public evidence summary](evidence/hex-render-2026-12-05.json) is reviewed
+metadata; raw owner-held logs and inventories are not included. The Render HTTP
+boundary stays blocked and a real deployed PQ change remains open. Production
+artifact rollback and independent human reproduction have not been rehearsed by
+these observations.

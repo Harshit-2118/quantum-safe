@@ -1,66 +1,87 @@
 # MVP acceptance checkpoint
 
-Scope frozen at source commit 9b411d4 on December 4, 2026. This checkpoint closes
-existing PRD requirements. It does not add Python language features, dependency
-ecosystems, baseline comparison, SARIF, or production deployment automation.
+Scope frozen at source commit `9b411d4` on December 4, 2026. Updated December 5
+with verified live pilot evidence. No further Python features, dependency
+ecosystems, baseline comparison, SARIF or production deployment automation are
+admitted by this evidence update.
 
-## Work admitted to this checkpoint
+## Accepted engineering work
 
-- AC-11 / REP-02 â€” Reviewable migration actions with owners, prerequisites, supported
-  versions, compatibility, rollback, verification, and separate lifecycle states.
-- AC-14 / OPS-04 â€” Committed report schemas and fixtures, validated exports, stable
-  identities and renewed review after evidence changes.
-- SEC-05 â€” A documented restricted redacted export with regression coverage.
-- AC-16 â€” Correct onboarding and clean-checkout automated reproduction on supported
-  platforms. Independent human reproduction remains a separate external gate.
-- Retain evidence for existing source, dependency, TLS, staging and rollback gates.
+Inventory schema 1.13, stable IDs, evidence-bound review/action records, six report
+contracts and synthetic fixtures, restricted redacted CLI exports, and corrected
+onboarding are implemented. QuantumSafe commit `36f9f47` passed clean-install
+Windows onboarding and full Linux validation in
+[run 47389185425](https://github.com/Harshit-2118/quantum-safe/actions/runs/47389185425).
+This documentation revision must retain green CI. Automated tests do not close
+the independent operator gate.
 
 ## Acceptance ledger
 
-| Gate | Checkpoint evidence | Remaining boundary |
+| Gate | Evidence/status | Remaining boundary |
 |---|---|---|
-| AC-01–03 | Fresh clean Hex scan: 50 files, 16 findings; scanner/CLI regressions | Bounded source evidence, not whole-program accuracy |
-| AC-04–06 | Dependency/runtime controls retained; snapshot contract added | Deployment runtime/image remain unknown |
-| AC-07–09 | Controlled classical/hybrid, trust and hostname tests | Local authenticated controls, not every deployed hop |
-| AC-10 | Pilot connection map preserves evidence labels and unknown owners | Runtime associations need confirmation |
-| AC-11 | Structured actions with complete plan fields; pilot blocker reviewed | Application owner/version prerequisites unresolved; no invented ready-to-apply plan |
-| AC-12–13 | Fresh reference before/after, classical compatibility, HTTPS and rollback | Loopback reference server only |
-| AC-14 | Six committed schemas; synthetic fixtures; stale/invalid/identity controls | Shape/integrity validation does not attest imported facts |
-| AC-15 | Exclusions and source scan with TCP/HTTP/DNS denied; project not executed | Explicit runtime/probe modes are separate |
-| AC-16 automated | Required Windows/Linux clean-install and CLI acceptance jobs added | Check the checkpoint commit's CI result before acceptance |
-| AC-16 independent operator | Pending external reproduction | Different operator must follow Windows/Linux instructions |
-| SEC-05 | Restricted allowlist export; privacy canaries and schema-negative tests | Counts/algorithm combinations are not guaranteed anonymous |
+| AC-01-03 | Automated controls pass; frozen `d85319d` pilot: 50 files/16 findings; latest default scan at deployed `66a5154`: 55 files/18 findings, clean checkout | Source observations have different code/options; current default queue has two dynamic URLs needing explicit evidence-bound reviews |
+| AC-04 | Requirements inventory controls pass | Declared constraints remain separate from resolved installations |
+| AC-05-06 | Live startup inventory verified: Python 3.12.16, OpenSSL 3.5.9, Gunicorn 27.0.1, 10 packages, zero collection errors; deployed snapshot contract passes | Resolved deployed image digest is unknown; runtime metadata is not handshake evidence |
+| AC-07-09 | Controlled trust/failure controls pass; authenticated public-edge hybrid and classical probes pass after rollout | One endpoint/client/time; classical connection is not PQ-protected; PQ certificate authentication unestablished |
+| AC-10 | Pilot map now associates the deployed commit/runtime/public endpoint; provider HTTP hop explicitly blocked; geocoder disabled | Browser third-party hops, complete traffic/data scope and runtime ownership need further review |
+| AC-11 | Structured plan/action machinery implemented; owner chose Render only; logging fix reviewed and deployed | Required PQ change across provider ingress is blocked; sensitivity/retention and full required-client assumptions remain open |
+| AC-12 | Supported OpenSSL reference recipe has before/after, HTTPS and rollback controls | Controlled staging evidence only for that PQ change; live logging fix is not a deployed PQ migration |
+| AC-13 | Reference fallback controls and fresh authenticated X25519 compatibility at the public endpoint pass | Required browser/client matrix and protection across other hops not established |
+| AC-14 | Six schemas/fixtures, stable/stale record negatives and export validation pass; deployed snapshot imported successfully | Imported facts require provenance association, not shape validation alone |
+| AC-15 | Default source privacy/exclusion controls pass; bounded live runtime collector omits arbitrary environment values/request data | Explicit network/runtime modes are separate; application logging check covers its stated stream/window |
+| AC-16 automated | Windows/Linux clean-install CLI checks passed on the acceptance implementation | New documentation CI must pass; CI is not another developer |
+| AC-16 independent operator | Pending external reproduction | Different developer follows Windows/Linux CLI and staging instructions, records versions/commands/outcomes |
+| SEC-05 | Restricted allowlist CLI exports and canary negatives pass | Public deployment summary is a separately reviewed allowlist; counts/labels do not guarantee anonymity |
 
-The checkpoint comprises the scope-freeze commit introducing schema 1.13 and
-its schema-freshness portability follow-up. Its required workflow is `.github/workflows/linux.yml`: Linux full validation
-and `windows-onboarding` clean installation/CLI checks. Inspect that commit's
-[Actions result](https://github.com/Harshit-2118/quantum-safe/actions) rather than
-reusing a previous green commit. Local lint, TypeScript, scanner/CLI, TLS controls,
-acceptance checks, full synthetic stress and reference staging were run during
-implementation. A separate fresh Windows source installation also passed
-acceptance tests and the production build; the working checkout uses a shared
-dependency junction that Turbopack refuses to bundle. Schema freshness is checked
-by comparing regenerated file contents, without requiring Git metadata.
+## Live deployment checkpoint
 
-The full synthetic stress run passed 20 checks: 16 MB planted corpus in 27.4 s,
-and 1,000 generated files in 3.8 s on the development Windows/Node 24 environment.
-These are synthetic workload results, not general recall or production latency.
-No gate is closed by a percentage estimate. Automated CI is not an independent
-operator. AC-11 application prerequisites and AC-16 independent reproduction are
-open; do not describe the whole PRD as fully accepted.
+[Hex Quirky PR #1](https://github.com/Harshit-2118/quasi-hex-project/pull/1) merged
+as `66a51549cc6e6d4754dbe265f155cb8249734a2d`. Render deploy
+`dep-dc9hgvc9v7es73ermq6g` was observed live on December 5 (IST).
+[Merged application CI](https://github.com/Harshit-2118/quasi-hex-project/actions/runs/47411680502)
+passed all five jobs. The deployed startup record matched the service/commit and
+new-instance logs, and the actual Python/OpenSSL/package snapshot was validated.
 
-See [pilot review](PILOT_ACCEPTANCE.md) for the real source result and prerequisites,
-and [report/action workflow](REPORTS_AND_ACTIONS.md) for reproduction instructions.
+The original application access stream recorded an authorized synthetic location
+query. After the patch, a complete new-instance window contained 20 operational
+entries, with positive method/status/size matches for five probes and no query,
+referrer or user-agent canaries. The live app smoke suite and certificate-validating
+hybrid/classical checks passed. This verifies the logging/runtime rollout for its
+stated scope. It does not retroactively remove old logs or cover provider logs.
 
-## Evidence boundaries
+The prior live deploy `dep-dc7ts2d9fdbs73cbmrm0` at `d85319d` is recorded as the
+rollback target. CI exercised configuration restoration and the separate reference
+recipe rehearsed rollback. No production Render artifact rollback was performed;
+all rollout checks passed. Reconfirm artifact retention eligibility before a
+future rollback. Do not label the recorded procedure a production rehearsal.
 
-The original PRD's early TLS observations are historical. Saved Phase 3 evidence
-later recorded an authenticated X25519MLKEM768 connection to the pilot endpoint.
-Neither observation establishes current protection across every hop. The migration
-recipe is an ephemeral OpenSSL reference server, not a deployed Hex Quirky migration.
+## Explicit blocked/open checkpoints
 
-The next milestone after this checkpoint is one scoped, reproducible real deployment
-migration. Before selecting a change, record deployment identity, TLS ownership,
-data/confidentiality assumptions, controllable configuration, client matrix,
-before evidence, reviewable patch and rollback. Do not invent a required TLS edge
-change when the observed edge already supports the desired key agreement.
+1. **Render ingress: blocked.** Provider documentation and the HTTP Gunicorn
+   listener establish the ownership/transport boundary; this is not a packet
+   capture of Render's internal network. The owner chose to keep Render. Closing
+   the requirement needs an established provider encryption mechanism or a
+   separately reviewed application-layer trust/key-lifecycle design.
+2. **Real deployed PQ migration: open.** Public-edge hybrid TLS already existed.
+   The logging fix changed sensitive-data retention, not key agreement. A necessary
+   supported cryptographic change still needs scoped before/after, compatibility
+   and rollback evidence on a real deployment.
+3. **Independent reproduction: open.** Another developer must reproduce the CLI
+   on Windows/Linux and the supported staging workflow. The implementing agent,
+   operator authorization and CI do not satisfy this gate.
+4. **Evidence completeness: open.** Obtain the resolved deployed image digest;
+   approve relevant hops, data sensitivity/retention and the required client matrix;
+   record current source reviews; independently review the accuracy corpus before
+   broader accuracy claims. Production artifact rollback remains unrehearsed.
+
+No percentage estimate or overall PQ-security label closes these gates. Preserve
+the SHA-256 vocabulary/address format and avoid inventing a public-edge migration
+where authenticated hybrid negotiation already succeeds.
+
+The full synthetic stress run at the frozen acceptance checkpoint passed 20 checks:
+16 MB in 27.4 s and 1,000 generated files in 3.8 s on development Windows/Node 24.
+These are workload measurements, not general accuracy or production latency.
+
+See [pilot review](PILOT_ACCEPTANCE.md), [public evidence summary](evidence/hex-render-2026-12-05.json),
+and [report/action workflow](REPORTS_AND_ACTIONS.md). Raw owner-held reports/logs
+stay outside this public repository; only the reviewed deployment summary is added.
