@@ -22,55 +22,59 @@ export function annotateSource(content: string, file: string, findings: Finding[
     return { status: "unsupported-language", findings };
   }
   if (Buffer.byteLength(content, "utf8") > 1024 * 1024) return { status: "size-limit", findings };
-  const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true);
-  const diagnostics = (source as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] }).parseDiagnostics;
-  if (diagnostics.length) return { status: "parse-error", findings };
+  try {
+    const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true);
+    const diagnostics = (source as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] }).parseDiagnostics;
+    if (diagnostics.length) return { status: "parse-error", findings };
 
-  const comments = new Map<number, Span>();
-  const imports: Span[] = [];
-  const strings: Span[] = [];
-  const callArguments: Span[] = [];
-  const noteComments = (position: number) => {
-    for (const range of [...(ts.getLeadingCommentRanges(content, position) ?? []),
-      ...(ts.getTrailingCommentRanges(content, position) ?? [])]) {
-      comments.set(range.pos, { start: range.pos, end: range.end });
-    }
-  };
-  const visit = (node: ts.Node) => {
-    noteComments(node.pos);
-    noteComments(node.end);
-    if (ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node)) {
-      imports.push({ start: node.getStart(source), end: node.end });
-      return;
-    }
-    if (ts.isStringLiteralLike(node)) {
-      const span = { start: node.getStart(source), end: node.end };
-      strings.push(span);
-      if (ts.isCallExpression(node.parent) && node.parent.arguments.includes(node as ts.Expression)) {
-        callArguments.push(span);
+    const comments = new Map<number, Span>();
+    const imports: Span[] = [];
+    const strings: Span[] = [];
+    const callArguments: Span[] = [];
+    const noteComments = (position: number) => {
+      for (const range of [...(ts.getLeadingCommentRanges(content, position) ?? []),
+        ...(ts.getTrailingCommentRanges(content, position) ?? [])]) {
+        comments.set(range.pos, { start: range.pos, end: range.end });
       }
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-  const commentSpans = [...comments.values()].sort((a, b) => a.start - b.start);
-  imports.sort((a, b) => a.start - b.start);
-  strings.sort((a, b) => a.start - b.start);
-  callArguments.sort((a, b) => a.start - b.start);
-  return {
-    status: "parsed",
-    findings: findings.map(finding => {
-      const position = source.getPositionOfLineAndCharacter(finding.line - 1, (finding.column ?? 1) - 1);
-      const kind = contains(commentSpans, position) ? "comment" : contains(imports, position) ? "import" :
-        contains(callArguments, position) ? "call-argument" : contains(strings, position) ? "string" : "code";
-      const context = { kind, analyzerVersion: SOURCE_CONTEXT_VERSION, parserVersion: ts.version };
-      if (kind === "comment" || kind === "import") {
-        return { ...finding, sourceContext: context, assessment: "inventory-only" as const,
-          assessmentReason: kind === "comment"
-            ? "This occurrence is inside a parsed source comment. Active uses elsewhere require separate review."
-            : "This occurrence is inside an import declaration. Confirm any cryptographic operations at their call sites." };
+    };
+    const visit = (node: ts.Node) => {
+      noteComments(node.pos);
+      noteComments(node.end);
+      if (ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node)) {
+        imports.push({ start: node.getStart(source), end: node.end });
+        return;
       }
-      return { ...finding, sourceContext: context };
-    }),
-  };
+      if (ts.isStringLiteralLike(node)) {
+        const span = { start: node.getStart(source), end: node.end };
+        strings.push(span);
+        if (ts.isCallExpression(node.parent) && node.parent.arguments.includes(node as ts.Expression)) {
+          callArguments.push(span);
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+    const commentSpans = [...comments.values()].sort((a, b) => a.start - b.start);
+    imports.sort((a, b) => a.start - b.start);
+    strings.sort((a, b) => a.start - b.start);
+    callArguments.sort((a, b) => a.start - b.start);
+    return {
+      status: "parsed",
+      findings: findings.map(finding => {
+        const position = source.getPositionOfLineAndCharacter(finding.line - 1, (finding.column ?? 1) - 1);
+        const kind = contains(commentSpans, position) ? "comment" : contains(imports, position) ? "import" :
+          contains(callArguments, position) ? "call-argument" : contains(strings, position) ? "string" : "code";
+        const context = { kind, analyzerVersion: SOURCE_CONTEXT_VERSION, parserVersion: ts.version };
+        if (kind === "comment" || kind === "import") {
+          return { ...finding, sourceContext: context, assessment: "inventory-only" as const,
+            assessmentReason: kind === "comment"
+              ? "This occurrence is inside a parsed source comment. Active uses elsewhere require separate review."
+              : "This occurrence is inside an import declaration. Confirm any cryptographic operations at their call sites." };
+        }
+        return { ...finding, sourceContext: context };
+      }),
+    };
+  } catch {
+    return { status: "parse-error", findings };
+  }
 }
