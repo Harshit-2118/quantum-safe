@@ -39,6 +39,7 @@ jobs:
           QS_TEST_PYTHON=python3 npm run test:python-modules
           QS_TEST_PYTHON=python3 npm run test:python-dynamic
           QS_TEST_PYTHON=python3 npm run test:python-getattr
+          QS_TEST_PYTHON=python3 npm run test:python-classes
           python3 -m venv --without-pip /tmp/qs-empty
           QS_TEST_EMPTY_VENV=/tmp/qs-empty/bin/python npm run test:python
       - name: TLS negative and positive controls

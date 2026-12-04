@@ -13,9 +13,9 @@ MODULE_ATTRIBUTES = {
                 "sha3_224", "sha3_256", "sha3_384", "sha3_512", "shake_128", "shake_256", "blake2b", "blake2s"},
     "hmac": {"new"},
     "importlib": {"import_module"},
-    "builtins": {"__import__", "getattr", "setattr", "delattr"},
+    "builtins": {"__import__", "getattr", "setattr", "delattr", "staticmethod", "classmethod", "property", "object", "isinstance", "issubclass"},
 }
-IMPLICIT_BUILTINS = {"__import__", "getattr", "setattr", "delattr"}
+IMPLICIT_BUILTINS = {"__import__", "getattr", "setattr", "delattr", "staticmethod", "classmethod", "property", "object", "isinstance", "issubclass"}
 
 
 def analyze_flow(tree, text, filename="", project=None):
@@ -24,6 +24,9 @@ def analyze_flow(tree, text, filename="", project=None):
                                                   invocations=0, steps=0, limitReached=False)
     calls, unresolved = runtime["calls"], runtime["unresolved"]
     definitions, defaults, call_values = {}, {}, {}
+    method_modes = {}
+    method_classes = {}
+    classes = runtime.setdefault("classes", {})
     stack = runtime["stack"]
     skipped = runtime["skipped"]
     global_scope = {}
@@ -48,6 +51,24 @@ def analyze_flow(tree, text, filename="", project=None):
     def identity(binding):
         return None if binding is None else (binding["kind"], binding["value"])
 
+    def invalidate_receivers(items):
+        pending, seen = list(items), set()
+        while pending:
+            item = pending.pop()
+            if not item:
+                continue
+            kind, key = item["kind"], item["value"]
+            if kind == "bound-method":
+                kind, key = key[2:]
+            if kind not in ("class", "instance") or (kind, key) in seen:
+                continue
+            seen.add((kind, key))
+            runtime.setdefault("invalidClasses" if kind == "class" else "invalidInstances", set()).add(key)
+            if kind == "instance":
+                pending.extend(runtime.get("instances", {}).get(key, {}).values())
+            else:
+                pending.extend(classes.get(key, {}).get("attrs", {}).values())
+
     def resolve(node, env):
         if isinstance(node, ast.Call):
             return call_values.get((id(env), id(node)))
@@ -55,6 +76,8 @@ def analyze_flow(tree, text, filename="", project=None):
             return env.get(node.id)
         if isinstance(node, ast.Attribute):
             base = resolve(node.value, env)
+            if base and base["kind"] in ("class", "instance"):
+                return member(base, node.attr, node)
             if base and base["kind"] == "module" and project:
                 item = project.export(base["value"], node.attr)
                 if item:
@@ -70,6 +93,187 @@ def analyze_flow(tree, text, filename="", project=None):
                 if len(combined) <= 128:
                     return value("literal", combined, left["trace"] + right["trace"])
         return None
+
+    def class_record(node, spec, attribute, receiver, status, reason="", origin=None, column=None):
+        records = runtime.setdefault("methodResolution", {})
+        origin = filename if origin is None else origin
+        key = (origin, node.lineno, node.col_offset, spec["path"], spec["line"], attribute, receiver, status, reason)
+        if key not in records:
+            if len(records) >= 256:
+                runtime["limitReached"] = True
+                return False
+            records[key] = dict(path=origin, line=node.lineno, column=coordinate(node)["column"] if column is None else column,
+                                classPath=spec["path"], classLine=spec["line"], className=spec["name"],
+                                attribute=attribute, receiverKind=receiver, status=status, reason=reason)
+        return True
+
+    def member(base, name, node):
+        key = base["value"][:2]
+        spec = classes.get(key)
+        if not spec:
+            return None
+        reason = spec["reason"] if not spec["supported"] else ""
+        if key in runtime.get("invalidClasses", set()) or (base["kind"] == "instance" and base["value"] in runtime.get("invalidInstances", set())):
+            reason = "receiver-state-invalidated"
+        if reason:
+            class_record(node, spec, name, base["kind"], "unresolved", reason)
+            return None
+        if base["kind"] == "instance":
+            fields = runtime["instances"].get(base["value"], {})
+            if name in fields:
+                item = fields[name]
+                class_record(node, spec, name, "instance-field", "resolved" if item else "unresolved", "" if item else "unknown-field-value")
+                return value(item["kind"], item["value"], base["trace"] + item["trace"] + [evidence(node, "instance-field")]) if item else None
+        item = spec["attrs"].get(name)
+        if not item:
+            class_record(node, spec, name, base["kind"], "unresolved", "unsupported-or-missing-member")
+            if name in spec["attrs"] and name not in spec["plainAttrs"]:
+                invalidate_receivers([base])
+            return None
+        mode = spec["modes"].get(name, "instance" if item["kind"] == "function" else "value")
+        result = item
+        if mode == "class" or (mode == "instance" and base["kind"] == "instance"):
+            receiver_kind = "class" if mode == "class" else "instance"
+            receiver_value = key if mode == "class" else base["value"]
+            result = value("bound-method", (*item["value"], receiver_kind, receiver_value), item["trace"])
+        access = "unbound" if mode == "instance" and base["kind"] == "class" else mode
+        if not class_record(node, spec, name, access, "resolved"):
+            return None
+        return value(result["kind"], result["value"], base["trace"] + result["trace"] + [evidence(node, "method-binding")])
+
+    def define_class(node, env, functions):
+        key = (filename, node.lineno)
+        if len(classes) >= 256:
+            runtime["limitReached"] = True
+            return None
+        spec = dict(path=filename, line=node.lineno, name=node.name, supported=True, reason="", attrs={}, modes={}, plainAttrs=set())
+        classes[key] = spec
+        def reject(reason):
+            spec.update(supported=False, reason=reason)
+        if node.decorator_list or node.keywords or any(identity(resolve(base, env)) != ("symbol", "builtins.object") for base in node.bases):
+            reject("inheritance-metaclass-or-class-decorator")
+        class_env = dict(env)
+        for statement in node.body:
+            if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                spec["plainAttrs"].discard(statement.name)
+                if statement.name in ("__getattr__", "__getattribute__", "__setattr__", "__delattr__", "__new__", "__init_subclass__",
+                                      "__get__", "__set__", "__delete__", "__set_name__", "__class__", "__dict__"):
+                    reject("custom-object-protocol")
+                mode = "instance"
+                if statement.decorator_list:
+                    decorator = resolve(statement.decorator_list[0], class_env) if len(statement.decorator_list) == 1 else None
+                    mode = {("symbol", "builtins.staticmethod"): "static", ("symbol", "builtins.classmethod"): "class",
+                            ("symbol", "builtins.property"): "descriptor"}.get(identity(decorator), "unsupported")
+                if mode == "unsupported":
+                    reject("unsupported-method-decorator")
+                if mode == "descriptor":
+                    spec["attrs"][statement.name] = None
+                    continue
+                definitions[statement.lineno] = statement
+                method_modes[statement.lineno] = "constructor" if statement.name == "__init__" and mode == "instance" else mode
+                method_classes[statement.lineno] = key
+                for default in statement.args.defaults + statement.args.kw_defaults:
+                    expression(default, class_env, True)
+                positional = statement.args.posonlyargs + statement.args.args
+                captured = {arg.arg: resolve(default, class_env) for arg, default in
+                            zip(positional[len(positional) - len(statement.args.defaults):], statement.args.defaults)}
+                captured.update({arg.arg: resolve(default, class_env) for arg, default in
+                                 zip(statement.args.kwonlyargs, statement.args.kw_defaults) if default is not None})
+                defaults[statement.lineno] = captured
+                item = value("function", (filename, statement.lineno), [evidence(statement, "method-definition")])
+                spec["attrs"][statement.name], spec["modes"][statement.name] = item, mode
+                # Defaults are evaluated in the class namespace; method bodies use module globals.
+                class_env[statement.name] = item if mode == "instance" else None
+            elif isinstance(statement, (ast.Assign, ast.AnnAssign)):
+                if isinstance(statement, ast.AnnAssign) and statement.value is None:
+                    if any(isinstance(child, ast.Call) for child in ast.walk(statement.annotation)):
+                        reject("unsupported-class-body")
+                    continue
+                targets = statement.targets if isinstance(statement, ast.Assign) else [statement.target]
+                if any(not isinstance(target, ast.Name) for target in targets) or any(isinstance(child, ast.Call) for child in ast.walk(statement)):
+                    reject("unsupported-class-body")
+                    continue
+                item = resolve(statement.value, class_env)
+                for target in targets:
+                    if target.id in ("__slots__", "__getattribute__", "__getattr__", "__setattr__", "__new__", "__class__", "__dict__",
+                                     "__get__", "__set__", "__delete__", "__set_name__", "__bases__", "__mro__"):
+                        reject("custom-object-protocol")
+                    spec["attrs"][target.id] = item
+                    spec["plainAttrs"].discard(target.id)
+                    if isinstance(statement.value, ast.Constant) and isinstance(statement.value.value, (type(None), bool, int, float, bytes)):
+                        spec["plainAttrs"].add(target.id)
+                    spec["modes"].pop(target.id, None)
+                    if item:
+                        class_env[target.id] = item
+                    else:
+                        class_env.pop(target.id, None)
+            elif not isinstance(statement, ast.Pass) and not (isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Constant)):
+                reject("unsupported-class-body")
+        if spec["supported"] and functions is not None:
+            functions.extend(definitions[item["value"][1]] for item in spec["attrs"].values()
+                             if item and item["kind"] == "function" and item["value"][0] == filename and item["value"][1] in method_modes)
+        return value("class", key, [evidence(node, "class-definition")])
+
+    def construct(node, binding, env, arguments, keywords, call_file, call_column):
+        key = binding["value"]
+        spec = classes[key]
+        def unknown(reason):
+            invalidate_receivers(arguments + keywords)
+            class_record(node, spec, "__init__", "constructor", "unresolved", reason, call_file, call_column)
+            return None
+        if not spec["supported"] or key in runtime.get("invalidClasses", set()):
+            return unknown(spec["reason"] or "receiver-state-invalidated")
+        init = spec["attrs"].get("__init__")
+        if "__init__" in spec["attrs"] and (not init or spec["modes"].get("__init__") != "instance"):
+            return unknown("unsupported-constructor")
+        if any(isinstance(arg, ast.Starred) for arg in node.args) or any(kw.arg is None for kw in node.keywords):
+            return unknown("expanded-arguments")
+        if not init and (node.args or node.keywords):
+            return unknown("invalid-arguments")
+        if len(runtime.setdefault("instances", {})) >= 256:
+            runtime["limitReached"] = True
+            return unknown("instance-budget")
+        if init:
+            function = definitions[init["value"][1]]
+            positional = function.args.posonlyargs + function.args.args
+            if not positional or function.args.vararg or function.args.kwarg:
+                return unknown("unsupported-constructor")
+            receiver = positional[0].arg
+            for statement in function.body:
+                if not isinstance(statement, (ast.Assign, ast.AnnAssign, ast.Pass, ast.Expr)):
+                    return unknown("complex-constructor")
+                for child in ast.walk(statement):
+                    if isinstance(child, ast.Call) and any(isinstance(part, ast.Name) and part.id == receiver for part in ast.walk(child)):
+                        return unknown("receiver-escape-in-constructor")
+                    if isinstance(child, (ast.Attribute, ast.Subscript)) and isinstance(child.ctx, (ast.Store, ast.Del)):
+                        if (not isinstance(child, ast.Attribute) or not isinstance(child.value, ast.Name) or child.value.id != receiver or
+                                child.attr.startswith("__") or (child.attr in spec["attrs"] and spec["attrs"][child.attr] is None and child.attr not in spec["plainAttrs"])):
+                            return unknown("unsupported-constructor-write")
+            args = [value("instance", (*key, len(runtime["instances"])), binding["trace"])] + arguments
+            supplied = {arg.arg for arg in positional[:len(args)]}
+            allowed = {arg.arg for arg in function.args.args + function.args.kwonlyargs}
+            keyword_names = [kw.arg for kw in node.keywords]
+            if len(args) > len(positional) or len(set(keyword_names)) != len(keyword_names) or any(kw.arg not in allowed or kw.arg in supplied for kw in node.keywords):
+                return unknown("invalid-arguments")
+            supplied.update(kw.arg for kw in node.keywords)
+            if any(arg.arg not in supplied and arg.arg not in defaults.get(function.lineno, {}) for arg in positional + function.args.kwonlyargs):
+                return unknown("invalid-arguments")
+        instance = value("instance", (*key, len(runtime["instances"])), binding["trace"] + [evidence(node, "instance-construction", call_file)])
+        runtime["instances"][instance["value"]] = {}
+        if init:
+            initializing = runtime.setdefault("initializing", set())
+            initializing.add(instance["value"])
+            before = runtime["invocations"]
+            try:
+                invoke(node, init, env, [instance] + arguments, keywords, call_file, call_column)
+            finally:
+                initializing.remove(instance["value"])
+            if (runtime["invocations"] == before or instance["value"] in runtime.get("invalidInstances", set()) or
+                    key in runtime.get("invalidClasses", set()) or runtime["limitReached"]):
+                return unknown("constructor-analysis-incomplete")
+        if not class_record(node, spec, "__init__", "constructor", "resolved", origin=call_file, column=call_column):
+            return None
+        return instance
 
     def names_written(node):
         names = {child.id for child in ast.walk(node)
@@ -245,6 +449,11 @@ def analyze_flow(tree, text, filename="", project=None):
             return True
 
         def unknown(reason):
+            target = resolve(node.args[0], env) if node.args else None
+            if target and target["kind"] in ("class", "instance"):
+                spec = classes[target["value"][:2]]
+                if any(item is None and name not in spec["plainAttrs"] for name, item in spec["attrs"].items()):
+                    invalidate_receivers([target])
             record("unresolved", reason)
             return None
 
@@ -261,13 +470,15 @@ def analyze_flow(tree, text, filename="", project=None):
             return unknown("unsupported-attribute-name")
         attribute = name["value"]
         target = resolve(node.args[0], env)
-        if not target or target["kind"] not in ("module", "symbol"):
+        if not target or target["kind"] not in ("module", "symbol", "class", "instance"):
             return unknown("unsupported-target")
-        target_name = target["value"]
+        target_name = classes[target["value"][:2]]["name"] if target["kind"] in ("class", "instance") else target["value"]
         if target["kind"] == "symbol" and target_name.split(".")[0] in runtime.get("mutatedRoots", set()):
             return unknown("module-state-mutated")
         item = None
-        if target["kind"] == "module" and project:
+        if target["kind"] in ("class", "instance"):
+            item = member(target, attribute, node)
+        elif target["kind"] == "module" and project:
             candidates = project.index.get(target_name, [])
             state = project.load(candidates[0]) if len(candidates) == 1 else None
             item = state["exports"].get(attribute) if state else None
@@ -282,35 +493,48 @@ def analyze_flow(tree, text, filename="", project=None):
         return value(item["kind"], item["value"], binding["trace"] + target["trace"] + name["trace"] +
                      item["trace"] + [evidence(node, "getattr-dispatch")])
 
-    def invoke(node, binding, env, arguments=None, keywords=None, call_file=None):
-        if not binding or binding["kind"] != "function":
+    def invoke(node, binding, env, arguments=None, keywords=None, call_file=None, call_column=None):
+        if not binding or binding["kind"] not in ("function", "class", "bound-method"):
             return None
-        owner, line = binding["value"]
+        owner, line = binding["value"][:2]
+        arguments = [resolve(arg, env) for arg in node.args] if arguments is None else arguments
+        keywords = [resolve(kw.value, env) for kw in node.keywords] if keywords is None else keywords
+        call_file = filename if call_file is None else call_file
+        call_column = coordinate(node)["column"] if call_column is None else call_column
         if owner != filename:
             state = project.load(owner) if project else None
             if not state:
                 skip("unavailable-module")
                 return None
             return state["invoke"](node, binding, env,
-                                   [resolve(arg, env) for arg in node.args],
-                                   [resolve(kw.value, env) for kw in node.keywords], filename)
+                                   arguments, keywords, call_file, call_column)
+        if binding["kind"] == "class":
+            return construct(node, binding, env, arguments, keywords, call_file, call_column)
+        if binding["kind"] == "bound-method":
+            receiver_kind, receiver_value = binding["value"][2:]
+            if receiver_value[:2] in runtime.get("invalidClasses", set()) or receiver_value in runtime.get("invalidInstances", set()):
+                skip("receiver-state-invalidated")
+                return None
+            receiver = value(receiver_kind, receiver_value, binding["trace"])
+            return invoke(node, value("function", (owner, line), binding["trace"]), env,
+                          [receiver] + arguments, keywords, call_file, call_column)
         function = definitions[line]
-        call_file = filename if call_file is None else call_file
-        arguments = [resolve(arg, env) for arg in node.args] if arguments is None else arguments
-        keywords = [resolve(kw.value, env) for kw in node.keywords] if keywords is None else keywords
+        constructor = method_modes.get(line) == "constructor" and arguments and arguments[0] and arguments[0]["kind"] == "instance" and arguments[0]["value"] in runtime.get("initializing", set())
         if len(stack) >= 4 or runtime["invocations"] >= 128:
             runtime["limitReached"] = True
             skip("call-budget")
+            invalidate_receivers(arguments + keywords)
             return None
         if any(item["functionLine"] == function.lineno and item.get("functionPath", "") == filename for item in stack):
             skip("recursive-call")
+            invalidate_receivers(arguments + keywords)
             return None
         # Calls with mutation or dynamic signatures cannot supply trusted summaries.
-        if (function.decorator_list or isinstance(function, ast.AsyncFunctionDef) or
+        if ((function.decorator_list and method_modes.get(line) not in ("static", "class")) or isinstance(function, ast.AsyncFunctionDef) or
                 function.args.vararg or function.args.kwarg or
                 any(isinstance(child, (ast.Global, ast.Nonlocal, ast.Yield, ast.YieldFrom,
                                        ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) or
-                    (isinstance(child, (ast.Attribute, ast.Subscript)) and
+                    (not constructor and isinstance(child, (ast.Attribute, ast.Subscript)) and
                      isinstance(child.ctx, (ast.Store, ast.Del)))
                     for statement in function.body for child in ast.walk(statement))):
             skip("unsupported-function")
@@ -324,6 +548,7 @@ def analyze_flow(tree, text, filename="", project=None):
                     base = base.value
                 roots.append(resolve(base, global_scope))
             known = [item for item in arguments + keywords + roots if item]
+            invalidate_receivers(known)
             global_write = any(isinstance(child, (ast.Global, ast.Nonlocal))
                                for statement in function.body for child in ast.walk(statement))
             affected_roots = {item["value"].split(".")[0] for item in known
@@ -348,9 +573,10 @@ def analyze_flow(tree, text, filename="", project=None):
             return None
         if any(isinstance(arg, ast.Starred) for arg in node.args) or any(kw.arg is None for kw in node.keywords):
             skip("expanded-arguments")
+            invalidate_receivers(arguments + keywords)
             return None
         positional = function.args.posonlyargs + function.args.args
-        if len(node.args) > len(positional):
+        if len(arguments) > len(positional):
             skip("invalid-arguments")
             return None
         supplied = {parameter.arg: item for parameter, item in zip(positional, arguments)}
@@ -368,6 +594,8 @@ def analyze_flow(tree, text, filename="", project=None):
         local = set().union(*(names_written(statement) for statement in function.body)) if function.body else set()
         local.update(arg.arg for arg in parameters)
         inner = {name: item for name, item in global_scope.items() if name not in local}
+        if line in method_classes and "__class__" not in local:
+            inner["__class__"] = value("class", method_classes[line], binding["trace"])
         for parameter in parameters:
             item = supplied.get(parameter.arg) if parameter.arg in supplied else captured.get(parameter.arg)
             if item:
@@ -401,6 +629,9 @@ def analyze_flow(tree, text, filename="", project=None):
             while isinstance(base, (ast.Attribute, ast.Subscript)):
                 base = base.value
             binding = resolve(base, env)
+            if binding and binding["kind"] in ("class", "instance"):
+                invalidate_receivers([binding])
+                return
             if binding and binding["kind"] == "module" and project:
                 project.invalidate()
                 env.clear()
@@ -420,6 +651,10 @@ def analyze_flow(tree, text, filename="", project=None):
 
     def expression(node, env, conditional):
         if node is None:
+            return
+        if isinstance(node, ast.Attribute):
+            expression(node.value, env, conditional)
+            resolve(node, env)
             return
         if isinstance(node, (ast.Lambda, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
             # These introduce scopes; do not guess their captured bindings.
@@ -446,11 +681,30 @@ def analyze_flow(tree, text, filename="", project=None):
             imported = dynamic_import(node, binding, env)
             dispatched = getattr_dispatch(node, binding, env)
             call_values[(id(env), id(node))] = imported if imported is not None else dispatched if dispatched is not None else invoke(node, binding, env)
+            guard_type = resolve(node.args[1], env) if len(node.args) == 2 and not node.keywords else None
+            pure_type_guard = (binding and binding["kind"] == "symbol" and
+                               binding["value"] in ("builtins.isinstance", "builtins.issubclass") and guard_type and
+                               guard_type["kind"] == "class" and classes[guard_type["value"]]["supported"])
+            known_handler = binding and (binding["kind"] in ("function", "class", "bound-method") or
+                                         (binding["kind"] == "symbol" and binding["value"] in
+                                          ("builtins.getattr", "builtins.setattr", "builtins.delattr")))
+            if not pure_type_guard and not known_handler:
+                escaped = [resolve(arg, env) for arg in node.args] + [resolve(kw.value, env) for kw in node.keywords]
+                if isinstance(node.func, ast.Attribute):
+                    escaped.append(resolve(node.func.value, env))
+                if binding and binding["kind"] in ("class", "instance"):
+                    escaped.append(binding)
+                invalidate_receivers(escaped)
             return
         for child in ast.iter_child_nodes(node):
             expression(child, env, conditional)
 
     def assign(target, binding, env, node):
+        if isinstance(target, ast.Attribute):
+            receiver = resolve(target.value, env)
+            if receiver and receiver["kind"] == "instance" and receiver["value"] in runtime.get("initializing", set()):
+                runtime["instances"][receiver["value"]][target.attr] = value(binding["kind"], binding["value"], binding["trace"] + [evidence(node, "field-initialization")]) if binding else None
+                return
         invalidate_target(target, env)
         if isinstance(target, ast.Name) and binding:
             env[target.id] = value(binding["kind"], binding["value"],
@@ -526,10 +780,11 @@ def analyze_flow(tree, text, filename="", project=None):
                     defaults[node.lineno] = captured
                     env[node.name] = value("function", (filename, node.lineno), [evidence(node, "definition")])
             elif isinstance(node, ast.ClassDef):
-                # Class namespaces and closures require a wider scope model.
                 env.pop(node.name, None)
-                for name in names_written(node):
-                    env.pop(name, None)
+                if functions is not None:
+                    defined = define_class(node, env, functions)
+                    if defined:
+                        env[node.name] = defined
             elif isinstance(node, (ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try, getattr(ast, "TryStar", ast.Try), ast.Match)):
                 written = names_written(node)
                 inner = dict(env)
@@ -567,6 +822,8 @@ def analyze_flow(tree, text, filename="", project=None):
             local.update(arg.arg for arg in parameters)
             for name in local:
                 env.pop(name, None)
+            if function.lineno in method_classes and "__class__" not in local:
+                env["__class__"] = value("class", method_classes[function.lineno], [])
             block(function.body, env, True)
 
     module_env = {name: value("symbol", "builtins." + name, []) for name in IMPLICIT_BUILTINS}
@@ -618,7 +875,11 @@ def flow_result(runtime):
             "interproceduralCalls": runtime["invocations"], "skippedCalls": runtime["skipped"],
             "limitReached": runtime["limitReached"],
             "dynamicImports": [item for _, item in sorted(runtime.get("dynamicImports", {}).items())],
-            "dynamicDispatch": [item for _, item in sorted(runtime.get("dynamicDispatch", {}).items())]}
+            "dynamicDispatch": [item for _, item in sorted(runtime.get("dynamicDispatch", {}).items())],
+            "classDefinitions": [dict(path=spec["path"], line=spec["line"], name=spec["name"],
+                                      supported=spec["supported"], reason=spec["reason"])
+                                 for _, spec in sorted(runtime.get("classes", {}).items())],
+            "methodResolution": [item for _, item in sorted(runtime.get("methodResolution", {}).items())]}
 
 
 class ProjectFlow:
@@ -760,6 +1021,8 @@ class ProjectFlow:
                                          interproceduralCalls=self.runtime.get("invocationsByFile", {}).get(filename, 0),
                                          skippedCalls={}, limitReached=result["limitReached"],
                                          dynamicImports=[item for item in result["dynamicImports"] if item["path"] == filename],
-                                         dynamicDispatch=[item for item in result["dynamicDispatch"] if item["path"] == filename])
+                                         dynamicDispatch=[item for item in result["dynamicDispatch"] if item["path"] == filename],
+                                         classDefinitions=[item for item in result["classDefinitions"] if item["path"] == filename],
+                                         methodResolution=[item for item in result["methodResolution"] if item["path"] == filename])
                            for filename in sorted(self.sources)}
         return result

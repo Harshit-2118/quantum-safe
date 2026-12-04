@@ -268,7 +268,7 @@ async function main() {
         "import-depth-limit", "relative-import-outside-root", "module-mutation"].includes(issue.reason)))) ||
     skipped.some(file => ["File size limit", "Invalid UTF-8", "Binary or UTF-16 input"].includes(file.reason));
   const report = {
-    schemaVersion: "1.10", tool: "QuantumSafe Scanner", generatedAt: new Date().toISOString(),
+    schemaVersion: "1.11", tool: "QuantumSafe Scanner", generatedAt: new Date().toISOString(),
     syntaxAnalysis: { analyzerVersion: SOURCE_CONTEXT_VERSION,
       pythonAnalyzerVersion: values["python-syntax"] ? PYTHON_CONTEXT_VERSION : null, files: syntaxAnalysis, pythonProject },
     tlsProbes, connectionMap,
@@ -299,6 +299,7 @@ async function main() {
   };
   const dynamicImports = pythonProject?.status === "parsed" ? pythonProject.dynamicImports : syntaxAnalysis.flatMap(file => file.flow?.dynamicImports ?? []);
   const dynamicDispatch = pythonProject?.status === "parsed" ? pythonProject.dynamicDispatch : syntaxAnalysis.flatMap(file => file.flow?.dynamicDispatch ?? []);
+  const methodResolution = pythonProject?.status === "parsed" ? pythonProject.methodResolution : syntaxAnalysis.flatMap(file => file.flow?.methodResolution ?? []);
   const lines = [
     "QuantumSafe crypto inventory",
     "Tool " + toolVersion + "; rules " + ruleSetVersion + "; commit " + (gitBefore.commit ?? "unknown") + "; dirty " + gitBefore.dirty,
@@ -327,6 +328,9 @@ async function main() {
         " at " + item.path + ":" + item.line + (item.reason ? " — " + item.reason : ""))] : []),
     ...(values["python-syntax"] ? ["Python getattr dispatch: " + dynamicDispatch.length,
       ...dynamicDispatch.map(item => "  " + item.status + " " + (item.target || "unknown target") + "." + (item.attribute || "unknown attribute") +
+        " at " + item.path + ":" + item.line + (item.reason ? " — " + item.reason : ""))] : []),
+    ...(values["python-syntax"] ? ["Python class/member resolution: " + methodResolution.length,
+      ...methodResolution.map(item => "  " + item.status + " " + item.className + "." + item.attribute + " [" + item.receiverKind + "]" +
         " at " + item.path + ":" + item.line + (item.reason ? " — " + item.reason : ""))] : []),
     ...pythonDependencies.declarations.map(item => "  " + item.name + " " + item.constraint + " (" + item.kind + ") " + item.manifest + ":" + item.line),
     ...pythonDependencies.issues.map(item => "  Dependency issue " + item.path + " — " + item.reason),

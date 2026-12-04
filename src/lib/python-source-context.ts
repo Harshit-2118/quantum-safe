@@ -5,14 +5,18 @@ import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { DETECTION_RULES, type Finding } from "./crypto-rules";
 
-export const PYTHON_CONTEXT_VERSION = "python-ast-flow-5";
+export const PYTHON_CONTEXT_VERSION = "python-ast-flow-6";
 export type PythonDynamicImport = { path: string; line: number; column: number; importer: string;
   module: string; status: "resolved" | "unresolved"; reason: string };
 export type PythonDynamicDispatch = { path: string; line: number; column: number; dispatcher: string;
   target: string; attribute: string; status: "resolved" | "unresolved"; reason: string; resolvedKind: string; hasDefault: boolean };
+export type PythonClassDefinition = { path: string; line: number; name: string; supported: boolean; reason: string };
+export type PythonMethodResolution = { path: string; line: number; column: number; classPath: string; classLine: number;
+  className: string; attribute: string; receiverKind: string; status: "resolved" | "unresolved"; reason: string };
 export type PythonFlowSummary = { resolvedCalls: number; unresolvedCalls: number;
   interproceduralCalls: number; skippedCalls: Record<string, number>; limitReached: boolean;
-  dynamicImports: PythonDynamicImport[]; dynamicDispatch: PythonDynamicDispatch[] };
+  dynamicImports: PythonDynamicImport[]; dynamicDispatch: PythonDynamicDispatch[];
+  classDefinitions: PythonClassDefinition[]; methodResolution: PythonMethodResolution[] };
 type ResolvedCall = { path?: string; algorithm: string; resolvedCallee: string; matchedText: string;
   start: { line: number; column: number }; end: { line: number; column: number };
   evidence: { path?: string; line: number; kind: string }[]; conditional: boolean;
@@ -62,7 +66,7 @@ const ANALYZER = [
   "    kind = label",
   "    break",
   "  result['kinds'].append(kind)",
-  " result['flow'] = request.get('flow') or analyze_flow(tree, text)",
+  " result['flow'] = request.get('flow') or analyze_flow(tree, text, request.get('filename', ''))",
   " result['status'] = 'parsed'",
   "except Exception: pass",
   "print(json.dumps(result))",
@@ -92,7 +96,7 @@ export async function annotatePython(source: string, executable: string, finding
   catch { return { status: "parser-unavailable", findings }; }
   type Result = { status: string; parserVersion?: string; kinds?: string[]; flow?: FlowResult };
   const result = await runWorker<Result>(executable, program + "\n" + ANALYZER,
-    { source, flow: project?.flow, positions: findings.map(item => ({ line: item.line, column: item.column ?? 1 })) },
+    { source, filename: fileName, flow: project?.flow, positions: findings.map(item => ({ line: item.line, column: item.column ?? 1 })) },
     5000, 4 * 1024 * 1024).catch((): Result => ({ status: "parser-unavailable" }));
   if (result.status !== "parsed" || result.kinds?.length !== findings.length || typeof result.parserVersion !== "string") {
     return { status: result.status === "parser-unavailable" ? "parser-unavailable" : "parse-error", findings };
@@ -131,7 +135,8 @@ export async function annotatePython(source: string, executable: string, finding
   return { status: "parsed", findings: annotated,
     flowSummary: { resolvedCalls: result.flow.calls.length, unresolvedCalls: result.flow.unresolvedCalls,
       interproceduralCalls: result.flow.interproceduralCalls, skippedCalls: result.flow.skippedCalls,
-      limitReached: result.flow.limitReached, dynamicImports: result.flow.dynamicImports, dynamicDispatch: result.flow.dynamicDispatch } };
+      limitReached: result.flow.limitReached, dynamicImports: result.flow.dynamicImports, dynamicDispatch: result.flow.dynamicDispatch,
+      classDefinitions: result.flow.classDefinitions, methodResolution: result.flow.methodResolution } };
 }
 
 export async function annotatePythonProject(files: { path: string; source: string; findings: Finding[] }[], executable: string, sizeLimitReached = false) {
@@ -140,7 +145,7 @@ export async function annotatePythonProject(files: { path: string; source: strin
     [name, source.replace(/\r\n/g, "\n")]))).digest("hex");
   const summary: PythonProjectSummary = { status: "parsed", projectHash, modules: 0,
     resolvedCalls: 0, unresolvedCalls: 0, interproceduralCalls: 0, skippedCalls: {}, limitReached: false,
-    dynamicImports: [], dynamicDispatch: [], imports: [], issues: [] };
+    dynamicImports: [], dynamicDispatch: [], classDefinitions: [], methodResolution: [], imports: [], issues: [] };
   let flows: Record<string, FlowResult> | undefined;
   const invalidPath = files.some(file => file.path.includes("\\") || file.path.startsWith("/") ||
     file.path.split("/").some(part => !part || part === "." || part === ".." || part.includes(":")) || !file.path.endsWith(".py"));
@@ -157,7 +162,8 @@ export async function annotatePythonProject(files: { path: string; source: strin
       flows = result.files;
       Object.assign(summary, { modules: result.modules, resolvedCalls: result.calls.length, unresolvedCalls: result.unresolvedCalls,
         interproceduralCalls: result.interproceduralCalls, skippedCalls: result.skippedCalls, limitReached: result.limitReached,
-        dynamicImports: result.dynamicImports, dynamicDispatch: result.dynamicDispatch, imports: result.imports, issues: result.issues });
+        dynamicImports: result.dynamicImports, dynamicDispatch: result.dynamicDispatch, classDefinitions: result.classDefinitions,
+        methodResolution: result.methodResolution, imports: result.imports, issues: result.issues });
     } catch { summary.status = "project-parser-unavailable"; }
   }
   const results: { path: string; source: string; status: string; findings: Finding[]; flowSummary?: PythonFlowSummary }[] = [];

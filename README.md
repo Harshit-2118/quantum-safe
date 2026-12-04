@@ -87,7 +87,7 @@ interpreter path to exercise the Python fixtures.
 
 ### Python aliases and bounded value flow
 
-With --python-syntax, schema 1.10 also records resolved-call evidence for supported
+With --python-syntax, schema 1.11 also records resolved-call evidence for supported
 hashlib constructors, hashlib.new, and legacy MD5/SHA-1 digest selection in
 hmac.new. Module imports, imported callables, and callable aliases are tracked.
 Scalar string assignments, copies, and literal concatenation can identify a digest
@@ -105,7 +105,7 @@ invalidate bindings. Equal values across both branches can be retained. Loop and
 exception handling conservatively invalidate written names. Module-level function
 bodies use stable module bindings and are reported as potential execution paths.
 
-Nested closures, class bodies, comprehensions, lambdas, reflective imports, arbitrary
+Nested closures, unsupported class protocols, comprehensions, lambdas, reflective imports, arbitrary
 function returns, mutation through external functions, and invocation ordering require further
 analysis. Import resolution follows source spelling, so provider identity still
 needs runtime verification. Per-file flow counts report resolved calls and unresolved
@@ -242,8 +242,9 @@ The hmac namespace supports new, importlib supports import_module, and builtins
 supports __import__, getattr, setattr, and delattr. Local module lookups use supported
 stable exports, which can include strings, provider/module bindings, and functions.
 getattr does not import a child module merely because its source file exists.
-Arbitrary instances, class methods, descriptors, module __getattr__, and reflective
-magic attributes remain outside this scope. Source spelling still requires runtime
+Concrete class/instance bindings described below are also supported. Arbitrary
+instances, descriptors, module __getattr__, and reflective magic attributes remain
+outside this scope. Source spelling still requires runtime
 provider verification.
 
 Only two or three positional arguments are supported, consistent with the
@@ -272,6 +273,56 @@ At most 256 distinct getattr-dispatch records are retained per analysis. Exceedi
 the cap marks coverage incomplete and returns exit 2. Other file, project, call,
 statement, worker, and output limits remain unchanged. Unresolved dispatch by itself
 is a reported coverage limitation. Run npm run test:python-getattr for regressions.
+
+### Python classes and instances
+
+The same source-only pass now resolves concrete module-level Python classes and
+instances. It supports ordinary bound methods, explicit unbound calls through the
+class, staticmethod/classmethod decorators and their known aliases, class constants,
+and stored method aliases. Imported, re-exported, dynamically imported, and getattr-
+selected class/method bindings can cross files. Methods use their defining module's
+globals and retain their lexical __class__ binding. No type is inferred solely from
+an annotation or an unknown factory's return value.
+
+Construction supports a default no-argument initializer or a straight-line __init__
+with supported assignments, defaults, and positional/keyword arguments. Direct
+assignments to the receiver's fields carry supported values into read-only methods.
+Separate constructed instances have separate field state; aliases share receiver
+identity. Unknown assigned fields shadow class methods/attributes instead of falling
+back to a guessed class value. Calls involving the receiver during initialization,
+complex control flow, receiver attribute chains/subscripts, and uncertain descriptor
+writes do not establish a usable constructed instance.
+
+Ordinary instance methods receive the instance automatically; class methods receive
+the class; static methods receive no extra argument. Explicit class access to an
+ordinary method remains unbound. These conventions follow Python's
+[method data model](https://docs.python.org/3/reference/datamodel.html#instance-methods).
+Only recognized built-in decorators establish these bindings. Properties remain
+opaque and are never evaluated. Inheritance beyond explicit object, metaclasses,
+class decorators (including dataclass), custom attribute/construction hooks, nested
+classes, dynamic class-body statements, and arbitrary descriptors remain unsupported.
+
+Non-constructor attribute writes, setattr/delattr, and escapes to unknown calls
+conservatively invalidate known receiver state. Mutating methods do not supply
+return summaries. Opaque descriptor reads and unknown getattr names that might select
+one also invalidate receiver state. Known plain-class isinstance/issubclass guards do not themselves
+invalidate receivers, but no branch type narrowing is inferred. External/global
+side effects and runtime monkey-patching require separate verification.
+
+JSON schema 1.11 adds classDefinitions with support reasons and methodResolution with
+caller coordinates, class-definition paths/lines, attribute names, receiver modes,
+and resolution status/reason. The text report lists member resolution too. These are
+binding observations, not proof that a method ran or performed cryptography. Actual
+supported crypto calls retain sink locations and bounded class-definition,
+instance-construction, method-binding, field-initialization, and instance-field
+evidence. Independent method-body observations remain potential execution paths.
+Existing stable IDs and project-dependent review invalidation apply.
+
+Each analysis retains at most 256 class definitions, 256 constructed instances, and
+256 member-resolution records. Exceeding a cap marks the report incomplete and exits
+2. Existing import, helper-call, depth, statement, worker, and output limits still
+apply. Unsupported class/receiver behavior is exposed as a coverage limitation,
+with regex observations preserved. Run npm run test:python-classes for regressions.
 
 ### JavaScript and TypeScript syntax context
 

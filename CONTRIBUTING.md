@@ -49,6 +49,9 @@ names, dependency evidence, and the record limit. Preserve source-only processin
 Run npm run test:python-getattr for reflective dispatch changes. Cover positional
 arguments and defaults, aliases and shadowing, module export boundaries, known
 setattr/delattr mutation, lookup versus invocation, provenance, and record limits.
+Run npm run test:python-classes for class/instance changes. Cover method binding
+modes, constructor fields, receiver aliases and escape/mutation, lexical globals,
+cross-file provenance, unsupported object protocols, and each resource cap.
 
 Run npm run test:tls with QS_TEST_OPENSSL set for TLS changes. Run the normal
 staging recipe and intentional rollback exercise for migration changes. The
