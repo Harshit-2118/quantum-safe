@@ -1,3 +1,6 @@
+import { loadActions, sourceAction, tlsAction, actionTemplate } from "../src/lib/migration-actions";
+import { assertContract } from "../src/lib/report-contracts";
+import { redactReport } from "../src/lib/redacted-report";
 import { parseArgs } from "node:util";
 import { readdir, lstat, readFile, realpath, writeFile, rename, unlink } from "node:fs/promises";
 import path from "node:path";
@@ -22,6 +25,9 @@ const HELP = [
   "--openssl <executable>  OpenSSL CLI (default openssl)",
   "--ca-file <file>        Trust bundle for certificate validation",
   "--tls-timeout-ms <ms>   Per-command timeout, 1000–30000 (default 10000)",
+  "--actions <file>        Apply operator migration declarations",
+  "--export-actions <file> Create an action template (new file only)",
+  "--redact                Restricted JSON export; cannot combine with template/snapshot exports",
   "--reviews <file>        Apply saved review decisions",
   "--export-reviews <file> Create a review template (new file only)",
   "--python <executable>   Explicitly collect that local Python runtime",
@@ -56,6 +62,9 @@ async function main() {
       help: { type: "boolean", short: "h" },
       format: { type: "string", default: "text" },
       output: { type: "string" },
+      actions: { type: "string" },
+      "export-actions": { type: "string" },
+      redact: { type: "boolean" },
       reviews: { type: "string" },
       "export-reviews": { type: "string" },
       python: { type: "string" },
@@ -78,6 +87,7 @@ async function main() {
   if (values["fail-on"] && !["high", "critical"].includes(values["fail-on"])) {
     throw new Error("--fail-on must be high or critical.");
   }
+  if (values.redact && (values.format !== "json" || values["export-actions"] || values["export-reviews"] || values["export-python-snapshot"])) throw new Error("--redact requires JSON and cannot be combined with private template or snapshot exports.");
   const maxMb = Number(values["max-file-mb"]);
   if (!Number.isFinite(maxMb) || maxMb <= 0 || maxMb > 32) throw new Error("--max-file-mb must be greater than 0 and at most 32.");
   const root = await realpath(positionals[0]);
@@ -94,13 +104,22 @@ async function main() {
   const reviewOutput = values["export-reviews"] ? path.resolve(values["export-reviews"]) : undefined;
   const snapshotInput = values["python-snapshot"] ? path.resolve(values["python-snapshot"]) : undefined;
   const snapshotOutput = values["export-python-snapshot"] ? path.resolve(values["export-python-snapshot"]) : undefined;
-  const writePaths = [output, reviewOutput, snapshotOutput].filter(Boolean);
-  if (new Set(writePaths).size !== writePaths.length || writePaths.includes(snapshotInput)) throw new Error("Report, review, and snapshot paths must differ.");
-  if (snapshotOutput === reviewInput && snapshotOutput) throw new Error("Snapshot export cannot overwrite reviews.");
-  if (reviewOutput === output && output) throw new Error("Report and review paths must differ.");
-  if (reviewInput === output && output) throw new Error("Report cannot overwrite the review store.");
+  const actionInput = values.actions ? path.resolve(values.actions) : undefined;
+  const actionOutput = values["export-actions"] ? path.resolve(values["export-actions"]) : undefined;
+  const writePaths = [output, reviewOutput, snapshotOutput, actionOutput].filter(Boolean);
+  const inputPaths = [reviewInput, snapshotInput, actionInput].filter(Boolean);
+  const pathKey = async (file: string | undefined) => {
+    if (!file) return undefined;
+    const resolved = await realpath(file).catch(async () => path.join(await realpath(path.dirname(file)), path.basename(file)));
+    return process.platform === "win32" ? resolved.toLowerCase() : resolved;
+  };
+  const writeKeys = await Promise.all(writePaths.map(pathKey));
+  const inputKeys = await Promise.all(inputPaths.map(pathKey));
+  if (new Set(writeKeys).size !== writeKeys.length || writeKeys.some(file => inputKeys.includes(file))) throw new Error("Report, review, action, and snapshot paths must differ; exports cannot overwrite inputs.");
   const projectIdentity = digest(root);
   const reviews = await loadReviews(reviewInput, projectIdentity);
+  assertContract("reviews", reviews);
+  const actions = await loadActions(actionInput, projectIdentity);
   const gitBefore = gitProvenance(root);
   const sourceFiles: { path: string; sha256: string }[] = [];
   const exclusions = values.exclude!.map(item => item.replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/$/, ""));
@@ -140,7 +159,7 @@ async function main() {
         if (stat.isSymbolicLink()) { skipped.push({ path: relative, reason: "Symbolic link" }); continue; }
         if (stat.isDirectory()) { await visit(absolute); continue; }
         if (!stat.isFile()) { skipped.push({ path: relative, reason: "Special file" }); continue; }
-        if ([output, reviewInput, reviewOutput, snapshotInput, snapshotOutput].includes(absolute)) { skipped.push({ path: relative, reason: "Report, review, or snapshot file" }); continue; }
+        if ([output, reviewInput, reviewOutput, snapshotInput, snapshotOutput, actionInput, actionOutput].includes(absolute)) { skipped.push({ path: relative, reason: "Report, review, or snapshot file" }); continue; }
         if (/^requirements(?:[-_.].*)?\.txt$/i.test(entry.name)) {
           manifests.push(relative);
           skipped.push({ path: relative, reason: "Handled by Python dependency collector" }); continue;
@@ -238,10 +257,12 @@ async function main() {
     const record = records.get(finding.id);
     return { status: record ? (record.evidenceHash === finding.evidenceHash ? "current" : "stale") : "unreviewed", record: record ?? null };
   };
-  const needsAction = (finding: typeof findings[number]) => {
-    const review = reviewFor(finding);
-    return finding.assessment !== "inventory-only" && !(review.status === "current" && review.record?.decision === "dismissed");
-  };
+  const actionRecords = new Map(actions.records.map(record => [record.actionId, record]));
+  const sourceActions = findings.map(finding => sourceAction(finding, reviewFor(finding), actionRecords.get("qsa1-" + digest("source:" + finding.id))));
+  const byFinding = new Map(sourceActions.map(action => [action.subject.findingId, action]));
+  const migrationActions = [...sourceActions, ...tlsProbes.map(tlsAction)];
+  const currentActionIds = new Set(sourceActions.map(action => action.id));
+  const needsAction = (finding: typeof findings[number]) => byFinding.get(finding.id)?.state !== "inventory-observation";
   const inventory = [...new Set(findings.map(finding => finding.rule.name))].map(name => {
     const occurrences = findings.filter(finding => finding.rule.name === name);
     const rule = occurrences[0].rule;
@@ -268,10 +289,11 @@ async function main() {
         "import-depth-limit", "relative-import-outside-root", "module-mutation"].includes(issue.reason)))) ||
     skipped.some(file => ["File size limit", "Invalid UTF-8", "Binary or UTF-16 input"].includes(file.reason));
   const report = {
-    schemaVersion: "1.12", tool: "QuantumSafe Scanner", generatedAt: new Date().toISOString(),
+    schemaVersion: "1.13", tool: "QuantumSafe Scanner", generatedAt: new Date().toISOString(),
     syntaxAnalysis: { analyzerVersion: SOURCE_CONTEXT_VERSION,
       pythonAnalyzerVersion: values["python-syntax"] ? PYTHON_CONTEXT_VERSION : null, files: syntaxAnalysis, pythonProject },
-    tlsProbes, connectionMap,
+    tlsProbes, connectionMap, migrationActions,
+    actionRecords: { unmatched: actions.records.filter(record => !currentActionIds.has(record.actionId)) },
     python: { dependencies: pythonDependencies, runtime: pythonRuntime, runtimeError,
       declaredImages, imageIdentityStatus: pythonRuntime?.snapshot.imageDigest ? "user-supplied snapshot digest" : "resolved image digest unknown",
       runtimeStatus: pythonRuntime ? "observed for labelled environment" : "unknown",
@@ -297,6 +319,7 @@ async function main() {
       inventoryOnly: findings.filter(item => item.assessment === "inventory-only").length, bytesScanned, incomplete },
     inventory, pqcSignals: pqc, coverage: { skipped, longLines, errors },
   };
+  assertContract("inventory", report);
   const dynamicImports = pythonProject?.status === "parsed" ? pythonProject.dynamicImports : syntaxAnalysis.flatMap(file => file.flow?.dynamicImports ?? []);
   const dynamicDispatch = pythonProject?.status === "parsed" ? pythonProject.dynamicDispatch : syntaxAnalysis.flatMap(file => file.flow?.dynamicDispatch ?? []);
   const methodResolution = pythonProject?.status === "parsed" ? pythonProject.methodResolution : syntaxAnalysis.flatMap(file => file.flow?.methodResolution ?? []);
@@ -320,6 +343,8 @@ async function main() {
       ...item.locations.filter(location => location.dataFlow).map(location => "  Static flow " + location.dataFlow!.resolvedCallee + " -> " + location.dataFlow!.algorithm + " at " + location.path + ":" + location.line),
       ...item.locations.map(location => "  " + location.path + ":" + location.line + " — " + location.assessmentReason), "",
     ]),
+    "Migration actions (declarations are not runtime verification):",
+    ...migrationActions.map(action => "  " + action.id + " " + action.state + " / " + action.evidenceStatus + " / owner " + action.owner),
     "PQC text signals: " + pqc.length + " files.",
     ...tlsProbes.map(probe => "TLS " + probe.target.origin + ": baseline " + probe.baseline.outcome + "; hybrid " + probe.hybrid.outcome + "; verified hybrid " + probe.hybrid.verifiedHybridKeyExchange),
     "Connection references: " + references.length,
@@ -352,12 +377,18 @@ async function main() {
     ...errors.map(file => "  Error " + file.path + " — " + file.reason), "",
     ...report.limitations, "",
   ];
-  const rendered = values.format === "json" ? JSON.stringify(report, null, 2) + "\n" : lines.join("\n");
+  const rendered = values.format === "json" ? JSON.stringify(values.redact ? redactReport(report) : report, null, 2) + "\n" : lines.join("\n");
+  if (actionOutput) {
+    const template = actionTemplate(projectIdentity, migrationActions, actions);
+    assertContract("actions", template);
+    await writeFile(actionOutput, JSON.stringify(template, null, 2) + "\n", { flag: "wx" });
+  }
   if (snapshotOutput && pythonRuntime) await writeFile(snapshotOutput, JSON.stringify(pythonRuntime.snapshot, null, 2) + "\n", { flag: "wx" });
   if (reviewOutput) {
     const template = { schemaVersion: "1.0", projectIdentity, records: findings.map(finding => records.get(finding.id) ?? {
       findingId: finding.id, evidenceHash: finding.evidenceHash, decision: "unreviewed", reviewer: "", reason: "", reviewedAt: null,
     }).concat(reviews.records.filter(record => !currentIds.has(record.findingId))) };
+    assertContract("reviews", template);
     await writeFile(reviewOutput, JSON.stringify(template, null, 2) + "\n", { flag: "wx" });
   }
   if (output) {

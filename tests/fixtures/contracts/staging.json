@@ -1,0 +1,266 @@
+{
+  "schemaVersion": "1.0",
+  "recipe": {
+    "schemaVersion": "1.0",
+    "id": "openssl35-hybrid-tls",
+    "version": "1.0.0",
+    "title": "OpenSSL 3.5 hybrid TLS staging migration",
+    "owner": "TLS termination operator",
+    "supportedServer": "OpenSSL 3.5.x s_server",
+    "supportedClients": [
+      "OpenSSL 3.5.x compatible defaults",
+      "OpenSSL 3.5.x restricted to X25519",
+      "Node.js HTTPS client using the staging CA"
+    ],
+    "purpose": "Demonstrate validated hybrid key agreement while preserving TLS 1.3 classical fallback",
+    "before": {
+      "groups": "X25519:P-256",
+      "serverPreference": true
+    },
+    "after": {
+      "groups": "X25519MLKEM768:X25519:P-256",
+      "serverPreference": true
+    },
+    "rollback": {
+      "groups": "X25519:P-256",
+      "serverPreference": true
+    },
+    "prerequisites": [
+      "Control of the TLS termination process",
+      "OpenSSL 3.5.x with X25519MLKEM768 support",
+      "Node.js 20.9 or newer",
+      "Loopback socket access"
+    ],
+    "compatibilityPolicy": "TLS 1.3 classical X25519 connections remain accepted and are reported as classical",
+    "scope": "Ephemeral local staging server. Public infrastructure and application-layer end-to-end encryption require separate recipes.",
+    "rollbackTrigger": "Any failed certificate, hybrid negotiation, compatibility, or HTTP smoke gate after applying the configuration",
+    "verification": [
+      "Before hybrid-only offer is rejected",
+      "After hybrid-only offer validates and negotiates X25519MLKEM768",
+      "After classical-only offer validates and negotiates X25519",
+      "HTTPS GET succeeds before, after, and following rollback",
+      "Rollback restores classical negotiation and rejection of hybrid-only offer"
+    ]
+  },
+  "recipeSha256": "9f5b31dfad0c2f50079e6eeff078aeaaa37547877c9bff91f443533c7bc7e7a1",
+  "toolVersion": "0.1.0",
+  "clientVersion": "OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)",
+  "nodeVersion": "v24.13.0",
+  "platform": "win32",
+  "architecture": "x64",
+  "implementation": {
+    "status": "unknown",
+    "commit": null,
+    "dirty": null
+  },
+  "startedAt": "2026-12-04T00:00:00Z",
+  "finishedAt": "2026-12-04T00:00:00Z",
+  "environment": "ephemeral loopback staging",
+  "port": 443,
+  "certificatePemSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "stages": [
+    {
+      "name": "before",
+      "configuration": "X25519:P-256",
+      "observedAt": "2026-12-04T00:00:00Z",
+      "probes": {
+        "target": {
+          "host": "fixture.invalid",
+          "port": "443",
+          "origin": "https://fixture.invalid"
+        },
+        "observedAt": "2026-12-04T00:00:00Z",
+        "clientVersion": "Synthetic OpenSSL fixture",
+        "clientCapabilities": {
+          "output": "X25519MLKEM768",
+          "exitCode": 0,
+          "errorCode": null
+        },
+        "postQuantumAuthentication": "not established",
+        "caSource": "Synthetic CA fixture",
+        "baseline": {
+          "outcome": "validated",
+          "certificateValidation": "valid",
+          "protocol": "TLSv1.3",
+          "cipher": "TLS_AES_256_GCM_SHA384",
+          "negotiatedGroup": "X25519MLKEM768",
+          "certificateSignatureAlgorithm": "RSA-PSS",
+          "connectedAddress": "192.0.2.1",
+          "verifiedHybridKeyExchange": true,
+          "rawEvidence": "Synthetic schema fixture, not a live probe",
+          "exitCode": 0,
+          "errorCode": null
+        },
+        "hybrid": {
+          "outcome": "protocol-rejected",
+          "certificateValidation": "unknown",
+          "protocol": "TLSv1.3",
+          "cipher": "TLS_AES_256_GCM_SHA384",
+          "negotiatedGroup": null,
+          "certificateSignatureAlgorithm": "RSA-PSS",
+          "connectedAddress": "192.0.2.1",
+          "verifiedHybridKeyExchange": false,
+          "rawEvidence": "Synthetic schema fixture, not a live probe",
+          "exitCode": 0,
+          "errorCode": null
+        },
+        "scope": "Synthetic fixture only"
+      },
+      "classical": {
+        "outcome": "validated",
+        "certificateValidation": "valid",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "negotiatedGroup": "X25519",
+        "certificateSignatureAlgorithm": "RSA-PSS",
+        "connectedAddress": "192.0.2.1",
+        "verifiedHybridKeyExchange": false,
+        "rawEvidence": "Synthetic schema fixture, not a live probe",
+        "exitCode": 0,
+        "errorCode": null
+      },
+      "smoke": {
+        "status": 200,
+        "certificateValidated": true
+      },
+      "passed": true
+    },
+    {
+      "name": "after",
+      "configuration": "X25519MLKEM768:X25519:P-256",
+      "observedAt": "2026-12-04T00:00:00Z",
+      "probes": {
+        "target": {
+          "host": "fixture.invalid",
+          "port": "443",
+          "origin": "https://fixture.invalid"
+        },
+        "observedAt": "2026-12-04T00:00:00Z",
+        "clientVersion": "Synthetic OpenSSL fixture",
+        "clientCapabilities": {
+          "output": "X25519MLKEM768",
+          "exitCode": 0,
+          "errorCode": null
+        },
+        "postQuantumAuthentication": "not established",
+        "caSource": "Synthetic CA fixture",
+        "baseline": {
+          "outcome": "validated",
+          "certificateValidation": "valid",
+          "protocol": "TLSv1.3",
+          "cipher": "TLS_AES_256_GCM_SHA384",
+          "negotiatedGroup": "X25519MLKEM768",
+          "certificateSignatureAlgorithm": "RSA-PSS",
+          "connectedAddress": "192.0.2.1",
+          "verifiedHybridKeyExchange": true,
+          "rawEvidence": "Synthetic schema fixture, not a live probe",
+          "exitCode": 0,
+          "errorCode": null
+        },
+        "hybrid": {
+          "outcome": "validated",
+          "certificateValidation": "valid",
+          "protocol": "TLSv1.3",
+          "cipher": "TLS_AES_256_GCM_SHA384",
+          "negotiatedGroup": "X25519MLKEM768",
+          "certificateSignatureAlgorithm": "RSA-PSS",
+          "connectedAddress": "192.0.2.1",
+          "verifiedHybridKeyExchange": true,
+          "rawEvidence": "Synthetic schema fixture, not a live probe",
+          "exitCode": 0,
+          "errorCode": null
+        },
+        "scope": "Synthetic fixture only"
+      },
+      "classical": {
+        "outcome": "validated",
+        "certificateValidation": "valid",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "negotiatedGroup": "X25519",
+        "certificateSignatureAlgorithm": "RSA-PSS",
+        "connectedAddress": "192.0.2.1",
+        "verifiedHybridKeyExchange": false,
+        "rawEvidence": "Synthetic schema fixture, not a live probe",
+        "exitCode": 0,
+        "errorCode": null
+      },
+      "smoke": {
+        "status": 200,
+        "certificateValidated": true
+      },
+      "passed": true
+    },
+    {
+      "name": "rollback",
+      "configuration": "X25519:P-256",
+      "observedAt": "2026-12-04T00:00:00Z",
+      "probes": {
+        "target": {
+          "host": "fixture.invalid",
+          "port": "443",
+          "origin": "https://fixture.invalid"
+        },
+        "observedAt": "2026-12-04T00:00:00Z",
+        "clientVersion": "Synthetic OpenSSL fixture",
+        "clientCapabilities": {
+          "output": "X25519MLKEM768",
+          "exitCode": 0,
+          "errorCode": null
+        },
+        "postQuantumAuthentication": "not established",
+        "caSource": "Synthetic CA fixture",
+        "baseline": {
+          "outcome": "validated",
+          "certificateValidation": "valid",
+          "protocol": "TLSv1.3",
+          "cipher": "TLS_AES_256_GCM_SHA384",
+          "negotiatedGroup": "X25519MLKEM768",
+          "certificateSignatureAlgorithm": "RSA-PSS",
+          "connectedAddress": "192.0.2.1",
+          "verifiedHybridKeyExchange": true,
+          "rawEvidence": "Synthetic schema fixture, not a live probe",
+          "exitCode": 0,
+          "errorCode": null
+        },
+        "hybrid": {
+          "outcome": "protocol-rejected",
+          "certificateValidation": "unknown",
+          "protocol": "TLSv1.3",
+          "cipher": "TLS_AES_256_GCM_SHA384",
+          "negotiatedGroup": null,
+          "certificateSignatureAlgorithm": "RSA-PSS",
+          "connectedAddress": "192.0.2.1",
+          "verifiedHybridKeyExchange": false,
+          "rawEvidence": "Synthetic schema fixture, not a live probe",
+          "exitCode": 0,
+          "errorCode": null
+        },
+        "scope": "Synthetic fixture only"
+      },
+      "classical": {
+        "outcome": "validated",
+        "certificateValidation": "valid",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "negotiatedGroup": "X25519",
+        "certificateSignatureAlgorithm": "RSA-PSS",
+        "connectedAddress": "192.0.2.1",
+        "verifiedHybridKeyExchange": false,
+        "rawEvidence": "Synthetic schema fixture, not a live probe",
+        "exitCode": 0,
+        "errorCode": null
+      },
+      "smoke": {
+        "status": 200,
+        "certificateValidated": true
+      },
+      "passed": true
+    }
+  ],
+  "failures": [],
+  "passed": true,
+  "intentionalFailureExercise": false,
+  "finalState": "staging server stopped and temporary certificate material removed",
+  "scope": "Validated TLS 1.3 hybrid key agreement and classical fallback in this staging harness. RSA certificate authentication remains classical."
+}

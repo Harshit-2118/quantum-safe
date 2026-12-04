@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "1.0",
+  "format": "quantumsafe-redacted",
+  "sourceSchemaVersion": "1.13",
+  "toolVersion": "0.1.0",
+  "disclosure": {
+    "profile": "restricted",
+    "removed": [
+      "Paths, source, hashes, Git and project identities",
+      "Origins, addresses, ports, timestamps and raw probe output",
+      "Actors, reasons, plans, commands, runtime and dependency values"
+    ],
+    "retained": [
+      "Bundled algorithm labels, severity and counts",
+      "Assessment, review and action enums",
+      "Aggregate coverage and TLS outcomes"
+    ],
+    "correlation": "Ordinals are local to this export. Counts and algorithms can still identify a project; this is data minimization, not guaranteed anonymity."
+  },
+  "summary": {
+    "totalFilesScanned": 1,
+    "totalFindings": 2,
+    "reviewRequired": 2,
+    "staleReviews": 0,
+    "inventoryOnly": 0,
+    "bytesScanned": 34,
+    "incomplete": false
+  },
+  "inventory": [
+    {
+      "algorithm": "MD5",
+      "category": "Hash",
+      "severity": "Critical",
+      "occurrences": 1,
+      "filesCount": 1,
+      "reviewRequired": true,
+      "findings": [
+        {
+          "ordinal": 1,
+          "assessment": "needs-review",
+          "reviewStatus": "unreviewed",
+          "actionState": "review-required",
+          "evidenceStatus": "observed",
+          "planReadiness": "needs-operator-input"
+        }
+      ]
+    },
+    {
+      "algorithm": "Python hashlib md5",
+      "category": "Hash",
+      "severity": "Critical",
+      "occurrences": 1,
+      "filesCount": 1,
+      "reviewRequired": true,
+      "findings": [
+        {
+          "ordinal": 2,
+          "assessment": "needs-review",
+          "reviewStatus": "unreviewed",
+          "actionState": "review-required",
+          "evidenceStatus": "observed",
+          "planReadiness": "needs-operator-input"
+        }
+      ]
+    }
+  ],
+  "tlsConnections": []
+}

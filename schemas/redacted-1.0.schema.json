@@ -1,0 +1,272 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://quantumsafe.invalid/schemas/redacted-1.0.schema.json",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "format": {
+      "const": "quantumsafe-redacted"
+    },
+    "sourceSchemaVersion": {
+      "const": "1.13"
+    },
+    "toolVersion": {
+      "type": "string"
+    },
+    "disclosure": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "restricted"
+        },
+        "removed": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "retained": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "correlation": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "profile",
+        "removed",
+        "retained",
+        "correlation"
+      ],
+      "additionalProperties": false
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "totalFilesScanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "totalFindings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reviewRequired": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "staleReviews": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inventoryOnly": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bytesScanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "incomplete": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "totalFilesScanned",
+        "totalFindings",
+        "reviewRequired",
+        "staleReviews",
+        "inventoryOnly",
+        "bytesScanned",
+        "incomplete"
+      ],
+      "additionalProperties": false
+    },
+    "inventory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "algorithm": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "category": {
+            "enum": [
+              "Asymmetric",
+              "Hash",
+              "Symmetric",
+              "Protocol",
+              "Key Exchange"
+            ]
+          },
+          "severity": {
+            "enum": [
+              "Critical",
+              "High",
+              "Medium"
+            ]
+          },
+          "occurrences": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "filesCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reviewRequired": {
+            "type": "boolean"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ordinal": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "assessment": {
+                  "enum": [
+                    "inventory-only",
+                    "needs-review"
+                  ]
+                },
+                "reviewStatus": {
+                  "enum": [
+                    "unreviewed",
+                    "current",
+                    "stale"
+                  ]
+                },
+                "actionState": {
+                  "enum": [
+                    "inventory-observation",
+                    "review-required",
+                    "migration-planned",
+                    "change-implemented",
+                    "blocked",
+                    "verified-for-stated-scope"
+                  ]
+                },
+                "evidenceStatus": {
+                  "enum": [
+                    "observed",
+                    "inferred",
+                    "reviewer-confirmed",
+                    "verified",
+                    "unknown"
+                  ]
+                },
+                "planReadiness": {
+                  "enum": [
+                    "not-required",
+                    "needs-operator-input",
+                    "operator-supplied"
+                  ]
+                }
+              },
+              "required": [
+                "ordinal",
+                "assessment",
+                "reviewStatus",
+                "actionState",
+                "evidenceStatus",
+                "planReadiness"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 0
+          }
+        },
+        "required": [
+          "algorithm",
+          "category",
+          "severity",
+          "occurrences",
+          "filesCount",
+          "reviewRequired",
+          "findings"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "tlsConnections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ordinal": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "baselineOutcome": {
+            "enum": [
+              "unclassified-failure",
+              "timeout",
+              "client-unavailable",
+              "certificate-failure",
+              "unsupported-client-group",
+              "protocol-rejected",
+              "network-failure",
+              "validated"
+            ]
+          },
+          "hybridOutcome": {
+            "enum": [
+              "unclassified-failure",
+              "timeout",
+              "client-unavailable",
+              "certificate-failure",
+              "unsupported-client-group",
+              "protocol-rejected",
+              "network-failure",
+              "validated"
+            ]
+          },
+          "certificateValidation": {
+            "enum": [
+              "valid",
+              "failed",
+              "unknown"
+            ]
+          },
+          "verifiedHybridKeyExchange": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ordinal",
+          "baselineOutcome",
+          "hybridOutcome",
+          "certificateValidation",
+          "verifiedHybridKeyExchange"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "format",
+    "sourceSchemaVersion",
+    "toolVersion",
+    "disclosure",
+    "summary",
+    "inventory",
+    "tlsConnections"
+  ],
+  "additionalProperties": false
+}

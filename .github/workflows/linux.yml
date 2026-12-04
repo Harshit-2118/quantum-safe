@@ -31,6 +31,9 @@ jobs:
           npm run lint
           npx tsc --noEmit --incremental false
           npm test
+          npm run schemas:generate
+          git diff --exit-code -- schemas
+          npm run test:acceptance
           QS_TEST_PYTHON=python3 npm run test:cli
           npm run test:context
           QS_TEST_PYTHON=python3 npm run test:python-context
@@ -63,3 +66,25 @@ jobs:
           name: linux-staging-evidence
           path: validation/*.json
           if-no-files-found: ignore
+  windows-onboarding:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Clean installation and CLI acceptance
+        shell: pwsh
+        run: |
+          npm.cmd ci --legacy-peer-deps
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run scan -- --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run test:acceptance
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run test:cli
+          exit $LASTEXITCODE

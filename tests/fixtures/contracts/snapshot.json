@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0",
+  "collectedAt": "2026-12-04T00:00:00Z",
+  "environmentId": "synthetic-only",
+  "origin": "local",
+  "imageDigest": null,
+  "pythonVersion": "3.12.0",
+  "opensslVersion": "Synthetic OpenSSL",
+  "packages": [
+    {
+      "name": "flask",
+      "version": "3.0.0"
+    }
+  ],
+  "errors": []
+}

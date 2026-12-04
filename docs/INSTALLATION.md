@@ -12,7 +12,7 @@ these commands in PowerShell or a Linux shell.
 
 ~~~sh
 git clone https://github.com/Harshit-2118/quantum-safe.git
-cd quantumsafe-scanner
+cd quantum-safe
 npm ci --legacy-peer-deps
 npm run scan -- --help
 ~~~
@@ -41,6 +41,12 @@ npm run scan -- /path/to/project --format json --output inventory.json
 Output paths are relative to the current working directory. Exit 0 means completed,
 1 means a requested severity threshold was met, and 2 means error or incomplete
 coverage. Read the coverage section even when the command succeeds.
+
+For migration action records, contract validation and restricted sharing, follow
+[Reports and actions](REPORTS_AND_ACTIONS.md). Run `npm run test:acceptance` to
+check the committed contracts and CLI privacy/state boundaries. Automated clean
+installation checks cover Node 24 on Windows and Debian Trixie; independent
+operator reproduction is tracked separately in [MVP acceptance](MVP_ACCEPTANCE.md).
 
 Add --python with an interpreter path and --environment-id for explicit local
 runtime collection. Snapshot import uses --python-snapshot. Neither a local

@@ -1,6 +1,10 @@
 # QuantumSafe product requirements
 
 Draft version 1.0
+
+Status tracking — requirements below retain their original planning baseline.
+See [the frozen MVP acceptance ledger](MVP_ACCEPTANCE.md) for current implementation
+evidence, open gates, and the boundary before a real deployment migration.
 Prepared December 4, 2026
 Product owner — Harshit
 Initial implementation — QuantumSafe Scanner

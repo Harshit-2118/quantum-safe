@@ -1,0 +1,704 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://quantumsafe.invalid/schemas/staging-1.0.schema.json",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "recipe": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "const": "openssl35-hybrid-tls"
+        },
+        "version": {
+          "const": "1.0.0"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "additionalProperties": true
+    },
+    "recipeSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "toolVersion": {
+      "type": "string"
+    },
+    "clientVersion": {
+      "type": "string"
+    },
+    "nodeVersion": {
+      "type": "string"
+    },
+    "platform": {
+      "type": "string"
+    },
+    "architecture": {
+      "type": "string"
+    },
+    "implementation": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "available",
+            "unknown"
+          ]
+        },
+        "commit": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dirty": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "commit",
+        "dirty"
+      ],
+      "additionalProperties": false
+    },
+    "startedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "finishedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "environment": {
+      "const": "ephemeral loopback staging"
+    },
+    "port": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "certificatePemSha256": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "enum": [
+              "before",
+              "after",
+              "rollback"
+            ]
+          },
+          "configuration": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "probes": {
+            "type": "object",
+            "properties": {
+              "target": {
+                "type": "object",
+                "properties": {
+                  "host": {
+                    "type": "string"
+                  },
+                  "port": {
+                    "type": "string"
+                  },
+                  "origin": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "host",
+                  "port",
+                  "origin"
+                ],
+                "additionalProperties": false
+              },
+              "observedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "clientVersion": {
+                "type": "string"
+              },
+              "clientCapabilities": {
+                "type": "object",
+                "properties": {
+                  "output": {
+                    "type": "string"
+                  },
+                  "exitCode": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "errorCode": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "output",
+                  "exitCode",
+                  "errorCode"
+                ],
+                "additionalProperties": false
+              },
+              "postQuantumAuthentication": {
+                "const": "not established"
+              },
+              "caSource": {
+                "type": "string"
+              },
+              "baseline": {
+                "type": "object",
+                "properties": {
+                  "outcome": {
+                    "enum": [
+                      "unclassified-failure",
+                      "timeout",
+                      "client-unavailable",
+                      "certificate-failure",
+                      "unsupported-client-group",
+                      "protocol-rejected",
+                      "network-failure",
+                      "validated"
+                    ]
+                  },
+                  "certificateValidation": {
+                    "enum": [
+                      "valid",
+                      "failed",
+                      "unknown"
+                    ]
+                  },
+                  "protocol": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cipher": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "negotiatedGroup": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "certificateSignatureAlgorithm": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "connectedAddress": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "verifiedHybridKeyExchange": {
+                    "type": "boolean"
+                  },
+                  "rawEvidence": {
+                    "type": "string"
+                  },
+                  "exitCode": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "errorCode": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "outcome",
+                  "certificateValidation",
+                  "verifiedHybridKeyExchange",
+                  "negotiatedGroup",
+                  "rawEvidence"
+                ],
+                "additionalProperties": false,
+                "if": {
+                  "properties": {
+                    "verifiedHybridKeyExchange": {
+                      "const": true
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "protocol"
+                  ],
+                  "properties": {
+                    "outcome": {
+                      "const": "validated"
+                    },
+                    "certificateValidation": {
+                      "const": "valid"
+                    },
+                    "protocol": {
+                      "const": "TLSv1.3"
+                    },
+                    "negotiatedGroup": {
+                      "const": "X25519MLKEM768"
+                    }
+                  }
+                }
+              },
+              "hybrid": {
+                "type": "object",
+                "properties": {
+                  "outcome": {
+                    "enum": [
+                      "unclassified-failure",
+                      "timeout",
+                      "client-unavailable",
+                      "certificate-failure",
+                      "unsupported-client-group",
+                      "protocol-rejected",
+                      "network-failure",
+                      "validated"
+                    ]
+                  },
+                  "certificateValidation": {
+                    "enum": [
+                      "valid",
+                      "failed",
+                      "unknown"
+                    ]
+                  },
+                  "protocol": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cipher": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "negotiatedGroup": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "certificateSignatureAlgorithm": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "connectedAddress": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "verifiedHybridKeyExchange": {
+                    "type": "boolean"
+                  },
+                  "rawEvidence": {
+                    "type": "string"
+                  },
+                  "exitCode": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "errorCode": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "outcome",
+                  "certificateValidation",
+                  "verifiedHybridKeyExchange",
+                  "negotiatedGroup",
+                  "rawEvidence"
+                ],
+                "additionalProperties": false,
+                "if": {
+                  "properties": {
+                    "verifiedHybridKeyExchange": {
+                      "const": true
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "protocol"
+                  ],
+                  "properties": {
+                    "outcome": {
+                      "const": "validated"
+                    },
+                    "certificateValidation": {
+                      "const": "valid"
+                    },
+                    "protocol": {
+                      "const": "TLSv1.3"
+                    },
+                    "negotiatedGroup": {
+                      "const": "X25519MLKEM768"
+                    }
+                  }
+                }
+              },
+              "scope": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "target",
+              "observedAt",
+              "clientVersion",
+              "clientCapabilities",
+              "postQuantumAuthentication",
+              "caSource",
+              "baseline",
+              "hybrid",
+              "scope"
+            ],
+            "additionalProperties": false
+          },
+          "classical": {
+            "type": "object",
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "unclassified-failure",
+                  "timeout",
+                  "client-unavailable",
+                  "certificate-failure",
+                  "unsupported-client-group",
+                  "protocol-rejected",
+                  "network-failure",
+                  "validated"
+                ]
+              },
+              "certificateValidation": {
+                "enum": [
+                  "valid",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "protocol": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "cipher": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "negotiatedGroup": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "certificateSignatureAlgorithm": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "connectedAddress": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "verifiedHybridKeyExchange": {
+                "type": "boolean"
+              },
+              "rawEvidence": {
+                "type": "string"
+              },
+              "exitCode": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "errorCode": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "outcome",
+              "certificateValidation",
+              "verifiedHybridKeyExchange",
+              "negotiatedGroup",
+              "rawEvidence"
+            ],
+            "additionalProperties": false,
+            "if": {
+              "properties": {
+                "verifiedHybridKeyExchange": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "protocol"
+              ],
+              "properties": {
+                "outcome": {
+                  "const": "validated"
+                },
+                "certificateValidation": {
+                  "const": "valid"
+                },
+                "protocol": {
+                  "const": "TLSv1.3"
+                },
+                "negotiatedGroup": {
+                  "const": "X25519MLKEM768"
+                }
+              }
+            }
+          },
+          "smoke": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "certificateValidated": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "status",
+              "certificateValidated"
+            ],
+            "additionalProperties": false
+          },
+          "passed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "configuration",
+          "observedAt",
+          "probes",
+          "classical",
+          "smoke",
+          "passed"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "failures": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 0
+    },
+    "passed": {
+      "type": "boolean"
+    },
+    "intentionalFailureExercise": {
+      "type": "boolean"
+    },
+    "finalState": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "scope": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "recipe",
+    "recipeSha256",
+    "toolVersion",
+    "clientVersion",
+    "nodeVersion",
+    "platform",
+    "architecture",
+    "implementation",
+    "startedAt",
+    "finishedAt",
+    "environment",
+    "port",
+    "certificatePemSha256",
+    "stages",
+    "failures",
+    "passed",
+    "intentionalFailureExercise",
+    "finalState",
+    "scope"
+  ],
+  "additionalProperties": false
+}

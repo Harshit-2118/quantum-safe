@@ -1,0 +1,91 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://quantumsafe.invalid/schemas/python-snapshot-1.0.schema.json",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "collectedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "environmentId": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "origin": {
+      "enum": [
+        "local",
+        "image-build",
+        "deployed"
+      ]
+    },
+    "imageDigest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "pythonVersion": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "opensslVersion": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "name",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 0
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "collectedAt",
+    "environmentId",
+    "origin",
+    "imageDigest",
+    "pythonVersion",
+    "opensslVersion",
+    "packages",
+    "errors"
+  ],
+  "additionalProperties": false
+}

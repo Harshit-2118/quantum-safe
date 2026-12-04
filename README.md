@@ -11,6 +11,12 @@ Built with **Next.js 16 · TypeScript · Tailwind CSS 4 · shadcn/ui · Recharts
 
 [Platform validation results](docs/VALIDATION.md)
 
+Current checkpoint: [frozen MVP acceptance ledger](docs/MVP_ACCEPTANCE.md).
+Python feature work, baseline comparison and SARIF are deferred. CLI inventory
+schema 1.13 adds [migration action records, contract validation and restricted
+redacted exports](docs/REPORTS_AND_ACTIONS.md). Independent reproduction and a
+real deployed migration remain explicit gates.
+
 ---
 
 ## Local project inventory

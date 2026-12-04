@@ -83,3 +83,7 @@ requirements.
 
 Re-run this review when dependencies or distribution formats change. Maintain
 exact package versions and artifact identities with each release review.
+
+The acceptance checkpoint makes the existing lockfile dependency Ajv 6.15.0
+a direct dependency for local Draft-07 validation. Its installed package and
+lockfile declare MIT; no third-party source was copied into the repository.

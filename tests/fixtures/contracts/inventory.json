@@ -1,0 +1,439 @@
+{
+  "schemaVersion": "1.13",
+  "tool": "QuantumSafe Scanner",
+  "generatedAt": "2026-12-04T00:00:00Z",
+  "syntaxAnalysis": {
+    "analyzerVersion": "typescript-context-1",
+    "pythonAnalyzerVersion": null,
+    "files": [
+      {
+        "path": "app.py",
+        "status": "unsupported-language"
+      }
+    ],
+    "pythonProject": null
+  },
+  "tlsProbes": [
+    {
+      "target": {
+        "host": "fixture.invalid",
+        "port": "443",
+        "origin": "https://fixture.invalid"
+      },
+      "observedAt": "2026-12-04T00:00:00Z",
+      "clientVersion": "Synthetic OpenSSL fixture",
+      "clientCapabilities": {
+        "output": "X25519MLKEM768",
+        "exitCode": 0,
+        "errorCode": null
+      },
+      "postQuantumAuthentication": "not established",
+      "caSource": "Synthetic CA fixture",
+      "baseline": {
+        "outcome": "validated",
+        "certificateValidation": "valid",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "negotiatedGroup": "X25519MLKEM768",
+        "certificateSignatureAlgorithm": "RSA-PSS",
+        "connectedAddress": "192.0.2.1",
+        "verifiedHybridKeyExchange": true,
+        "rawEvidence": "Synthetic schema fixture, not a live probe",
+        "exitCode": 0,
+        "errorCode": null
+      },
+      "hybrid": {
+        "outcome": "validated",
+        "certificateValidation": "valid",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "negotiatedGroup": "X25519MLKEM768",
+        "certificateSignatureAlgorithm": "RSA-PSS",
+        "connectedAddress": "192.0.2.1",
+        "verifiedHybridKeyExchange": true,
+        "rawEvidence": "Synthetic schema fixture, not a live probe",
+        "exitCode": 0,
+        "errorCode": null
+      },
+      "scope": "Synthetic fixture only"
+    }
+  ],
+  "connectionMap": {
+    "references": [],
+    "publicEndpoints": [],
+    "providerHops": [],
+    "limitations": "URL references can be examples, tests, or disabled features. Relative requests, redirects, and dynamic destinations need review. No discovered endpoint is probed automatically."
+  },
+  "migrationActions": [
+    {
+      "id": "qsa1-0e44b3fec1fb8637913f248e5d8fdfbd46fa2457f947b8eb65e817883e1e5643",
+      "subject": {
+        "kind": "source-finding",
+        "findingId": "qs1-9341b08e0c477006cca0a54068b6f7a20e777cbb786efb05d55025d3ca8ca1cc",
+        "origin": null
+      },
+      "evidenceHash": "3af1a1a18deb42e1a758baa7de88cb7a022f4a125ad36e856dbbd15a130a0889",
+      "title": "MD5",
+      "state": "review-required",
+      "recordStatus": "unreviewed",
+      "operatorRecord": null,
+      "priority": "high",
+      "evidenceStatus": "observed",
+      "owner": "unassigned",
+      "component": "Application code or configuration owner",
+      "reason": "Review the matched code and data flow to confirm the rule applies.",
+      "planReadiness": "needs-operator-input",
+      "supportedVersions": [
+        "Target library and runtime versions require operator confirmation."
+      ],
+      "prerequisites": [
+        "Confirm the security purpose, data sensitivity, and control owner.",
+        "Record the target library/runtime and a supported migration recipe before implementing a change."
+      ],
+      "proposedChange": "Establish whether the digest is a fingerprint, password operation, signature component, or authenticator before selecting a replacement.",
+      "compatibilityTests": [
+        "Run the application's tests and check protocol/stored-format compatibility in staging."
+      ],
+      "rollback": [
+        "Record the previous artifact/configuration and an owner-approved rollback procedure before applying a change."
+      ],
+      "verificationCommands": [
+        "npm run scan -- <project> --format json",
+        "Record and run the chosen recipe's authenticated runtime verification commands."
+      ],
+      "dataSensitivity": "unknown; requires application review",
+      "retentionAssumptions": "unknown; requires application review",
+      "verification": {
+        "status": "unverified",
+        "scope": "Source evidence and operator declarations only; runtime protection is unverified.",
+        "observedAt": null,
+        "changeAttribution": "No code or deployment change is performed by inventory collection."
+      }
+    },
+    {
+      "id": "qsa1-a50a49828be84b512473fdd849ca703c248744444cb1d43b0a4640ad015c6420",
+      "subject": {
+        "kind": "source-finding",
+        "findingId": "qs1-d6e162722d2bacfb68d20927f7377ae753a8921bdb18824d367526e214fbb947",
+        "origin": null
+      },
+      "evidenceHash": "7acf1efd05ad7ebf26a122321f7d4c287e11c33debe5971b8b695ea758a9b3d7",
+      "title": "Python hashlib md5",
+      "state": "review-required",
+      "recordStatus": "unreviewed",
+      "operatorRecord": null,
+      "priority": "high",
+      "evidenceStatus": "observed",
+      "owner": "unassigned",
+      "component": "Application code or configuration owner",
+      "reason": "Review the matched code and data flow to confirm the rule applies.",
+      "planReadiness": "needs-operator-input",
+      "supportedVersions": [
+        "Target library and runtime versions require operator confirmation."
+      ],
+      "prerequisites": [
+        "Confirm the security purpose, data sensitivity, and control owner.",
+        "Record the target library/runtime and a supported migration recipe before implementing a change."
+      ],
+      "proposedChange": "Establish whether the digest is a fingerprint, password operation, signature component, or authenticator before selecting a replacement.",
+      "compatibilityTests": [
+        "Run the application's tests and check protocol/stored-format compatibility in staging."
+      ],
+      "rollback": [
+        "Record the previous artifact/configuration and an owner-approved rollback procedure before applying a change."
+      ],
+      "verificationCommands": [
+        "npm run scan -- <project> --format json",
+        "Record and run the chosen recipe's authenticated runtime verification commands."
+      ],
+      "dataSensitivity": "unknown; requires application review",
+      "retentionAssumptions": "unknown; requires application review",
+      "verification": {
+        "status": "unverified",
+        "scope": "Source evidence and operator declarations only; runtime protection is unverified.",
+        "observedAt": null,
+        "changeAttribution": "No code or deployment change is performed by inventory collection."
+      }
+    },
+    {
+      "id": "qsa1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "subject": {
+        "kind": "tls-connection",
+        "findingId": null,
+        "origin": "https://fixture.invalid"
+      },
+      "evidenceHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "title": "MD5",
+      "state": "verified-for-stated-scope",
+      "recordStatus": "unreviewed",
+      "operatorRecord": null,
+      "priority": "high",
+      "evidenceStatus": "verified",
+      "owner": "unassigned",
+      "component": "Application code or configuration owner",
+      "reason": "Review the matched code and data flow to confirm the rule applies.",
+      "planReadiness": "needs-operator-input",
+      "supportedVersions": [
+        "Target library and runtime versions require operator confirmation."
+      ],
+      "prerequisites": [
+        "Confirm the security purpose, data sensitivity, and control owner.",
+        "Record the target library/runtime and a supported migration recipe before implementing a change."
+      ],
+      "proposedChange": "Establish whether the digest is a fingerprint, password operation, signature component, or authenticator before selecting a replacement.",
+      "compatibilityTests": [
+        "Run the application's tests and check protocol/stored-format compatibility in staging."
+      ],
+      "rollback": [
+        "Record the previous artifact/configuration and an owner-approved rollback procedure before applying a change."
+      ],
+      "verificationCommands": [
+        "npm run scan -- <project> --format json",
+        "Record and run the chosen recipe's authenticated runtime verification commands."
+      ],
+      "dataSensitivity": "unknown; requires application review",
+      "retentionAssumptions": "unknown; requires application review",
+      "verification": {
+        "status": "verified",
+        "scope": "Synthetic key agreement fixture only",
+        "observedAt": "2026-12-04T00:00:00Z",
+        "changeAttribution": "No change performed"
+      }
+    }
+  ],
+  "actionRecords": {
+    "unmatched": []
+  },
+  "python": {
+    "dependencies": {
+      "declarations": [],
+      "files": [],
+      "issues": [],
+      "installedVersions": "unknown until supplied by an environment snapshot",
+      "markerPolicy": "Markers and extras are recorded without resolution. Constraints do not establish installation."
+    },
+    "runtime": null,
+    "runtimeError": null,
+    "declaredImages": [],
+    "imageIdentityStatus": "resolved image digest unknown",
+    "runtimeStatus": "unknown",
+    "deployedRuntimeStatus": "unknown"
+  },
+  "provenance": {
+    "toolVersion": "0.1.0",
+    "ruleSetVersion": "f7e98918c6157d2365f2238b9a2594fd3edd800daf082df0f46e88ffe1e42cd4",
+    "findingIdVersion": "qs1",
+    "projectIdentity": "0000000000000000000000000000000000000000000000000000000000000000",
+    "gitBefore": {
+      "status": "unknown",
+      "commit": null,
+      "dirty": null
+    },
+    "gitAfter": {
+      "status": "unknown",
+      "commit": null,
+      "dirty": null
+    },
+    "options": {
+      "exclusions": [],
+      "defaultExclusions": [
+        ".aws",
+        ".env",
+        ".git",
+        ".hg",
+        ".idea",
+        ".netrc",
+        ".next",
+        ".npmrc",
+        ".nuxt",
+        ".pypirc",
+        ".pytest_cache",
+        ".ruff_cache",
+        ".ssh",
+        ".svn",
+        ".venv",
+        "__pycache__",
+        "build",
+        "coverage",
+        "dist",
+        "node_modules",
+        "target",
+        "vendor",
+        "venv"
+      ],
+      "extensions": [
+        ".c",
+        ".cc",
+        ".cjs",
+        ".conf",
+        ".config",
+        ".cpp",
+        ".cs",
+        ".go",
+        ".gradle",
+        ".h",
+        ".hcl",
+        ".hpp",
+        ".html",
+        ".ini",
+        ".java",
+        ".js",
+        ".json",
+        ".jsx",
+        ".kt",
+        ".kts",
+        ".mjs",
+        ".php",
+        ".properties",
+        ".ps1",
+        ".py",
+        ".rb",
+        ".rs",
+        ".scala",
+        ".sh",
+        ".sql",
+        ".svelte",
+        ".swift",
+        ".tf",
+        ".toml",
+        ".ts",
+        ".tsx",
+        ".vue",
+        ".xml",
+        ".yaml",
+        ".yml"
+      ],
+      "configNames": [
+        "CMakeLists.txt",
+        "Dockerfile",
+        "Gemfile",
+        "Makefile",
+        "ssh_config",
+        "sshd_config"
+      ],
+      "lockfiles": [
+        "bun.lock",
+        "composer.lock",
+        "package-lock.json",
+        "pnpm-lock.yaml",
+        "yarn.lock"
+      ],
+      "maxLineLength": 2000,
+      "maxFileMb": 2
+    },
+    "sourceFiles": [
+      {
+        "path": "app.py",
+        "sha256": "a67e503a8ea4f4d627a225522ed50959c23ea6d3f9c4b34949a337806491fa46"
+      }
+    ]
+  },
+  "reviewRecords": {
+    "unmatched": []
+  },
+  "scope": "Recognized source and configuration files using bundled detection rules",
+  "limitations": [
+    "Pattern matches require review of actual cryptographic use and data flow.",
+    "Python declarations and supplied runtime evidence are inventoried. Deployed connections need separate inspection.",
+    "Comments, imports, strings, and test fixtures can produce matches.",
+    "Migration advice comes from bundled rule metadata and requires verification for the target library and protocol.",
+    "Lines over 2000 characters are omitted by the scanner.",
+    "PQC text signals indicate mentions and require confirmation of active use.",
+    "Default exclusions and --exclude are applied. Git ignore files are not interpreted."
+  ],
+  "summary": {
+    "totalFilesScanned": 1,
+    "totalFindings": 2,
+    "reviewRequired": 2,
+    "staleReviews": 0,
+    "inventoryOnly": 0,
+    "bytesScanned": 34,
+    "incomplete": false
+  },
+  "inventory": [
+    {
+      "algorithm": "MD5",
+      "category": "Hash",
+      "severity": "Critical",
+      "occurrences": 1,
+      "files": [
+        "app.py"
+      ],
+      "reviewRequired": true,
+      "reason": "MD5 matched a source pattern. Determine its actual security purpose and runtime configuration before assigning a migration action.",
+      "recommendedChange": "Establish whether the digest is a fingerprint, password operation, signature component, or authenticator before selecting a replacement.",
+      "example": "Inventory the call site, document its inputs and consumers, then validate a purpose-specific replacement in staging.",
+      "confidence": "Pattern evidence; human review required",
+      "sourceReferences": [
+        "https://www.rfc-editor.org/rfc/rfc6151.html",
+        "https://docs.python.org/3/library/hashlib.html"
+      ],
+      "contentProvenance": {
+        "version": "authored-2026-12-04",
+        "license": "MIT",
+        "method": "Independent patterns and original guidance; factual algorithm/API identifiers retained."
+      },
+      "locations": [
+        {
+          "id": "qs1-9341b08e0c477006cca0a54068b6f7a20e777cbb786efb05d55025d3ca8ca1cc",
+          "evidenceHash": "3af1a1a18deb42e1a758baa7de88cb7a022f4a125ad36e856dbbd15a130a0889",
+          "review": {
+            "status": "unreviewed",
+            "record": null
+          },
+          "path": "app.py",
+          "line": 2,
+          "column": 9,
+          "matchedText": "md5",
+          "assessment": "needs-review",
+          "assessmentReason": "Review the matched code and data flow to confirm the rule applies."
+        }
+      ]
+    },
+    {
+      "algorithm": "Python hashlib md5",
+      "category": "Hash",
+      "severity": "Critical",
+      "occurrences": 1,
+      "files": [
+        "app.py"
+      ],
+      "reviewRequired": true,
+      "reason": "Python hashlib md5 matched a source pattern. Determine its actual security purpose and runtime configuration before assigning a migration action.",
+      "recommendedChange": "Establish whether the digest is a fingerprint, password operation, signature component, or authenticator before selecting a replacement.",
+      "example": "Inventory the call site, document its inputs and consumers, then validate a purpose-specific replacement in staging.",
+      "confidence": "Pattern evidence; human review required",
+      "sourceReferences": [
+        "https://www.rfc-editor.org/rfc/rfc6151.html",
+        "https://docs.python.org/3/library/hashlib.html"
+      ],
+      "contentProvenance": {
+        "version": "authored-2026-12-04",
+        "license": "MIT",
+        "method": "Independent patterns and original guidance; factual algorithm/API identifiers retained."
+      },
+      "locations": [
+        {
+          "id": "qs1-d6e162722d2bacfb68d20927f7377ae753a8921bdb18824d367526e214fbb947",
+          "evidenceHash": "7acf1efd05ad7ebf26a122321f7d4c287e11c33debe5971b8b695ea758a9b3d7",
+          "review": {
+            "status": "unreviewed",
+            "record": null
+          },
+          "path": "app.py",
+          "line": 2,
+          "column": 1,
+          "matchedText": "hashlib.md5(",
+          "assessment": "needs-review",
+          "assessmentReason": "Review the matched code and data flow to confirm the rule applies."
+        }
+      ]
+    }
+  ],
+  "pqcSignals": [],
+  "coverage": {
+    "skipped": [],
+    "longLines": [],
+    "errors": []
+  }
+}

@@ -1,0 +1,2234 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://quantumsafe.invalid/schemas/inventory-1.13.schema.json",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.13"
+    },
+    "tool": {
+      "const": "QuantumSafe Scanner"
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "syntaxAnalysis": {
+      "type": "object",
+      "properties": {
+        "analyzerVersion": {
+          "type": "string"
+        },
+        "pythonAnalyzerVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "flow": {
+                "type": "object",
+                "properties": {
+                  "resolvedCalls": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "unresolvedCalls": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "interproceduralCalls": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "skippedCalls": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "limitReached": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "resolvedCalls",
+                  "unresolvedCalls",
+                  "interproceduralCalls",
+                  "skippedCalls",
+                  "limitReached"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "required": [
+              "path",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        },
+        "pythonProject": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string"
+                },
+                "projectHash": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "modules": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "resolvedCalls": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "limitReached": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "status",
+                "projectHash",
+                "modules",
+                "resolvedCalls",
+                "limitReached"
+              ],
+              "additionalProperties": true
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "analyzerVersion",
+        "pythonAnalyzerVersion",
+        "files",
+        "pythonProject"
+      ],
+      "additionalProperties": false
+    },
+    "tlsProbes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "host": {
+                "type": "string"
+              },
+              "port": {
+                "type": "string"
+              },
+              "origin": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "host",
+              "port",
+              "origin"
+            ],
+            "additionalProperties": false
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "clientVersion": {
+            "type": "string"
+          },
+          "clientCapabilities": {
+            "type": "object",
+            "properties": {
+              "output": {
+                "type": "string"
+              },
+              "exitCode": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "errorCode": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "output",
+              "exitCode",
+              "errorCode"
+            ],
+            "additionalProperties": false
+          },
+          "postQuantumAuthentication": {
+            "const": "not established"
+          },
+          "caSource": {
+            "type": "string"
+          },
+          "baseline": {
+            "type": "object",
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "unclassified-failure",
+                  "timeout",
+                  "client-unavailable",
+                  "certificate-failure",
+                  "unsupported-client-group",
+                  "protocol-rejected",
+                  "network-failure",
+                  "validated"
+                ]
+              },
+              "certificateValidation": {
+                "enum": [
+                  "valid",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "protocol": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "cipher": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "negotiatedGroup": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "certificateSignatureAlgorithm": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "connectedAddress": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "verifiedHybridKeyExchange": {
+                "type": "boolean"
+              },
+              "rawEvidence": {
+                "type": "string"
+              },
+              "exitCode": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "errorCode": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "outcome",
+              "certificateValidation",
+              "verifiedHybridKeyExchange",
+              "negotiatedGroup",
+              "rawEvidence"
+            ],
+            "additionalProperties": false,
+            "if": {
+              "properties": {
+                "verifiedHybridKeyExchange": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "protocol"
+              ],
+              "properties": {
+                "outcome": {
+                  "const": "validated"
+                },
+                "certificateValidation": {
+                  "const": "valid"
+                },
+                "protocol": {
+                  "const": "TLSv1.3"
+                },
+                "negotiatedGroup": {
+                  "const": "X25519MLKEM768"
+                }
+              }
+            }
+          },
+          "hybrid": {
+            "type": "object",
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "unclassified-failure",
+                  "timeout",
+                  "client-unavailable",
+                  "certificate-failure",
+                  "unsupported-client-group",
+                  "protocol-rejected",
+                  "network-failure",
+                  "validated"
+                ]
+              },
+              "certificateValidation": {
+                "enum": [
+                  "valid",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              "protocol": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "cipher": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "negotiatedGroup": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "certificateSignatureAlgorithm": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "connectedAddress": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "verifiedHybridKeyExchange": {
+                "type": "boolean"
+              },
+              "rawEvidence": {
+                "type": "string"
+              },
+              "exitCode": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "errorCode": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "outcome",
+              "certificateValidation",
+              "verifiedHybridKeyExchange",
+              "negotiatedGroup",
+              "rawEvidence"
+            ],
+            "additionalProperties": false,
+            "if": {
+              "properties": {
+                "verifiedHybridKeyExchange": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "protocol"
+              ],
+              "properties": {
+                "outcome": {
+                  "const": "validated"
+                },
+                "certificateValidation": {
+                  "const": "valid"
+                },
+                "protocol": {
+                  "const": "TLSv1.3"
+                },
+                "negotiatedGroup": {
+                  "const": "X25519MLKEM768"
+                }
+              }
+            }
+          },
+          "scope": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "observedAt",
+          "clientVersion",
+          "clientCapabilities",
+          "postQuantumAuthentication",
+          "caSource",
+          "baseline",
+          "hybrid",
+          "scope"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "connectionMap": {
+      "type": "object",
+      "properties": {
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "minItems": 0
+        },
+        "publicEndpoints": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "minItems": 0
+        },
+        "providerHops": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "minItems": 0
+        },
+        "limitations": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "references",
+        "publicEndpoints",
+        "providerHops",
+        "limitations"
+      ],
+      "additionalProperties": false
+    },
+    "python": {
+      "type": "object",
+      "properties": {
+        "dependencies": {
+          "type": "object",
+          "properties": {
+            "declarations": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "minItems": 0
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "minItems": 0
+            },
+            "issues": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "minItems": 0
+            }
+          },
+          "required": [
+            "declarations",
+            "files",
+            "issues"
+          ],
+          "additionalProperties": true
+        },
+        "runtime": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "enum": [
+                    "imported",
+                    "collected"
+                  ]
+                },
+                "snapshot": {
+                  "type": "object",
+                  "properties": {
+                    "schemaVersion": {
+                      "const": "1.0"
+                    },
+                    "collectedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "environmentId": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "origin": {
+                      "enum": [
+                        "local",
+                        "image-build",
+                        "deployed"
+                      ]
+                    },
+                    "imageDigest": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^sha256:[a-f0-9]{64}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "pythonVersion": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "opensslVersion": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "packages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "version": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "version"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 0
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "minItems": 0
+                    }
+                  },
+                  "required": [
+                    "schemaVersion",
+                    "collectedAt",
+                    "environmentId",
+                    "origin",
+                    "imageDigest",
+                    "pythonVersion",
+                    "opensslVersion",
+                    "packages",
+                    "errors"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "source",
+                "snapshot"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "runtimeError": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "declaredImages": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "minItems": 0
+        },
+        "imageIdentityStatus": {
+          "type": "string"
+        },
+        "runtimeStatus": {
+          "type": "string"
+        },
+        "deployedRuntimeStatus": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "dependencies",
+        "runtime",
+        "runtimeError",
+        "declaredImages",
+        "imageIdentityStatus",
+        "runtimeStatus",
+        "deployedRuntimeStatus"
+      ],
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "toolVersion": {
+          "type": "string"
+        },
+        "ruleSetVersion": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "findingIdVersion": {
+          "const": "qs1"
+        },
+        "projectIdentity": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "gitBefore": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "available",
+                "unknown"
+              ]
+            },
+            "commit": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "dirty": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "commit",
+            "dirty"
+          ],
+          "additionalProperties": false
+        },
+        "gitAfter": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "available",
+                "unknown"
+              ]
+            },
+            "commit": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "dirty": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "commit",
+            "dirty"
+          ],
+          "additionalProperties": false
+        },
+        "options": {
+          "type": "object"
+        },
+        "sourceFiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "toolVersion",
+        "ruleSetVersion",
+        "findingIdVersion",
+        "projectIdentity",
+        "gitBefore",
+        "gitAfter",
+        "options",
+        "sourceFiles"
+      ],
+      "additionalProperties": false
+    },
+    "reviewRecords": {
+      "type": "object",
+      "properties": {
+        "unmatched": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "findingId": {
+                "type": "string",
+                "pattern": "^qs1-[a-f0-9]{64}$"
+              },
+              "evidenceHash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "decision": {
+                "enum": [
+                  "unreviewed",
+                  "accepted",
+                  "dismissed"
+                ]
+              },
+              "reviewer": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "reviewedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "findingId",
+              "evidenceHash",
+              "decision",
+              "reviewer",
+              "reason",
+              "reviewedAt"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "unmatched"
+      ],
+      "additionalProperties": false
+    },
+    "actionRecords": {
+      "type": "object",
+      "properties": {
+        "unmatched": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "actionId": {
+                "type": "string",
+                "pattern": "^qsa1-[a-f0-9]{64}$"
+              },
+              "evidenceHash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "requestedState": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "inventory-observation",
+                      "review-required",
+                      "migration-planned",
+                      "change-implemented",
+                      "blocked"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "owner": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "updatedBy": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "plan": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "supportedVersions": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "minItems": 1
+                      },
+                      "prerequisites": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "minItems": 1
+                      },
+                      "proposedChange": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "compatibilityTests": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "minItems": 1
+                      },
+                      "rollback": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "minItems": 1
+                      },
+                      "verificationCommands": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "minItems": 1
+                      },
+                      "dataSensitivity": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "retentionAssumptions": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      }
+                    },
+                    "required": [
+                      "supportedVersions",
+                      "prerequisites",
+                      "proposedChange",
+                      "compatibilityTests",
+                      "rollback",
+                      "verificationCommands",
+                      "dataSensitivity",
+                      "retentionAssumptions"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "actionId",
+              "evidenceHash",
+              "requestedState",
+              "owner",
+              "reason",
+              "updatedBy",
+              "updatedAt",
+              "plan"
+            ],
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "requestedState": {
+                      "enum": [
+                        "inventory-observation",
+                        "review-required",
+                        "migration-planned",
+                        "change-implemented",
+                        "blocked"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "owner": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "updatedBy": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "requestedState": {
+                      "enum": [
+                        "migration-planned",
+                        "change-implemented",
+                        "blocked"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "plan": {
+                      "type": "object",
+                      "properties": {
+                        "supportedVersions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "minItems": 1
+                        },
+                        "prerequisites": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "minItems": 1
+                        },
+                        "proposedChange": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "compatibilityTests": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "minItems": 1
+                        },
+                        "rollback": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "minItems": 1
+                        },
+                        "verificationCommands": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "minItems": 1
+                        },
+                        "dataSensitivity": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "retentionAssumptions": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        }
+                      },
+                      "required": [
+                        "supportedVersions",
+                        "prerequisites",
+                        "proposedChange",
+                        "compatibilityTests",
+                        "rollback",
+                        "verificationCommands",
+                        "dataSensitivity",
+                        "retentionAssumptions"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "unmatched"
+      ],
+      "additionalProperties": false
+    },
+    "scope": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 1
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "totalFilesScanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "totalFindings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reviewRequired": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "staleReviews": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inventoryOnly": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bytesScanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "incomplete": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "totalFilesScanned",
+        "totalFindings",
+        "reviewRequired",
+        "staleReviews",
+        "inventoryOnly",
+        "bytesScanned",
+        "incomplete"
+      ],
+      "additionalProperties": false
+    },
+    "inventory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "algorithm": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "category": {
+            "enum": [
+              "Asymmetric",
+              "Hash",
+              "Symmetric",
+              "Protocol",
+              "Key Exchange"
+            ]
+          },
+          "severity": {
+            "enum": [
+              "Critical",
+              "High",
+              "Medium"
+            ]
+          },
+          "occurrences": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "reviewRequired": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "recommendedChange": {
+            "type": "string"
+          },
+          "example": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "string"
+          },
+          "sourceReferences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 0
+          },
+          "contentProvenance": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "string"
+              },
+              "license": {
+                "type": "string"
+              },
+              "method": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "version",
+              "license",
+              "method"
+            ],
+            "additionalProperties": false
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^qs1-[a-f0-9]{64}$"
+                },
+                "evidenceHash": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "review": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "unreviewed",
+                        "current",
+                        "stale"
+                      ]
+                    },
+                    "record": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "findingId": {
+                              "type": "string",
+                              "pattern": "^qs1-[a-f0-9]{64}$"
+                            },
+                            "evidenceHash": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "decision": {
+                              "enum": [
+                                "unreviewed",
+                                "accepted",
+                                "dismissed"
+                              ]
+                            },
+                            "reviewer": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string"
+                            },
+                            "reviewedAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "findingId",
+                            "evidenceHash",
+                            "decision",
+                            "reviewer",
+                            "reason",
+                            "reviewedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "record"
+                  ],
+                  "additionalProperties": false
+                },
+                "path": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "column": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "matchedText": {
+                  "type": "string"
+                },
+                "assessment": {
+                  "enum": [
+                    "inventory-only",
+                    "needs-review"
+                  ]
+                },
+                "assessmentReason": {
+                  "type": "string"
+                },
+                "sourceContext": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "analyzerVersion": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "parserVersion": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "analyzerVersion",
+                    "parserVersion"
+                  ],
+                  "additionalProperties": false
+                },
+                "dataFlow": {
+                  "type": "object",
+                  "properties": {
+                    "resolvedCallee": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "algorithm": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "evidence": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "kind": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "path": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "line",
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 0
+                    },
+                    "conditional": {
+                      "type": "boolean"
+                    },
+                    "method": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "projectHash": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "callChains": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "line": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "functionLine": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "path": {
+                              "type": "string"
+                            },
+                            "functionPath": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "line",
+                            "functionLine"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 0
+                      },
+                      "minItems": 0
+                    }
+                  },
+                  "required": [
+                    "resolvedCallee",
+                    "algorithm",
+                    "evidence",
+                    "conditional",
+                    "method"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "evidenceHash",
+                "review",
+                "path",
+                "line",
+                "matchedText",
+                "assessment",
+                "assessmentReason"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "algorithm",
+          "category",
+          "severity",
+          "occurrences",
+          "files",
+          "reviewRequired",
+          "reason",
+          "recommendedChange",
+          "example",
+          "confidence",
+          "sourceReferences",
+          "contentProvenance",
+          "locations"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "pqcSignals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 0
+          }
+        },
+        "required": [
+          "path",
+          "signals"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "skipped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        },
+        "longLines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "path",
+              "count"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "skipped",
+        "longLines",
+        "errors"
+      ],
+      "additionalProperties": false
+    },
+    "migrationActions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "supportedVersions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1
+          },
+          "prerequisites": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1
+          },
+          "proposedChange": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "compatibilityTests": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1
+          },
+          "rollback": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1
+          },
+          "verificationCommands": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1
+          },
+          "dataSensitivity": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "retentionAssumptions": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^qsa1-[a-f0-9]{64}$"
+          },
+          "subject": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "source-finding",
+                  "tls-connection"
+                ]
+              },
+              "findingId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "origin": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "findingId",
+              "origin"
+            ],
+            "additionalProperties": false
+          },
+          "evidenceHash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "title": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "state": {
+            "enum": [
+              "inventory-observation",
+              "review-required",
+              "migration-planned",
+              "change-implemented",
+              "blocked",
+              "verified-for-stated-scope"
+            ]
+          },
+          "evidenceStatus": {
+            "enum": [
+              "observed",
+              "inferred",
+              "reviewer-confirmed",
+              "verified",
+              "unknown"
+            ]
+          },
+          "recordStatus": {
+            "enum": [
+              "unreviewed",
+              "current",
+              "stale"
+            ]
+          },
+          "operatorRecord": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "actionId": {
+                    "type": "string",
+                    "pattern": "^qsa1-[a-f0-9]{64}$"
+                  },
+                  "evidenceHash": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "requestedState": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "inventory-observation",
+                          "review-required",
+                          "migration-planned",
+                          "change-implemented",
+                          "blocked"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "owner": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "updatedBy": {
+                    "type": "string"
+                  },
+                  "updatedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "plan": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "supportedVersions": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
+                            "minItems": 1
+                          },
+                          "prerequisites": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
+                            "minItems": 1
+                          },
+                          "proposedChange": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "compatibilityTests": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
+                            "minItems": 1
+                          },
+                          "rollback": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
+                            "minItems": 1
+                          },
+                          "verificationCommands": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
+                            "minItems": 1
+                          },
+                          "dataSensitivity": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "retentionAssumptions": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          }
+                        },
+                        "required": [
+                          "supportedVersions",
+                          "prerequisites",
+                          "proposedChange",
+                          "compatibilityTests",
+                          "rollback",
+                          "verificationCommands",
+                          "dataSensitivity",
+                          "retentionAssumptions"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "actionId",
+                  "evidenceHash",
+                  "requestedState",
+                  "owner",
+                  "reason",
+                  "updatedBy",
+                  "updatedAt",
+                  "plan"
+                ],
+                "additionalProperties": false,
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "requestedState": {
+                          "enum": [
+                            "inventory-observation",
+                            "review-required",
+                            "migration-planned",
+                            "change-implemented",
+                            "blocked"
+                          ]
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "owner": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "reason": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "updatedBy": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "requestedState": {
+                          "enum": [
+                            "migration-planned",
+                            "change-implemented",
+                            "blocked"
+                          ]
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "plan": {
+                          "type": "object",
+                          "properties": {
+                            "supportedVersions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "minItems": 1
+                            },
+                            "prerequisites": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "minItems": 1
+                            },
+                            "proposedChange": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
+                            "compatibilityTests": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "minItems": 1
+                            },
+                            "rollback": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "minItems": 1
+                            },
+                            "verificationCommands": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "minItems": 1
+                            },
+                            "dataSensitivity": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
+                            "retentionAssumptions": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            }
+                          },
+                          "required": [
+                            "supportedVersions",
+                            "prerequisites",
+                            "proposedChange",
+                            "compatibilityTests",
+                            "rollback",
+                            "verificationCommands",
+                            "dataSensitivity",
+                            "retentionAssumptions"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priority": {
+            "enum": [
+              "none",
+              "high",
+              "medium"
+            ]
+          },
+          "owner": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "component": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "planReadiness": {
+            "enum": [
+              "not-required",
+              "needs-operator-input",
+              "operator-supplied"
+            ]
+          },
+          "verification": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": [
+                  "unverified",
+                  "verified"
+                ]
+              },
+              "scope": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "observedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "changeAttribution": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "status",
+              "scope",
+              "observedAt",
+              "changeAttribution"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "supportedVersions",
+          "prerequisites",
+          "proposedChange",
+          "compatibilityTests",
+          "rollback",
+          "verificationCommands",
+          "dataSensitivity",
+          "retentionAssumptions",
+          "id",
+          "subject",
+          "evidenceHash",
+          "title",
+          "state",
+          "evidenceStatus",
+          "recordStatus",
+          "operatorRecord",
+          "priority",
+          "owner",
+          "component",
+          "reason",
+          "planReadiness",
+          "verification"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "verified-for-stated-scope"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "subject": {
+                  "properties": {
+                    "kind": {
+                      "const": "tls-connection"
+                    }
+                  }
+                },
+                "evidenceStatus": {
+                  "const": "verified"
+                },
+                "verification": {
+                  "properties": {
+                    "status": {
+                      "const": "verified"
+                    },
+                    "observedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "subject": {
+                  "properties": {
+                    "kind": {
+                      "const": "source-finding"
+                    }
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "evidenceStatus": {
+                  "enum": [
+                    "observed",
+                    "inferred",
+                    "reviewer-confirmed",
+                    "unknown"
+                  ]
+                },
+                "verification": {
+                  "properties": {
+                    "status": {
+                      "const": "unverified"
+                    },
+                    "observedAt": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 0
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "tool",
+    "generatedAt",
+    "syntaxAnalysis",
+    "tlsProbes",
+    "connectionMap",
+    "python",
+    "provenance",
+    "reviewRecords",
+    "actionRecords",
+    "scope",
+    "limitations",
+    "summary",
+    "inventory",
+    "pqcSignals",
+    "coverage",
+    "migrationActions"
+  ],
+  "additionalProperties": false
+}

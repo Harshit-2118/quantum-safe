@@ -9,6 +9,7 @@ import { once } from "node:events";
 import recipe from "../recipes/openssl35-hybrid.json";
 import { probeTLS, parseHandshake, runOpenSSL } from "../src/lib/tls-inventory";
 import { digest, toolVersion, gitProvenance } from "../src/lib/cli-evidence";
+import { assertContract } from "../src/lib/report-contracts";
 
 async function stop(server: ChildProcess | undefined) {
   if (!server || !server.pid || server.exitCode !== null || server.signalCode !== null) return;
@@ -117,6 +118,7 @@ async function main() {
     stages, failures, passed, intentionalFailureExercise: values["exercise-rollback"] ?? false,
     finalState: "staging server stopped and temporary certificate material removed",
     scope: "Validated TLS 1.3 hybrid key agreement and classical fallback in this staging harness. RSA certificate authentication remains classical." };
+  assertContract("staging", report);
   await writeFile(output, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   console.log("Staging migration " + (passed ? "passed" : "failed") + ". Report saved to " + output);
   process.exitCode = passed ? 0 : 1;

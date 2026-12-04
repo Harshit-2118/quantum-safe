@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "projectIdentity": "0000000000000000000000000000000000000000000000000000000000000000",
+  "records": [
+    {
+      "findingId": "qs1-9341b08e0c477006cca0a54068b6f7a20e777cbb786efb05d55025d3ca8ca1cc",
+      "evidenceHash": "3af1a1a18deb42e1a758baa7de88cb7a022f4a125ad36e856dbbd15a130a0889",
+      "decision": "unreviewed",
+      "reviewer": "",
+      "reason": "",
+      "reviewedAt": null
+    },
+    {
+      "findingId": "qs1-d6e162722d2bacfb68d20927f7377ae753a8921bdb18824d367526e214fbb947",
+      "evidenceHash": "7acf1efd05ad7ebf26a122321f7d4c287e11c33debe5971b8b695ea758a9b3d7",
+      "decision": "unreviewed",
+      "reviewer": "",
+      "reason": "",
+      "reviewedAt": null
+    }
+  ]
+}

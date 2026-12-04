@@ -1,0 +1,83 @@
+[
+  {
+    "name": "Unsupported version",
+    "contract": "inventory",
+    "path": [
+      "schemaVersion"
+    ],
+    "value": "1.12"
+  },
+  {
+    "name": "Malformed finding ID",
+    "contract": "inventory",
+    "path": [
+      "inventory",
+      "0",
+      "locations",
+      "0",
+      "id"
+    ],
+    "value": "qs1-invalid"
+  },
+  {
+    "name": "Manual verification is prohibited",
+    "contract": "actions",
+    "path": [
+      "records",
+      "0",
+      "requestedState"
+    ],
+    "value": "verified-for-stated-scope"
+  },
+  {
+    "name": "Unexpected redacted field",
+    "contract": "redacted",
+    "path": [
+      "privatePath"
+    ],
+    "value": "sensitive"
+  },
+  {
+    "name": "Invalid review timestamp",
+    "contract": "reviews",
+    "path": [
+      "records",
+      "0",
+      "reviewedAt"
+    ],
+    "value": "yesterday"
+  },
+  {
+    "name": "Certificate failure cannot claim verified hybrid",
+    "contract": "inventory",
+    "path": [
+      "tlsProbes",
+      "0",
+      "hybrid",
+      "certificateValidation"
+    ],
+    "value": "failed"
+  },
+  {
+    "name": "Classical group cannot claim hybrid",
+    "contract": "inventory",
+    "path": [
+      "tlsProbes",
+      "0",
+      "hybrid",
+      "negotiatedGroup"
+    ],
+    "value": "X25519"
+  },
+  {
+    "name": "Unknown verification origin",
+    "contract": "inventory",
+    "path": [
+      "migrationActions",
+      "2",
+      "subject",
+      "origin"
+    ],
+    "value": "https://another.invalid"
+  }
+]

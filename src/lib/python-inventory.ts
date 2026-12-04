@@ -4,6 +4,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { tmpdir } from "node:os";
 import { digest } from "./cli-evidence";
+import { assertContract } from "./report-contracts";
 
 type Declaration = { name: string; extras: string | null; constraint: string; marker: string | null;
   manifest: string; line: number; kind: "requirement" | "constraint"; responsibility: string };
@@ -74,6 +75,7 @@ export async function pythonDeclarations(root: string, manifests: string[], maxB
 }
 
 export function validateSnapshot(value: unknown): PythonSnapshot {
+  assertContract("snapshot", value);
   const data = value as PythonSnapshot;
   if (!data || data.schemaVersion !== "1.0" || typeof data.environmentId !== "string" || !data.environmentId.trim() ||
       !["local", "image-build", "deployed"].includes(data.origin) || typeof data.pythonVersion !== "string" ||
