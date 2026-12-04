@@ -22,6 +22,8 @@ export interface DetectionRule {
 }
 
 export interface Finding {
+  column?: number;
+  sourceContext?: { kind: string; analyzerVersion: string; parserVersion: string };
   assessment?: "inventory-only" | "needs-review";
   assessmentReason?: string;
   id: string;

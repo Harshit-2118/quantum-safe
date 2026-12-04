@@ -27,6 +27,10 @@ target. Redact source secrets and personal data from fixtures and reports.
 Run npm test, npm run test:cli, npm run test:python, npm run lint,
 npx tsc --noEmit --incremental false, and npm run build.
 
+Run npm run test:context for changes affecting source classification or review
+evidence. Preserve regex findings when parsing fails and include both executable
+and inert-context cases in regressions.
+
 Run npm run test:tls with QS_TEST_OPENSSL set for TLS changes. Run the normal
 staging recipe and intentional rollback exercise for migration changes. The
 rollback exercise must exit 1 and its report must show a passing rollback stage.

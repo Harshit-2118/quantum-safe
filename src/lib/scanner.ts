@@ -65,6 +65,7 @@ export function scanText(content: string, fileName: string): Finding[] {
             id: `finding-${findingId}`,
             file: fileName,
             line: lineNum + 1,
+            column: match.index! + 1,
             matchedText: match[0],
             rule,
             explanation: rule.explanation,

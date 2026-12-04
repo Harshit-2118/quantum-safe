@@ -105,6 +105,18 @@ try {
   assert.equal(tlsReport.tlsProbes[0].baseline.outcome, "client-unavailable");
   assert.equal(tlsReport.tlsProbes[0].hybrid.verifiedHybridKeyExchange, false);
   assert.equal(tlsReport.connectionMap.publicEndpoints.length, 1);
+  writeFileSync(path.join(project, "app.py"), 'sha256(data)\n');
+  writeFileSync(path.join(project, "app.ts"), '// MD5 example\nimport "crypto/md5";\n');
+  const annotated = run(project, "--format", "json", "--fail-on", "high");
+  assert.equal(annotated.status, 0, annotated.stderr + annotated.stdout);
+  const annotatedReport = JSON.parse(annotated.stdout);
+  assert(annotatedReport.syntaxAnalysis.files.some((item: { path: string; status: string }) => item.path === "app.ts" && item.status === "parsed"));
+  const annotationLocations = annotatedReport.inventory.flatMap((item: { locations: { path: string; assessment: string }[] }) => item.locations)
+    .filter((item: { path: string }) => item.path === "app.ts");
+  assert(annotationLocations.length > 0);
+  assert(annotationLocations.every((item: { assessment: string }) => item.assessment === "inventory-only"));
+  writeFileSync(path.join(project, "app.ts"), 'import { createHash } from "node:crypto";\ncreateHash("md5");\n');
+  assert.equal(run(project, "--fail-on", "high").status, 1);
   console.log("CLI integration checks passed");
 } finally {
   rmSync(fixture, { recursive: true, force: true });

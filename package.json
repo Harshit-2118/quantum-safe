@@ -7,6 +7,7 @@
     "test:cli": "tsx scripts/test-cli.ts",
     "test:python": "tsx scripts/test-python.ts",
     "test:tls": "tsx scripts/test-tls.ts",
+    "test:context": "tsx scripts/test-source-context.ts",
     "migrate:staging": "tsx scripts/migrate-staging.ts",
     "dev": "next dev",
     "build": "next build",
