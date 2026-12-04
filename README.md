@@ -87,7 +87,7 @@ interpreter path to exercise the Python fixtures.
 
 ### Python aliases and bounded value flow
 
-With --python-syntax, schema 1.6 also records resolved-call evidence for supported
+With --python-syntax, schema 1.7 also records resolved-call evidence for supported
 hashlib constructors, hashlib.new, and legacy MD5/SHA-1 digest selection in
 hmac.new. Module imports, imported callables, and callable aliases are tracked.
 Scalar string assignments, copies, and literal concatenation can identify a digest
@@ -99,14 +99,14 @@ alias can add findings even when the call contains no literal algorithm name.
 Existing overlapping regex findings receive the flow evidence to avoid duplicate
 primary findings. Review evidence hashes include the new flow metadata.
 
-Tracking is intraprocedural and syntax-based. Parameters and local rebinding shadow
+Tracking is bounded and syntax-based. Parameters and local rebinding shadow
 imports. Reassignment, deletion, unsupported mutation, and conflicting branch values
 invalidate bindings. Equal values across both branches can be retained. Loop and
 exception handling conservatively invalidate written names. Module-level function
 bodies use stable module bindings and are reported as potential execution paths.
 
 Nested closures, class bodies, comprehensions, lambdas, reflective imports, arbitrary
-function returns, interprocedural mutation, and invocation ordering require further
+function returns, mutation through external functions, and invocation ordering require further
 analysis. Import resolution follows source spelling, so provider identity still
 needs runtime verification. Per-file flow counts report resolved calls and unresolved
 algorithm selection on recognized providers. Other unknown calls are outside those
@@ -114,6 +114,37 @@ counts. Ordinary regex evidence is preserved throughout. A static inference requ
 review of actual security purpose and runtime behavior.
 
 Set QS_TEST_PYTHON and run npm run test:python-flow for alias and value-flow fixtures.
+
+### Cross-function Python flow
+
+The same option follows synchronous module-level functions within each Python file.
+Supported inputs include positional and keyword arguments, positional-only and
+keyword-only parameters, defaults captured at definition time, function aliases,
+provider/callable parameters, and simple returned strings or callable aliases.
+Nested calls can carry these values into supported hash/HMAC operations. No scanned
+code is executed. This is value propagation for crypto inventory, not general taint
+analysis of user input or secrets.
+
+Calls at the same source location and algorithm are combined. Each finding's
+dataFlow.callChains records caller and function-definition lines for contextual
+invocations. Bounded evidence also records argument, return, and return-call lines.
+Findings receive stable IDs. Review evidence hashes include the flow metadata.
+
+Equal return values from both sides of a branch can form a summary. Partial early
+returns, conflicting values, complex loop/exception returns, recursion, decorated
+or async functions, generators, closures, variadic signatures, expanded arguments,
+and functions with global/nonlocal or attribute/subscript writes do not supply
+return summaries. Known unsupported helpers conservatively invalidate provider
+and callable bindings in the caller. Independent function-body observations remain
+potential execution paths and do not prove a function was called.
+
+Analysis is limited to four active calls, 128 helper invocations, and 20,000 visited
+statements per file, within the existing isolated-worker timeout and source limits.
+Per-file flow metadata includes interproceduralCalls, skippedCalls by reason, and
+limitReached. An exhausted budget marks the CLI report incomplete and returns exit
+2. Skipped unsupported calls report a coverage limitation without discarding regex
+evidence. Cross-module imports, methods, runtime dispatch, and external side effects
+require separate review. Run npm run test:python-interprocedural for regressions.
 
 ### JavaScript and TypeScript syntax context
 

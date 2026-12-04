@@ -4,10 +4,13 @@ import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { DETECTION_RULES, type Finding } from "./crypto-rules";
 
-export const PYTHON_CONTEXT_VERSION = "python-ast-flow-1";
+export const PYTHON_CONTEXT_VERSION = "python-ast-flow-2";
+export type PythonFlowSummary = { resolvedCalls: number; unresolvedCalls: number;
+  interproceduralCalls: number; skippedCalls: Record<string, number>; limitReached: boolean };
 type ResolvedCall = { algorithm: string; resolvedCallee: string; matchedText: string;
   start: { line: number; column: number }; end: { line: number; column: number };
-  evidence: { line: number; kind: string }[]; conditional: boolean };
+  evidence: { line: number; kind: string }[]; conditional: boolean;
+  callChains: { line: number; functionLine: number }[][] };
 const ANALYZER = [
   "import ast, io, json, sys, tokenize",
   "request = json.load(sys.stdin)",
@@ -63,7 +66,7 @@ export async function annotatePython(source: string, executable: string, finding
   try { program = await readFile(path.join(__dirname, "python-flow.py"), "utf8"); }
   catch { return { status: "parser-unavailable", findings }; }
   const result = await new Promise<{ status: string; parserVersion?: string; kinds?: string[];
-    flow?: { calls: ResolvedCall[]; unresolvedCalls: number } }>(resolve => {
+    flow?: Omit<PythonFlowSummary, "resolvedCalls"> & { calls: ResolvedCall[] } }>(resolve => {
     const child = execFile(command, ["-I", "-S", "-c", program + "\n" + ANALYZER], {
       cwd: tmpdir(), windowsHide: true, timeout: 5000, maxBuffer: 4 * 1024 * 1024,
     }, (error, stdout) => {
@@ -93,7 +96,7 @@ export async function annotatePython(source: string, executable: string, finding
     const rule = DETECTION_RULES.find(item => item.name === call.algorithm);
     if (!rule || typeof call.matchedText !== "string") continue;
     const dataFlow = { resolvedCallee: call.resolvedCallee, algorithm: call.algorithm, evidence: call.evidence,
-      conditional: call.conditional, method: "bounded-python-static-flow" };
+      conditional: call.conditional, callChains: call.callChains, method: "bounded-python-static-flow" };
     const inCall = (finding: Finding) => {
       const column = finding.column ?? 1;
       return (finding.line > call.start.line || (finding.line === call.start.line && column >= call.start.column)) &&
@@ -109,5 +112,7 @@ export async function annotatePython(source: string, executable: string, finding
   }
   annotated.sort((left, right) => left.line - right.line || (left.column ?? 1) - (right.column ?? 1) || left.rule.name.localeCompare(right.rule.name));
   return { status: "parsed", findings: annotated,
-    flowSummary: { resolvedCalls: result.flow.calls.length, unresolvedCalls: result.flow.unresolvedCalls } };
+    flowSummary: { resolvedCalls: result.flow.calls.length, unresolvedCalls: result.flow.unresolvedCalls,
+      interproceduralCalls: result.flow.interproceduralCalls, skippedCalls: result.flow.skippedCalls,
+      limitReached: result.flow.limitReached } };
 }

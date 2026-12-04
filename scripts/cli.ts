@@ -8,7 +8,7 @@ import { digest, gitProvenance, identifyFindings, loadReviews, ruleSetVersion, t
 import { pythonDeclarations, collectPython, validateSnapshot, type PythonSnapshot } from "../src/lib/python-inventory";
 import { probeTLS, parseTarget, connectionReferences, type ConnectionReference } from "../src/lib/tls-inventory";
 import { annotateSource, SOURCE_CONTEXT_VERSION } from "../src/lib/source-context";
-import { annotatePython, PYTHON_CONTEXT_VERSION } from "../src/lib/python-source-context";
+import { annotatePython, PYTHON_CONTEXT_VERSION, type PythonFlowSummary } from "../src/lib/python-source-context";
 
 const HELP = [
   "Usage: npm run scan -- <project-folder> [options]",
@@ -118,7 +118,7 @@ async function main() {
   const declaredImages: { path: string; line: number; reference: string }[] = [];
   const references: ConnectionReference[] = [];
   const renderConfigs: string[] = [];
-  const syntaxAnalysis: { path: string; status: string; flow?: { resolvedCalls: number; unresolvedCalls: number } }[] = [];
+  const syntaxAnalysis: { path: string; status: string; flow?: PythonFlowSummary }[] = [];
   async function visit(directory: string): Promise<void> {
     let entries;
     try { entries = await readdir(directory, { withFileTypes: true }); }
@@ -161,7 +161,7 @@ async function main() {
         if (omitted) longLines.push({ path: relative, count: omitted });
         const rawFindings = scanText(content, relative);
         const annotated: { status: string; findings: Finding[];
-          flowSummary?: { resolvedCalls: number; unresolvedCalls: number } } = values["python-syntax"] && /\.py$/i.test(relative)
+          flowSummary?: PythonFlowSummary } = values["python-syntax"] && /\.py$/i.test(relative)
           ? await annotatePython(content, values["python-syntax"], rawFindings, relative)
           : annotateSource(content, relative, rawFindings);
         syntaxAnalysis.push({ path: relative, status: annotated.status, flow: annotated.flowSummary });
@@ -239,9 +239,10 @@ async function main() {
   const incomplete = errors.length > 0 || scanned === 0 || longLines.length > 0 || pythonDependencies.issues.length > 0 ||
     runtimeError !== null || tlsIncomplete || (pythonRuntime?.snapshot.errors.length ?? 0) > 0 ||
     (Boolean(values["python-syntax"]) && syntaxAnalysis.some(file => /\.py$/i.test(file.path) && file.status !== "parsed")) ||
+    syntaxAnalysis.some(file => file.flow?.limitReached) ||
     skipped.some(file => ["File size limit", "Invalid UTF-8", "Binary or UTF-16 input"].includes(file.reason));
   const report = {
-    schemaVersion: "1.6", tool: "QuantumSafe Scanner", generatedAt: new Date().toISOString(),
+    schemaVersion: "1.7", tool: "QuantumSafe Scanner", generatedAt: new Date().toISOString(),
     syntaxAnalysis: { analyzerVersion: SOURCE_CONTEXT_VERSION,
       pythonAnalyzerVersion: values["python-syntax"] ? PYTHON_CONTEXT_VERSION : null, files: syntaxAnalysis },
     tlsProbes, connectionMap,

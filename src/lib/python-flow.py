@@ -1,6 +1,6 @@
 # Copyright (c) 2026 QuantumSafe Scanner Contributors
 # SPDX-License-Identifier: MIT
-"""Bounded, intraprocedural evidence for hashlib and legacy HMAC digests."""
+"""Bounded, same-file interprocedural evidence for supported digest calls."""
 import ast
 
 HASHES = {
@@ -13,7 +13,16 @@ HASHES = {
 def analyze_flow(tree, text):
     lines = text.split("\n")
     calls = []
-    unresolved = 0
+    unresolved = set()
+    definitions, defaults, call_values = {}, {}, {}
+    stack = []
+    skipped = {}
+    invocations, steps = 0, 0
+    limit_reached = False
+    global_scope = {}
+
+    def skip(reason):
+        skipped[reason] = skipped.get(reason, 0) + 1
 
     def evidence(node, kind):
         return {"line": node.lineno, "kind": kind}
@@ -26,6 +35,8 @@ def analyze_flow(tree, text):
         return None if binding is None else (binding["kind"], binding["value"])
 
     def resolve(node, env):
+        if isinstance(node, ast.Call):
+            return call_values.get((id(env), id(node)))
         if isinstance(node, ast.Name):
             return env.get(node.id)
         if isinstance(node, ast.Attribute):
@@ -75,7 +86,6 @@ def analyze_flow(tree, text):
         return {"line": line, "column": len(prefix.encode("utf-16-le")) // 2 + 1}
 
     def inspect_call(node, env, conditional):
-        nonlocal unresolved
         binding = resolve(node.func, env)
         if not binding or binding["kind"] != "symbol":
             return
@@ -94,13 +104,13 @@ def analyze_flow(tree, text):
             algorithm = {"hashlib.md5": "MD5", "hashlib.sha1": "SHA-1",
                          "hashlib.sha224": "SHA-224", "hashlib.sha256": "SHA-256",
                          "hashlib.sha3_224": "SHA3-224"}.get(callee)
-        if argument:
+        if argument and argument["kind"] in ("symbol", "literal"):
             label = argument["value"].removeprefix("hashlib.") if argument["kind"] == "symbol" else argument["value"]
             algorithm = HASHES.get(label.replace("_", "").replace("-", "").lower())
         if callee == "hmac.new":
             algorithm = {"MD5": "HMAC-MD5", "SHA-1": "HMAC-SHA1"}.get(algorithm)
         if not algorithm:
-            unresolved += 1
+            unresolved.add((node.lineno, node.col_offset))
             return
         trace = binding["trace"] + (argument["trace"] if argument else []) + [evidence(node, "call")]
         calls.append({
@@ -108,7 +118,74 @@ def analyze_flow(tree, text):
             "start": coordinate(node), "end": coordinate(node, True),
             "matchedText": ast.get_source_segment(text, node.func),
             "evidence": trace if len(trace) <= 8 else trace[:1] + trace[-7:], "conditional": conditional,
+            "callChains": [list(stack)] if stack else [],
         })
+
+    def invoke(node, binding, env):
+        nonlocal invocations, limit_reached
+        if not binding or binding["kind"] != "function":
+            return None
+        function = definitions[binding["value"]]
+        if len(stack) >= 4 or invocations >= 128:
+            limit_reached = True
+            skip("call-budget")
+            return None
+        if any(item["functionLine"] == function.lineno for item in stack):
+            skip("recursive-call")
+            return None
+        # Calls with mutation or dynamic signatures cannot supply trusted summaries.
+        if (function.decorator_list or isinstance(function, ast.AsyncFunctionDef) or
+                function.args.vararg or function.args.kwarg or
+                any(isinstance(child, (ast.Global, ast.Nonlocal, ast.Yield, ast.YieldFrom,
+                                       ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) or
+                    (isinstance(child, (ast.Attribute, ast.Subscript)) and
+                     isinstance(child.ctx, (ast.Store, ast.Del)))
+                    for statement in function.body for child in ast.walk(statement))):
+            skip("unsupported-function")
+            # A known mutating helper may replace a provider through any alias.
+            for name in list(env):
+                if env[name]["kind"] in ("symbol", "function"):
+                    env.pop(name, None)
+            for captured in defaults.values():
+                for name, item in captured.items():
+                    if item and item["kind"] in ("symbol", "function"):
+                        captured[name] = None
+            return None
+        if any(isinstance(arg, ast.Starred) for arg in node.args) or any(kw.arg is None for kw in node.keywords):
+            skip("expanded-arguments")
+            return None
+        positional = function.args.posonlyargs + function.args.args
+        if len(node.args) > len(positional):
+            skip("invalid-arguments")
+            return None
+        supplied = {parameter.arg: resolve(arg, env) for parameter, arg in zip(positional, node.args)}
+        allowed = {arg.arg for arg in function.args.args + function.args.kwonlyargs}
+        for kw in node.keywords:
+            if kw.arg not in allowed or kw.arg in supplied:
+                skip("invalid-arguments")
+                return None
+            supplied[kw.arg] = resolve(kw.value, env)
+        captured = defaults.get(function.lineno, {})
+        parameters = positional + function.args.kwonlyargs
+        if any(arg.arg not in supplied and arg.arg not in captured for arg in parameters):
+            skip("invalid-arguments")
+            return None
+        local = set().union(*(names_written(statement) for statement in function.body)) if function.body else set()
+        local.update(arg.arg for arg in parameters)
+        inner = {name: item for name, item in global_scope.items() if name not in local}
+        for parameter in parameters:
+            item = supplied.get(parameter.arg) if parameter.arg in supplied else captured.get(parameter.arg)
+            if item:
+                inner[parameter.arg] = value(item["kind"], item["value"], item["trace"] + [evidence(node, "argument")])
+        invocations += 1
+        stack.append({"line": node.lineno, "functionLine": function.lineno})
+        try:
+            returned, result = block(function.body, inner, True)
+        finally:
+            stack.pop()
+        if returned and result:
+            return value(result["kind"], result["value"], result["trace"] + [evidence(node, "return-call")])
+        return None
 
     def invalidate_target(target, env):
         if isinstance(target, ast.Name):
@@ -126,6 +203,10 @@ def analyze_flow(tree, text):
                 for name in list(env):
                     if env[name]["kind"] == "symbol" and env[name]["value"].split(".")[0] == root:
                         env.pop(name, None)
+                for captured in defaults.values():
+                    for name, item in captured.items():
+                        if item and item["kind"] == "symbol" and item["value"].split(".")[0] == root:
+                            captured[name] = None
 
     def expression(node, env, conditional):
         if node is None:
@@ -140,7 +221,15 @@ def analyze_flow(tree, text):
             invalidate_target(node.target, env)
             return
         if isinstance(node, ast.Call):
+            # Evaluate child calls first so argument/return summaries are available.
+            expression(node.func, env, conditional)
+            for arg in node.args:
+                expression(arg, env, conditional)
+            for kw in node.keywords:
+                expression(kw.value, env, conditional)
             inspect_call(node, env, conditional)
+            call_values[(id(env), id(node))] = invoke(node, resolve(node.func, env), env)
+            return
         for child in ast.iter_child_nodes(node):
             expression(child, env, conditional)
 
@@ -151,7 +240,18 @@ def analyze_flow(tree, text):
                                    binding["trace"] + [evidence(node, "assignment")])
 
     def block(statements, env, conditional=False, functions=None, history=None):
+        nonlocal steps, limit_reached
         for node in statements:
+            steps += 1
+            if steps > 20000:
+                limit_reached = True
+                return True, None
+            if isinstance(node, ast.Return):
+                expression(node.value, env, conditional)
+                result = resolve(node.value, env)
+                if result:
+                    result = value(result["kind"], result["value"], result["trace"] + [evidence(node, "return")])
+                return True, result
             if isinstance(node, (ast.Import, ast.ImportFrom)):
                 if isinstance(node, ast.ImportFrom) and any(alias.name == "*" for alias in node.names):
                     env.clear()
@@ -178,8 +278,12 @@ def analyze_flow(tree, text):
             elif isinstance(node, ast.If):
                 expression(node.test, env, conditional)
                 left, right = dict(env), dict(env)
-                block(node.body, left, True, history=history)
-                block(node.orelse, right, True, history=history)
+                left_return, left_value = block(node.body, left, True, history=history)
+                right_return, right_value = block(node.orelse, right, True, history=history)
+                if left_return or right_return:
+                    # A partial early return makes subsequent value summaries unknown.
+                    result = left_value if left_return and right_return and identity(left_value) == identity(right_value) else None
+                    return True, result
                 env.clear()
                 for name in left.keys() & right.keys():
                     if identity(left[name]) == identity(right[name]):
@@ -192,6 +296,14 @@ def analyze_flow(tree, text):
                 env.pop(node.name, None)
                 if functions is not None:
                     functions.append(node)
+                    definitions[node.lineno] = node
+                    positional = node.args.posonlyargs + node.args.args
+                    captured = {arg.arg: resolve(default, env) for arg, default in
+                                zip(positional[len(positional) - len(node.args.defaults):], node.args.defaults)}
+                    captured.update({arg.arg: resolve(default, env) for arg, default in
+                                     zip(node.args.kwonlyargs, node.args.kw_defaults) if default is not None})
+                    defaults[node.lineno] = captured
+                    env[node.name] = value("function", node.lineno, [evidence(node, "definition")])
             elif isinstance(node, ast.ClassDef):
                 # Class namespaces and closures require a wider scope model.
                 env.pop(node.name, None)
@@ -214,6 +326,8 @@ def analyze_flow(tree, text):
                     block(case.body, dict(inner), True)
                 for name in written:
                     env.pop(name, None)
+                if any(isinstance(child, (ast.Return, ast.Break, ast.Continue)) for child in ast.walk(node)):
+                    return True, None
             else:
                 for name in names_written(node):
                     env.pop(name, None)
@@ -221,12 +335,15 @@ def analyze_flow(tree, text):
             if history is not None:
                 for name in names_written(node) | set(env):
                     history.setdefault(name, set()).add(identity(env.get(name)))
+        return False, None
 
     module_env, functions, history = {}, [], {}
+    global_scope = module_env
     block(tree.body, module_env, functions=functions, history=history)
     global_writes = {name for node in ast.walk(tree) if isinstance(node, ast.Global) for name in node.names}
     stable = {name: binding for name, binding in module_env.items()
               if len(history.get(name, set())) == 1 and name not in global_writes}
+    global_scope = stable
     for function in functions:
         env = dict(stable)
         local = set().union(*(names_written(node) for node in function.body)) if function.body else set()
@@ -236,4 +353,14 @@ def analyze_flow(tree, text):
         for name in local:
             env.pop(name, None)
         block(function.body, env, True)
-    return {"calls": calls, "unresolvedCalls": unresolved}
+    unique = {}
+    for call in calls:
+        key = (call["start"]["line"], call["start"]["column"], call["algorithm"], call["resolvedCallee"])
+        if key not in unique:
+            unique[key] = call
+        else:
+            for chain in call["callChains"]:
+                if chain not in unique[key]["callChains"]:
+                    unique[key]["callChains"].append(chain)
+    return {"calls": list(unique.values()), "unresolvedCalls": len(unresolved),
+            "interproceduralCalls": invocations, "skippedCalls": skipped, "limitReached": limit_reached}

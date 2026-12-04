@@ -37,6 +37,9 @@ Unicode positions, invalid input, and unavailable-interpreter fallback.
 
 Run npm run test:python-flow for Python binding changes. Cover reassignment,
 shadowing, branch disagreement, unsupported scopes, and the generated CLI findings.
+Run npm run test:python-interprocedural for cross-function changes. Cover argument
+binding, return summaries, call-chain provenance, mutation, recursion, and budget
+exhaustion with incomplete-report behavior.
 
 Run npm run test:tls with QS_TEST_OPENSSL set for TLS changes. Run the normal
 staging recipe and intentional rollback exercise for migration changes. The

@@ -54,6 +54,17 @@ try {
     assert.equal(flowedLocation.path, "app.py");
     assert.equal(flowedLocation.line, 3);
     assert.equal(flowedLocation.dataFlow.resolvedCallee, "hashlib.new");
+    writeFileSync(path.join(project, "app.py"), 'import hashlib as h\ndef digest(kind):\n return h.new(kind)\ndigest("m" + "d5")\n');
+    const wrapped = run(project, "--python-syntax", process.env.QS_TEST_PYTHON, "--format", "json", "--fail-on", "high");
+    assert.equal(wrapped.status, 1, wrapped.stderr);
+    const wrappedReport = JSON.parse(wrapped.stdout);
+    const wrappedLocation = wrappedReport.inventory.find((item: { algorithm: string }) => item.algorithm === "MD5").locations[0];
+    assert.equal(wrappedLocation.line, 3);
+    assert.deepEqual(wrappedLocation.dataFlow.callChains, [[{ line: 4, functionLine: 2 }]]);
+    writeFileSync(path.join(project, "app.py"), 'def choose(value):\n return value\n' + 'choose("md5")\n'.repeat(140));
+    const bounded = run(project, "--python-syntax", process.env.QS_TEST_PYTHON, "--format", "json");
+    assert.equal(bounded.status, 2, bounded.stderr);
+    assert.equal(JSON.parse(bounded.stdout).summary.incomplete, true);
     assert.equal(run(project, "--python-syntax", "missing-qs-python").status, 2);
     writeFileSync(path.join(project, "app.py"), '# MD5\nvalue = (');
     assert.equal(run(project, "--python-syntax", process.env.QS_TEST_PYTHON).status, 2);
