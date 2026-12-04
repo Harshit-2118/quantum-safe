@@ -25,7 +25,8 @@
     "lint": "eslint .",
     "schemas:generate": "tsx scripts/generate-report-schemas.ts",
     "validate:report": "tsx scripts/validate-report.ts",
-    "test:acceptance": "tsx scripts/test-acceptance.ts"
+    "test:acceptance": "tsx scripts/test-acceptance.ts",
+    "schemas:check": "tsx scripts/check-report-schemas.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

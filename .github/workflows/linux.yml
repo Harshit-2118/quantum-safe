@@ -31,8 +31,7 @@ jobs:
           npm run lint
           npx tsc --noEmit --incremental false
           npm test
-          npm run schemas:generate
-          git diff --exit-code -- schemas
+          npm run schemas:check
           npm run test:acceptance
           QS_TEST_PYTHON=python3 npm run test:cli
           npm run test:context

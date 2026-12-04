@@ -31,14 +31,16 @@ ecosystems, baseline comparison, SARIF, or production deployment automation.
 | AC-16 independent operator | Pending external reproduction | Different operator must follow Windows/Linux instructions |
 | SEC-05 | Restricted allowlist export; privacy canaries and schema-negative tests | Counts/algorithm combinations are not guaranteed anonymous |
 
-The checkpoint commit is the commit introducing this ledger and report schema
-1.13. Its required workflow is `.github/workflows/linux.yml`: Linux full validation
+The checkpoint comprises the scope-freeze commit introducing schema 1.13 and
+its schema-freshness portability follow-up. Its required workflow is `.github/workflows/linux.yml`: Linux full validation
 and `windows-onboarding` clean installation/CLI checks. Inspect that commit's
 [Actions result](https://github.com/Harshit-2118/quantum-safe/actions) rather than
 reusing a previous green commit. Local lint, TypeScript, scanner/CLI, TLS controls,
 acceptance checks, full synthetic stress and reference staging were run during
-implementation. Fresh-install build verification is required because the working
-checkout uses a shared dependency junction that Turbopack refuses to bundle.
+implementation. A separate fresh Windows source installation also passed
+acceptance tests and the production build; the working checkout uses a shared
+dependency junction that Turbopack refuses to bundle. Schema freshness is checked
+by comparing regenerated file contents, without requiring Git metadata.
 
 The full synthetic stress run passed 20 checks: 16 MB planted corpus in 27.4 s,
 and 1,000 generated files in 3.8 s on the development Windows/Node 24 environment.
