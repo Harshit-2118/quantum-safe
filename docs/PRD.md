@@ -1,6 +1,6 @@
 # QuantumSafe product requirements
 
-Version 1.1 - evidence update, December 5, 2026
+Version 1.2 - evidence cleanup, December 5, 2026
 
 Scope remains frozen. Requirements retain their original acceptance conditions;
 the live logging/runtime rollout does not satisfy the deployed PQ migration gate.
@@ -29,7 +29,7 @@ that rollout and their recorded times, not a continuing monitoring guarantee.
 
 | Observation | Evidence | Product implication |
 |---|---|---|
-| Live Python 3.12.16, OpenSSL 3.5.9, Gunicorn 27.0.1, Flask 3.1.3 and PyYAML 6.0.4 | New-instance startup record matches the Render service and merged commit; 10 installed packages, no collection errors; snapshot contract passes | Deployed observations now supersede unknown runtime fields for this rollout; image digest remains unknown |
+| Live Python 3.12.16, OpenSSL 3.5.9, Gunicorn 27.0.1, Flask 3.1.3 and PyYAML 6.0.4 | New-instance startup record matches the Render service and merged commit; 10 installed packages, no collection errors; snapshot contract passes | Deployed runtime fields observed; final application-image digest remains blocked; base reference identified separately |
 | Authenticated TLS 1.3 X25519MLKEM768 succeeds at the public edge | Certificate-validating default and hybrid-only probes after deployment | Mark only this endpoint/time/key-agreement scope verified |
 | Classical X25519 clients still connect with certificate validation | Separate forced-classical probe | Preserve compatibility evidence and label that connection classical |
 | Gunicorn previously logged a public synthetic coordinate query | Authorized before request and application log observation | Sensitive-data retention can remain a problem even when public TLS is hybrid |
@@ -44,7 +44,19 @@ The clean source scan at the deployed commit reports 55 files, 18 findings,
 within its declared scope. Python AST analysis was not requested for this report.
 The review items are a dynamic development-server URL and a constructed loopback
 URL in the new Gunicorn test. Neither match establishes a production encryption
-gap. Review records must be scoped to the current checkout/evidence.
+gap. Both now have current evidence-bound dismissed reviews; all 18 findings
+remain visible, with zero pending source reviews after applying the records.
+A stale-hash control reopens one review and exits 1. These Codex source reviews
+do not satisfy the independent operator gate. See
+[source-review evidence](evidence/hex-source-reviews-2026-12-05.json).
+
+The final application image digest remains **blocked**: the Git-backed deploy
+API supplies no image identity, and the complete observed build-log window records
+only a resolved Python base reference and layer hashes. The base reference digest
+is recorded separately in [image-identity evidence](evidence/hex-image-identity-2026-12-05.json);
+it cannot substitute for the final application-image manifest. Unblocking needs
+provider evidence associated with this exact deploy. No image rebuild, registry
+publication, new account authorization or redeployment was performed for cleanup.
 
 ### Historical planning baseline
 

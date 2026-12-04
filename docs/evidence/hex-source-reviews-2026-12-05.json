@@ -1,0 +1,75 @@
+{
+  "format": "quantumsafe-public-source-review-summary",
+  "summaryVersion": "1.0",
+  "applicationRepository": "Harshit-2118/quasi-hex-project",
+  "applicationCommit": "66a51549cc6e6d4754dbe265f155cb8249734a2d",
+  "toolVersion": "0.1.0",
+  "ruleSetVersion": "f7e98918c6157d2365f2238b9a2594fd3edd800daf082df0f46e88ffe1e42cd4",
+  "scanOptions": {
+    "pythonSyntaxRequested": false
+  },
+  "reviewer": "Codex source evidence review; not independent human reproduction",
+  "reviewedAtUtc": "2026-12-04T20:04:10.902418+00:00",
+  "reviews": [
+    {
+      "findingId": "qs1-7b221cf0f241c9d5693d9582cd695f1ee56743617e80efcb624fc48e66ad3b57",
+      "evidenceHash": "d5934a97eed13e6e74efe7238758bd55ffa16c6e33864082c8cd1c4a7e203ff7",
+      "path": "app.py",
+      "line": 376,
+      "decision": "dismissed",
+      "reason": "Dismissed for this source finding at commit 66a5154: the URL is printed only inside the __main__ development-server block. config.yaml defaults that server to 127.0.0.1 with debug false; the deployed Docker CMD runs gunicorn with app:app, so this block is not executed in that deployment. No replacement is prescribed for this development message. This does not dismiss the separately recorded Render edge-to-app HTTP boundary, which remains blocked.",
+      "reviewedAtUtc": "2026-12-04T20:04:10.902418+00:00",
+      "sourceSha256": "dc9c5725187814961bb58a347685845e188100858e999d9ecda3efdd148be693",
+      "sourceUrl": "https://github.com/Harshit-2118/quasi-hex-project/blob/66a51549cc6e6d4754dbe265f155cb8249734a2d/app.py#L376"
+    },
+    {
+      "findingId": "qs1-02a251ed55a6f7bdaf43c175122d3cc18767006a29932feed8b4dc19f5a28642",
+      "evidenceHash": "e867ff83c59083caf74f2541b20c906087c01d5d3e2dc2944b7d34780a58eedc",
+      "path": "tests/test_gunicorn_privacy.py",
+      "line": 26,
+      "decision": "dismissed",
+      "reason": "Dismissed for this source finding at commit 66a5154: the URL is constructed with the literal loopback host 127.0.0.1 and an ephemeral port obtained from a loopback-bound socket. The subprocess is bound to the same loopback address for isolated before/after/rollback HTTP controls. tests/ is excluded from the production Docker context and is not copied into the deployed app. It is a local test transport, not an external plaintext production connection.",
+      "reviewedAtUtc": "2026-12-04T20:04:10.902418+00:00",
+      "sourceSha256": "e0e80e8af470dd0361812c8295ccee2abd3bd99eda57dc20b5d100a340de5a3f",
+      "sourceUrl": "https://github.com/Harshit-2118/quasi-hex-project/blob/66a51549cc6e6d4754dbe265f155cb8249734a2d/tests/test_gunicorn_privacy.py#L26"
+    }
+  ],
+  "protectionBoundary": "These decisions concern two source findings. The separately identified provider-controlled HTTP ingress remains blocked.",
+  "portability": "This curated summary is not a CLI ReviewStore. The actual store is bound to the local project identity and retained outside the public repo.",
+  "verification": {
+    "status": "passed",
+    "filesScanned": 55,
+    "findingsRetained": 18,
+    "initialInventoryObservations": 16,
+    "reviewRequiredBefore": 2,
+    "reviewRequiredAfter": 0,
+    "currentDismissals": 2,
+    "staleReviews": 0,
+    "unchangedFindingIdsAndEvidenceHashes": true,
+    "failOnHighExitCodeAfterReview": 0,
+    "staleEvidenceNegativeControl": {
+      "reopenedReviews": 1,
+      "staleReviews": 1,
+      "failOnHighExitCode": 1
+    },
+    "scope": "Current default scan and evidence hashes only; not runtime security or independent developer reproduction"
+  },
+  "ownerRetainedArtifacts": [
+    {
+      "file": "hex-evidence-cleanup-before-reviews.json",
+      "sha256": "e4647186b7de23c857b577c90efee6046d39ab5b85fb0914e460eda449a1c695"
+    },
+    {
+      "file": "hex-evidence-cleanup-reviews.json",
+      "sha256": "d329409c210c63cbc2bcb8e009a5e32690c56ddee258e53d464194b1d513da11"
+    },
+    {
+      "file": "hex-evidence-cleanup-reviewed.json",
+      "sha256": "9564d0986aa3edace03613e6487ada2d0e81a52f6e88685ed220f5de1a9d6655"
+    },
+    {
+      "file": "hex-evidence-cleanup-stale-result.json",
+      "sha256": "93aa76bc5377f7d60fef3172b1a44f566a0ec6afc4d5bf42a8e32700b38c4d11"
+    }
+  ]
+}

@@ -36,3 +36,12 @@ metadata; raw owner-held logs and inventories are not included. The Render HTTP
 boundary stays blocked and a real deployed PQ change remains open. Production
 artifact rollback and independent human reproduction have not been rehearsed by
 these observations.
+
+The evidence cleanup applies two current dismissed source reviews while retaining
+all 18 findings. The severity gate passes after review; a changed-evidence control
+reopens one finding and fails the gate as expected. The
+[portable source decisions](evidence/hex-source-reviews-2026-12-05.json) and
+[image investigation](evidence/hex-image-identity-2026-12-05.json) record the checks.
+The final application-image digest remains blocked; the observed base reference
+does not satisfy that identity field. No detector code or production configuration
+changed in this cleanup.

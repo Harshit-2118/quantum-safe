@@ -30,7 +30,8 @@
     "packageCount": 10,
     "collectionErrors": 0,
     "imageDigest": null,
-    "snapshotContract": "passed"
+    "snapshotContract": "passed",
+    "imageDigestReason": "Final application image identity unavailable from the Git-backed deploy metadata/build logs; separate base reference recorded in image-identity investigation."
   },
   "sourceScan": {
     "commit": "66a51549cc6e6d4754dbe265f155cb8249734a2d",
@@ -46,7 +47,27 @@
       "bytesScanned": 639160,
       "incomplete": false
     },
-    "scope": "Default source scan; frozen earlier AST-enabled scan is a different observation"
+    "scope": "Default source scan; frozen earlier AST-enabled scan is a different observation",
+    "reviewApplication": {
+      "status": "passed",
+      "filesScanned": 55,
+      "findingsRetained": 18,
+      "initialInventoryObservations": 16,
+      "reviewRequiredBefore": 2,
+      "reviewRequiredAfter": 0,
+      "currentDismissals": 2,
+      "staleReviews": 0,
+      "unchangedFindingIdsAndEvidenceHashes": true,
+      "failOnHighExitCodeAfterReview": 0,
+      "staleEvidenceNegativeControl": {
+        "reopenedReviews": 1,
+        "staleReviews": 1,
+        "failOnHighExitCode": 1
+      },
+      "scope": "Current default scan and evidence hashes only; not runtime security or independent developer reproduction",
+      "publicReviewRecord": "hex-source-reviews-2026-12-05.json",
+      "reviewer": "Codex; not independent operator reproduction"
+    }
   },
   "loggingFix": {
     "state": "verified-for-stated-scope",
@@ -110,9 +131,8 @@
   },
   "openGates": [
     "Provider-controlled HTTP hop and relevant-hop confidentiality scope",
-    "Resolved deployed image digest",
+    "Final deployed application image digest: blocked pending provider-supplied identity; base image digest is separately observed",
     "Owner-approved sensitivity, retention and required-client assumptions",
-    "Explicit review records for current source queue",
     "A necessary supported PQ change on a real deployment with scoped before/after and rollback evidence",
     "Independent developer reproduction on Windows/Linux and of the staging workflow",
     "Independent accuracy-corpus review"
@@ -143,5 +163,11 @@
       "file": "hex-live-classical-after.json",
       "sha256": "9469c8d0d9559ac774cd820ce4852badafb07e2115001f808c31149d42301aab"
     }
-  ]
+  ],
+  "imageIdentityInvestigation": {
+    "state": "blocked",
+    "publicEvidence": "hex-image-identity-2026-12-05.json",
+    "baseImageDigest": "sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+    "applicationImageDigest": null
+  }
 }

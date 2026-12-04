@@ -15,8 +15,18 @@ The latest clean default source scan at deployed commit
 declared scope. Python AST analysis was not requested for this report. The second
 dynamic URL is the constructed loopback target in the new Gunicorn test. The
 development message and test URL do not prove production cleartext exposure.
-Evidence-bound review records must still be recorded for the current queue;
-neither a default count nor source score certifies application protection.
+The two evidence-bound reviews are now recorded and applied: both are dismissed
+for this source scope, with reasons tied to the deployed source commit. All 18
+findings are retained, and the reviewed scan has zero pending source reviews.
+Changing a stored evidence hash reopens one finding and its severity gate.
+Neither a dismissed source match nor source score certifies application protection.
+
+`app.py:376` is inside the development `__main__` block; production imports
+`app:app` via Gunicorn. The test uses the literal loopback address and ephemeral
+loopback-bound port and is excluded from the production image. The reviewed
+[decisions, hashes and source links](evidence/hex-source-reviews-2026-12-05.json)
+are portable metadata; the project-bound CLI store remains private. The reviewer
+is Codex, not an independent developer.
 
 ## Deployment and actual runtime: verified for the recorded scope
 
@@ -35,13 +45,33 @@ and new-instance log labels. It reports:
 | PyYAML | 6.0.4 |
 | Installed package count | 10 |
 | Collection errors | 0 |
-| Resolved application image digest | Unknown |
+| Final application image digest | Blocked: provider identity unavailable |
+| Resolved Python base reference digest | Recorded separately in image-identity evidence |
 
 The snapshot passes QuantumSafe's committed contract and was imported with the
 clean production-commit source inventory. This is an observed process inventory,
 not an inference from a Python tag or dependency constraint, and it does not prove
 active TLS negotiation inside the application. The service still uses TCP health
 checks; the rollout separately exercised `/api/health` and the app smoke suite.
+
+## Image identity: observed base, blocked application digest
+
+The deployed build log resolves `docker.io/library/python:3.12-slim` to
+`sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016`.
+This is the **base reference**, not the final application image. The complete
+returned build-log window confirms export/push completion without publishing a
+final image digest. The exact deploy API returns the source commit but no image
+identity; Render's API contract excludes `deploy.image` from Git-backed deploys.
+No authenticated dashboard session was available, and no new authorization was
+granted. None of this permits substituting a CI image ID or rebuilding locally
+and labelling the result the production artifact.
+
+The [image-identity record](evidence/hex-image-identity-2026-12-05.json) keeps the
+final digest null and blocked pending provider-supplied final manifest identity
+associated with this deploy. A future approved immutable-image rollout could
+establish identity for a future deploy; no such change was made here. See the
+[Render deploy API](https://api-docs.render.com/reference/retrieve-deploy) and
+[Docker build/storage model](https://render.com/docs/docker).
 
 ## Actual deployed fix: privacy logging
 
@@ -102,7 +132,8 @@ This checkpoint completes the authorized live logging/runtime rollout. It leaves
 the real deployed PQ-change milestone open: select a necessary supported change
 within the owner's allowed architecture, retain authenticated before/after scope,
 test required clients and rehearse its rollback. Independent developer reproduction,
-resolved image identity and remaining scope/review assumptions are still required.
+final application-image identity and remaining scope assumptions are still required.
+The two current source reviews are resolved; they do not close the provider gap.
 Do not replace SHA-256 vocabulary fingerprints or claim whole-application E2E PQ
 protection from the source score, runtime version or one successful TLS probe.
 

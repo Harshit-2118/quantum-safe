@@ -19,9 +19,9 @@ the independent operator gate.
 
 | Gate | Evidence/status | Remaining boundary |
 |---|---|---|
-| AC-01-03 | Automated controls pass; frozen `d85319d` pilot: 50 files/16 findings; latest default scan at deployed `66a5154`: 55 files/18 findings, clean checkout | Source observations have different code/options; current default queue has two dynamic URLs needing explicit evidence-bound reviews |
+| AC-01-03 | Automated controls pass; frozen `d85319d` pilot: 50 files/16 findings; latest default scan at deployed `66a5154`: 55 files/18 findings, clean checkout | Source observations have different code/options; two evidence-bound dismissals applied; 18 findings retained, zero pending source reviews; stale-evidence control reopens a finding |
 | AC-04 | Requirements inventory controls pass | Declared constraints remain separate from resolved installations |
-| AC-05-06 | Live startup inventory verified: Python 3.12.16, OpenSSL 3.5.9, Gunicorn 27.0.1, 10 packages, zero collection errors; deployed snapshot contract passes | Resolved deployed image digest is unknown; runtime metadata is not handshake evidence |
+| AC-05-06 | Live startup inventory verified: Python 3.12.16, OpenSSL 3.5.9, Gunicorn 27.0.1, 10 packages, zero collection errors; deployed snapshot contract passes | Final application-image digest remains blocked by unavailable provider identity; resolved Python base reference recorded separately; runtime metadata is not handshake evidence |
 | AC-07-09 | Controlled trust/failure controls pass; authenticated public-edge hybrid and classical probes pass after rollout | One endpoint/client/time; classical connection is not PQ-protected; PQ certificate authentication unestablished |
 | AC-10 | Pilot map now associates the deployed commit/runtime/public endpoint; provider HTTP hop explicitly blocked; geocoder disabled | Browser third-party hops, complete traffic/data scope and runtime ownership need further review |
 | AC-11 | Structured plan/action machinery implemented; owner chose Render only; logging fix reviewed and deployed | Required PQ change across provider ingress is blocked; sensitivity/retention and full required-client assumptions remain open |
@@ -55,6 +55,27 @@ recipe rehearsed rollback. No production Render artifact rollback was performed;
 all rollout checks passed. Reconfirm artifact retention eligibility before a
 future rollback. Do not label the recorded procedure a production rehearsal.
 
+## Source-review and image-identity cleanup
+
+The two default HTTP source findings at `66a5154` now have current, reasoned
+`dismissed` reviews. `app.py:376` is a development message under `__main__`, which
+the deployed `gunicorn app:app` command does not execute. The second URL is
+constructed with a literal loopback host for isolated Gunicorn tests, excluded
+from the production image. All 18 findings remain visible: 16 initial inventory
+observations plus two reviewed dismissals. The reviewed scan has zero pending
+source reviews and exits 0 with `--fail-on high`. A changed-hash control reopens
+one review and exits 1. These are Codex reviews, not independent human reproduction.
+See the [portable review summary](evidence/hex-source-reviews-2026-12-05.json).
+
+The exact Render deploy remains associated with `66a5154`. Its complete observed
+build-log window records the resolved Python base reference, but no final app
+image digest. The API's `deploy.image` field is documented as unavailable for
+Git-backed deploys. Thus the **final application image identity is blocked**, not
+closed using a base, layer, CI image or Git digest. The separate
+[image-identity evidence](evidence/hex-image-identity-2026-12-05.json) records the
+base reference and provider evidence needed to unblock the final digest. No new
+Render deployment, hosting change or authorization was performed for cleanup.
+
 ## Explicit blocked/open checkpoints
 
 1. **Render ingress: blocked.** Provider documentation and the HTTP Gunicorn
@@ -69,9 +90,10 @@ future rollback. Do not label the recorded procedure a production rehearsal.
 3. **Independent reproduction: open.** Another developer must reproduce the CLI
    on Windows/Linux and the supported staging workflow. The implementing agent,
    operator authorization and CI do not satisfy this gate.
-4. **Evidence completeness: open.** Obtain the resolved deployed image digest;
+4. **Evidence completeness: open.** Obtain provider evidence of the final deployed
+   application-image digest (blocked; base reference is separately recorded);
    approve relevant hops, data sensitivity/retention and the required client matrix;
-   record current source reviews; independently review the accuracy corpus before
+   independently review the accuracy corpus before
    broader accuracy claims. Production artifact rollback remains unrehearsed.
 
 No percentage estimate or overall PQ-security label closes these gates. Preserve
