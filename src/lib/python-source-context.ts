@@ -2,15 +2,19 @@ import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { DETECTION_RULES, type Finding } from "./crypto-rules";
 
-export const PYTHON_CONTEXT_VERSION = "python-ast-flow-2";
+export const PYTHON_CONTEXT_VERSION = "python-ast-flow-3";
 export type PythonFlowSummary = { resolvedCalls: number; unresolvedCalls: number;
   interproceduralCalls: number; skippedCalls: Record<string, number>; limitReached: boolean };
-type ResolvedCall = { algorithm: string; resolvedCallee: string; matchedText: string;
+type ResolvedCall = { path?: string; algorithm: string; resolvedCallee: string; matchedText: string;
   start: { line: number; column: number }; end: { line: number; column: number };
-  evidence: { line: number; kind: string }[]; conditional: boolean;
-  callChains: { line: number; functionLine: number }[][] };
+  evidence: { path?: string; line: number; kind: string }[]; conditional: boolean;
+  callChains: { path?: string; functionPath?: string; line: number; functionLine: number }[][] };
+type FlowResult = Omit<PythonFlowSummary, "resolvedCalls"> & { calls: ResolvedCall[] };
+export type PythonProjectSummary = PythonFlowSummary & { status: string; modules: number; projectHash: string;
+  imports: { path: string; module: string }[]; issues: { path: string; reason: string; module: string }[] };
 const ANALYZER = [
   "import ast, io, json, sys, tokenize",
   "request = json.load(sys.stdin)",
@@ -53,20 +57,21 @@ const ANALYZER = [
   "    kind = label",
   "    break",
   "  result['kinds'].append(kind)",
-  " result['flow'] = analyze_flow(tree, text)",
+  " result['flow'] = request.get('flow') or analyze_flow(tree, text)",
   " result['status'] = 'parsed'",
   "except Exception: pass",
   "print(json.dumps(result))",
 ].join("\n");
 
-export async function annotatePython(source: string, executable: string, findings: Finding[], fileName = findings[0]?.file ?? "Python Source") {
+export async function annotatePython(source: string, executable: string, findings: Finding[], fileName = findings[0]?.file ?? "Python Source",
+  project?: { flow: FlowResult; hash: string }) {
   if (Buffer.byteLength(source, "utf8") > 1024 * 1024) return { status: "size-limit", findings };
   const command = /[\\/]/.test(executable) ? path.resolve(executable) : executable;
   let program: string;
   try { program = await readFile(path.join(__dirname, "python-flow.py"), "utf8"); }
   catch { return { status: "parser-unavailable", findings }; }
   const result = await new Promise<{ status: string; parserVersion?: string; kinds?: string[];
-    flow?: Omit<PythonFlowSummary, "resolvedCalls"> & { calls: ResolvedCall[] } }>(resolve => {
+    flow?: FlowResult }>(resolve => {
     const child = execFile(command, ["-I", "-S", "-c", program + "\n" + ANALYZER], {
       cwd: tmpdir(), windowsHide: true, timeout: 5000, maxBuffer: 4 * 1024 * 1024,
     }, (error, stdout) => {
@@ -75,7 +80,7 @@ export async function annotatePython(source: string, executable: string, finding
       catch { resolve({ status: "parse-error" }); }
     });
     child.stdin?.on("error", () => {});
-    child.stdin?.end(JSON.stringify({ source, positions: findings.map(item => ({ line: item.line, column: item.column ?? 1 })) }));
+    child.stdin?.end(JSON.stringify({ source, flow: project?.flow, positions: findings.map(item => ({ line: item.line, column: item.column ?? 1 })) }));
   });
   if (result.status !== "parsed" || result.kinds?.length !== findings.length || typeof result.parserVersion !== "string") {
     return { status: result.status === "parser-unavailable" ? "parser-unavailable" : "parse-error", findings };
@@ -96,7 +101,7 @@ export async function annotatePython(source: string, executable: string, finding
     const rule = DETECTION_RULES.find(item => item.name === call.algorithm);
     if (!rule || typeof call.matchedText !== "string") continue;
     const dataFlow = { resolvedCallee: call.resolvedCallee, algorithm: call.algorithm, evidence: call.evidence,
-      conditional: call.conditional, callChains: call.callChains, method: "bounded-python-static-flow" };
+      conditional: call.conditional, callChains: call.callChains, projectHash: project?.hash, method: "bounded-python-static-flow" };
     const inCall = (finding: Finding) => {
       const column = finding.column ?? 1;
       return (finding.line > call.start.line || (finding.line === call.start.line && column >= call.start.column)) &&
@@ -115,4 +120,48 @@ export async function annotatePython(source: string, executable: string, finding
     flowSummary: { resolvedCalls: result.flow.calls.length, unresolvedCalls: result.flow.unresolvedCalls,
       interproceduralCalls: result.flow.interproceduralCalls, skippedCalls: result.flow.skippedCalls,
       limitReached: result.flow.limitReached } };
+}
+
+export async function annotatePythonProject(files: { path: string; source: string; findings: Finding[] }[], executable: string, sizeLimitReached = false) {
+  const sources = Object.fromEntries([...files].sort((a, b) => a.path.localeCompare(b.path, "en")).map(file => [file.path, file.source]));
+  const projectHash = createHash("sha256").update(JSON.stringify(Object.entries(sources).map(([name, source]) =>
+    [name, source.replace(/\r\n/g, "\n")]))).digest("hex");
+  const summary: PythonProjectSummary = { status: "parsed", projectHash, modules: 0,
+    resolvedCalls: 0, unresolvedCalls: 0, interproceduralCalls: 0, skippedCalls: {}, limitReached: false, imports: [], issues: [] };
+  let flows: Record<string, FlowResult> | undefined;
+  const invalidPath = files.some(file => file.path.includes("\\") || file.path.startsWith("/") ||
+    file.path.split("/").some(part => !part || part === "." || part === ".." || part.includes(":")) || !file.path.endsWith(".py"));
+  if (invalidPath || Object.keys(sources).length !== files.length) summary.status = "invalid-module-path";
+  else if (sizeLimitReached || files.length > 128 || files.some(file => Buffer.byteLength(file.source) > 1024 * 1024) ||
+    Buffer.byteLength(JSON.stringify(sources)) > 4 * 1024 * 1024) summary.status = "project-size-limit";
+  else if (files.length) {
+    try {
+      const program = await readFile(path.join(__dirname, "python-flow.py"), "utf8");
+      const command = /[\\/]/.test(executable) ? path.resolve(executable) : executable;
+      const result = await new Promise<FlowResult & { modules: number; files: Record<string, FlowResult>;
+        imports: PythonProjectSummary["imports"]; issues: PythonProjectSummary["issues"] }>((resolve, reject) => {
+        const child = execFile(command, ["-I", "-S", "-c", program +
+          '\nimport json, sys\nprint(json.dumps(ProjectFlow(json.load(sys.stdin)).analyze()))'], {
+          cwd: tmpdir(), windowsHide: true, timeout: 10000, maxBuffer: 8 * 1024 * 1024,
+        }, (error, stdout) => {
+          if (error) { reject(error); return; }
+          try { resolve(JSON.parse(stdout)); } catch (error) { reject(error); }
+        });
+        child.stdin?.on("error", () => {});
+        child.stdin?.end(JSON.stringify(sources));
+      });
+      if (!result.files || !Array.isArray(result.calls)) throw new Error("Invalid project flow result");
+      flows = result.files;
+      Object.assign(summary, { modules: result.modules, resolvedCalls: result.calls.length, unresolvedCalls: result.unresolvedCalls,
+        interproceduralCalls: result.interproceduralCalls, skippedCalls: result.skippedCalls, limitReached: result.limitReached,
+        imports: result.imports, issues: result.issues });
+    } catch { summary.status = "project-parser-unavailable"; }
+  }
+  const results: { path: string; source: string; status: string; findings: Finding[]; flowSummary?: PythonFlowSummary }[] = [];
+  for (const file of files) {
+    const result = await annotatePython(file.source, executable, file.findings, file.path,
+      flows?.[file.path] ? { flow: flows[file.path], hash: projectHash } : undefined);
+    results.push({ path: file.path, source: file.source, ...result });
+  }
+  return { summary, files: results };
 }

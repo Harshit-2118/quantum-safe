@@ -87,7 +87,7 @@ interpreter path to exercise the Python fixtures.
 
 ### Python aliases and bounded value flow
 
-With --python-syntax, schema 1.7 also records resolved-call evidence for supported
+With --python-syntax, schema 1.8 also records resolved-call evidence for supported
 hashlib constructors, hashlib.new, and legacy MD5/SHA-1 digest selection in
 hmac.new. Module imports, imported callables, and callable aliases are tracked.
 Scalar string assignments, copies, and literal concatenation can identify a digest
@@ -134,17 +134,55 @@ Equal return values from both sides of a branch can form a summary. Partial earl
 returns, conflicting values, complex loop/exception returns, recursion, decorated
 or async functions, generators, closures, variadic signatures, expanded arguments,
 and functions with global/nonlocal or attribute/subscript writes do not supply
-return summaries. Known unsupported helpers conservatively invalidate provider
-and callable bindings in the caller. Independent function-body observations remain
+return summaries. Known provider or module mutation conservatively invalidates
+affected bindings. Independent function-body observations remain
 potential execution paths and do not prove a function was called.
 
-Analysis is limited to four active calls, 128 helper invocations, and 20,000 visited
-statements per file, within the existing isolated-worker timeout and source limits.
+The standalone file analyzer is limited to four active calls, 128 helper invocations,
+and 20,000 visited statements, within the isolated-worker timeout and source limits.
 Per-file flow metadata includes interproceduralCalls, skippedCalls by reason, and
 limitReached. An exhausted budget marks the CLI report incomplete and returns exit
 2. Skipped unsupported calls report a coverage limitation without discarding regex
-evidence. Cross-module imports, methods, runtime dispatch, and external side effects
+evidence. Methods, runtime dispatch, and external side effects
 require separate review. Run npm run test:python-interprocedural for regressions.
+
+### Cross-module Python flow
+
+The CLI also follows supported local imports between accepted Python source files.
+It maps module.py, package/__init__.py, and namespace directories relative to the
+scan root. Module aliases, imported function aliases, relative imports, package
+re-exports, and supported exported string/provider/callable values can propagate
+arguments and returns across files. Functions keep their defining module's globals.
+The worker receives source strings from the existing scanner traversal. It never
+imports application modules or reads additional files. Excluded files, symlinks,
+and files outside the scan root cannot become import targets.
+
+Cross-file findings remain at the actual crypto call. Evidence and call-chain edges
+include source paths, caller lines, and function-definition paths. The report's
+syntaxAnalysis.pythonProject records module count, import edges, resolved operations,
+helper invocations, skipped-call reasons, and import coverage issues. Per-file flow
+metadata records the operations and invocations attributed to that file. Skipped-call
+reasons are aggregated in the project summary.
+
+Flow evidence includes a projectHash of all supplied Python paths and normalized
+source. Changing a caller, imported helper, or another supplied Python file makes
+affected flow-backed review records stale, while unchanged sink identities remain
+stable. This intentionally favors re-review when a dependency changes.
+
+The project pass accepts at most 128 files, 1 MiB per file, and 4 MiB of JSON-encoded
+source. It shares budgets of four active helper calls, 128 helper invocations,
+20,000 statements, and sixteen nested import loads across the module graph. The
+project worker has a ten-second timeout. A failed or oversized project pass falls
+back to file analysis. Budget exhaustion, invalid paths, parse failures, cycles,
+ambiguous module/export names, imports escaping the root, and known module mutation
+mark the CLI report incomplete and return exit 2. Existing regex observations remain.
+
+External or missing modules, unsupported exports, and wildcard imports are reported
+as coverage limitations. Installed libraries, src-layout search-path configuration,
+dynamic imports, module __getattr__, runtime monkey-patching, and arbitrary import
+side effects require separate review. This pass models source-declared imports from
+the chosen root and does not establish runtime provider identity. It does not verify
+end-to-end post-quantum protection. Run npm run test:python-modules for regressions.
 
 ### JavaScript and TypeScript syntax context
 

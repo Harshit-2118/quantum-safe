@@ -10,25 +10,31 @@ HASHES = {
 }
 
 
-def analyze_flow(tree, text):
+def analyze_flow(tree, text, filename="", project=None):
     lines = text.split("\n")
-    calls = []
-    unresolved = set()
+    runtime = project.runtime if project else dict(calls=[], unresolved=set(), stack=[], skipped={},
+                                                  invocations=0, steps=0, limitReached=False)
+    calls, unresolved = runtime["calls"], runtime["unresolved"]
     definitions, defaults, call_values = {}, {}, {}
-    stack = []
-    skipped = {}
-    invocations, steps = 0, 0
-    limit_reached = False
+    stack = runtime["stack"]
+    skipped = runtime["skipped"]
     global_scope = {}
 
     def skip(reason):
         skipped[reason] = skipped.get(reason, 0) + 1
 
-    def evidence(node, kind):
-        return {"line": node.lineno, "kind": kind}
+    def evidence(node, kind, origin=None):
+        item = {"line": node.lineno, "kind": kind}
+        if origin or filename:
+            item["path"] = filename if origin is None else origin
+        return item
 
     def value(kind, data, trace):
-        bounded = trace if len(trace) <= 8 else trace[:1] + trace[-7:]
+        unique = []
+        for step in trace:
+            if step not in unique:
+                unique.append(step)
+        bounded = unique if len(unique) <= 8 else unique[:1] + unique[-7:]
         return {"kind": kind, "value": data, "trace": bounded}
 
     def identity(binding):
@@ -41,6 +47,10 @@ def analyze_flow(tree, text):
             return env.get(node.id)
         if isinstance(node, ast.Attribute):
             base = resolve(node.value, env)
+            if base and base["kind"] == "module" and project:
+                item = project.export(base["value"], node.attr)
+                if item:
+                    return value(item["kind"], item["value"], base["trace"] + item["trace"])
             if base and base["kind"] == "symbol":
                 return value("symbol", base["value"] + "." + node.attr, base["trace"])
         if isinstance(node, ast.Constant) and isinstance(node.value, str) and len(node.value) <= 128:
@@ -110,10 +120,11 @@ def analyze_flow(tree, text):
         if callee == "hmac.new":
             algorithm = {"MD5": "HMAC-MD5", "SHA-1": "HMAC-SHA1"}.get(algorithm)
         if not algorithm:
-            unresolved.add((node.lineno, node.col_offset))
+            unresolved.add((filename, node.lineno, node.col_offset))
             return
         trace = binding["trace"] + (argument["trace"] if argument else []) + [evidence(node, "call")]
         calls.append({
+            "path": filename,
             "algorithm": algorithm, "resolvedCallee": callee,
             "start": coordinate(node), "end": coordinate(node, True),
             "matchedText": ast.get_source_segment(text, node.func),
@@ -121,16 +132,27 @@ def analyze_flow(tree, text):
             "callChains": [list(stack)] if stack else [],
         })
 
-    def invoke(node, binding, env):
-        nonlocal invocations, limit_reached
+    def invoke(node, binding, env, arguments=None, keywords=None, call_file=None):
         if not binding or binding["kind"] != "function":
             return None
-        function = definitions[binding["value"]]
-        if len(stack) >= 4 or invocations >= 128:
-            limit_reached = True
+        owner, line = binding["value"]
+        if owner != filename:
+            state = project.load(owner) if project else None
+            if not state:
+                skip("unavailable-module")
+                return None
+            return state["invoke"](node, binding, env,
+                                   [resolve(arg, env) for arg in node.args],
+                                   [resolve(kw.value, env) for kw in node.keywords], filename)
+        function = definitions[line]
+        call_file = filename if call_file is None else call_file
+        arguments = [resolve(arg, env) for arg in node.args] if arguments is None else arguments
+        keywords = [resolve(kw.value, env) for kw in node.keywords] if keywords is None else keywords
+        if len(stack) >= 4 or runtime["invocations"] >= 128:
+            runtime["limitReached"] = True
             skip("call-budget")
             return None
-        if any(item["functionLine"] == function.lineno for item in stack):
+        if any(item["functionLine"] == function.lineno and item.get("functionPath", "") == filename for item in stack):
             skip("recursive-call")
             return None
         # Calls with mutation or dynamic signatures cannot supply trusted summaries.
@@ -142,13 +164,35 @@ def analyze_flow(tree, text):
                      isinstance(child.ctx, (ast.Store, ast.Del)))
                     for statement in function.body for child in ast.walk(statement))):
             skip("unsupported-function")
-            # A known mutating helper may replace a provider through any alias.
+            writes = [child for statement in function.body for child in ast.walk(statement)
+                      if isinstance(child, (ast.Attribute, ast.Subscript)) and
+                      isinstance(child.ctx, (ast.Store, ast.Del))]
+            roots = []
+            for child in writes:
+                base = child.value
+                while isinstance(base, (ast.Attribute, ast.Subscript)):
+                    base = base.value
+                roots.append(resolve(base, global_scope))
+            known = [item for item in arguments + keywords + roots if item]
+            global_write = any(isinstance(child, (ast.Global, ast.Nonlocal))
+                               for statement in function.body for child in ast.walk(statement))
+            affected_roots = {item["value"].split(".")[0] for item in known
+                              if writes and item["kind"] == "symbol"}
+            module_write = writes and any(item["kind"] == "module" for item in known)
+            if project and (global_write or module_write):
+                project.invalidate()
+
+            def affected(item):
+                return item and (global_write or module_write or
+                                 (item["kind"] == "symbol" and item["value"].split(".")[0] in affected_roots))
+
+            # Unsupported signatures alone do not imply provider mutation.
             for name in list(env):
-                if env[name]["kind"] in ("symbol", "function"):
+                if affected(env[name]):
                     env.pop(name, None)
             for captured in defaults.values():
                 for name, item in captured.items():
-                    if item and item["kind"] in ("symbol", "function"):
+                    if affected(item):
                         captured[name] = None
             return None
         if any(isinstance(arg, ast.Starred) for arg in node.args) or any(kw.arg is None for kw in node.keywords):
@@ -158,13 +202,13 @@ def analyze_flow(tree, text):
         if len(node.args) > len(positional):
             skip("invalid-arguments")
             return None
-        supplied = {parameter.arg: resolve(arg, env) for parameter, arg in zip(positional, node.args)}
+        supplied = {parameter.arg: item for parameter, item in zip(positional, arguments)}
         allowed = {arg.arg for arg in function.args.args + function.args.kwonlyargs}
-        for kw in node.keywords:
+        for kw, item in zip(node.keywords, keywords):
             if kw.arg not in allowed or kw.arg in supplied:
                 skip("invalid-arguments")
                 return None
-            supplied[kw.arg] = resolve(kw.value, env)
+            supplied[kw.arg] = item
         captured = defaults.get(function.lineno, {})
         parameters = positional + function.args.kwonlyargs
         if any(arg.arg not in supplied and arg.arg not in captured for arg in parameters):
@@ -176,15 +220,20 @@ def analyze_flow(tree, text):
         for parameter in parameters:
             item = supplied.get(parameter.arg) if parameter.arg in supplied else captured.get(parameter.arg)
             if item:
-                inner[parameter.arg] = value(item["kind"], item["value"], item["trace"] + [evidence(node, "argument")])
-        invocations += 1
-        stack.append({"line": node.lineno, "functionLine": function.lineno})
+                inner[parameter.arg] = value(item["kind"], item["value"], item["trace"] + [evidence(node, "argument", call_file)])
+        runtime["invocations"] += 1
+        by_file = runtime.setdefault("invocationsByFile", {})
+        by_file[filename] = by_file.get(filename, 0) + 1
+        edge = {"line": node.lineno, "functionLine": function.lineno}
+        if filename or call_file:
+            edge.update(path=call_file, functionPath=filename)
+        stack.append(edge)
         try:
             returned, result = block(function.body, inner, True)
         finally:
             stack.pop()
         if returned and result:
-            return value(result["kind"], result["value"], result["trace"] + [evidence(node, "return-call")])
+            return value(result["kind"], result["value"], result["trace"] + [evidence(node, "return-call", call_file)])
         return None
 
     def invalidate_target(target, env):
@@ -198,6 +247,10 @@ def analyze_flow(tree, text):
             while isinstance(base, (ast.Attribute, ast.Subscript)):
                 base = base.value
             binding = resolve(base, env)
+            if binding and binding["kind"] == "module" and project:
+                project.invalidate()
+                env.clear()
+                return
             if binding and binding["kind"] == "symbol":
                 root = binding["value"].split(".")[0]
                 for name in list(env):
@@ -240,11 +293,10 @@ def analyze_flow(tree, text):
                                    binding["trace"] + [evidence(node, "assignment")])
 
     def block(statements, env, conditional=False, functions=None, history=None):
-        nonlocal steps, limit_reached
         for node in statements:
-            steps += 1
-            if steps > 20000:
-                limit_reached = True
+            runtime["steps"] += 1
+            if runtime["steps"] > 20000:
+                runtime["limitReached"] = True
                 return True, None
             if isinstance(node, ast.Return):
                 expression(node.value, env, conditional)
@@ -255,12 +307,17 @@ def analyze_flow(tree, text):
             if isinstance(node, (ast.Import, ast.ImportFrom)):
                 if isinstance(node, ast.ImportFrom) and any(alias.name == "*" for alias in node.names):
                     env.clear()
+                    if project:
+                        project.issue(filename, "wildcard-import", node.module or "")
                 else:
                     for alias in node.names:
                         local = alias.asname or (alias.name.split(".")[0] if isinstance(node, ast.Import) else alias.name)
                         env.pop(local, None)
                         module = alias.name if isinstance(node, ast.Import) else node.module
-                        if module in ("hashlib", "hmac") and not getattr(node, "level", 0):
+                        imported = project.import_binding(filename, node, alias) if project else None
+                        if imported:
+                            env[local] = value(imported["kind"], imported["value"], imported["trace"] + [evidence(node, "import")])
+                        elif module in ("hashlib", "hmac") and not getattr(node, "level", 0) and not (project and project.has_module(module)):
                             symbol = module if isinstance(node, ast.Import) else module + "." + alias.name
                             env[local] = value("symbol", symbol, [evidence(node, "import")])
             elif isinstance(node, (ast.Assign, ast.AnnAssign)):
@@ -303,7 +360,7 @@ def analyze_flow(tree, text):
                     captured.update({arg.arg: resolve(default, env) for arg, default in
                                      zip(node.args.kwonlyargs, node.args.kw_defaults) if default is not None})
                     defaults[node.lineno] = captured
-                    env[node.name] = value("function", node.lineno, [evidence(node, "definition")])
+                    env[node.name] = value("function", (filename, node.lineno), [evidence(node, "definition")])
             elif isinstance(node, ast.ClassDef):
                 # Class namespaces and closures require a wider scope model.
                 env.pop(node.name, None)
@@ -337,6 +394,17 @@ def analyze_flow(tree, text):
                     history.setdefault(name, set()).add(identity(env.get(name)))
         return False, None
 
+    def baseline(functions, stable):
+        for function in functions:
+            env = dict(stable)
+            local = set().union(*(names_written(node) for node in function.body)) if function.body else set()
+            parameters = function.args.posonlyargs + function.args.args + function.args.kwonlyargs
+            parameters += [arg for arg in (function.args.vararg, function.args.kwarg) if arg]
+            local.update(arg.arg for arg in parameters)
+            for name in local:
+                env.pop(name, None)
+            block(function.body, env, True)
+
     module_env, functions, history = {}, [], {}
     global_scope = module_env
     block(tree.body, module_env, functions=functions, history=history)
@@ -344,23 +412,165 @@ def analyze_flow(tree, text):
     stable = {name: binding for name, binding in module_env.items()
               if len(history.get(name, set())) == 1 and name not in global_writes}
     global_scope = stable
-    for function in functions:
-        env = dict(stable)
-        local = set().union(*(names_written(node) for node in function.body)) if function.body else set()
-        parameters = function.args.posonlyargs + function.args.args + function.args.kwonlyargs
-        parameters += [arg for arg in (function.args.vararg, function.args.kwarg) if arg]
-        local.update(arg.arg for arg in parameters)
-        for name in local:
-            env.pop(name, None)
-        block(function.body, env, True)
+    if project:
+        return {"exports": stable, "invoke": invoke, "baseline": lambda: baseline(functions, stable)}
+
+    baseline(functions, stable)
+    return flow_result(runtime)
+
+
+def flow_result(runtime):
     unique = {}
-    for call in calls:
-        key = (call["start"]["line"], call["start"]["column"], call["algorithm"], call["resolvedCallee"])
+    for call in runtime["calls"]:
+        key = (call["path"], call["start"]["line"], call["start"]["column"], call["algorithm"], call["resolvedCallee"])
         if key not in unique:
             unique[key] = call
         else:
             for chain in call["callChains"]:
                 if chain not in unique[key]["callChains"]:
                     unique[key]["callChains"].append(chain)
-    return {"calls": list(unique.values()), "unresolvedCalls": len(unresolved),
-            "interproceduralCalls": invocations, "skippedCalls": skipped, "limitReached": limit_reached}
+    return {"calls": list(unique.values()), "unresolvedCalls": len(runtime["unresolved"]),
+            "interproceduralCalls": runtime["invocations"], "skippedCalls": runtime["skipped"],
+            "limitReached": runtime["limitReached"]}
+
+
+class ProjectFlow:
+    """Resolve only supplied source strings. Never consult sys.path or import code."""
+
+    def __init__(self, sources):
+        self.sources = sources
+        self.index, self.states, self.loading = {}, {}, set()
+        self.issues, self.edges = set(), set()
+        self.invalidated = False
+        self.runtime = dict(calls=[], unresolved=set(), stack=[], skipped={},
+                            invocations=0, steps=0, limitReached=False)
+        # Budgets are shared across all modules, including recursive import loads.
+        for filename in sorted(sources):
+            parts = filename[:-3].split("/")
+            if parts[-1] == "__init__":
+                parts = parts[:-1]
+            if not parts or not all(part.isidentifier() for part in parts):
+                continue
+            name = ".".join(parts)
+            self.index.setdefault(name, []).append(filename)
+            for index in range(1, len(parts)):
+                self.index.setdefault(".".join(parts[:index]), [])
+
+    def issue(self, path, reason, module=""):
+        self.issues.add((path, reason, module))
+
+    def has_module(self, name):
+        return name in self.index
+
+    def load(self, filename):
+        if filename in self.states:
+            return self.states[filename]
+        if filename in self.loading:
+            self.issue(filename, "import-cycle")
+            return None
+        if len(self.loading) >= 16:
+            self.runtime["limitReached"] = True
+            self.issue(filename, "import-depth-limit")
+            return None
+        self.loading.add(filename)
+        try:
+            try:
+                tree = ast.parse(self.sources[filename])
+            except (SyntaxError, ValueError, RecursionError):
+                self.issue(filename, "parse-error")
+                self.states[filename] = None
+                return None
+            state = analyze_flow(tree, self.sources[filename], filename, self)
+            self.states[filename] = state
+            return state
+        finally:
+            self.loading.remove(filename)
+
+    def module(self, name, origin):
+        candidates = self.index.get(name)
+        if candidates is None:
+            self.issue(origin, "external-or-missing-module", name)
+            return None
+        if len(candidates) > 1:
+            self.issue(origin, "ambiguous-module", name)
+            return None
+        if "." in name:
+            parent = name.rsplit(".", 1)[0]
+            parent_files = self.index.get(parent, [])
+            if not any(filename in self.loading for filename in parent_files) and not self.module(parent, origin):
+                return None
+        if candidates and not self.load(candidates[0]):
+            return None
+        return dict(kind="module", value=name, trace=[])
+
+    def export(self, module, name):
+        if self.invalidated:
+            return None
+        candidates = self.index.get(module, [])
+        state = self.load(candidates[0]) if len(candidates) == 1 else None
+        item = state["exports"].get(name) if state else None
+        child = module + "." + name
+        if item and child in self.index:
+            self.issue(candidates[0], "ambiguous-export", child)
+            return None
+        if item:
+            return item
+        if child in self.index:
+            return self.module(child, candidates[0] if candidates else module)
+        return None
+
+    def import_binding(self, filename, node, alias):
+        if self.invalidated:
+            return None
+        if isinstance(node, ast.Import):
+            name = alias.name
+        else:
+            name = node.module or ""
+            if node.level:
+                package = filename.split("/")[:-1]
+                if node.level > len(package):
+                    self.issue(filename, "relative-import-outside-root", name)
+                    return None
+                parts = package[:len(package) - node.level + 1]
+                name = ".".join(parts + ([name] if name else []))
+        if name in ("hashlib", "hmac") and not self.has_module(name):
+            return None
+        if isinstance(node, ast.ImportFrom) and not node.module and node.level:
+            child = name + "." + alias.name
+            if child in self.index and any(path in self.loading for path in self.index.get(name, [])):
+                self.edges.add((filename, child))
+                return self.module(child, filename)
+        loaded = self.module(name, filename)
+        if not loaded:
+            return None
+        self.edges.add((filename, name))
+        if isinstance(node, ast.ImportFrom):
+            item = self.export(name, alias.name)
+            if not item:
+                self.issue(filename, "unresolved-export", name + "." + alias.name)
+            return item
+        if not alias.asname and "." in name:
+            return self.module(name.split(".")[0], filename)
+        return loaded
+
+    def invalidate(self):
+        self.invalidated = True
+        self.issue("", "module-mutation")
+
+    def analyze(self):
+        for filename in sorted(self.sources):
+            self.load(filename)
+        for filename in sorted(self.states):
+            state = self.states[filename]
+            if state:
+                state["baseline"]()
+        result = flow_result(self.runtime)
+        result["modules"] = len(self.states)
+        result["imports"] = [dict(path=path, module=module) for path, module in sorted(self.edges)]
+        result["issues"] = [dict(path=path, reason=reason, module=module) for path, reason, module in sorted(self.issues)]
+        result["files"] = {filename: dict(calls=[call for call in result["calls"] if call["path"] == filename],
+                                         unresolvedCalls=sum(site[0] == filename for site in self.runtime["unresolved"]),
+                                         interproceduralCalls=self.runtime.get("invocationsByFile", {}).get(filename, 0),
+                                         skippedCalls={}, limitReached=result["limitReached"])
+                           for filename in sorted(self.sources)}
+        return result

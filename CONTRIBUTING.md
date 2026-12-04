@@ -40,6 +40,9 @@ shadowing, branch disagreement, unsupported scopes, and the generated CLI findin
 Run npm run test:python-interprocedural for cross-function changes. Cover argument
 binding, return summaries, call-chain provenance, mutation, recursion, and budget
 exhaustion with incomplete-report behavior.
+Run npm run test:python-modules for local-import changes. Cover relative imports,
+packages and re-exports, defining-module globals, provider shadowing, exclusion
+boundaries, cycle/ambiguity diagnostics, and stale reviews after dependency changes.
 
 Run npm run test:tls with QS_TEST_OPENSSL set for TLS changes. Run the normal
 staging recipe and intentional rollback exercise for migration changes. The

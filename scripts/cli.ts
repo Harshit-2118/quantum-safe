@@ -8,7 +8,7 @@ import { digest, gitProvenance, identifyFindings, loadReviews, ruleSetVersion, t
 import { pythonDeclarations, collectPython, validateSnapshot, type PythonSnapshot } from "../src/lib/python-inventory";
 import { probeTLS, parseTarget, connectionReferences, type ConnectionReference } from "../src/lib/tls-inventory";
 import { annotateSource, SOURCE_CONTEXT_VERSION } from "../src/lib/source-context";
-import { annotatePython, PYTHON_CONTEXT_VERSION, type PythonFlowSummary } from "../src/lib/python-source-context";
+import { annotatePython, annotatePythonProject, PYTHON_CONTEXT_VERSION, type PythonFlowSummary, type PythonProjectSummary } from "../src/lib/python-source-context";
 
 const HELP = [
   "Usage: npm run scan -- <project-folder> [options]",
@@ -119,6 +119,10 @@ async function main() {
   const references: ConnectionReference[] = [];
   const renderConfigs: string[] = [];
   const syntaxAnalysis: { path: string; status: string; flow?: PythonFlowSummary }[] = [];
+  const pythonSources: { path: string; source: string; findings: Finding[] }[] = [];
+  let pythonProject: PythonProjectSummary | null = null;
+  let pythonSourceBytes = 0;
+  let pythonProjectSizeLimit = false;
   async function visit(directory: string): Promise<void> {
     let entries;
     try { entries = await readdir(directory, { withFileTypes: true }); }
@@ -160,12 +164,22 @@ async function main() {
         });
         if (omitted) longLines.push({ path: relative, count: omitted });
         const rawFindings = scanText(content, relative);
-        const annotated: { status: string; findings: Finding[];
-          flowSummary?: PythonFlowSummary } = values["python-syntax"] && /\.py$/i.test(relative)
-          ? await annotatePython(content, values["python-syntax"], rawFindings, relative)
-          : annotateSource(content, relative, rawFindings);
-        syntaxAnalysis.push({ path: relative, status: annotated.status, flow: annotated.flowSummary });
-        findings.push(...identifyFindings(annotated.findings, content));
+        if (values["python-syntax"] && /\.py$/i.test(relative)) {
+          const size = Buffer.byteLength(content);
+          if (pythonProjectSizeLimit || pythonSources.length >= 128 || size > 1024 * 1024 || pythonSourceBytes + size > 4 * 1024 * 1024) {
+            pythonProjectSizeLimit = true;
+            const annotated = await annotatePython(content, values["python-syntax"], rawFindings, relative);
+            syntaxAnalysis.push({ path: relative, status: annotated.status, flow: annotated.flowSummary });
+            findings.push(...identifyFindings(annotated.findings, content));
+          } else {
+            pythonSources.push({ path: relative, source: content, findings: rawFindings });
+            pythonSourceBytes += size;
+          }
+        } else {
+          const annotated = annotateSource(content, relative, rawFindings);
+          syntaxAnalysis.push({ path: relative, status: annotated.status });
+          findings.push(...identifyFindings(annotated.findings, content));
+        }
         sourceFiles.push({ path: relative, sha256: digest(content.replace(/\r\n/g, "\n")) });
         const signals = detectPqcSignals(content);
         if (signals.length) pqc.push({ path: relative, signals });
@@ -177,6 +191,15 @@ async function main() {
     }
   }
   await visit(root);
+  if (values["python-syntax"]) {
+    const project = await annotatePythonProject(pythonSources, values["python-syntax"], pythonProjectSizeLimit);
+    pythonProject = project.summary;
+    for (const file of project.files) {
+      syntaxAnalysis.push({ path: file.path, status: file.status, flow: file.flowSummary });
+      findings.push(...identifyFindings(file.findings, file.source));
+    }
+    syntaxAnalysis.sort((a, b) => a.path.localeCompare(b.path, "en"));
+  }
   const tlsProbes: Awaited<ReturnType<typeof probeTLS>>[] = [];
   for (const target of [...new Set(values.tls!)]) {
     tlsProbes.push(await probeTLS(target, values.openssl!, values["ca-file"] ? path.resolve(values["ca-file"]) : undefined, tlsTimeout));
@@ -240,11 +263,14 @@ async function main() {
     runtimeError !== null || tlsIncomplete || (pythonRuntime?.snapshot.errors.length ?? 0) > 0 ||
     (Boolean(values["python-syntax"]) && syntaxAnalysis.some(file => /\.py$/i.test(file.path) && file.status !== "parsed")) ||
     syntaxAnalysis.some(file => file.flow?.limitReached) ||
+    (pythonProject !== null && (pythonProject.status !== "parsed" || pythonProject.limitReached ||
+      pythonProject.issues.some(issue => ["ambiguous-module", "ambiguous-export", "import-cycle", "parse-error",
+        "import-depth-limit", "relative-import-outside-root", "module-mutation"].includes(issue.reason)))) ||
     skipped.some(file => ["File size limit", "Invalid UTF-8", "Binary or UTF-16 input"].includes(file.reason));
   const report = {
-    schemaVersion: "1.7", tool: "QuantumSafe Scanner", generatedAt: new Date().toISOString(),
+    schemaVersion: "1.8", tool: "QuantumSafe Scanner", generatedAt: new Date().toISOString(),
     syntaxAnalysis: { analyzerVersion: SOURCE_CONTEXT_VERSION,
-      pythonAnalyzerVersion: values["python-syntax"] ? PYTHON_CONTEXT_VERSION : null, files: syntaxAnalysis },
+      pythonAnalyzerVersion: values["python-syntax"] ? PYTHON_CONTEXT_VERSION : null, files: syntaxAnalysis, pythonProject },
     tlsProbes, connectionMap,
     python: { dependencies: pythonDependencies, runtime: pythonRuntime, runtimeError,
       declaredImages, imageIdentityStatus: pythonRuntime?.snapshot.imageDigest ? "user-supplied snapshot digest" : "resolved image digest unknown",
