@@ -249,18 +249,7 @@ npm run stress -- --full   # adds the 16 MB / 352k-line monster file + 1000-file
 | **D · Batch volume** | 300–1000 file batch through the full scan → aggregate → score pipeline |
 | **E · Verdict** | Capacity statement + pass/fail thresholds — non-zero exit code on failure (CI-friendly) |
 
-Measured on the dev sandbox (expect similar on a laptop):
-
-| Metric | Result |
-|---|---|
-| Sustained throughput | ~28,000 lines/s (≈1.3 MB/s) |
-| 16 MB / 351,922-line file | 12.7 s — recall 100%, false positives 0 |
-| 1,000-file batch (61,000 lines) | 2.2 s incl. score computation |
-| 2 MB minified bundle (one line) | skipped safely in 2 ms |
-| 512 KB binary blob | no crash, no phantom findings |
-| Score pipeline on 1,400 findings | 3 ms |
-
-A 1,000,000-line monorepo scans in roughly 36 seconds.
+Run the stress suite on your target machine to record current performance and coverage.
 
 ## Source-code handling
 
