@@ -268,7 +268,7 @@ async function main() {
         "import-depth-limit", "relative-import-outside-root", "module-mutation"].includes(issue.reason)))) ||
     skipped.some(file => ["File size limit", "Invalid UTF-8", "Binary or UTF-16 input"].includes(file.reason));
   const report = {
-    schemaVersion: "1.8", tool: "QuantumSafe Scanner", generatedAt: new Date().toISOString(),
+    schemaVersion: "1.9", tool: "QuantumSafe Scanner", generatedAt: new Date().toISOString(),
     syntaxAnalysis: { analyzerVersion: SOURCE_CONTEXT_VERSION,
       pythonAnalyzerVersion: values["python-syntax"] ? PYTHON_CONTEXT_VERSION : null, files: syntaxAnalysis, pythonProject },
     tlsProbes, connectionMap,
@@ -297,6 +297,7 @@ async function main() {
       inventoryOnly: findings.filter(item => item.assessment === "inventory-only").length, bytesScanned, incomplete },
     inventory, pqcSignals: pqc, coverage: { skipped, longLines, errors },
   };
+  const dynamicImports = pythonProject?.status === "parsed" ? pythonProject.dynamicImports : syntaxAnalysis.flatMap(file => file.flow?.dynamicImports ?? []);
   const lines = [
     "QuantumSafe crypto inventory",
     "Tool " + toolVersion + "; rules " + ruleSetVersion + "; commit " + (gitBefore.commit ?? "unknown") + "; dirty " + gitBefore.dirty,
@@ -320,6 +321,9 @@ async function main() {
     ...references.map(reference => "  " + reference.source + " -> " + reference.url + " " + reference.path + ":" + reference.line),
     ...connectionMap.providerHops.map(hop => "  " + hop.source + " -> " + hop.destination + " " + hop.transport + " (inferred)"),
     "Python dependency declarations: " + pythonDependencies.declarations.length,
+    ...(values["python-syntax"] ? ["Python dynamic imports: " + dynamicImports.length,
+      ...dynamicImports.map(item => "  " + item.status + " " + item.importer + " " + (item.module || "unknown module") +
+        " at " + item.path + ":" + item.line + (item.reason ? " — " + item.reason : ""))] : []),
     ...pythonDependencies.declarations.map(item => "  " + item.name + " " + item.constraint + " (" + item.kind + ") " + item.manifest + ":" + item.line),
     ...pythonDependencies.issues.map(item => "  Dependency issue " + item.path + " — " + item.reason),
     "Python runtime: " + (pythonRuntime ? pythonRuntime.snapshot.environmentId + " [" + pythonRuntime.snapshot.origin + "] Python " + pythonRuntime.snapshot.pythonVersion + " / " + pythonRuntime.snapshot.opensslVersion + "; packages " + pythonRuntime.snapshot.packages.length : "unknown"),

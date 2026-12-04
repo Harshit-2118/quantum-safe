@@ -1,6 +1,6 @@
 # Copyright (c) 2026 QuantumSafe Scanner Contributors
 # SPDX-License-Identifier: MIT
-"""Bounded, same-file interprocedural evidence for supported digest calls."""
+"""Bounded source-only import and value flow for supported digest calls."""
 import ast
 
 HASHES = {
@@ -122,7 +122,8 @@ def analyze_flow(tree, text, filename="", project=None):
         if not algorithm:
             unresolved.add((filename, node.lineno, node.col_offset))
             return
-        trace = binding["trace"] + (argument["trace"] if argument else []) + [evidence(node, "call")]
+        context = [step for trace in runtime.get("contextTraces", []) for step in trace]
+        trace = binding["trace"] + context + (argument["trace"] if argument else []) + [evidence(node, "call")]
         calls.append({
             "path": filename,
             "algorithm": algorithm, "resolvedCallee": callee,
@@ -131,6 +132,89 @@ def analyze_flow(tree, text, filename="", project=None):
             "evidence": trace if len(trace) <= 8 else trace[:1] + trace[-7:], "conditional": conditional,
             "callChains": [list(stack)] if stack else [],
         })
+
+    def dynamic_import(node, binding, env):
+        if not binding or binding["kind"] != "symbol" or binding["value"] not in (
+                "importlib.import_module", "builtins.__import__"):
+            return None
+        importer = binding["value"]
+        records = runtime.setdefault("dynamicImports", {})
+
+        def record(status, reason="", module=""):
+            key = (filename, node.lineno, node.col_offset, importer, module, status, reason)
+            if key not in records:
+                if len(records) >= 256:
+                    runtime["limitReached"] = True
+                    return False
+                records[key] = dict(path=filename, line=node.lineno, column=coordinate(node)["column"],
+                                    importer=importer, module=module, status=status, reason=reason)
+            return True
+
+        def unknown(reason):
+            record("unresolved", reason)
+            return None
+
+        if project and project.invalidated:
+            return unknown("import-state-mutated")
+        parameters = ["name", "package"] if importer == "importlib.import_module" else ["name", "globals", "locals", "fromlist", "level"]
+        if (len(node.args) > len(parameters) or any(isinstance(arg, ast.Starred) for arg in node.args)
+                or any(kw.arg is None for kw in node.keywords)):
+            return unknown("unsupported-arguments")
+        selected = dict(zip(parameters, node.args))
+        for kw in node.keywords:
+            if kw.arg not in parameters or kw.arg in selected:
+                return unknown("invalid-arguments")
+            selected[kw.arg] = kw.value
+        name = resolve(selected.get("name"), env)
+        if not name or name["kind"] != "literal":
+            return unknown("unknown-module-name")
+        module = name["value"]
+        trace = binding["trace"] + name["trace"]
+        fromlist = False
+        if importer == "importlib.import_module" and module.startswith("."):
+            package = resolve(selected.get("package"), env)
+            if not package or package["kind"] != "literal" or not package["value"]:
+                return unknown("unknown-package")
+            level = len(module) - len(module.lstrip("."))
+            parts = package["value"].split(".")
+            if level > len(parts) or not all(part.isidentifier() for part in parts):
+                return unknown("invalid-relative-import")
+            module = ".".join(parts[:len(parts) - level + 1] + ([module[level:]] if module[level:] else []))
+            trace += package["trace"]
+        elif importer == "builtins.__import__":
+            for key in ("globals", "locals"):
+                supplied = selected.get(key)
+                if supplied is not None and not (isinstance(supplied, ast.Constant) and supplied.value is None):
+                    return unknown("custom-import-context")
+            level = selected.get("level")
+            if level is not None and not (isinstance(level, ast.Constant) and type(level.value) is int and level.value == 0):
+                return unknown("unsupported-import-level")
+            supplied = selected.get("fromlist")
+            if supplied is not None:
+                if not isinstance(supplied, (ast.Tuple, ast.List)) or not all(
+                        isinstance(item, ast.Constant) and isinstance(item.value, str) for item in supplied.elts):
+                    return unknown("unknown-fromlist")
+                if any(not item.value.isidentifier() for item in supplied.elts):
+                    return unknown("unsupported-fromlist")
+                fromlist = bool(supplied.elts)
+        if not module or not all(part.isidentifier() for part in module.split(".")):
+            return unknown("invalid-module-name")
+        if module in ("hashlib", "hmac", "importlib", "builtins") and not (project and project.has_module(module)):
+            imported = value("symbol", module, [])
+        elif project:
+            imported = project.module(module, filename)
+            if imported:
+                project.edges.add((filename, module))
+                if importer == "builtins.__import__" and not fromlist and "." in module:
+                    imported = project.module(module.split(".")[0], filename)
+        else:
+            imported = None
+        if not imported:
+            record("unresolved", "unavailable-module", module)
+            return None
+        if not record("resolved", module=module):
+            return None
+        return value(imported["kind"], imported["value"], trace + imported["trace"] + [evidence(node, "dynamic-import")])
 
     def invoke(node, binding, env, arguments=None, keywords=None, call_file=None):
         if not binding or binding["kind"] != "function":
@@ -220,7 +304,7 @@ def analyze_flow(tree, text, filename="", project=None):
         for parameter in parameters:
             item = supplied.get(parameter.arg) if parameter.arg in supplied else captured.get(parameter.arg)
             if item:
-                inner[parameter.arg] = value(item["kind"], item["value"], item["trace"] + [evidence(node, "argument", call_file)])
+                inner[parameter.arg] = value(item["kind"], item["value"], binding["trace"] + item["trace"] + [evidence(node, "argument", call_file)])
         runtime["invocations"] += 1
         by_file = runtime.setdefault("invocationsByFile", {})
         by_file[filename] = by_file.get(filename, 0) + 1
@@ -228,12 +312,15 @@ def analyze_flow(tree, text, filename="", project=None):
         if filename or call_file:
             edge.update(path=call_file, functionPath=filename)
         stack.append(edge)
+        context_traces = runtime.setdefault("contextTraces", [])
+        context_traces.append(binding["trace"])
         try:
             returned, result = block(function.body, inner, True)
         finally:
             stack.pop()
+            context_traces.pop()
         if returned and result:
-            return value(result["kind"], result["value"], result["trace"] + [evidence(node, "return-call", call_file)])
+            return value(result["kind"], result["value"], binding["trace"] + result["trace"] + [evidence(node, "return-call", call_file)])
         return None
 
     def invalidate_target(target, env):
@@ -253,6 +340,8 @@ def analyze_flow(tree, text, filename="", project=None):
                 return
             if binding and binding["kind"] == "symbol":
                 root = binding["value"].split(".")[0]
+                if project and root in ("builtins", "importlib"):
+                    project.invalidate()
                 for name in list(env):
                     if env[name]["kind"] == "symbol" and env[name]["value"].split(".")[0] == root:
                         env.pop(name, None)
@@ -281,7 +370,9 @@ def analyze_flow(tree, text, filename="", project=None):
             for kw in node.keywords:
                 expression(kw.value, env, conditional)
             inspect_call(node, env, conditional)
-            call_values[(id(env), id(node))] = invoke(node, resolve(node.func, env), env)
+            binding = resolve(node.func, env)
+            imported = dynamic_import(node, binding, env)
+            call_values[(id(env), id(node))] = imported if imported is not None else invoke(node, binding, env)
             return
         for child in ast.iter_child_nodes(node):
             expression(child, env, conditional)
@@ -317,7 +408,7 @@ def analyze_flow(tree, text, filename="", project=None):
                         imported = project.import_binding(filename, node, alias) if project else None
                         if imported:
                             env[local] = value(imported["kind"], imported["value"], imported["trace"] + [evidence(node, "import")])
-                        elif module in ("hashlib", "hmac") and not getattr(node, "level", 0) and not (project and project.has_module(module)):
+                        elif module in ("hashlib", "hmac", "importlib", "builtins") and not getattr(node, "level", 0) and not (project and project.has_module(module)):
                             symbol = module if isinstance(node, ast.Import) else module + "." + alias.name
                             env[local] = value("symbol", symbol, [evidence(node, "import")])
             elif isinstance(node, (ast.Assign, ast.AnnAssign)):
@@ -405,7 +496,10 @@ def analyze_flow(tree, text, filename="", project=None):
                 env.pop(name, None)
             block(function.body, env, True)
 
-    module_env, functions, history = {}, [], {}
+    module_env = {"__import__": value("symbol", "builtins.__import__", [])}
+    if filename:
+        module_env["__package__"] = value("literal", ".".join(filename.split("/")[:-1]), [])
+    functions, history = [], {}
     global_scope = module_env
     block(tree.body, module_env, functions=functions, history=history)
     global_writes = {name for node in ast.walk(tree) if isinstance(node, ast.Global) for name in node.names}
@@ -413,7 +507,25 @@ def analyze_flow(tree, text, filename="", project=None):
               if len(history.get(name, set())) == 1 and name not in global_writes}
     global_scope = stable
     if project:
-        return {"exports": stable, "invoke": invoke, "baseline": lambda: baseline(functions, stable)}
+        exports = dict(stable)
+        # Built-ins are visible to module code without becoming module attributes.
+        explicitly_bound = False
+        pending = list(tree.body)
+        while pending:
+            node = pending.pop()
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                explicitly_bound |= node.name == "__import__"
+                continue
+            if isinstance(node, (ast.Lambda, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+                continue
+            if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store) and node.id == "__import__":
+                explicitly_bound = True
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                explicitly_bound |= any((alias.asname or alias.name.split(".")[0]) == "__import__" for alias in node.names)
+            pending.extend(ast.iter_child_nodes(node))
+        if not explicitly_bound:
+            exports.pop("__import__", None)
+        return {"exports": exports, "invoke": invoke, "baseline": lambda: baseline(functions, stable)}
 
     baseline(functions, stable)
     return flow_result(runtime)
@@ -431,7 +543,8 @@ def flow_result(runtime):
                     unique[key]["callChains"].append(chain)
     return {"calls": list(unique.values()), "unresolvedCalls": len(runtime["unresolved"]),
             "interproceduralCalls": runtime["invocations"], "skippedCalls": runtime["skipped"],
-            "limitReached": runtime["limitReached"]}
+            "limitReached": runtime["limitReached"],
+            "dynamicImports": [item for _, item in sorted(runtime.get("dynamicImports", {}).items())]}
 
 
 class ProjectFlow:
@@ -533,7 +646,7 @@ class ProjectFlow:
                     return None
                 parts = package[:len(package) - node.level + 1]
                 name = ".".join(parts + ([name] if name else []))
-        if name in ("hashlib", "hmac") and not self.has_module(name):
+        if name in ("hashlib", "hmac", "importlib", "builtins") and not self.has_module(name):
             return None
         if isinstance(node, ast.ImportFrom) and not node.module and node.level:
             child = name + "." + alias.name
@@ -571,6 +684,7 @@ class ProjectFlow:
         result["files"] = {filename: dict(calls=[call for call in result["calls"] if call["path"] == filename],
                                          unresolvedCalls=sum(site[0] == filename for site in self.runtime["unresolved"]),
                                          interproceduralCalls=self.runtime.get("invocationsByFile", {}).get(filename, 0),
-                                         skippedCalls={}, limitReached=result["limitReached"])
+                                         skippedCalls={}, limitReached=result["limitReached"],
+                                         dynamicImports=[item for item in result["dynamicImports"] if item["path"] == filename])
                            for filename in sorted(self.sources)}
         return result

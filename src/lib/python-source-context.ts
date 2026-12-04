@@ -5,9 +5,12 @@ import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { DETECTION_RULES, type Finding } from "./crypto-rules";
 
-export const PYTHON_CONTEXT_VERSION = "python-ast-flow-3";
+export const PYTHON_CONTEXT_VERSION = "python-ast-flow-4";
+export type PythonDynamicImport = { path: string; line: number; column: number; importer: string;
+  module: string; status: "resolved" | "unresolved"; reason: string };
 export type PythonFlowSummary = { resolvedCalls: number; unresolvedCalls: number;
-  interproceduralCalls: number; skippedCalls: Record<string, number>; limitReached: boolean };
+  interproceduralCalls: number; skippedCalls: Record<string, number>; limitReached: boolean;
+  dynamicImports: PythonDynamicImport[] };
 type ResolvedCall = { path?: string; algorithm: string; resolvedCallee: string; matchedText: string;
   start: { line: number; column: number }; end: { line: number; column: number };
   evidence: { path?: string; line: number; kind: string }[]; conditional: boolean;
@@ -63,25 +66,32 @@ const ANALYZER = [
   "print(json.dumps(result))",
 ].join("\n");
 
+// Only the scanner-owned program is compiled. Scanned code stays in request data.
+const BOOTSTRAP = 'import io,json,sys\npayload=json.load(sys.stdin)\nsys.stdin=io.StringIO(json.dumps(payload["request"]))\nexec(compile(payload["program"], "<quantum-safe-worker>", "exec"))';
+async function runWorker<T>(executable: string, program: string, request: unknown, timeout: number, maxBuffer: number): Promise<T> {
+  const command = /[\\/]/.test(executable) ? path.resolve(executable) : executable;
+  return new Promise<T>((resolve, reject) => {
+    const child = execFile(command, ["-I", "-S", "-c", BOOTSTRAP], {
+      cwd: tmpdir(), windowsHide: true, timeout, maxBuffer,
+    }, (error, stdout) => {
+      if (error) { reject(error); return; }
+      try { resolve(JSON.parse(stdout)); } catch (error) { reject(error); }
+    });
+    child.stdin?.on("error", () => {});
+    child.stdin?.end(JSON.stringify({ program, request }));
+  });
+}
+
 export async function annotatePython(source: string, executable: string, findings: Finding[], fileName = findings[0]?.file ?? "Python Source",
   project?: { flow: FlowResult; hash: string }) {
   if (Buffer.byteLength(source, "utf8") > 1024 * 1024) return { status: "size-limit", findings };
-  const command = /[\\/]/.test(executable) ? path.resolve(executable) : executable;
   let program: string;
   try { program = await readFile(path.join(__dirname, "python-flow.py"), "utf8"); }
   catch { return { status: "parser-unavailable", findings }; }
-  const result = await new Promise<{ status: string; parserVersion?: string; kinds?: string[];
-    flow?: FlowResult }>(resolve => {
-    const child = execFile(command, ["-I", "-S", "-c", program + "\n" + ANALYZER], {
-      cwd: tmpdir(), windowsHide: true, timeout: 5000, maxBuffer: 4 * 1024 * 1024,
-    }, (error, stdout) => {
-      if (error) { resolve({ status: "parser-unavailable" }); return; }
-      try { resolve(JSON.parse(stdout)); }
-      catch { resolve({ status: "parse-error" }); }
-    });
-    child.stdin?.on("error", () => {});
-    child.stdin?.end(JSON.stringify({ source, flow: project?.flow, positions: findings.map(item => ({ line: item.line, column: item.column ?? 1 })) }));
-  });
+  type Result = { status: string; parserVersion?: string; kinds?: string[]; flow?: FlowResult };
+  const result = await runWorker<Result>(executable, program + "\n" + ANALYZER,
+    { source, flow: project?.flow, positions: findings.map(item => ({ line: item.line, column: item.column ?? 1 })) },
+    5000, 4 * 1024 * 1024).catch((): Result => ({ status: "parser-unavailable" }));
   if (result.status !== "parsed" || result.kinds?.length !== findings.length || typeof result.parserVersion !== "string") {
     return { status: result.status === "parser-unavailable" ? "parser-unavailable" : "parse-error", findings };
   }
@@ -119,7 +129,7 @@ export async function annotatePython(source: string, executable: string, finding
   return { status: "parsed", findings: annotated,
     flowSummary: { resolvedCalls: result.flow.calls.length, unresolvedCalls: result.flow.unresolvedCalls,
       interproceduralCalls: result.flow.interproceduralCalls, skippedCalls: result.flow.skippedCalls,
-      limitReached: result.flow.limitReached } };
+      limitReached: result.flow.limitReached, dynamicImports: result.flow.dynamicImports } };
 }
 
 export async function annotatePythonProject(files: { path: string; source: string; findings: Finding[] }[], executable: string, sizeLimitReached = false) {
@@ -127,7 +137,8 @@ export async function annotatePythonProject(files: { path: string; source: strin
   const projectHash = createHash("sha256").update(JSON.stringify(Object.entries(sources).map(([name, source]) =>
     [name, source.replace(/\r\n/g, "\n")]))).digest("hex");
   const summary: PythonProjectSummary = { status: "parsed", projectHash, modules: 0,
-    resolvedCalls: 0, unresolvedCalls: 0, interproceduralCalls: 0, skippedCalls: {}, limitReached: false, imports: [], issues: [] };
+    resolvedCalls: 0, unresolvedCalls: 0, interproceduralCalls: 0, skippedCalls: {}, limitReached: false,
+    dynamicImports: [], imports: [], issues: [] };
   let flows: Record<string, FlowResult> | undefined;
   const invalidPath = files.some(file => file.path.includes("\\") || file.path.startsWith("/") ||
     file.path.split("/").some(part => !part || part === "." || part === ".." || part.includes(":")) || !file.path.endsWith(".py"));
@@ -137,24 +148,14 @@ export async function annotatePythonProject(files: { path: string; source: strin
   else if (files.length) {
     try {
       const program = await readFile(path.join(__dirname, "python-flow.py"), "utf8");
-      const command = /[\\/]/.test(executable) ? path.resolve(executable) : executable;
-      const result = await new Promise<FlowResult & { modules: number; files: Record<string, FlowResult>;
-        imports: PythonProjectSummary["imports"]; issues: PythonProjectSummary["issues"] }>((resolve, reject) => {
-        const child = execFile(command, ["-I", "-S", "-c", program +
-          '\nimport json, sys\nprint(json.dumps(ProjectFlow(json.load(sys.stdin)).analyze()))'], {
-          cwd: tmpdir(), windowsHide: true, timeout: 10000, maxBuffer: 8 * 1024 * 1024,
-        }, (error, stdout) => {
-          if (error) { reject(error); return; }
-          try { resolve(JSON.parse(stdout)); } catch (error) { reject(error); }
-        });
-        child.stdin?.on("error", () => {});
-        child.stdin?.end(JSON.stringify(sources));
-      });
+      const result = await runWorker<FlowResult & { modules: number; files: Record<string, FlowResult>;
+        imports: PythonProjectSummary["imports"]; issues: PythonProjectSummary["issues"] }>(executable, program +
+        '\nimport json, sys\nprint(json.dumps(ProjectFlow(json.load(sys.stdin)).analyze()))', sources, 10000, 8 * 1024 * 1024);
       if (!result.files || !Array.isArray(result.calls)) throw new Error("Invalid project flow result");
       flows = result.files;
       Object.assign(summary, { modules: result.modules, resolvedCalls: result.calls.length, unresolvedCalls: result.unresolvedCalls,
         interproceduralCalls: result.interproceduralCalls, skippedCalls: result.skippedCalls, limitReached: result.limitReached,
-        imports: result.imports, issues: result.issues });
+        dynamicImports: result.dynamicImports, imports: result.imports, issues: result.issues });
     } catch { summary.status = "project-parser-unavailable"; }
   }
   const results: { path: string; source: string; status: string; findings: Finding[]; flowSummary?: PythonFlowSummary }[] = [];

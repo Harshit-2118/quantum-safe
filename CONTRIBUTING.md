@@ -43,6 +43,9 @@ exhaustion with incomplete-report behavior.
 Run npm run test:python-modules for local-import changes. Cover relative imports,
 packages and re-exports, defining-module globals, provider shadowing, exclusion
 boundaries, cycle/ambiguity diagnostics, and stale reviews after dependency changes.
+Run npm run test:python-dynamic for dynamic-import changes. Cover importer aliases,
+shadowing and mutation, relative packages, __import__ fromlist semantics, unresolved
+names, dependency evidence, and the record limit. Preserve source-only processing.
 
 Run npm run test:tls with QS_TEST_OPENSSL set for TLS changes. Run the normal
 staging recipe and intentional rollback exercise for migration changes. The

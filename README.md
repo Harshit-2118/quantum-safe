@@ -87,7 +87,7 @@ interpreter path to exercise the Python fixtures.
 
 ### Python aliases and bounded value flow
 
-With --python-syntax, schema 1.8 also records resolved-call evidence for supported
+With --python-syntax, schema 1.9 also records resolved-call evidence for supported
 hashlib constructors, hashlib.new, and legacy MD5/SHA-1 digest selection in
 hmac.new. Module imports, imported callables, and callable aliases are tracked.
 Scalar string assignments, copies, and literal concatenation can identify a digest
@@ -179,10 +179,54 @@ mark the CLI report incomplete and return exit 2. Existing regex observations re
 
 External or missing modules, unsupported exports, and wildcard imports are reported
 as coverage limitations. Installed libraries, src-layout search-path configuration,
-dynamic imports, module __getattr__, runtime monkey-patching, and arbitrary import
+module __getattr__, runtime monkey-patching, and arbitrary import
 side effects require separate review. This pass models source-declared imports from
 the chosen root and does not establish runtime provider identity. It does not verify
 end-to-end post-quantum protection. Run npm run test:python-modules for regressions.
+
+### Python dynamic imports
+
+With --python-syntax, the same bounded analysis recognizes importlib.import_module
+and the built-in __import__, including imported aliases, callable copies, and the
+builtins.__import__ spelling. Names can come from supported string assignments,
+concatenation, arguments, or helper returns. Local modules use the existing accepted
+source map. hashlib, hmac, importlib, and builtins have source-spelled provider
+bindings when no supplied local module shadows them. No target module is executed
+or imported by the scanner.
+
+import_module supports absolute names and relative names with a known package
+argument. __package__ is derived from each module's location under the scan root,
+subject to normal shadowing and rebinding. Absolute __import__ calls support the
+default globals/locals context, literal level=0, and literal list/tuple fromlist
+arguments containing identifiers. An empty fromlist returns the top-level package; a nonempty fromlist
+returns the requested module. This follows the documented
+[import_module](https://docs.python.org/3/library/importlib.html#importlib.import_module)
+and [__import__](https://docs.python.org/3/library/functions.html#import__)
+return conventions.
+
+The project summary and per-file flow metadata include dynamicImports entries with
+the source path, line/column, importer, resolved module, status, and unresolved reason.
+Text output also lists these entries. Findings carry bounded dynamic-import evidence
+through supported calls and return values. Existing project hashes make saved review
+evidence stale when a supplied loader or target module changes. A call analyzed with
+different inputs may have both resolved and unresolved entries.
+
+Unknown names, conflicting branch values, invalid argument combinations, expanded
+arguments, unknown or wildcard fromlist values, custom globals/locals, relative __import__ levels,
+and unavailable modules remain unresolved. Aliases shadowed by parameters, assignments,
+or known importer mutation cannot establish an import. Names must use dotted Python
+identifiers. getattr-based dispatch, importlib.util/spec loaders, custom import hooks,
+sys.modules/sys.path manipulation, and installed plugin discovery require separate
+review. An unresolved dynamic import is a coverage limitation and does not by itself
+change the exit status. Cycles, graph ambiguity, known module/importer mutation, and
+resource exhaustion continue to mark the report incomplete.
+
+At most 256 distinct dynamic-import records are retained per analysis. Exceeding this
+limit marks the report incomplete and returns exit 2. Existing file, graph, call-depth,
+statement, timeout, and output limits still apply. The trusted worker program and
+source data travel as separate fields on stdin to avoid Windows command-line limits.
+Only the scanner-owned program is executed. Source strings remain AST input.
+Run npm run test:python-dynamic for positive and negative fixtures.
 
 ### JavaScript and TypeScript syntax context
 
