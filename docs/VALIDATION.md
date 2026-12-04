@@ -45,3 +45,14 @@ reopens one finding and fails the gate as expected. The
 The final application-image digest remains blocked; the observed base reference
 does not satisfy that identity field. No detector code or production configuration
 changed in this cleanup.
+
+## Connection, client and data review - December 5, 2026
+
+The [scoped review](PILOT_CONNECTIONS_CLIENTS_DATA.md) and
+[public metadata](evidence/hex-connections-clients-data-2026-12-05.json) cover
+declared connections, observed Chrome lookup/resources and six live header checks.
+The owner approved the sensitivity/retention baseline and required browser scope.
+Firefox, Safari, real mobile and Edge remain pending. The retention review found
+URL persistence, absent API no-store controls and third-party disclosure/retention
+boundaries. These are documented findings, not deployed fixes. Render HTTP and
+final application-image identity remain blocked. No analyzer or app code changed.

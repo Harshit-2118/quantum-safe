@@ -1,6 +1,6 @@
 {
   "format": "quantumsafe-public-deployment-summary",
-  "summaryVersion": "1.0",
+  "summaryVersion": "1.1",
   "reviewDate": "2026-12-05",
   "application": {
     "repository": "Harshit-2118/quasi-hex-project",
@@ -95,7 +95,9 @@
       "Invalid inputs rejected",
       "Disabled geocoder remains disabled",
       "Method rejection remains compatible"
-    ]
+    ],
+    "scope": "Recorded HTTP/API smoke only; not complete browser/device acceptance",
+    "requiredClientAcceptance": "pending; see scope review"
   },
   "publicEdgeTls": {
     "observedAtUtc": "2026-12-04T19:49:44.009Z",
@@ -132,7 +134,7 @@
   "openGates": [
     "Provider-controlled HTTP hop and relevant-hop confidentiality scope",
     "Final deployed application image digest: blocked pending provider-supplied identity; base image digest is separately observed",
-    "Owner-approved sensitivity, retention and required-client assumptions",
+    "Approved client scope: required tests pending; approved retention baseline: observed exceptions and provider/browser unknowns unresolved",
     "A necessary supported PQ change on a real deployment with scoped before/after and rollback evidence",
     "Independent developer reproduction on Windows/Linux and of the staging workflow",
     "Independent accuracy-corpus review"
@@ -169,5 +171,12 @@
     "publicEvidence": "hex-image-identity-2026-12-05.json",
     "baseImageDigest": "sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
     "applicationImageDigest": null
+  },
+  "scopeReview": {
+    "publicEvidence": "hex-connections-clients-data-2026-12-05.json",
+    "connectionInventoryReview": "complete-for-audited-scope",
+    "ownerBaseline": "approved",
+    "retentionCompliance": "partial",
+    "requiredClientAcceptance": "pending"
   }
 }

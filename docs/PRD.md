@@ -1,6 +1,6 @@
 # QuantumSafe product requirements
 
-Version 1.2 - evidence cleanup, December 5, 2026
+Version 1.3 - connection, client and data review, December 5, 2026
 
 Scope remains frozen. Requirements retain their original acceptance conditions;
 the live logging/runtime rollout does not satisfy the deployed PQ migration gate.
@@ -70,8 +70,11 @@ from an algorithm mention alone.
 
 The deployed change fixes logging and collects runtime evidence. It did not
 introduce PQ key agreement at the already-hybrid public edge. The provider HTTP
-hop, third-party browser connections, sensitivity/retention assumptions, image
-digest and PQ certificate authentication remain separate evidence boundaries.
+hop, third-party transport/retention unknowns, observed retention exceptions,
+pending required-client tests, image digest and PQ certificate authentication
+remain separate evidence boundaries. The owner-approved baseline and reviewed
+connection inventory are recorded in the
+[connection/client/data review](PILOT_CONNECTIONS_CLIENTS_DATA.md).
 Application-layer end-to-end encryption requires a reviewed trust/key-lifecycle
 design. The real deployed PQ migration milestone therefore remains open.
 
@@ -339,8 +342,10 @@ Publish the fixture count and measured precision and recall with every accuracy 
 | Existing score suggests stronger assurance than evidence supports | Label it as a heuristic and keep verification status independent |
 
 The reference recipe uses OpenSSL 3.5 `s_server` with hybrid, classical-only and
-HTTPS smoke clients. The real application's complete required-client matrix,
-sensitivity and retention assumptions still need owner approval. Before claiming
+HTTPS smoke clients. The real application's required client scope and its
+sensitivity/retention baseline are now owner-approved. Required browser/device
+tests remain pending and retention exceptions remain open; see the
+[connection/client/data review](PILOT_CONNECTIONS_CLIENTS_DATA.md). Before claiming
 application-layer end-to-end protection, decide which parties may access plaintext
 and define key distribution, authentication, lifecycle and recovery requirements.
 

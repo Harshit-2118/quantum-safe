@@ -112,10 +112,14 @@ Adding TLS settings inside the app cannot establish protection across the preced
 provider HTTP hop. A supported provider mechanism or separately reviewed
 application-layer design would be required to close that requirement.
 
-Browser/CDN/tile connections need their own runtime scope and client evidence.
-The server-side geocoder remains disabled. PQ certificate authentication is not
-established. Owner-approved sensitivity, retention and required-client assumptions
-remain pending. The provider block is separate from the dynamic source-finding
+The [connection/client/data review](PILOT_CONNECTIONS_CLIENTS_DATA.md) now maps
+browser CDN/tile hops and records a scoped Chrome lookup pass with loaded tile and
+marker resources. Browser TLS groups remain unknown. The owner approved the
+sensitivity/retention baseline and requires Firefox, Safari and real mobile tests;
+those tests and Edge remain pending. URL persistence and API cache controls are
+open retention gaps, with provider/browser retention unknown. The server-side
+geocoder remains disabled. PQ certificate authentication is not established.
+The provider block is separate from the dynamic source-finding
 review records; it is not evidence that the development log itself is vulnerable.
 
 ## Rollback and remaining acceptance
@@ -132,7 +136,9 @@ This checkpoint completes the authorized live logging/runtime rollout. It leaves
 the real deployed PQ-change milestone open: select a necessary supported change
 within the owner's allowed architecture, retain authenticated before/after scope,
 test required clients and rehearse its rollback. Independent developer reproduction,
-final application-image identity and remaining scope assumptions are still required.
+final application-image identity, pending required-client tests and resolution
+of reviewed retention exceptions are still required. Owner approval of the
+baseline does not prove implementation compliance.
 The two current source reviews are resolved; they do not close the provider gap.
 Do not replace SHA-256 vocabulary fingerprints or claim whole-application E2E PQ
 protection from the source score, runtime version or one successful TLS probe.

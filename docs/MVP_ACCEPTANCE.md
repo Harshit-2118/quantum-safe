@@ -23,10 +23,10 @@ the independent operator gate.
 | AC-04 | Requirements inventory controls pass | Declared constraints remain separate from resolved installations |
 | AC-05-06 | Live startup inventory verified: Python 3.12.16, OpenSSL 3.5.9, Gunicorn 27.0.1, 10 packages, zero collection errors; deployed snapshot contract passes | Final application-image digest remains blocked by unavailable provider identity; resolved Python base reference recorded separately; runtime metadata is not handshake evidence |
 | AC-07-09 | Controlled trust/failure controls pass; authenticated public-edge hybrid and classical probes pass after rollout | One endpoint/client/time; classical connection is not PQ-protected; PQ certificate authentication unestablished |
-| AC-10 | Pilot map now associates the deployed commit/runtime/public endpoint; provider HTTP hop explicitly blocked; geocoder disabled | Browser third-party hops, complete traffic/data scope and runtime ownership need further review |
-| AC-11 | Structured plan/action machinery implemented; owner chose Render only; logging fix reviewed and deployed | Required PQ change across provider ingress is blocked; sensitivity/retention and full required-client assumptions remain open |
+| AC-10 | Scoped connection inventory reviewed: public edge, provider HTTP, browser CDN/tiles, disabled geocoder, local storage and user actions; ownership/evidence states recorded | [Connection review](PILOT_CONNECTIONS_CLIENTS_DATA.md); provider HTTP blocked, third-party TLS groups/retention unknown; no complete-path protection claim |
+| AC-11 | Structured plan/action machinery implemented; owner chose Render only; logging fix reviewed and deployed | Required PQ change across provider ingress is blocked; sensitivity/retention baseline and client scope approved, observed retention exceptions and required-client tests remain open |
 | AC-12 | Supported OpenSSL reference recipe has before/after, HTTPS and rollback controls | Controlled staging evidence only for that PQ change; live logging fix is not a deployed PQ migration |
-| AC-13 | Reference fallback controls and fresh authenticated X25519 compatibility at the public endpoint pass | Required browser/client matrix and protection across other hops not established |
+| AC-13 | Reference fallback controls and fresh authenticated X25519 compatibility at the public endpoint pass | Matrix recorded: Chrome lookup scoped pass; Edge, Firefox, Safari and real iOS/Android pending; browser groups and protection across other hops unestablished |
 | AC-14 | Six schemas/fixtures, stable/stale record negatives and export validation pass; deployed snapshot imported successfully | Imported facts require provenance association, not shape validation alone |
 | AC-15 | Default source privacy/exclusion controls pass; bounded live runtime collector omits arbitrary environment values/request data | Explicit network/runtime modes are separate; application logging check covers its stated stream/window |
 | AC-16 automated | Windows/Linux clean-install CLI checks passed on the acceptance implementation | New documentation CI must pass; CI is not another developer |
@@ -92,8 +92,9 @@ Render deployment, hosting change or authorization was performed for cleanup.
    operator authorization and CI do not satisfy this gate.
 4. **Evidence completeness: open.** Obtain provider evidence of the final deployed
    application-image digest (blocked; base reference is separately recorded);
-   approve relevant hops, data sensitivity/retention and the required client matrix;
-   independently review the accuracy corpus before
+   complete the now-approved required client tests and resolve reviewed retention
+   exceptions/provider unknowns. The scoped connection/data review is complete;
+   complete-path protection is not. Independently review the accuracy corpus before
    broader accuracy claims. Production artifact rollback remains unrehearsed.
 
 No percentage estimate or overall PQ-security label closes these gates. Preserve

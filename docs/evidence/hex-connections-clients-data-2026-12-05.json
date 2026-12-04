@@ -1,0 +1,313 @@
+{
+  "format": "quantumsafe-public-scope-review",
+  "summaryVersion": "1.0",
+  "reviewDate": "2026-12-05",
+  "reviewTimezone": "Asia/Calcutta",
+  "reviewer": "Codex; not independent developer reproduction",
+  "applicationCommit": "66a51549cc6e6d4754dbe265f155cb8249734a2d",
+  "deploymentEvidence": "hex-render-2026-12-05.json",
+  "reviewDocument": "../PILOT_CONNECTIONS_CLIENTS_DATA.md",
+  "ownerApproval": {
+    "source": "Explicit user answers in this task",
+    "sensitiveData": [
+      "precise coordinates",
+      "reversible location names",
+      "viewport/tile coordinates"
+    ],
+    "targetPolicy": "App should not intentionally retain request/location data",
+    "browserAndProviderRetention": "unknown until separately verified",
+    "requiredClients": [
+      "Chrome Windows",
+      "Edge Windows",
+      "Firefox desktop",
+      "Safari macOS",
+      "Safari iOS real device",
+      "Chrome Android real device"
+    ],
+    "unavailableTests": "pending; never treated as passes",
+    "implementationCompliance": "partial; exceptions remain"
+  },
+  "connections": [
+    {
+      "id": "C1",
+      "destination": "quasi-hex-demo.onrender.com:443",
+      "owner": "Render TLS / application routes",
+      "state": "live HTTP and scoped Chrome UI observed",
+      "tlsEvidence": "Prior authenticated OpenSSL hybrid and classical profiles; browser group unknown"
+    },
+    {
+      "id": "C2",
+      "destination": "Gunicorn HTTP port 10000 behind Render",
+      "owner": "Render managed ingress",
+      "state": "blocked",
+      "evidence": "Provider documentation and HTTP listener, not packet capture"
+    },
+    {
+      "id": "C3",
+      "destination": "unpkg.com/leaflet@1.9.4/dist/",
+      "owner": "App dependency choice / CDN service",
+      "state": "declared; Leaflet behavior and loaded marker images observed in Chrome",
+      "tlsGroup": "unknown"
+    },
+    {
+      "id": "C4",
+      "destination": "tile.openstreetmap.org/{z}/{x}/{y}.png",
+      "owner": "App tile choice / OSM service",
+      "state": "declared; 28 loaded synthetic-location tile images observed in Chrome DOM",
+      "tlsGroup": "unknown",
+      "freshNetworkCapture": false
+    },
+    {
+      "id": "C5",
+      "destination": "www.openstreetmap.org/copyright",
+      "owner": "User navigation / OSM",
+      "state": "attribution link only"
+    },
+    {
+      "id": "C6",
+      "destination": "nominatim.openstreetmap.org/reverse",
+      "owner": "App configuration / geocoder provider",
+      "state": "disabled; live route 404",
+      "tlsGroup": "not probed"
+    },
+    {
+      "id": "C7",
+      "destination": "local vocabulary/SQLite",
+      "owner": "Application",
+      "state": "source-reviewed; no request-location writes found in audited routes"
+    },
+    {
+      "id": "C8",
+      "destination": "device geolocation -> browser -> C1",
+      "owner": "User permission / browser / app",
+      "state": "source-declared; not exercised"
+    },
+    {
+      "id": "C9",
+      "destination": "clipboard / downloads / shared URLs",
+      "owner": "User / browser / OS",
+      "state": "source-declared; UI transfer flows pending"
+    }
+  ],
+  "clientMatrix": [
+    {
+      "profile": "Chrome Windows",
+      "installedBinaryVersion": "158.0.8127.89",
+      "status": "scoped-pass",
+      "observed": [
+        "page load",
+        "synthetic lookup",
+        "coordinates",
+        "marker/popup",
+        "location-bearing URL",
+        "loaded tiles and CDN marker images"
+      ],
+      "negotiatedGroup": "unknown",
+      "pending": [
+        "detailed grid",
+        "map-click encode",
+        "grid toggle",
+        "exports",
+        "clipboard",
+        "GPS and denied permissions",
+        "PWA/offline/recovery"
+      ]
+    },
+    {
+      "profile": "Edge Windows",
+      "installedBinaryVersion": "158.0.4370.45",
+      "status": "pending",
+      "reason": "Native selection failed: minimized window; no verified app interaction"
+    },
+    {
+      "profile": "Firefox desktop",
+      "status": "pending",
+      "reason": "No test session available"
+    },
+    {
+      "profile": "Safari macOS",
+      "status": "pending",
+      "reason": "No macOS/Safari session available"
+    },
+    {
+      "profile": "Safari iOS real device",
+      "status": "pending",
+      "reason": "Device unavailable"
+    },
+    {
+      "profile": "Chrome Android real device",
+      "status": "pending",
+      "reason": "Device unavailable"
+    },
+    {
+      "profile": "OpenSSL 3.5.7 default/hybrid-only",
+      "status": "passed-for-recorded-edge-scope",
+      "group": "X25519MLKEM768",
+      "certificateValidation": "valid"
+    },
+    {
+      "profile": "OpenSSL 3.5.7 forced classical",
+      "status": "passed-classical",
+      "group": "X25519",
+      "certificateValidation": "valid",
+      "pqProtected": false
+    },
+    {
+      "profile": "Python urllib 3.11.9 / OpenSSL 3.0.13",
+      "status": "scoped-pass",
+      "scope": "six live header checks; default certificate validation",
+      "negotiatedGroup": "not measured"
+    }
+  ],
+  "liveHeaderReview": {
+    "observedAtUtc": "2026-12-04T20:23:36.093471+00:00",
+    "origin": "https://quasi-hex-demo.onrender.com",
+    "client": {
+      "python": "3.11.9",
+      "openssl": "OpenSSL 3.0.13 30 Jan 2024"
+    },
+    "requests": [
+      {
+        "path": "/",
+        "status": 200,
+        "bytes": 14674,
+        "headers": {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": null,
+          "Pragma": null,
+          "Expires": null,
+          "ETag": null,
+          "Last-Modified": null,
+          "Referrer-Policy": null,
+          "Content-Security-Policy": null
+        },
+        "setsCookie": false
+      },
+      {
+        "path": "/hex-view",
+        "status": 200,
+        "bytes": 8344,
+        "headers": {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": null,
+          "Pragma": null,
+          "Expires": null,
+          "ETag": null,
+          "Last-Modified": null,
+          "Referrer-Policy": null,
+          "Content-Security-Policy": null
+        },
+        "setsCookie": false
+      },
+      {
+        "path": "/api/health",
+        "status": 200,
+        "bytes": 249,
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": null,
+          "Pragma": null,
+          "Expires": null,
+          "ETag": null,
+          "Last-Modified": null,
+          "Referrer-Policy": null,
+          "Content-Security-Policy": null
+        },
+        "setsCookie": false
+      },
+      {
+        "path": "/api/name",
+        "status": 200,
+        "bytes": 509,
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": null,
+          "Pragma": null,
+          "Expires": null,
+          "ETag": null,
+          "Last-Modified": null,
+          "Referrer-Policy": null,
+          "Content-Security-Policy": null
+        },
+        "setsCookie": false
+      },
+      {
+        "path": "/api/place",
+        "status": 404,
+        "bytes": 42,
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": null,
+          "Pragma": null,
+          "Expires": null,
+          "ETag": null,
+          "Last-Modified": null,
+          "Referrer-Policy": null,
+          "Content-Security-Policy": null
+        },
+        "setsCookie": false
+      },
+      {
+        "path": "/service-worker.js",
+        "status": 200,
+        "bytes": 1941,
+        "headers": {
+          "Content-Type": "application/javascript; charset=utf-8",
+          "Cache-Control": "no-cache",
+          "Pragma": null,
+          "Expires": null,
+          "ETag": "W/\"1796413572.0-1941-1584597091\"",
+          "Last-Modified": "Fri, 04 Dec 2026 19:46:12 GMT",
+          "Referrer-Policy": null,
+          "Content-Security-Policy": null
+        },
+        "setsCookie": false
+      }
+    ],
+    "scope": "Read-only public synthetic zero-coordinate requests; no geolocation permission or personal location used."
+  },
+  "browserObservationDateIst": "2026-12-05",
+  "browserEvidenceMethod": "Visible accessibility state, screenshot and read-only DOM image/script state; no network capture or GPS/clipboard access",
+  "retentionExceptions": [
+    {
+      "surface": "URL",
+      "state": "observed policy exception",
+      "evidence": "Source replaceState and Chrome URL contain lat/lon/name"
+    },
+    {
+      "surface": "API/HTML HTTP cache",
+      "state": "control gap",
+      "evidence": "Sampled responses lack explicit no-store; actual caching not established"
+    },
+    {
+      "surface": "OSM tiles / CDN",
+      "state": "third-party disclosure and retention review required",
+      "evidence": "Observed loaded resources; provider retention and actual referrer values unverified"
+    },
+    {
+      "surface": "Optional geocoder",
+      "state": "conditional exception; disabled",
+      "evidence": "Per-worker lru_cache max256, coordinate keys/results, no TTL"
+    },
+    {
+      "surface": "Browser/provider/historical logs",
+      "state": "unknown",
+      "evidence": "No scoped retention/deletion verification"
+    }
+  ],
+  "acceptance": {
+    "connectionInventoryReview": "complete-for-audited-scope",
+    "ownerBaseline": "approved",
+    "retentionCompliance": "partial",
+    "requiredClientAcceptance": "pending",
+    "renderHttpHop": "blocked",
+    "finalApplicationImageDigest": "blocked",
+    "realDeployedPqChange": "open",
+    "wholeApplicationPqProtection": "not established"
+  },
+  "ownerRetainedEvidence": {
+    "file": "hex-connection-header-review.json",
+    "sha256": "12155a04f147601210034faa26e8d185bb6313ff71d2c7af2714a9a90440badb"
+  },
+  "publicEvidencePolicy": "Curated review metadata only; no raw logs, credentials, local paths or real personal locations. Synthetic test locations only."
+}
