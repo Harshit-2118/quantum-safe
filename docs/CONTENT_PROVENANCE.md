@@ -41,9 +41,9 @@ stock imagery or third-party PDF was introduced. Current browser printing genera
 a report from the user's scan.
 
 The previous extraction script was removed because its source upload was absent.
-The demo guide now points to reproducible current commands. Historical commits
-and prior generated artifacts retain their original contents. A current-tree
-source archive avoids including removed assets. Third-party dependencies remain
+The demo guide now points to reproducible current commands. The private development
+repository retains its history. This public repository begins with a new root
+commit containing the current source tree. Third-party dependencies remain
 subject to their own notices and distribution terms.
 
 ## Maintenance

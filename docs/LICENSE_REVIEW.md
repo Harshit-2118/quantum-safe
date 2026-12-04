@@ -63,9 +63,9 @@ version note were replaced with current, original instructions. The offline
 analyst narrative was independently rewritten to describe review evidence.
 
 These replacements resolve the identified source and asset provenance items in
-the current tree. Historical Git commits and old exported reports still contain
-the previous material. Use a current-tree archive for a release, and review any
-decision to redistribute repository history separately.
+the current tree. The private development repository and earlier exported reports
+retain historical material. This public repository starts from the current tree
+with a new root commit and excludes that development history.
 
 New rule contributions must supply primary references, version applicability, and
 permission for any copied material. New media must include an origin and license.

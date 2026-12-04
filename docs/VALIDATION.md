@@ -2,6 +2,10 @@
 
 Version 0.1.0 is built from a current-tree snapshot with a new root commit.
 
+Implementation commit 2dbd50fc4a74dc7d6e433d434f527f639428b55b passed the
+[release validation run](https://github.com/Harshit-2118/quantum-safe/actions/runs/47293384444).
+Subsequent release-preparation commits changed documentation only.
+
 The Linux validation workflow performs a clean dependency installation, 62 scanner
 assertions, CLI and Python tests, isolated virtual-environment collection, controlled
 TLS trust and negotiation tests, hybrid staging migration, classical compatibility,

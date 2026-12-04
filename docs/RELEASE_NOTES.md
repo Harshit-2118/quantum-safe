@@ -23,3 +23,8 @@ The supported migration recipe is a loopback staging harness with classical
 certificate authentication. It requires OpenSSL 3.5.x.
 
 Report vulnerabilities through the private link in SECURITY.md.
+
+The clean snapshot passed its Linux validation, including a production build,
+62 scanner assertions, CLI and Python checks, certificate failure controls,
+hybrid migration, classical compatibility, and the rollback exercise.
+[Validation evidence](https://github.com/Harshit-2118/quantum-safe/actions/runs/47293384444)
