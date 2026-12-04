@@ -72,7 +72,7 @@ comments, true module/class/function docstrings, and ordinary imports remain
 inventory observations. Aliased imports retain their existing review assessment.
 Calls, call arguments, executable string literals, and other code also retain their
 existing assessment. Context identifies syntax and requires purpose review. Alias
-resolution and data-flow analysis are future capabilities.
+resolution is supplemented by the bounded analysis described below.
 
 Python AST byte columns and tokenizer character columns are converted to the
 report's one-based UTF-16 columns. The parser version appears in each annotated
@@ -84,6 +84,36 @@ with any such fallback produces incomplete coverage and exit code 2. The per-fil
 syntaxAnalysis status explains the fallback. Use a Python version compatible with
 the scanned source. Run npm run test:python-context with QS_TEST_PYTHON set to the
 interpreter path to exercise the Python fixtures.
+
+### Python aliases and bounded value flow
+
+With --python-syntax, schema 1.6 also records resolved-call evidence for supported
+hashlib constructors, hashlib.new, and legacy MD5/SHA-1 digest selection in
+hmac.new. Module imports, imported callables, and callable aliases are tracked.
+Scalar string assignments, copies, and literal concatenation can identify a digest
+argument at a later call, including name and digestmod keyword arguments.
+
+Resolved calls include a canonical callee, algorithm, source location, bounded
+import/assignment evidence, and a conditional-path flag. Calls hidden behind an
+alias can add findings even when the call contains no literal algorithm name.
+Existing overlapping regex findings receive the flow evidence to avoid duplicate
+primary findings. Review evidence hashes include the new flow metadata.
+
+Tracking is intraprocedural and syntax-based. Parameters and local rebinding shadow
+imports. Reassignment, deletion, unsupported mutation, and conflicting branch values
+invalidate bindings. Equal values across both branches can be retained. Loop and
+exception handling conservatively invalidate written names. Module-level function
+bodies use stable module bindings and are reported as potential execution paths.
+
+Nested closures, class bodies, comprehensions, lambdas, reflective imports, arbitrary
+function returns, interprocedural mutation, and invocation ordering require further
+analysis. Import resolution follows source spelling, so provider identity still
+needs runtime verification. Per-file flow counts report resolved calls and unresolved
+algorithm selection on recognized providers. Other unknown calls are outside those
+counts. Ordinary regex evidence is preserved throughout. A static inference requires
+review of actual security purpose and runtime behavior.
+
+Set QS_TEST_PYTHON and run npm run test:python-flow for alias and value-flow fixtures.
 
 ### JavaScript and TypeScript syntax context
 

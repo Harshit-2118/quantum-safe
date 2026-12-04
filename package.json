@@ -9,6 +9,7 @@
     "test:tls": "tsx scripts/test-tls.ts",
     "test:context": "tsx scripts/test-source-context.ts",
     "test:python-context": "tsx scripts/test-python-context.ts",
+    "test:python-flow": "tsx scripts/test-python-flow.ts",
     "migrate:staging": "tsx scripts/migrate-staging.ts",
     "dev": "next dev",
     "build": "next build",

@@ -1,9 +1,13 @@
 import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { Finding } from "./crypto-rules";
+import { readFile } from "node:fs/promises";
+import { DETECTION_RULES, type Finding } from "./crypto-rules";
 
-export const PYTHON_CONTEXT_VERSION = "python-ast-context-1";
+export const PYTHON_CONTEXT_VERSION = "python-ast-flow-1";
+type ResolvedCall = { algorithm: string; resolvedCallee: string; matchedText: string;
+  start: { line: number; column: number }; end: { line: number; column: number };
+  evidence: { line: number; kind: string }[]; conditional: boolean };
 const ANALYZER = [
   "import ast, io, json, sys, tokenize",
   "request = json.load(sys.stdin)",
@@ -46,16 +50,21 @@ const ANALYZER = [
   "    kind = label",
   "    break",
   "  result['kinds'].append(kind)",
+  " result['flow'] = analyze_flow(tree, text)",
   " result['status'] = 'parsed'",
   "except Exception: pass",
   "print(json.dumps(result))",
 ].join("\n");
 
-export async function annotatePython(source: string, executable: string, findings: Finding[]) {
+export async function annotatePython(source: string, executable: string, findings: Finding[], fileName = findings[0]?.file ?? "Python Source") {
   if (Buffer.byteLength(source, "utf8") > 1024 * 1024) return { status: "size-limit", findings };
   const command = /[\\/]/.test(executable) ? path.resolve(executable) : executable;
-  const result = await new Promise<{ status: string; parserVersion?: string; kinds?: string[] }>(resolve => {
-    const child = execFile(command, ["-I", "-S", "-c", ANALYZER], {
+  let program: string;
+  try { program = await readFile(path.join(__dirname, "python-flow.py"), "utf8"); }
+  catch { return { status: "parser-unavailable", findings }; }
+  const result = await new Promise<{ status: string; parserVersion?: string; kinds?: string[];
+    flow?: { calls: ResolvedCall[]; unresolvedCalls: number } }>(resolve => {
+    const child = execFile(command, ["-I", "-S", "-c", program + "\n" + ANALYZER], {
       cwd: tmpdir(), windowsHide: true, timeout: 5000, maxBuffer: 4 * 1024 * 1024,
     }, (error, stdout) => {
       if (error) { resolve({ status: "parser-unavailable" }); return; }
@@ -70,7 +79,7 @@ export async function annotatePython(source: string, executable: string, finding
   }
   const allowedKinds = new Set(["comment", "docstring", "import", "import-alias", "call", "call-argument", "string", "code"]);
   if (!result.kinds.every(kind => allowedKinds.has(kind))) return { status: "parse-error", findings };
-  return { status: "parsed", findings: findings.map((finding, index) => {
+  const annotated: Finding[] = findings.map((finding, index) => {
     const kind = result.kinds![index];
     const sourceContext = { kind, analyzerVersion: PYTHON_CONTEXT_VERSION, parserVersion: result.parserVersion! };
     if (["comment", "docstring", "import"].includes(kind)) {
@@ -78,5 +87,27 @@ export async function annotatePython(source: string, executable: string, finding
         assessmentReason: "This occurrence is in a parsed Python " + kind + ". Review cryptographic operations at their active call sites." };
     }
     return { ...finding, sourceContext };
-  }) };
+  });
+  if (!result.flow || !Array.isArray(result.flow.calls)) return { status: "parse-error", findings };
+  for (const call of result.flow.calls) {
+    const rule = DETECTION_RULES.find(item => item.name === call.algorithm);
+    if (!rule || typeof call.matchedText !== "string") continue;
+    const dataFlow = { resolvedCallee: call.resolvedCallee, algorithm: call.algorithm, evidence: call.evidence,
+      conditional: call.conditional, method: "bounded-python-static-flow" };
+    const inCall = (finding: Finding) => {
+      const column = finding.column ?? 1;
+      return (finding.line > call.start.line || (finding.line === call.start.line && column >= call.start.column)) &&
+        (finding.line < call.end.line || (finding.line === call.end.line && column < call.end.column));
+    };
+    const existing = annotated.find(item => item.rule.name === rule.name && inCall(item));
+    if (existing) { existing.dataFlow = dataFlow; continue; }
+    annotated.push({ id: "flow-" + call.start.line + "-" + call.start.column + "-" + rule.name, file: fileName, line: call.start.line, column: call.start.column,
+      matchedText: call.matchedText, rule, explanation: "Static import and value tracking resolves this call to " + call.resolvedCallee + ". Review its actual use.",
+      assessment: rule.name === "SHA-256" ? "inventory-only" : "needs-review",
+      assessmentReason: "Bounded static evidence identifies " + call.algorithm + " at this call. Runtime execution and provider identity require verification.",
+      sourceContext: { kind: "resolved-call", analyzerVersion: PYTHON_CONTEXT_VERSION, parserVersion: result.parserVersion }, dataFlow });
+  }
+  annotated.sort((left, right) => left.line - right.line || (left.column ?? 1) - (right.column ?? 1) || left.rule.name.localeCompare(right.rule.name));
+  return { status: "parsed", findings: annotated,
+    flowSummary: { resolvedCalls: result.flow.calls.length, unresolvedCalls: result.flow.unresolvedCalls } };
 }

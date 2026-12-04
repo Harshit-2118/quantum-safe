@@ -46,6 +46,14 @@ try {
     assert(pythonSyntaxReport.syntaxAnalysis.files.some((file: { path: string; status: string }) => file.path === "app.py" && file.status === "parsed"));
     writeFileSync(path.join(project, "app.py"), 'from hashlib import md5\nmd5(data)\n');
     assert.equal(run(project, "--python-syntax", process.env.QS_TEST_PYTHON, "--fail-on", "high").status, 1);
+    writeFileSync(path.join(project, "app.py"), 'import hashlib as h\nalgorithm = "m" + "d5"\nresult = h.new(algorithm)\n');
+    const flowed = run(project, "--python-syntax", process.env.QS_TEST_PYTHON, "--format", "json", "--fail-on", "high");
+    assert.equal(flowed.status, 1, flowed.stderr);
+    const flowedReport = JSON.parse(flowed.stdout);
+    const flowedLocation = flowedReport.inventory.find((item: { algorithm: string }) => item.algorithm === "MD5").locations[0];
+    assert.equal(flowedLocation.path, "app.py");
+    assert.equal(flowedLocation.line, 3);
+    assert.equal(flowedLocation.dataFlow.resolvedCallee, "hashlib.new");
     assert.equal(run(project, "--python-syntax", "missing-qs-python").status, 2);
     writeFileSync(path.join(project, "app.py"), '# MD5\nvalue = (');
     assert.equal(run(project, "--python-syntax", process.env.QS_TEST_PYTHON).status, 2);

@@ -41,7 +41,7 @@ export function identifyFindings(hits: Finding[], content: string) {
     occurrences.set(key, occurrence);
     return { ...hit, id: "qs1-" + digest(key + ":" + occurrence),
       evidenceHash: digest(JSON.stringify([digest(canonical), ruleSetVersion, hit.rule, hit.assessment,
-        ...(hit.sourceContext ? [hit.sourceContext] : [])])) };
+        ...(hit.sourceContext ? [hit.sourceContext] : []), ...(hit.dataFlow ? [hit.dataFlow] : [])])) };
   });
 }
 

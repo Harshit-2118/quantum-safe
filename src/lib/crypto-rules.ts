@@ -24,6 +24,8 @@ export interface DetectionRule {
 export interface Finding {
   column?: number;
   sourceContext?: { kind: string; analyzerVersion: string; parserVersion: string };
+  dataFlow?: { resolvedCallee: string; algorithm: string; evidence: { line: number; kind: string }[];
+    conditional: boolean; method: string };
   assessment?: "inventory-only" | "needs-review";
   assessmentReason?: string;
   id: string;

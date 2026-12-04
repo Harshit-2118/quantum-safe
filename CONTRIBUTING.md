@@ -35,6 +35,9 @@ For Python syntax changes, set QS_TEST_PYTHON to the interpreter under test, run
 npm run test:python-context and npm run test:cli, and cover docstrings, aliases,
 Unicode positions, invalid input, and unavailable-interpreter fallback.
 
+Run npm run test:python-flow for Python binding changes. Cover reassignment,
+shadowing, branch disagreement, unsupported scopes, and the generated CLI findings.
+
 Run npm run test:tls with QS_TEST_OPENSSL set for TLS changes. Run the normal
 staging recipe and intentional rollback exercise for migration changes. The
 rollback exercise must exit 1 and its report must show a passing rollback stage.

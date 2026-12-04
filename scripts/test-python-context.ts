@@ -36,8 +36,8 @@ async function main() {
   assert.equal(on(6).sourceContext?.kind, "call-argument");
   assert.equal(on(11).sourceContext?.kind, "call");
   assert.equal(on(13).sourceContext?.kind, "string");
-  assert.deepEqual(identifyFindings(raw, source).map(item => item.id),
-    identifyFindings(annotated.findings, source).map(item => item.id));
+  assert.deepEqual(identifyFindings(raw, source).map(item => item.id).sort(),
+    identifyFindings(annotated.findings, source).map(item => item.id).sort());
   assert.notEqual(identifyFindings(raw, source)[0].evidenceHash, identifyFindings(annotated.findings, source)[0].evidenceHash);
 
   const broken = "# MD5\nvalue = (";
