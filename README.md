@@ -52,6 +52,26 @@ rule metadata, while the assessment describes whether the match needs review.
 
 ## Provenance and review records
 
+### JavaScript and TypeScript syntax context
+
+The CLI annotates supported JavaScript and TypeScript files using the installed
+TypeScript parser, without executing scanned code. JSON schema 1.4 includes
+per-file syntax-analysis status and per-location context with a one-based UTF-16
+column. Parsed comments and import declarations remain visible as inventory
+observations. String values, call arguments, and other code retain their review
+assessment. A call argument identifies syntax and requires confirmation of its
+actual cryptographic purpose and provider.
+
+Files with parser errors or more than 1 MiB of UTF-8 source retain the regex findings.
+Unsupported languages also retain their existing assessments. The syntaxAnalysis
+section records these fallback states. The browser scanner uses the shared regex
+engine. Syntax annotations are available through the local CLI.
+
+Finding IDs retain their existing algorithm. Review evidence hashes incorporate
+syntax context and parser version when present, so previous JavaScript and
+TypeScript decisions can become stale. Languages without annotations keep their
+existing evidence hash inputs. Run npm run test:context for the syntax fixtures.
+
 JSON schema 1.1 adds tool version, a SHA-256 fingerprint of the full rule set,
 scan options, Git commit and dirty status before and after scanning, and hashes
 of the scanned UTF-8 contents after CRLF normalization. Git failures are reported

@@ -7,6 +7,7 @@ import type { Finding } from "../src/lib/crypto-rules";
 import { digest, gitProvenance, identifyFindings, loadReviews, ruleSetVersion, toolVersion } from "../src/lib/cli-evidence";
 import { pythonDeclarations, collectPython, validateSnapshot, type PythonSnapshot } from "../src/lib/python-inventory";
 import { probeTLS, parseTarget, connectionReferences, type ConnectionReference } from "../src/lib/tls-inventory";
+import { annotateSource, SOURCE_CONTEXT_VERSION } from "../src/lib/source-context";
 
 const HELP = [
   "Usage: npm run scan -- <project-folder> [options]",
@@ -114,6 +115,7 @@ async function main() {
   const declaredImages: { path: string; line: number; reference: string }[] = [];
   const references: ConnectionReference[] = [];
   const renderConfigs: string[] = [];
+  const syntaxAnalysis: { path: string; status: string }[] = [];
   async function visit(directory: string): Promise<void> {
     let entries;
     try { entries = await readdir(directory, { withFileTypes: true }); }
@@ -154,7 +156,9 @@ async function main() {
           if (from) declaredImages.push({ path: relative, line: index + 1, reference: from[1] });
         });
         if (omitted) longLines.push({ path: relative, count: omitted });
-        findings.push(...identifyFindings(scanText(content, relative), content));
+        const annotated = annotateSource(content, relative, scanText(content, relative));
+        syntaxAnalysis.push({ path: relative, status: annotated.status });
+        findings.push(...identifyFindings(annotated.findings, content));
         sourceFiles.push({ path: relative, sha256: digest(content.replace(/\r\n/g, "\n")) });
         const signals = detectPqcSignals(content);
         if (signals.length) pqc.push({ path: relative, signals });
@@ -218,7 +222,7 @@ async function main() {
       reason: rule.explanation, recommendedChange: rule.recommendation,
       example: rule.fixedExample, confidence: rule.detectionConfidence,
       sourceReferences: rule.sourceReferences, contentProvenance: rule.contentProvenance,
-      locations: occurrences.map(item => ({ id: item.id, evidenceHash: item.evidenceHash, review: reviewFor(item), path: item.file, line: item.line, matchedText: item.matchedText,
+      locations: occurrences.map(item => ({ id: item.id, evidenceHash: item.evidenceHash, review: reviewFor(item), path: item.file, line: item.line, column: item.column, sourceContext: item.sourceContext, matchedText: item.matchedText,
         assessment: item.assessment, assessmentReason: item.assessmentReason })),
     };
   }).sort((a, b) => {
@@ -229,7 +233,8 @@ async function main() {
     runtimeError !== null || tlsIncomplete || (pythonRuntime?.snapshot.errors.length ?? 0) > 0 ||
     skipped.some(file => ["File size limit", "Invalid UTF-8", "Binary or UTF-16 input"].includes(file.reason));
   const report = {
-    schemaVersion: "1.3", tool: "QuantumSafe Scanner", generatedAt: new Date().toISOString(),
+    schemaVersion: "1.4", tool: "QuantumSafe Scanner", generatedAt: new Date().toISOString(),
+    syntaxAnalysis: { analyzerVersion: SOURCE_CONTEXT_VERSION, files: syntaxAnalysis },
     tlsProbes, connectionMap,
     python: { dependencies: pythonDependencies, runtime: pythonRuntime, runtimeError,
       declaredImages, imageIdentityStatus: pythonRuntime?.snapshot.imageDigest ? "user-supplied snapshot digest" : "resolved image digest unknown",
@@ -269,6 +274,7 @@ async function main() {
       "  Change: " + item.recommendedChange,
       ...item.locations.map(location => "  " + location.path + ":" + location.line + "  " + location.matchedText), "",
       ...item.locations.map(location => "  " + location.id + " review " + location.review.status + " " + (location.review.record?.decision ?? "unreviewed")),
+      ...item.locations.filter(location => location.sourceContext).map(location => "  Source context " + location.sourceContext!.kind + " at " + location.path + ":" + location.line + ":" + location.column),
       ...item.locations.map(location => "  " + location.path + ":" + location.line + " — " + location.assessmentReason), "",
     ]),
     "PQC text signals: " + pqc.length + " files.",
