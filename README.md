@@ -87,7 +87,7 @@ interpreter path to exercise the Python fixtures.
 
 ### Python aliases and bounded value flow
 
-With --python-syntax, schema 1.9 also records resolved-call evidence for supported
+With --python-syntax, schema 1.10 also records resolved-call evidence for supported
 hashlib constructors, hashlib.new, and legacy MD5/SHA-1 digest selection in
 hmac.new. Module imports, imported callables, and callable aliases are tracked.
 Scalar string assignments, copies, and literal concatenation can identify a digest
@@ -215,7 +215,7 @@ Unknown names, conflicting branch values, invalid argument combinations, expande
 arguments, unknown or wildcard fromlist values, custom globals/locals, relative __import__ levels,
 and unavailable modules remain unresolved. Aliases shadowed by parameters, assignments,
 or known importer mutation cannot establish an import. Names must use dotted Python
-identifiers. getattr-based dispatch, importlib.util/spec loaders, custom import hooks,
+identifiers. Arbitrary object dispatch, importlib.util/spec loaders, custom import hooks,
 sys.modules/sys.path manipulation, and installed plugin discovery require separate
 review. An unresolved dynamic import is a coverage limitation and does not by itself
 change the exit status. Cycles, graph ambiguity, known module/importer mutation, and
@@ -227,6 +227,51 @@ statement, timeout, and output limits still apply. The trusted worker program an
 source data travel as separate fields on stdin to avoid Windows command-line limits.
 Only the scanner-owned program is executed. Source strings remain AST input.
 Run npm run test:python-dynamic for positive and negative fixtures.
+
+### Python getattr dispatch
+
+The source-only pass also resolves built-in getattr calls on supported module
+bindings. It follows direct calls, builtins.getattr, imported aliases, callable
+copies, known attribute-name strings and concatenation, and supported helper
+arguments/returns. Combining getattr with a resolved dynamic import can identify
+the actual crypto call across files. Looking up an attribute alone does not create
+a crypto-operation finding.
+
+For hashlib, the supported attribute set contains new and named digest constructors.
+The hmac namespace supports new, importlib supports import_module, and builtins
+supports __import__, getattr, setattr, and delattr. Local module lookups use supported
+stable exports, which can include strings, provider/module bindings, and functions.
+getattr does not import a child module merely because its source file exists.
+Arbitrary instances, class methods, descriptors, module __getattr__, and reflective
+magic attributes remain outside this scope. Source spelling still requires runtime
+provider verification.
+
+Only two or three positional arguments are supported, consistent with the
+[getattr API](https://docs.python.org/3/library/functions.html#getattr). A third
+argument is ignored only when the requested attribute has a supported binding.
+Otherwise the lookup remains unresolved. An absent entry in the scanner's partial
+export map cannot establish that a runtime attribute is missing, so it never chooses
+the default as an inferred callable. Unknown or conflicting names, unsupported
+targets, keywords, expanded arguments, and non-identifier names also remain unresolved.
+
+The project summary and per-file flow metadata now expose dynamicDispatch records
+with source coordinates, target, attribute, status/reason, resolved value kind,
+and whether a default was supplied. Text reports list these records too. Evidence
+at supported crypto calls includes bounded getattr-dispatch steps and existing
+cross-file call chains. Stable IDs and project-dependent review invalidation keep
+the same conventions as other flow findings.
+
+Parameters and local assignments can shadow getattr and its aliases. Known direct
+attribute writes and built-in setattr/delattr calls invalidate tracked namespace
+bindings and captured aliases conservatively. This also applies through supported
+helpers. Known project/module/provider mutation marks the project report incomplete.
+Unknown external mutation APIs, including custom monkey-patching helpers, still
+require review. No object attribute access or scanned code is actually executed.
+
+At most 256 distinct getattr-dispatch records are retained per analysis. Exceeding
+the cap marks coverage incomplete and returns exit 2. Other file, project, call,
+statement, worker, and output limits remain unchanged. Unresolved dispatch by itself
+is a reported coverage limitation. Run npm run test:python-getattr for regressions.
 
 ### JavaScript and TypeScript syntax context
 

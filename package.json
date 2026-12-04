@@ -13,6 +13,7 @@
     "test:python-interprocedural": "tsx scripts/test-python-interprocedural.ts",
     "test:python-modules": "tsx scripts/test-python-modules.ts",
     "test:python-dynamic": "tsx scripts/test-python-dynamic.ts",
+    "test:python-getattr": "tsx scripts/test-python-getattr.ts",
     "migrate:staging": "tsx scripts/migrate-staging.ts",
     "dev": "next dev",
     "build": "next build",

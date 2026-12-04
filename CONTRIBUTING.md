@@ -46,6 +46,9 @@ boundaries, cycle/ambiguity diagnostics, and stale reviews after dependency chan
 Run npm run test:python-dynamic for dynamic-import changes. Cover importer aliases,
 shadowing and mutation, relative packages, __import__ fromlist semantics, unresolved
 names, dependency evidence, and the record limit. Preserve source-only processing.
+Run npm run test:python-getattr for reflective dispatch changes. Cover positional
+arguments and defaults, aliases and shadowing, module export boundaries, known
+setattr/delattr mutation, lookup versus invocation, provenance, and record limits.
 
 Run npm run test:tls with QS_TEST_OPENSSL set for TLS changes. Run the normal
 staging recipe and intentional rollback exercise for migration changes. The
