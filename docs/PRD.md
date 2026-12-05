@@ -1,9 +1,9 @@
 # QuantumSafe product requirements
 
-Version 1.3 - connection, client and data review, December 5, 2026
+Version 1.4 - verified live location privacy rollout, December 5, 2026
 
 Scope remains frozen. Requirements retain their original acceptance conditions;
-the live logging/runtime rollout does not satisfy the deployed PQ migration gate.
+the live privacy/runtime rollouts do not satisfy the deployed PQ migration gate.
 See [MVP acceptance](MVP_ACCEPTANCE.md), [pilot review](PILOT_ACCEPTANCE.md), and
 the [reviewed public evidence summary](evidence/hex-render-2026-12-05.json).
 Original planning date: December 4, 2026.
@@ -19,7 +19,27 @@ The first release serves developers who control an application repository and ca
 
 ## Evidence from Hex Quirky
 
-### Verified live rollout - December 5, 2026 (IST)
+### Latest live privacy rollout - December 5, 2026 (IST)
+
+PR #2 merged as `f7a0cb92ce3677f8c2408d577a8a49f3bb9188b3`; Render deploy
+`dep-dc9p3j3rjlhs73fp0fg0` was observed live at 04:24:08Z (09:54 IST).
+Automatic first-party location URLs and missing API no-store controls are now
+fixed and verified for the tested scope: 17 live HTTP privacy checks, the existing
+app smoke suite, Chrome main/detailed map flows, refresh clearing selection, and
+CSV/GeoJSON downloads with 3,000 matching synthetic records. Three served privacy/
+map/worker assets matched the merged source. All five merged-commit CI jobs passed.
+See [live privacy acceptance](LIVE_PRIVACY_ACCEPTANCE.md) and its
+[public evidence](evidence/hex-live-privacy-2026-12-05.json).
+
+Runtime declarations matched this deployment (Python 3.12.16, OpenSSL 3.5.9,
+Gunicorn 27.0.1, zero collection errors). A pre-existing Gunicorn control-socket
+permission error remains unresolved. Full required-client tests and broader
+retention compliance remain open. The Render HTTP hop and final app image digest
+remain **blocked**. No new TLS group measurement, deployed PQ change or production
+artifact rollback is claimed. Source reviews at `66a5154` are historical evidence;
+the source scan/review gate was not rerun at `f7a0cb9` for this documentation update.
+
+### Earlier logging/runtime rollout - December 5, 2026 (IST)
 
 [Application PR #1](https://github.com/Harshit-2118/quasi-hex-project/pull/1) was
 merged as `66a51549cc6e6d4754dbe265f155cb8249734a2d` and deployed to
@@ -39,7 +59,7 @@ that rollout and their recorded times, not a continuing monitoring guarantee.
 | Render edge-to-app HTTP boundary remains blocked | Provider termination/forwarding documentation and observed HTTP Gunicorn listener; owner chose Render only | Application TLS/runtime settings cannot prove encryption across this provider-controlled boundary |
 | Production rollback target recorded; no rollback performed | Previous deploy `dep-dc7ts2d9fdbs73cbmrm0`, commit `d85319d`; configuration-restoration and reference rollback controls pass in staging | A prepared procedure is not a production artifact rollback rehearsal; reconfirm retained-artifact eligibility before use |
 
-The clean source scan at the deployed commit reports 55 files, 18 findings,
+The historical clean source scan at `66a5154` reports 55 files, 18 findings,
 16 inventory observations and two default review items, with complete coverage
 within its declared scope. Python AST analysis was not requested for this report.
 The review items are a dynamic development-server URL and a constructed loopback
@@ -55,8 +75,9 @@ API supplies no image identity, and the complete observed build-log window recor
 only a resolved Python base reference and layer hashes. The base reference digest
 is recorded separately in [image-identity evidence](evidence/hex-image-identity-2026-12-05.json);
 it cannot substitute for the final application-image manifest. Unblocking needs
-provider evidence associated with this exact deploy. No image rebuild, registry
-publication, new account authorization or redeployment was performed for cleanup.
+provider evidence associated with the exact deployment. The earlier cleanup
+performed no image rebuild, registry publication, new account authorization or
+redeployment. The later privacy rollout does not close the image-identity gate.
 
 ### Historical planning baseline
 
@@ -68,7 +89,8 @@ diagnostics do not describe the current recorded edge result. Preserve SHA-256
 vocabulary fingerprints and the frozen address format; no replacement follows
 from an algorithm mention alone.
 
-The deployed change fixes logging and collects runtime evidence. It did not
+The deployed changes harden logging, automatic URLs and response-storage controls
+and collect runtime evidence. They did not
 introduce PQ key agreement at the already-hybrid public edge. The provider HTTP
 hop, third-party transport/retention unknowns, observed retention exceptions,
 pending required-client tests, image digest and PQ certificate authentication

@@ -19,21 +19,38 @@ the independent operator gate.
 
 | Gate | Evidence/status | Remaining boundary |
 |---|---|---|
-| AC-01-03 | Automated controls pass; frozen `d85319d` pilot: 50 files/16 findings; latest default scan at deployed `66a5154`: 55 files/18 findings, clean checkout | Source observations have different code/options; two evidence-bound dismissals applied; 18 findings retained, zero pending source reviews; stale-evidence control reopens a finding |
+| AC-01-03 | Automated controls pass; frozen `d85319d` pilot: 50 files/16 findings; most recent recorded default scan at historical `66a5154`: 55 files/18 findings, clean checkout | Source observations have different code/options; two evidence-bound dismissals applied; 18 findings retained, zero pending source reviews; stale-evidence control reopens a finding; source scan/reviews not rerun at now-deployed `f7a0cb9` |
 | AC-04 | Requirements inventory controls pass | Declared constraints remain separate from resolved installations |
-| AC-05-06 | Live startup inventory verified: Python 3.12.16, OpenSSL 3.5.9, Gunicorn 27.0.1, 10 packages, zero collection errors; deployed snapshot contract passes | Final application-image digest remains blocked by unavailable provider identity; resolved Python base reference recorded separately; runtime metadata is not handshake evidence |
-| AC-07-09 | Controlled trust/failure controls pass; authenticated public-edge hybrid and classical probes pass after rollout | One endpoint/client/time; classical connection is not PQ-protected; PQ certificate authentication unestablished |
+| AC-05-06 | Live startup inventory verified: Python 3.12.16, OpenSSL 3.5.9, Gunicorn 27.0.1, prior snapshot contract passes; latest `f7a0cb9` startup declarations corroborate Python/OpenSSL/Gunicorn and zero collection errors | Final application-image digest remains blocked by unavailable provider identity; resolved Python base reference recorded separately; runtime metadata is not handshake evidence |
+| AC-07-09 | Controlled trust/failure controls pass; authenticated public-edge hybrid and classical probes passed after the earlier PR #1 rollout | No new group measurement for PR #2; one earlier endpoint/client/time; classical connection is not PQ-protected; PQ certificate authentication unestablished |
 | AC-10 | Scoped connection inventory reviewed: public edge, provider HTTP, browser CDN/tiles, disabled geocoder, local storage and user actions; ownership/evidence states recorded | [Connection review](PILOT_CONNECTIONS_CLIENTS_DATA.md); provider HTTP blocked, third-party TLS groups/retention unknown; no complete-path protection claim |
-| AC-11 | Structured plan/action machinery implemented; owner chose Render only; logging fix reviewed and deployed | Required PQ change across provider ingress is blocked; sensitivity/retention baseline and client scope approved, observed retention exceptions and required-client tests remain open |
-| AC-12 | Supported OpenSSL reference recipe has before/after, HTTPS and rollback controls | Controlled staging evidence only for that PQ change; live logging fix is not a deployed PQ migration |
-| AC-13 | Reference fallback controls and fresh authenticated X25519 compatibility at the public endpoint pass | Matrix recorded: Chrome lookup scoped pass; Edge, Firefox, Safari and real iOS/Android pending; browser groups and protection across other hops unestablished |
+| AC-11 | Structured plan/action machinery implemented; owner chose Render only; logging and automatic-URL/no-store fixes reviewed, deployed and verified for scope | Required PQ change across provider ingress is blocked; sensitivity/retention baseline and client scope approved, automatic-URL and HTTP no-store controls verified; browser/provider/third-party retention and required-client tests remain open |
+| AC-12 | Supported OpenSSL reference recipe has before/after, HTTPS and rollback controls | Controlled staging evidence only for that PQ change; live logging/URL/no-store fixes are not a deployed PQ migration |
+| AC-13 | Reference fallback controls and authenticated X25519 compatibility at the earlier PR #1 endpoint/time pass | Matrix updated: Chrome lookup, map selection, detailed map, grid preview, refresh and export downloads scoped pass; Edge, Firefox, Safari and real iOS/Android pending; browser groups and protection across other hops unestablished |
 | AC-14 | Six schemas/fixtures, stable/stale record negatives and export validation pass; deployed snapshot imported successfully | Imported facts require provenance association, not shape validation alone |
 | AC-15 | Default source privacy/exclusion controls pass; bounded live runtime collector omits arbitrary environment values/request data | Explicit network/runtime modes are separate; application logging check covers its stated stream/window |
 | AC-16 automated | Windows/Linux clean-install CLI checks passed on the acceptance implementation | New documentation CI must pass; CI is not another developer |
 | AC-16 independent operator | Pending external reproduction | Different developer follows Windows/Linux CLI and staging instructions, records versions/commands/outcomes |
 | SEC-05 | Restricted allowlist CLI exports and canary negatives pass | Public deployment summary is a separately reviewed allowlist; counts/labels do not guarantee anonymity |
 
-## Live deployment checkpoint
+## Latest live privacy checkpoint
+
+PR #2 / `f7a0cb9`, deploy `dep-dc9p3j3rjlhs73fp0fg0`, is verified live at
+04:24:08Z on December 5. Seventeen no-store HTTP checks, existing app smoke,
+Chrome clean-URL/main/detailed-map/refresh flows and CSV/GeoJSON downloads passed;
+both downloads contained 3,000 matching synthetic records. Three served assets
+matched merged source. All five application CI jobs passed. The
+[live acceptance](LIVE_PRIVACY_ACCEPTANCE.md) and
+[public evidence](evidence/hex-live-privacy-2026-12-05.json) retain exact scope.
+
+The scoped automatic-URL and no-store fixes are verified; broad retention/client
+acceptance remains partial. The pre-existing Gunicorn control-socket permission
+error is unresolved. The prior live `66a5154` deploy is the recorded rollback
+baseline for this rollout; no production artifact rollback was performed. The
+Render HTTP hop and final image digest remain blocked. The older source review,
+base-reference and TLS evidence below are not reassigned to `f7a0cb9`.
+
+## Earlier logging/runtime deployment checkpoint
 
 [Hex Quirky PR #1](https://github.com/Harshit-2118/quasi-hex-project/pull/1) merged
 as `66a51549cc6e6d4754dbe265f155cb8249734a2d`. Render deploy
@@ -67,7 +84,7 @@ source reviews and exits 0 with `--fail-on high`. A changed-hash control reopens
 one review and exits 1. These are Codex reviews, not independent human reproduction.
 See the [portable review summary](evidence/hex-source-reviews-2026-12-05.json).
 
-The exact Render deploy remains associated with `66a5154`. Its complete observed
+The historical image investigation concerns the `66a5154` deploy. Its complete observed
 build-log window records the resolved Python base reference, but no final app
 image digest. The API's `deploy.image` field is documented as unavailable for
 Git-backed deploys. Thus the **final application image identity is blocked**, not
@@ -84,7 +101,7 @@ Render deployment, hosting change or authorization was performed for cleanup.
    the requirement needs an established provider encryption mechanism or a
    separately reviewed application-layer trust/key-lifecycle design.
 2. **Real deployed PQ migration: open.** Public-edge hybrid TLS already existed.
-   The logging fix changed sensitive-data retention, not key agreement. A necessary
+   The logging, URL and no-store fixes changed privacy controls, not key agreement. A necessary
    supported cryptographic change still needs scoped before/after, compatibility
    and rollback evidence on a real deployment.
 3. **Independent reproduction: open.** Another developer must reproduce the CLI
@@ -92,8 +109,9 @@ Render deployment, hosting change or authorization was performed for cleanup.
    operator authorization and CI do not satisfy this gate.
 4. **Evidence completeness: open.** Obtain provider evidence of the final deployed
    application-image digest (blocked; base reference is separately recorded);
-   complete the now-approved required client tests and resolve reviewed retention
-   exceptions/provider unknowns. The scoped connection/data review is complete;
+   complete the now-approved required client tests and resolve remaining browser,
+   provider and third-party retention exceptions and unknowns, plus the pre-existing
+   runtime control-socket issue. The scoped connection/data review is complete;
    complete-path protection is not. Independently review the accuracy corpus before
    broader accuracy claims. Production artifact rollback remains unrehearsed.
 

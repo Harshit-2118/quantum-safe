@@ -16,8 +16,10 @@ Python feature work, baseline comparison and SARIF are deferred. CLI inventory
 schema 1.13 adds [migration action records, contract validation and restricted
 redacted exports](docs/REPORTS_AND_ACTIONS.md). Independent reproduction and a
 real deployed PQ migration remain explicit gates. The
-[live pilot checkpoint](docs/PILOT_ACCEPTANCE.md) now records the deployed logging
-fix and observed runtime; the Render ingress requirement remains blocked.
+[live pilot checkpoint](docs/PILOT_ACCEPTANCE.md) records deployed logging and
+[verified live URL/no-store fixes](docs/LIVE_PRIVACY_ACCEPTANCE.md), with observed
+runtime and scoped Chrome/API compatibility. The Render HTTP ingress and final
+application-image digest remain blocked; full client/retention acceptance is open.
 
 ---
 

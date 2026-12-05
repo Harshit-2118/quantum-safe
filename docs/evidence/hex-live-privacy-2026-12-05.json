@@ -1,0 +1,301 @@
+{
+  "format": "quantumsafe-public-live-privacy-summary",
+  "summaryVersion": "1.0",
+  "reviewDate": "2026-12-05",
+  "reviewer": "Codex; not independent developer reproduction",
+  "application": {
+    "repository": "Harshit-2118/quasi-hex-project",
+    "commit": "f7a0cb92ce3677f8c2408d577a8a49f3bb9188b3",
+    "pullRequest": "https://github.com/Harshit-2118/quasi-hex-project/pull/2",
+    "ci": {
+      "status": "success",
+      "url": "https://github.com/Harshit-2118/quasi-hex-project/actions/runs/47475474474"
+    }
+  },
+  "deployment": {
+    "origin": "https://quasi-hex-demo.onrender.com",
+    "deployId": "dep-dc9p3j3rjlhs73fp0fg0",
+    "status": "live",
+    "deployedAtUtc": "2026-12-05T04:24:08.652458Z",
+    "previousLiveDeployId": "dep-dc9hgvc9v7es73ermq6g",
+    "previousCommit": "66a51549cc6e6d4754dbe265f155cb8249734a2d",
+    "autoDeploy": "off"
+  },
+  "before": {
+    "privacyHelperInPage": false,
+    "responses": [
+      {
+        "path": "/",
+        "method": "GET",
+        "status": 200,
+        "headers": {
+          "Cache-Control": null,
+          "Pragma": null,
+          "Expires": null,
+          "Content-Type": "text/html; charset=utf-8",
+          "Content-Disposition": null
+        }
+      },
+      {
+        "path": "/api/name",
+        "method": "GET",
+        "status": 200,
+        "headers": {
+          "Cache-Control": null,
+          "Pragma": null,
+          "Expires": null,
+          "Content-Type": "application/json",
+          "Content-Disposition": null
+        }
+      },
+      {
+        "path": "/api/name",
+        "method": "POST",
+        "status": 405,
+        "headers": {
+          "Cache-Control": null,
+          "Pragma": null,
+          "Expires": null,
+          "Content-Type": "text/html; charset=utf-8",
+          "Content-Disposition": null
+        }
+      }
+    ]
+  },
+  "after": {
+    "observedAtUtc": "2026-12-05T04:24:39.249839+00:00",
+    "privacyHttpChecks": [
+      {
+        "path": "/api/name",
+        "method": "POST",
+        "status": 200,
+        "cacheControl": "no-store"
+      },
+      {
+        "path": "/api/name",
+        "method": "GET",
+        "status": 200,
+        "cacheControl": "no-store"
+      },
+      {
+        "path": "/api/lookup",
+        "method": "POST",
+        "status": 200,
+        "cacheControl": "no-store"
+      },
+      {
+        "path": "/api/grid",
+        "method": "POST",
+        "status": 200,
+        "cacheControl": "no-store"
+      },
+      {
+        "path": "/api/export/geojson",
+        "method": "POST",
+        "status": 200,
+        "cacheControl": "no-store"
+      },
+      {
+        "path": "/api/export/csv",
+        "method": "POST",
+        "status": 200,
+        "cacheControl": "no-store"
+      },
+      {
+        "path": "/api/batch",
+        "method": "POST",
+        "status": 200,
+        "cacheControl": "no-store"
+      },
+      {
+        "path": "/api/place",
+        "method": "POST",
+        "status": 404,
+        "cacheControl": "no-store"
+      },
+      {
+        "path": "/api/name",
+        "method": "POST",
+        "status": 400,
+        "cacheControl": "no-store"
+      },
+      {
+        "path": "/api/lookup",
+        "method": "POST",
+        "status": 400,
+        "cacheControl": "no-store"
+      },
+      {
+        "path": "/api/not-a-route",
+        "method": "GET",
+        "status": 404,
+        "cacheControl": "no-store"
+      },
+      {
+        "path": "/api/name",
+        "method": "PUT",
+        "status": 405,
+        "cacheControl": "no-store"
+      },
+      {
+        "path": "/api/health",
+        "method": "GET",
+        "status": 200,
+        "cacheControl": "no-store"
+      },
+      {
+        "path": "/",
+        "method": "GET",
+        "status": 200,
+        "cacheControl": "no-store"
+      },
+      {
+        "path": "/hex-view",
+        "method": "POST",
+        "status": 200,
+        "cacheControl": "no-store"
+      },
+      {
+        "path": "/hexagon_view.html",
+        "method": "POST",
+        "status": 200,
+        "cacheControl": "no-store"
+      },
+      {
+        "path": "/hex-view",
+        "method": "POST",
+        "status": 400,
+        "cacheControl": "no-store"
+      }
+    ],
+    "existingAppSmoke": "passed",
+    "assetIdentity": [
+      {
+        "source": "static/location-privacy.js",
+        "sha256": "44dd7602272aeb407f84bd3bece56a80fe1ae738cea8af327b261b87e313d959",
+        "matchesMergedSource": true
+      },
+      {
+        "source": "static/map-grid.js",
+        "sha256": "019d4d19c3db80ad329260ee5305c705ae78607b1b6b2d7fc9d48efe08a1116c",
+        "matchesMergedSource": true
+      },
+      {
+        "source": "service-worker.js",
+        "sha256": "b6d6c24bf8de27a0a05066ab514482327cb8ff0e5bdf20e4b2638cbcaed0356a",
+        "matchesMergedSource": true
+      }
+    ],
+    "certificateValidation": "Default chain/hostname verification enabled",
+    "negotiatedGroup": "not measured"
+  },
+  "browserVerification": {
+    "client": "Chrome Windows; installed binary previously observed as 158.0.8127.89",
+    "status": "passed-for-stated-scope",
+    "passed": [
+      "Legacy synthetic name link resolves, current URL becomes /",
+      "Fresh name lookup after reload retains /",
+      "Main-map click encodes a cell and retains /",
+      "Detailed-map form opens /hex-view at the selected center",
+      "Detailed-map cell lookup and address boundaries render",
+      "Main grid preview toggle",
+      "Reload resets selection",
+      "CSV and GeoJSON exports trigger downloads"
+    ],
+    "profileScope": "Same browser profile used before deployment, with previous origin visit/service worker; post-deploy page and reload worked. No comprehensive cache-lifecycle/offline claim.",
+    "pending": [
+      "Firefox",
+      "Safari",
+      "Edge",
+      "real iOS/Android",
+      "GPS and clipboard",
+      "PWA offline/recovery"
+    ],
+    "downloads": [
+      {
+        "format": "csv",
+        "bytes": 249939,
+        "modifiedAtUtc": "2026-12-05T04:25:20.408001+00:00",
+        "sha256": "b516c09b5a1fc5c3f1848e66ebcb3562e8b43b5b48e895169c3ed17542dae739",
+        "syntheticViewportValidated": true,
+        "records": 3000
+      },
+      {
+        "format": "geojson",
+        "bytes": 872505,
+        "modifiedAtUtc": "2026-12-05T04:25:25.039429+00:00",
+        "sha256": "1f725d84a81e9ed75e2f1c60bc3fb5b28712c11bf26d1cb6cc95c9bcaa6e9dc4",
+        "syntheticViewportValidated": true,
+        "records": 3000
+      }
+    ],
+    "downloadContentParity": "CSV and GeoJSON counts and name sets match"
+  },
+  "runtime": {
+    "observedAtUtc": "2026-12-05T04:24:04.197363+00:00",
+    "python": "3.12.16",
+    "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+    "gunicorn": "27.0.1",
+    "collectionErrors": 0,
+    "commitMatches": true,
+    "association": "Service/commit declarations corroborate the exact Render deploy and new-instance log labels",
+    "imageDigest": null
+  },
+  "logReview": {
+    "windowStartUtc": "2026-12-05T04:23:40Z",
+    "windowEndUtc": "2026-12-05T04:26:00Z",
+    "returnedEntries": 86,
+    "accessEntries": 70,
+    "accessFormatOnly": true,
+    "http5xxInReturnedAccessEntries": 0,
+    "scope": "Returned bounded application log window, not provider request logs or a full privacy canary experiment"
+  },
+  "knownRuntimeIssue": {
+    "category": "Gunicorn control-socket permission denied for /.gunicorn",
+    "status": "pre-existing and unresolved; checked HTTP/browser flows passed",
+    "corroboratedInPriorDeployment": true
+  },
+  "rollback": {
+    "performed": false,
+    "reason": "Requested compatibility checks passed",
+    "baselineDeployRecorded": true,
+    "artifactEligibility": "Last baseline was confirmed live before rollout; provider retention eligibility must be reconfirmed before using rollback",
+    "sourceRehearsal": "Local before/candidate/restored-source checks recorded in merged PR; not a production artifact rollback rehearsal",
+    "risk": "Baseline restoration restores location URL/no-store gaps and requires old/new page and worker lifecycle handling"
+  },
+  "acceptance": {
+    "automaticFirstPartyUrls": "verified-fixed-for-tested-scope",
+    "apiNoStore": "verified-for-tested-scope",
+    "retentionCompliance": "partial",
+    "requiredClientAcceptance": "pending",
+    "renderHttpHop": "blocked",
+    "finalApplicationImageDigest": "blocked",
+    "applicationImageDigest": null,
+    "sourceReviewsAtLatestCommit": "not rerun; earlier reviews scoped to 66a5154",
+    "realDeployedPqChange": "open",
+    "wholeApplicationPqProtection": "not established"
+  },
+  "remainingBoundaries": [
+    "Final application image digest remains blocked",
+    "Render edge-to-app HTTP hop remains blocked",
+    "Legacy shared/history/provider records are not erased",
+    "OSM tile paths still disclose viewed region",
+    "Browser/provider retention unverified",
+    "Whole-application E2E PQ protection not established"
+  ],
+  "ownerRetainedArtifacts": [
+    {
+      "file": "hex-location-privacy-rollout.json",
+      "sha256": "8a654b081071f58b54d3467bfbf5a40b04444b8f5822cfd7f7c74106d74a7228"
+    },
+    {
+      "file": "hex-location-privacy-live-before.json",
+      "sha256": "4a8d0095fa247a2895390c979a73ca83515d2927218d2bd4cc2f98c1b2c31427"
+    },
+    {
+      "file": "hex-location-privacy-live-after.json",
+      "sha256": "911264c26eb5bd34485cd88b9e76cc5eb5dd1003463220b86ab15419252f62d3"
+    }
+  ],
+  "publicEvidencePolicy": "Curated allowlist summary, not CLI import or attestation. No raw logs, instance IDs, local paths, package dump or personal location data."
+}

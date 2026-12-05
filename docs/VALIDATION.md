@@ -56,3 +56,21 @@ Firefox, Safari, real mobile and Edge remain pending. The retention review found
 URL persistence, absent API no-store controls and third-party disclosure/retention
 boundaries. These are documented findings, not deployed fixes. Render HTTP and
 final application-image identity remain blocked. No analyzer or app code changed.
+
+## Verified live URL/no-store rollout - December 5, 2026
+
+The [latest privacy acceptance](LIVE_PRIVACY_ACCEPTANCE.md) records live app commit
+`f7a0cb9`, deploy `dep-dc9p3j3rjlhs73fp0fg0`, and
+[five successful merged-commit CI jobs](https://github.com/Harshit-2118/quasi-hex-project/actions/runs/47475474474).
+Seventeen live privacy HTTP checks, the original smoke suite and scoped Chrome
+map/lookup/refresh/export checks passed. Three deployed assets matched merged Git
+blobs; CSV/GeoJSON downloads contained 3,000 matching synthetic records. See the
+[reviewed public evidence](evidence/hex-live-privacy-2026-12-05.json).
+
+The earlier URL/no-store findings above are historical; their scoped fixes are
+now verified. Source scans/review hashes and negotiated TLS groups were not rerun
+for this rollout. Required browsers/devices, offline/GPS/clipboard, broader
+retention, independent reproduction and production artifact rollback remain open.
+The pre-existing Gunicorn control-socket error is unresolved. The Render HTTP hop
+and final application-image digest remain blocked. This documentation update
+changes no analyzer or application code and performs no deployment.

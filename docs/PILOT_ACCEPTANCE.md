@@ -1,16 +1,28 @@
 # Hex Quirky acceptance review
 
-Updated December 5, 2026 (IST) with the verified live deployment. The source
+Updated December 5, 2026 (IST) with both verified live deployments. The source
 analyzer remains frozen at `python-ast-flow-7`; this update adds no detector features.
 
-## Source observations and review queue
+## Latest privacy rollout
+
+The [live privacy checkpoint](LIVE_PRIVACY_ACCEPTANCE.md) records merged PR #2,
+`f7a0cb9`, live Render deploy `dep-dc9p3j3rjlhs73fp0fg0`, 17 no-store HTTP
+checks, existing smoke compatibility, and Chrome clean-URL/map/export verification.
+Its [public summary](evidence/hex-live-privacy-2026-12-05.json) keeps the image digest
+null/blocked and the provider HTTP hop blocked. The automatic-URL and no-store
+controls are verified for scope; overall retention/client acceptance remains
+partial. A pre-existing Gunicorn control-socket permission error remains open.
+The source reviews and TLS probes below concern the earlier `66a5154` rollout;
+they were not rerun or automatically transferred to `f7a0cb9`.
+
+## Historical source observations and review queue
 
 The frozen `d85319d` pilot scan recorded 50 files, 27 Python modules and 16 findings:
 15 inventory observations and one dynamic development-server HTTP message needing
 review. Those counts remain historical evidence for that checkout/options.
 
-The latest clean default source scan at deployed commit
-`66a51549cc6e6d4754dbe265f155cb8249734a2d` records 55 files and 18 findings:
+The most recent recorded clean default source scan, at historical commit
+`66a51549cc6e6d4754dbe265f155cb8249734a2d`, records 55 files and 18 findings:
 16 inventory observations and two review items, with complete coverage within its
 declared scope. Python AST analysis was not requested for this report. The second
 dynamic URL is the constructed loopback target in the new Gunicorn test. The
@@ -28,7 +40,7 @@ loopback-bound port and is excluded from the production image. The reviewed
 are portable metadata; the project-bound CLI store remains private. The reviewer
 is Codex, not an independent developer.
 
-## Deployment and actual runtime: verified for the recorded scope
+## Earlier deployment and actual runtime: verified for the recorded scope
 
 [Application PR #1](https://github.com/Harshit-2118/quasi-hex-project/pull/1) merged
 as `66a5154`; Render deploy `dep-dc9hgvc9v7es73ermq6g` became live at
@@ -97,7 +109,7 @@ optional H3 regression checks and non-root/read-only Docker tests on ports
 
 ## Public TLS and blocked Render boundary
 
-Fresh post-deploy probes validated the certificate and TLS 1.3 X25519MLKEM768.
+After the earlier PR #1 rollout, probes validated the certificate and TLS 1.3 X25519MLKEM768.
 A separate authenticated X25519-only probe passed and is labelled classical.
 These observations cover one public endpoint/client/time. Early planning trust
 failures and rejected hybrid offers were superseded by later authenticated
@@ -116,15 +128,16 @@ The [connection/client/data review](PILOT_CONNECTIONS_CLIENTS_DATA.md) now maps
 browser CDN/tile hops and records a scoped Chrome lookup pass with loaded tile and
 marker resources. Browser TLS groups remain unknown. The owner approved the
 sensitivity/retention baseline and requires Firefox, Safari and real mobile tests;
-those tests and Edge remain pending. URL persistence and API cache controls are
-open retention gaps, with provider/browser retention unknown. The server-side
+those tests and Edge remain pending. Automatic first-party URL persistence and API no-store controls are now
+verified fixed at `f7a0cb9`; historical URLs, browser form/session state, third-party
+disclosure and provider/browser retention remain outside that guarantee. The server-side
 geocoder remains disabled. PQ certificate authentication is not established.
 The provider block is separate from the dynamic source-finding
 review records; it is not evidence that the development log itself is vulnerable.
 
 ## Rollback and remaining acceptance
 
-Previous live deploy `dep-dc7ts2d9fdbs73cbmrm0` at `d85319d` was recorded as the
+For the earlier PR #1 rollout, deploy `dep-dc7ts2d9fdbs73cbmrm0` at `d85319d` was the
 rollback target. The [application runbook](https://github.com/Harshit-2118/quasi-hex-project/blob/66a51549cc6e6d4754dbe265f155cb8249734a2d/docs/QUANTUMSAFE_RENDER_REVIEW.md)
 defines failure triggers, deployment identity checks, artifact restoration and
 post-rollback compatibility checks. Artifact eligibility must be reconfirmed before

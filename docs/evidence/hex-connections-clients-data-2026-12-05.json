@@ -309,5 +309,10 @@
     "file": "hex-connection-header-review.json",
     "sha256": "12155a04f147601210034faa26e8d185bb6313ff71d2c7af2714a9a90440badb"
   },
-  "publicEvidencePolicy": "Curated review metadata only; no raw logs, credentials, local paths or real personal locations. Synthetic test locations only."
+  "publicEvidencePolicy": "Curated review metadata only; no raw logs, credentials, local paths or real personal locations. Synthetic test locations only.",
+  "subsequentPrivacyRollout": {
+    "publicEvidence": "hex-live-privacy-2026-12-05.json",
+    "commit": "f7a0cb92ce3677f8c2408d577a8a49f3bb9188b3",
+    "note": "This record retains its earlier deployment/source/time scope; URL/no-store controls are verified fixed for the later tested scope. Other old observations are not reassigned."
+  }
 }

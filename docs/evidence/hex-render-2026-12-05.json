@@ -178,5 +178,10 @@
     "ownerBaseline": "approved",
     "retentionCompliance": "partial",
     "requiredClientAcceptance": "pending"
+  },
+  "subsequentPrivacyRollout": {
+    "publicEvidence": "hex-live-privacy-2026-12-05.json",
+    "commit": "f7a0cb92ce3677f8c2408d577a8a49f3bb9188b3",
+    "note": "This record retains its earlier deployment/source/time scope; URL/no-store controls are verified fixed for the later tested scope. Other old observations are not reassigned."
   }
 }
