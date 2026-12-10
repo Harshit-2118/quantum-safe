@@ -11,6 +11,7 @@ import { digest, gitProvenance, identifyFindings, loadReviews, ruleSetVersion, t
 import { pythonDeclarations, collectPython, validateSnapshot, type PythonSnapshot } from "../src/lib/python-inventory";
 import { probeTLS, parseTarget, connectionReferences, type ConnectionReference } from "../src/lib/tls-inventory";
 import { annotateSource, SOURCE_CONTEXT_VERSION } from "../src/lib/source-context";
+import type { JavaScriptFlowSummary } from "../src/lib/javascript-flow";
 import { annotatePython, annotatePythonProject, PYTHON_CONTEXT_VERSION, type PythonFlowSummary, type PythonProjectSummary } from "../src/lib/python-source-context";
 
 const HELP = [
@@ -137,7 +138,7 @@ async function main() {
   const declaredImages: { path: string; line: number; reference: string }[] = [];
   const references: ConnectionReference[] = [];
   const renderConfigs: string[] = [];
-  const syntaxAnalysis: { path: string; status: string; flow?: PythonFlowSummary }[] = [];
+  const syntaxAnalysis: { path: string; status: string; flow?: JavaScriptFlowSummary & Partial<PythonFlowSummary> }[] = [];
   const pythonSources: { path: string; source: string; findings: Finding[] }[] = [];
   let pythonProject: PythonProjectSummary | null = null;
   let pythonSourceBytes = 0;
@@ -196,7 +197,7 @@ async function main() {
           }
         } else {
           const annotated = annotateSource(content, relative, rawFindings);
-          syntaxAnalysis.push({ path: relative, status: annotated.status });
+          syntaxAnalysis.push({ path: relative, status: annotated.status, flow: annotated.flowSummary });
           findings.push(...identifyFindings(annotated.findings, content));
         }
         sourceFiles.push({ path: relative, sha256: digest(content.replace(/\r\n/g, "\n")) });
@@ -282,6 +283,7 @@ async function main() {
   });
   const incomplete = errors.length > 0 || scanned === 0 || longLines.length > 0 || pythonDependencies.issues.length > 0 ||
     runtimeError !== null || tlsIncomplete || (pythonRuntime?.snapshot.errors.length ?? 0) > 0 ||
+    syntaxAnalysis.some(file => /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i.test(file.path) && file.status !== "parsed") ||
     (Boolean(values["python-syntax"]) && syntaxAnalysis.some(file => /\.py$/i.test(file.path) && file.status !== "parsed")) ||
     syntaxAnalysis.some(file => file.flow?.limitReached) ||
     (pythonProject !== null && (pythonProject.status !== "parsed" || pythonProject.limitReached ||
@@ -308,6 +310,7 @@ async function main() {
       "Pattern matches require review of actual cryptographic use and data flow.",
       "Python declarations and supplied runtime evidence are inventoried. Deployed connections need separate inspection.",
       "Comments, imports, strings, and test fixtures can produce matches.",
+      "JS/TS flow is single-file Node crypto digest binding evidence, not runtime execution. Reassigned bindings and provider mutation/escape are conservatively unresolved; cross-function argument flow, cross-module resolution and Web Crypto are unsupported.",
       "Migration advice comes from bundled rule metadata and requires verification for the target library and protocol.",
       "Lines over 2000 characters are omitted by the scanner.",
       "PQC text signals are unverified mentions, including comments and TODOs; they earn no readiness credit and require confirmation of active use.",

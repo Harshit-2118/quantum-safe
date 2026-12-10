@@ -34,3 +34,9 @@ npm run evaluate:real -- --check --output tests/real-sources/current.json
 Set `QS_TEST_PYTHON` when needed. Preserve the historical baseline; do not overwrite
 it with the current detector. See [the quality plan](../../docs/SCANNER_QUALITY.md)
 for label review and holdout requirements.
+
+The JS/TS increment `typescript-bindings-2` adds resolved binding evidence to
+all three selected JS/TS constructions (two in etag, one in cookie-signature),
+compared with zero at `bbb5bd3`. `current.json` now includes separate `javascriptFlow`
+counters. Overall selected operation discovery stays 12/12; independent accuracy
+and recommendation quality remain unmeasured.

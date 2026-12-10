@@ -1,6 +1,6 @@
 # QuantumSafe product requirements
 
-Version 1.5 - scanner quality track, December 10, 2026
+Version 1.6 - JS/TS binding and constant analysis, December 10, 2026
 
 The owner has prioritized scanner quality, starting with Python and
 JavaScript/TypeScript, before further pilot application fixes. The prior frozen
@@ -141,6 +141,14 @@ still requires purpose and ownership review. Deployed runtime import is explicit
 the pilot's authorized manual rollout does not add automatic production deployment
 to the scanner. The source score remains a heuristic and cannot certify complete
 cryptographic coverage or end-to-end protection.
+
+The next quality increment adds [single-file JS/TS binding and constant analysis](JAVASCRIPT_ANALYSIS.md),
+analyzer `typescript-bindings-2`, for supported Node digest APIs. Renamed imports,
+CommonJS and stable alias/value chains gain call evidence; scope conflicts,
+reassignment and possible provider mutation/escape remain conservative fallbacks.
+All three labeled JS/TS constructions in the pinned real-source set now have flow
+evidence; total selected discovery remains 12/12. Independent accuracy, broader
+API coverage and cross-function/module analysis remain open.
 
 The [acceptance ledger](MVP_ACCEPTANCE.md) records implementation evidence and
 the still-open human, provider and deployed-migration gates. CI is not independent

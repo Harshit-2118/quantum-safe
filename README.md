@@ -385,7 +385,15 @@ these limits marks the report incomplete and exits 2. Existing class, instance,
 member, import, helper-depth, statement, timeout, and output limits remain in force.
 Run npm run test:python-inheritance for the regression suite.
 
-### JavaScript and TypeScript syntax context
+### JavaScript and TypeScript aliases and value flow
+
+The CLI and uploaded web files automatically use `typescript-bindings-2` for
+supported Node crypto digest calls. Named/default/namespace imports, literal
+CommonJS require, destructuring, callable aliases and basic string constants or
+concatenation can add call-site findings beyond regex matches. Shadowed, reassigned
+and uncertain provider bindings remain unresolved. See [supported APIs, examples,
+limits and real-source evidence](docs/JAVASCRIPT_ANALYSIS.md).
+Run `npm run test:javascript-flow` for the regression suite.
 
 The CLI annotates supported JavaScript and TypeScript files using the installed
 TypeScript parser, without executing scanned code. JSON schema 1.4 includes
@@ -397,8 +405,9 @@ actual cryptographic purpose and provider.
 
 Files with parser errors or more than 1 MiB of UTF-8 source retain the regex findings.
 Unsupported languages also retain their existing assessments. The syntaxAnalysis
-section records these fallback states. The browser scanner uses the shared regex
-engine. Syntax annotations are available through the local CLI.
+section records these fallback states. JS/TS parser/size failures and flow budget
+limits make CLI coverage incomplete (exit 2). Uploaded web files share source
+analysis; pasted text retains the shared pattern engine.
 
 Finding IDs retain their existing algorithm. Review evidence hashes incorporate
 syntax context and parser version when present, so previous JavaScript and
@@ -546,7 +555,7 @@ for supported versions, scope, commands, and acceptance gates.
 | **Quantum Readiness Score v2.1** | 5-factor heuristic (see below) with grade A–F, factor breakdown, HNDL exposure and deadline urgency; unverified PQC text earns no credit |
 | **Migration Guide** | Per-finding modal with Overview / Fix / Threat Intel / Compliance tabs: original review guidance, evidence limits, technical references, and policy applicability |
 | **Knowledge Base** | Browse all 127 rules with live search, category & severity filters |
-| **Language coverage** | Python has bounded digest-focused static flow; JS/TS have syntax classification; Java, Go, C#, PHP, Ruby, Rust and C/C++ have literal pattern coverage. See [coverage limits](docs/SCANNER_QUALITY.md) |
+| **Language coverage** | Python has bounded digest-focused static flow; JS/TS have single-file Node digest binding/constant analysis; Java, Go, C#, PHP, Ruby, Rust and C/C++ have literal pattern coverage. See [coverage limits](docs/SCANNER_QUALITY.md) |
 | **Exports** | JSON, CSV, SARIF, CycloneDX CBOM, and printable reports |
 | **Finding triage** | Built-in offline analysis, with opt-in sharing to a configured model endpoint |
 | **Test suites** | `npm test` — 62 assertions (rule integrity, multi-language detection, false-positive regressions, precision/recall/F1) · `npm run stress` — depth, size ladder up to 16 MB, hostile shapes, 1000-file batch, throughput benchmarks |

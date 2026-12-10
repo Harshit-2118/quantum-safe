@@ -35,6 +35,7 @@ jobs:
           npm run test:acceptance
           QS_TEST_PYTHON=python3 npm run test:cli
           npm run test:context
+          npm run test:javascript-flow
           QS_TEST_PYTHON=python3 npm run test:quality
           QS_TEST_PYTHON=python3 npm run test:python-context
           QS_TEST_PYTHON=python3 npm run test:python-flow
@@ -89,4 +90,6 @@ jobs:
           npm.cmd run test:cli
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm.cmd run test:quality
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run test:javascript-flow
           exit $LASTEXITCODE

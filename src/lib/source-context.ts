@@ -1,7 +1,8 @@
 import ts from "typescript";
 import type { Finding } from "./crypto-rules";
+import { analyzeJavaScript } from "./javascript-flow";
 
-export const SOURCE_CONTEXT_VERSION = "typescript-context-1";
+export const SOURCE_CONTEXT_VERSION = "typescript-bindings-2";
 type Span = { start: number; end: number };
 function contains(spans: Span[], position: number) {
   let lower = 0;
@@ -58,9 +59,7 @@ export function annotateSource(content: string, file: string, findings: Finding[
     imports.sort((a, b) => a.start - b.start);
     strings.sort((a, b) => a.start - b.start);
     callArguments.sort((a, b) => a.start - b.start);
-    return {
-      status: "parsed",
-      findings: findings.map(finding => {
+    const annotated: Finding[] = findings.map(finding => {
         const position = source.getPositionOfLineAndCharacter(finding.line - 1, (finding.column ?? 1) - 1);
         const kind = contains(commentSpans, position) ? "comment" : contains(imports, position) ? "import" :
           contains(callArguments, position) ? "call-argument" : contains(strings, position) ? "string" : "code";
@@ -72,8 +71,9 @@ export function annotateSource(content: string, file: string, findings: Finding[
               : "This occurrence is inside an import declaration. Confirm any cryptographic operations at their call sites." };
         }
         return { ...finding, sourceContext: context };
-      }),
-    };
+      });
+    const flow = analyzeJavaScript(source, annotated, SOURCE_CONTEXT_VERSION);
+    return { status: "parsed", findings: flow.findings, flowSummary: flow.summary };
   } catch {
     return { status: "parse-error", findings };
   }

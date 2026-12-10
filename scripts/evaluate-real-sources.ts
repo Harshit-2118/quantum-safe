@@ -5,7 +5,8 @@ import path from "node:path";
 import manifest from "../tests/real-sources/manifest.json";
 import { scanText } from "../src/lib/scanner";
 import { annotateSource } from "../src/lib/source-context";
-import { annotatePython, type PythonFlowSummary } from "../src/lib/python-source-context";
+import { annotatePython } from "../src/lib/python-source-context";
+import type { JavaScriptFlowSummary } from "../src/lib/javascript-flow";
 import { DETECTION_RULES, type Finding } from "../src/lib/crypto-rules";
 
 type Site = { line: number; algorithm: string; assessment: string | undefined;
@@ -14,7 +15,7 @@ type EvaluatedCase = { id: string; sourceUrl: string; language: string; sha256: 
   lines: number; operations: { line: number; algorithm: string; purpose: string; discovered: boolean }[];
   findingSites: Site[]; nonOperationSites: Site[]; parserVersion: string | undefined;
   analyzerVersion: string | undefined; pythonFlow: { resolvedCalls: number; unresolvedCalls: number;
-    skippedCalls: Record<string, number>; limitReached: boolean } | null };
+    skippedCalls: Record<string, number>; limitReached: boolean } | null; javascriptFlow: JavaScriptFlowSummary | null };
 
 async function main() {
   const cases: EvaluatedCase[] = [];
@@ -24,7 +25,7 @@ async function main() {
     assert.equal(blob, entry.gitBlobSha, entry.id + ": upstream source bytes changed");
     const content = bytes.toString("utf8");
     const raw = scanText(content, entry.file);
-    const analyzed: { status: string; findings: Finding[]; flowSummary?: PythonFlowSummary } = entry.file.endsWith(".py")
+    const analyzed: { status: string; findings: Finding[]; flowSummary?: JavaScriptFlowSummary } = entry.file.endsWith(".py")
       ? await annotatePython(content, process.env.QS_TEST_PYTHON || "python", raw, entry.file)
       : annotateSource(content, entry.file, raw);
     assert.equal(analyzed.status, "parsed", entry.id + ": analyzer incomplete");
@@ -47,8 +48,9 @@ async function main() {
       sha256: createHash("sha256").update(bytes).digest("hex"), lines: content.trimEnd().split("\n").length,
       parserVersion: analyzed.findings[0]?.sourceContext?.parserVersion,
       analyzerVersion: analyzed.findings[0]?.sourceContext?.analyzerVersion,
-      pythonFlow: flow ? { resolvedCalls: flow.resolvedCalls, unresolvedCalls: flow.unresolvedCalls,
+      pythonFlow: entry.file.endsWith(".py") && flow ? { resolvedCalls: flow.resolvedCalls, unresolvedCalls: flow.unresolvedCalls,
         skippedCalls: flow.skippedCalls, limitReached: flow.limitReached } : null,
+      javascriptFlow: !entry.file.endsWith(".py") && flow ? flow : null,
       operations, findingSites: sites,
       nonOperationSites: sites.filter(s => !operations.some(o => o.line === s.line && o.algorithm === s.algorithm)) });
   }
@@ -56,6 +58,9 @@ async function main() {
   const discovered = operations.filter(o => o.discovered).length;
   if (process.argv.includes("--check")) {
     assert.equal(discovered, operations.length, "Regression in selected real-source operation discovery");
+    for (const entry of cases.filter(c => c.language === "JavaScript/TypeScript"))
+      assert(entry.operations.every(o => entry.findingSites.some(s => s.line === o.line && s.algorithm === o.algorithm && s.staticFlow)),
+        entry.id + ": regression in real-source JS/TS binding resolution");
   }
   const report = { schemaVersion: 1, labelStatus: manifest.labelStatus, scope: manifest.scope,
     rulesSha256: createHash("sha256").update(JSON.stringify(DETECTION_RULES)).digest("hex"),

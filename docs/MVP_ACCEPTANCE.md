@@ -13,6 +13,11 @@ are automated; independent labels, precision/false-recommendation evaluation and
 the broader Q2-Q5 gates remain pending. These changes do not close any provider,
 image digest, client, independent operator or deployed PQ migration gate below.
 
+The subsequent `typescript-bindings-2` increment adds single-file Node digest
+alias/value evidence, conservative mutation/shadowing controls and JS flow counters
+within schema 1.13. Real-source JS/TS flow evidence increases from 0/3 to 3/3 selected
+operations. This starts Q3's JS/TS subset; it does not complete the quality track.
+
 ## Accepted engineering work
 
 Inventory schema 1.13, stable IDs, evidence-bound review/action records, six report

@@ -50,6 +50,7 @@
         },
         "limitReached": false
       },
+      "javascriptFlow": null,
       "operations": [
         {
           "line": 125,
@@ -175,6 +176,7 @@
         "skippedCalls": {},
         "limitReached": false
       },
+      "javascriptFlow": null,
       "operations": [
         {
           "line": 179,
@@ -372,8 +374,15 @@
       "sha256": "9a89f4f0fd6c448b29efe2f7fc91a5cf8d506ebe0af59ea302298d6a5629f3bc",
       "lines": 65,
       "parserVersion": "5.9.3",
-      "analyzerVersion": "typescript-context-1",
+      "analyzerVersion": "typescript-bindings-2",
       "pythonFlow": null,
+      "javascriptFlow": {
+        "resolvedCalls": 2,
+        "unresolvedCalls": 13,
+        "interproceduralCalls": 0,
+        "skippedCalls": {},
+        "limitReached": false
+      },
       "operations": [
         {
           "line": 50,
@@ -394,7 +403,7 @@
           "algorithm": "SHA-256",
           "assessment": "inventory-only",
           "context": "call-argument",
-          "staticFlow": false,
+          "staticFlow": true,
           "rules": [
             "SHA-256"
           ]
@@ -404,7 +413,7 @@
           "algorithm": "SHA-256",
           "assessment": "inventory-only",
           "context": "call-argument",
-          "staticFlow": false,
+          "staticFlow": true,
           "rules": [
             "SHA-256"
           ]
@@ -419,8 +428,15 @@
       "sha256": "6e749929d9d289d7ee635eeff67cbdf6f11c2859bc867f576b164a1fe54e6cb4",
       "lines": 47,
       "parserVersion": "5.9.3",
-      "analyzerVersion": "typescript-context-1",
+      "analyzerVersion": "typescript-bindings-2",
       "pythonFlow": null,
+      "javascriptFlow": {
+        "resolvedCalls": 1,
+        "unresolvedCalls": 10,
+        "interproceduralCalls": 0,
+        "skippedCalls": {},
+        "limitReached": false
+      },
       "operations": [
         {
           "line": 20,
@@ -435,7 +451,7 @@
           "algorithm": "SHA-256",
           "assessment": "inventory-only",
           "context": "call-argument",
-          "staticFlow": false,
+          "staticFlow": true,
           "rules": [
             "SHA-256"
           ]
