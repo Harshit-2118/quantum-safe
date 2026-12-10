@@ -1,2 +1,5 @@
 # Preserve upstream benchmark bytes on Windows and Linux.
 tests/real-sources/** text eol=lf
+# This pinned upstream input contains attribution-comment trailing whitespace.
+# Preserve its exact bytes instead of rewriting third-party source.
+tests/real-sources/oauth-sign/oauth-sign.js -whitespace

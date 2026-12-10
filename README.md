@@ -387,13 +387,16 @@ Run npm run test:python-inheritance for the regression suite.
 
 ### JavaScript and TypeScript aliases and value flow
 
-The CLI and uploaded web files automatically use `typescript-bindings-2` for
+The CLI and uploaded web files automatically use `typescript-interprocedural-3` for
 supported Node crypto digest calls. Named/default/namespace imports, literal
 CommonJS require, destructuring, callable aliases and basic string constants or
-concatenation can add call-site findings beyond regex matches. Shadowed, reassigned
+concatenation can add call-site findings beyond regex matches. Supported local
+functions, arrows, function aliases and returned helpers propagate known arguments
+and values with caller-chain evidence. Shadowed, reassigned
 and uncertain provider bindings remain unresolved. See [supported APIs, examples,
 limits and real-source evidence](docs/JAVASCRIPT_ANALYSIS.md).
-Run `npm run test:javascript-flow` for the regression suite.
+Run `npm run test:javascript-flow` and `npm run test:javascript-interprocedural`
+for the regression suites.
 
 The CLI annotates supported JavaScript and TypeScript files using the installed
 TypeScript parser, without executing scanned code. JSON schema 1.4 includes

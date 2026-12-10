@@ -10,7 +10,8 @@ import type { JavaScriptFlowSummary } from "../src/lib/javascript-flow";
 import { DETECTION_RULES, type Finding } from "../src/lib/crypto-rules";
 
 type Site = { line: number; algorithm: string; assessment: string | undefined;
-  context: string | undefined; staticFlow: boolean; rules: string[] };
+  context: string | undefined; staticFlow: boolean; rules: string[];
+  callChains?: NonNullable<Finding["dataFlow"]>["callChains"] };
 type EvaluatedCase = { id: string; sourceUrl: string; language: string; sha256: string;
   lines: number; operations: { line: number; algorithm: string; purpose: string; discovered: boolean }[];
   findingSites: Site[]; nonOperationSites: Site[]; parserVersion: string | undefined;
@@ -38,6 +39,7 @@ async function main() {
       grouped.set(key, { line: f.line, algorithm, assessment: previous?.assessment === "needs-review" ? previous.assessment : f.assessment,
         context: previous?.staticFlow ? previous.context : f.sourceContext?.kind,
         staticFlow: Boolean(f.dataFlow) || Boolean(previous?.staticFlow),
+        callChains: f.dataFlow?.callChains || previous?.callChains,
         rules: [...new Set([...(previous?.rules || []), f.rule.name])] });
     }
     const sites = [...grouped.values()];
@@ -61,6 +63,11 @@ async function main() {
     for (const entry of cases.filter(c => c.language === "JavaScript/TypeScript"))
       assert(entry.operations.every(o => entry.findingSites.some(s => s.line === o.line && s.algorithm === o.algorithm && s.staticFlow)),
         entry.id + ": regression in real-source JS/TS binding resolution");
+    for (const entry of manifest.cases) for (const operation of entry.operations)
+      if ("expectedCallerLine" in operation) assert(cases.find(c => c.id === entry.id)?.findingSites.some(site =>
+        site.line === operation.line && site.algorithm === operation.algorithm &&
+        site.callChains?.some(chain => chain.some(edge => edge.line === operation.expectedCallerLine))),
+        entry.id + ": missing expected cross-function caller evidence");
   }
   const report = { schemaVersion: 1, labelStatus: manifest.labelStatus, scope: manifest.scope,
     rulesSha256: createHash("sha256").update(JSON.stringify(DETECTION_RULES)).digest("hex"),
@@ -73,7 +80,7 @@ async function main() {
       return { language, labeledOperations: labeled.length, discoveredOperations: labeled.filter(o => o.discovered).length };
     }),
     limitations: ["Labels were proposed by the implementing agent, not an independent reviewer.",
-      "Selected digest calls in four source files are not representative of repository or language accuracy.",
+      "Selected digest/HMAC algorithm-site labels in five source files are not representative of repository or language accuracy.",
       "Non-operation sites include legitimate references; they are not automatically false positives.",
       "Python flow counters expose reported skips/limits; zero unresolved calls does not establish complete traversal or resolution.",
       "Review routing, recommendations and runtime protection are not scored by this benchmark."], cases };

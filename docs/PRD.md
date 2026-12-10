@@ -1,6 +1,6 @@
 # QuantumSafe product requirements
 
-Version 1.6 - JS/TS binding and constant analysis, December 10, 2026
+Version 1.7 - JS/TS cross-function flow, December 10, 2026
 
 The owner has prioritized scanner quality, starting with Python and
 JavaScript/TypeScript, before further pilot application fixes. The prior frozen
@@ -149,6 +149,15 @@ reassignment and possible provider mutation/escape remain conservative fallbacks
 All three labeled JS/TS constructions in the pinned real-source set now have flow
 evidence; total selected discovery remains 12/12. Independent accuracy, broader
 API coverage and cross-function/module analysis remain open.
+
+The subsequent `typescript-interprocedural-3` increment adds bounded local helper
+arguments, default parameters, return values and returned closures, with isolated
+call contexts and caller-chain evidence. An unmodified Apache-2.0 oauth-sign source
+input adds two algorithm contexts at one shared HMAC construction: discovery on the
+expanded five-file development corpus improves from 12/14 at `5f36524` to 14/14.
+These are selected algorithm-site labels, not independent accuracy. Cross-module
+flow, receiver/method dispatch, broad crypto APIs and the independent quality gates
+remain open. Inventory schema 1.13 already accommodates these evidence fields.
 
 The [acceptance ledger](MVP_ACCEPTANCE.md) records implementation evidence and
 the still-open human, provider and deployed-migration gates. CI is not independent

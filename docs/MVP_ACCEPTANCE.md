@@ -18,6 +18,13 @@ alias/value evidence, conservative mutation/shadowing controls and JS flow count
 within schema 1.13. Real-source JS/TS flow evidence increases from 0/3 to 3/3 selected
 operations. This starts Q3's JS/TS subset; it does not complete the quality track.
 
+The next increment `typescript-interprocedural-3` adds bounded local helper
+parameter/return tracking and caller chains. On an expanded five-source development
+corpus, 12/14 selected algorithm-site labels before become 14/14 after, including
+two algorithms passed to oauth-sign's shared HMAC helper. Context-isolation and
+helper-limit regressions supplement the previous suites. Independent accuracy and
+all provider/deployment gates remain open.
+
 ## Accepted engineering work
 
 Inventory schema 1.13, stable IDs, evidence-bound review/action records, six report

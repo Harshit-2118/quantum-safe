@@ -310,7 +310,7 @@ async function main() {
       "Pattern matches require review of actual cryptographic use and data flow.",
       "Python declarations and supplied runtime evidence are inventoried. Deployed connections need separate inspection.",
       "Comments, imports, strings, and test fixtures can produce matches.",
-      "JS/TS flow is single-file Node crypto digest binding evidence, not runtime execution. Reassigned bindings and provider mutation/escape are conservatively unresolved; cross-function argument flow, cross-module resolution and Web Crypto are unsupported.",
+      "JS/TS flow is bounded, single-file Node digest evidence with supported local helper arguments/returns. It is not runtime execution. Reassignment, provider mutation/escape and ambiguous helpers remain unresolved; cross-module resolution, methods and Web Crypto are unsupported.",
       "Migration advice comes from bundled rule metadata and requires verification for the target library and protocol.",
       "Lines over 2000 characters are omitted by the scanner.",
       "PQC text signals are unverified mentions, including comments and TODOs; they earn no readiness credit and require confirmation of active use.",

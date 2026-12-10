@@ -10,7 +10,7 @@ provider, image identity, client and independent reproduction gates remain open.
 | Surface | Current evidence and implementation | Important missing coverage |
 |---|---|---|
 | Python source, optional `--python-syntax` | AST classification and bounded import/alias/value/function/module/class/inheritance analysis, concentrated on supported digest APIs; project code is never executed | Broad semantic coverage of cryptography/PyCryptodome asymmetric, symmetric, X.509 and TLS APIs; arbitrary dynamic behavior; complete call graphs and purpose inference |
-| JavaScript/TypeScript source | Parsed context plus single-file import/require, alias and basic constant flow for supported Node digest APIs; shared CLI/web-upload path | Sequential reassignment and branch merging, cross-function/module flow, comprehensive Node crypto and Web Crypto operations |
+| JavaScript/TypeScript source | Parsed context, imports/require, aliases, constants and bounded local helper parameter/return/closure flow for supported Node digest APIs; shared CLI/web-upload path | Sequential reassignment and branch merging, cross-module and object/class method flow, comprehensive Node crypto and Web Crypto operations |
 | Java, Go, C#, C/C++, Rust, PHP, Ruby | Literal patterns demonstrated by short regression examples | Language-specific parsers, symbols/types, dependency resolution, flow and independently measured repository accuracy |
 | Other accepted source/config extensions | File discovery and matching patterns where applicable | Acceptance of an extension does not establish semantic language support; framework/config interpretation is incomplete |
 | Dependencies and runtime | Python declared requirements, supplied snapshots and explicit runtime inventory | Comparable resolved/transitive crypto inventories for npm, JVM, Go, .NET, Rust and other ecosystems |
@@ -25,7 +25,7 @@ that all cryptography was discovered or that an application is PQ-protected.
 
 ## Reproducible real-source starter benchmark
 
-Four unmodified, pinned source files (921 lines) from Django, Requests, etag and
+The initial starter used four unmodified, pinned source files (921 lines) from Django, Requests, etag and
 cookie-signature supply 12 selected digest-construction labels. Upstream commits,
 Git blob hashes, source locations, license files and Requests' NOTICE are retained
 in [the manifest](../tests/real-sources/manifest.json). The runner verifies source
@@ -36,7 +36,7 @@ construction per algorithm/line; it does not evaluate multiple same-line calls.
 | Run | Python operations | JS/TS operations | Total discovered | Missed |
 |---|---|---|---|---|
 | Baseline scanner `a443284` | 8/9 | 3/3 | 11/12 | SHA-512 construction in Requests |
-| This change | 9/9 | 3/3 | 12/12 | None among these selected labels |
+| After SHA-512 inventory fix | 9/9 | 3/3 | 12/12 | None among these selected labels |
 
 The baseline and current JSON reports preserve all finding sites and non-operation
 references. The current report also includes Python's unresolved/skipped flow
@@ -56,6 +56,16 @@ evidence to the two etag hash constructions and cookie-signature's HMAC construc
 Total discovery remains 12/12; this is stronger source evidence, not a new broad
 accuracy measurement. Current reports include separate JS flow counters. See
 [the supported subset and limitations](JAVASCRIPT_ANALYSIS.md).
+
+`typescript-interprocedural-3` expands the development corpus to five source files
+(1,067 lines). OAuth-sign adds two algorithm contexts at one shared HMAC construction.
+On this expanded set, `5f36524` discovers 12/14 algorithm-site labels; the new analyzer
+discovers 14/14, with expected SHA-1/SHA-256 caller lines verified. Three original
+JS/TS labels and both new labels have binding/flow evidence. The extra fixture is
+Apache-2.0 with its source commit/blob hash and license preserved; it is never
+executed. The prior baseline stays intact, while `interprocedural-baseline.json`
+records the expanded before run and `current.json` records the after run.
+This remains an agent-proposed development set with no independent accuracy claim.
 
 The baseline exposed a missed inventory item, now fixed by an authored SHA-512
 rule and Python alias/factory resolution. SHA-512 stays inventory-only and earns

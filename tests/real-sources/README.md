@@ -11,6 +11,7 @@ LF bytes on Windows and Linux. Original license text is adjacent to each file:
 | requests-auth | psf/requests | Apache-2.0; includes upstream NOTICE, Copyright 2019 Kenneth Reitz |
 | etag | jshttp/etag | MIT; Copyright 2014-2016 Douglas Christopher Wilson |
 | cookie-signature | tj/node-cookie-signature | MIT; Copyright 2012-2024 LearnBoost and other contributors |
+| oauth-sign | request/oauth-sign | Apache-2.0; original source/license and attribution comments retained; no upstream NOTICE found at the pinned commit |
 
 The project MIT license does not supersede these upstream licenses. Files were
 retrieved from the pinned GitHub sources on December 10, 2026. They are not installed
@@ -40,3 +41,13 @@ all three selected JS/TS constructions (two in etag, one in cookie-signature),
 compared with zero at `bbb5bd3`. `current.json` now includes separate `javascriptFlow`
 counters. Overall selected operation discovery stays 12/12; independent accuracy
 and recommendation quality remain unmeasured.
+
+`typescript-interprocedural-3` adds oauth-sign (146 lines) to the manifest. Its one
+shared HMAC construction at line 4 has two selected algorithm-context labels:
+HMAC-SHA1 linked to line 86 and SHA-256/HMAC linked to line 96. The expanded set has
+14 algorithm-site labels across five files (1,067 lines), not 14 distinct physical
+constructions. `interprocedural-baseline.json` was recorded with `5f36524` before
+the detector change: 12/14 discovered. `current.json` records 14/14 after, including
+the caller chains. `--check` also checks each expected caller line. The extra RSA
+API in this source is outside the selected digest/HMAC labels; do not infer that
+all cryptography in the file was inventoried. Preserve both historical baselines.

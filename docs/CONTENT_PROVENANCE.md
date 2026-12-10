@@ -48,6 +48,13 @@ subject to their own notices and distribution terms.
 
 ## Maintenance
 
+The JS/TS cross-function increment adds one unmodified upstream evaluation input,
+`request/oauth-sign` at `18a2513da6ba7a2c0cd8179170d7c296c7625137`, under
+`tests/real-sources/oauth-sign`. Its Apache-2.0 license and source attribution
+comments are preserved; no NOTICE file exists at that pinned repository path.
+The manifest's source Git blob hash is checked, including the absence of a final
+newline. It is scanned as data and is not executed or bundled into the application.
+
 December 10 quality additions: the SHA-512 expression and inventory guidance were
 independently authored for the documented digest spellings and Python API, with
 [FIPS 180-4](https://csrc.nist.gov/pubs/fips/180-4/upd1/final) and the Python digest

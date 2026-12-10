@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "labelStatus": "agent-proposed; independent review pending",
-  "scope": "Selected digest construction calls in four pinned source files; not whole-repository accuracy.",
+  "scope": "Selected digest/HMAC algorithm-site labels in five pinned source files; not whole-repository accuracy.",
   "cases": [
     {
       "id": "django-cache",
@@ -108,6 +108,30 @@
           "line": 20,
           "algorithm": "SHA-256",
           "purpose": "Cookie HMAC authentication"
+        }
+      ]
+    },
+    {
+      "id": "oauth-sign",
+      "file": "oauth-sign/oauth-sign.js",
+      "repository": "request/oauth-sign",
+      "commit": "18a2513da6ba7a2c0cd8179170d7c296c7625137",
+      "sourceUrl": "https://github.com/request/oauth-sign/blob/18a2513da6ba7a2c0cd8179170d7c296c7625137/index.js",
+      "gitBlobSha": "6482f77b54be855f340d27aa67bce88c98cc8456",
+      "license": "Apache-2.0",
+      "licenseFile": "oauth-sign/LICENSE",
+      "operations": [
+        {
+          "line": 4,
+          "algorithm": "HMAC-SHA1",
+          "purpose": "OAuth HMAC signing with SHA-1",
+          "expectedCallerLine": 86
+        },
+        {
+          "line": 4,
+          "algorithm": "SHA-256",
+          "purpose": "OAuth HMAC signing with SHA-256",
+          "expectedCallerLine": 96
         }
       ]
     }

@@ -30,7 +30,8 @@
     "schemas:check": "tsx scripts/check-report-schemas.ts",
     "evaluate:real": "tsx scripts/evaluate-real-sources.ts",
     "test:quality": "tsx scripts/test-scanner-quality.ts && tsx scripts/evaluate-real-sources.ts --check",
-    "test:javascript-flow": "tsx scripts/test-javascript-flow.ts"
+    "test:javascript-flow": "tsx scripts/test-javascript-flow.ts",
+    "test:javascript-interprocedural": "tsx scripts/test-javascript-interprocedural.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

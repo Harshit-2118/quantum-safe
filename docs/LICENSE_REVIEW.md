@@ -90,6 +90,12 @@ lockfile declare MIT; no third-party source was copied into the repository.
 
 ## December 10 evaluation corpus
 
+The cross-function increment additionally includes the unmodified oauth-sign source
+at the manifest's pinned commit, with its Apache-2.0 license and original attribution
+comments. No NOTICE file was present at the pinned upstream path. Existing source
+integrity checks cover its exact bytes; the original license is preserved beside
+the fixture, and the root project MIT license does not replace it.
+
 `tests/real-sources` now deliberately includes unmodified source evaluation inputs
 from Django (BSD-3-Clause), Requests (Apache-2.0, including its NOTICE), etag (MIT)
 and cookie-signature (MIT). The pinned source URLs/commits and original license
