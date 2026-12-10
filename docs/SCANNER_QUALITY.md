@@ -9,8 +9,8 @@ provider, image identity, client and independent reproduction gates remain open.
 
 | Surface | Current evidence and implementation | Important missing coverage |
 |---|---|---|
-| Python source, optional `--python-syntax` | AST classification and bounded import/alias/value/function/module/class/inheritance analysis, concentrated on supported digest APIs; project code is never executed | Broad semantic coverage of cryptography/PyCryptodome asymmetric, symmetric, X.509 and TLS APIs; arbitrary dynamic behavior; complete call graphs and purpose inference |
-| JavaScript/TypeScript source | Parsed context, aliases/constants and local helper flow; CLI adds bounded relative ES-module imports/exports with project hashes | CommonJS/package/dynamic module graphs, sequential reassignment/branch merging, object/class methods, comprehensive Node crypto and Web Crypto operations; web uploads remain per-file |
+| Python source, optional `--python-syntax` | AST classification and bounded import/alias/value/function/module/class/inheritance analysis, supported digest APIs and selected cryptography key-generation/AEAD APIs; project code is never executed | Broad semantic coverage of cryptography/PyCryptodome asymmetric, symmetric, X.509 and TLS APIs; arbitrary dynamic behavior; complete call graphs and purpose inference |
+| JavaScript/TypeScript source | Parsed context, aliases/constants and local helper flow; CLI adds bounded relative ES-module imports/exports with project hashes; selected Node key-generation/AEAD/signature APIs | CommonJS/package/dynamic module graphs, sequential reassignment/branch merging, object/class methods, comprehensive Node crypto and Web Crypto operations; web uploads remain per-file |
 | Java, Go, C#, C/C++, Rust, PHP, Ruby | Literal patterns demonstrated by short regression examples | Language-specific parsers, symbols/types, dependency resolution, flow and independently measured repository accuracy |
 | Other accepted source/config extensions | File discovery and matching patterns where applicable | Acceptance of an extension does not establish semantic language support; framework/config interpretation is incomplete |
 | Dependencies and runtime | Python declared requirements, supplied snapshots and explicit runtime inventory | Comparable resolved/transitive crypto inventories for npm, JVM, Go, .NET, Rust and other ecosystems |
@@ -126,6 +126,11 @@ artifacts require additional evidence. The practical target is high measured
 coverage within a declared scope, with honest unknowns outside it.
 
 ## Independent review record
+
+The [crypto API increment](CRYPTO_API_COVERAGE.md) expands Q3 beyond digest/HMAC
+recognition. Three pinned development files provide 14 agent-proposed API labels
+(0/14 bound operation sites before, 14/14 after). This adds a review handoff and
+regression gate; it does not fulfill Q2 independent evaluation or Q4 accuracy.
 
 Status: pending. A reviewer should annotate each selected construction's source
 span, canonical operation/algorithm, security purpose, expected review action and

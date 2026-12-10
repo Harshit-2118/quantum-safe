@@ -4,8 +4,9 @@ import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { DETECTION_RULES, type Finding } from "./crypto-rules";
+import { isInventoryRule, API_REVIEW_REASON } from "./crypto-api";
 
-export const PYTHON_CONTEXT_VERSION = "python-ast-flow-8";
+export const PYTHON_CONTEXT_VERSION = "python-crypto-api-9";
 export type PythonDynamicImport = { path: string; line: number; column: number; importer: string;
   module: string; status: "resolved" | "unresolved"; reason: string };
 export type PythonDynamicDispatch = { path: string; line: number; column: number; dispatcher: string;
@@ -23,6 +24,8 @@ export type PythonFlowSummary = { resolvedCalls: number; unresolvedCalls: number
   dynamicImports: PythonDynamicImport[]; dynamicDispatch: PythonDynamicDispatch[];
   classDefinitions: PythonClassDefinition[]; methodResolution: PythonMethodResolution[]; superResolution: PythonSuperResolution[] };
 type ResolvedCall = { path?: string; algorithm: string; resolvedCallee: string; matchedText: string;
+  operation?:NonNullable<Finding["dataFlow"]>["operation"];algorithmStatus?:"known-family"|"unresolved-key-type";
+  keySizeStatus?:"unverified"|"literal-configuration";keySizeBits?:number;
   start: { line: number; column: number }; end: { line: number; column: number };
   evidence: { path?: string; line: number; kind: string }[]; conditional: boolean;
   callChains: { path?: string; functionPath?: string; line: number; functionLine: number }[][] };
@@ -122,18 +125,22 @@ export async function annotatePython(source: string, executable: string, finding
     const rule = DETECTION_RULES.find(item => item.name === call.algorithm);
     if (!rule || typeof call.matchedText !== "string") continue;
     const dataFlow = { resolvedCallee: call.resolvedCallee, algorithm: call.algorithm, evidence: call.evidence,
+      ...(call.operation?{operation:call.operation,algorithmStatus:call.algorithmStatus,keySizeStatus:call.keySizeStatus,
+        ...(call.keySizeBits!==undefined?{keySizeBits:call.keySizeBits}:{})}:{}),
       conditional: call.conditional, callChains: call.callChains, projectHash: project?.hash, method: "bounded-python-static-flow" };
     const inCall = (finding: Finding) => {
       const column = finding.column ?? 1;
       return (finding.line > call.start.line || (finding.line === call.start.line && column >= call.start.column)) &&
         (finding.line < call.end.line || (finding.line === call.end.line && column < call.end.column));
     };
-    const existing = annotated.find(item => item.rule.name === rule.name && inCall(item));
-    if (existing) { existing.dataFlow = dataFlow; continue; }
+    const existing = annotated.find(item => item.rule.name === rule.name && inCall(item)&&!["comment","docstring","import"].includes(item.sourceContext?.kind||""));
+    if (existing) { existing.dataFlow = dataFlow;
+      if(call.operation){existing.assessment=isInventoryRule(rule.name)?"inventory-only":"needs-review";existing.assessmentReason=API_REVIEW_REASON;}
+      continue; }
     annotated.push({ id: "flow-" + call.start.line + "-" + call.start.column + "-" + rule.name, file: fileName, line: call.start.line, column: call.start.column,
       matchedText: call.matchedText, rule, explanation: "Static import and value tracking resolves this call to " + call.resolvedCallee + ". Review its actual use.",
-      assessment: ["SHA-256", "SHA-512"].includes(rule.name) ? "inventory-only" : "needs-review",
-      assessmentReason: "Bounded static evidence identifies " + call.algorithm + " at this call. Runtime execution and provider identity require verification.",
+      assessment: isInventoryRule(rule.name) ? "inventory-only" : "needs-review",
+      assessmentReason: call.operation?API_REVIEW_REASON:"Bounded static evidence identifies " + call.algorithm + " at this call. Runtime execution and provider identity require verification.",
       sourceContext: { kind: "resolved-call", analyzerVersion: PYTHON_CONTEXT_VERSION, parserVersion: result.parserVersion }, dataFlow });
   }
   annotated.sort((left, right) => left.line - right.line || (left.column ?? 1) - (right.column ?? 1) || left.rule.name.localeCompare(right.rule.name));

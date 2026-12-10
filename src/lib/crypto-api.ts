@@ -1,0 +1,33 @@
+// Copyright (c) 2026 QuantumSafe Scanner Contributors
+// SPDX-License-Identifier: MIT
+/** API observations are source evidence, never verified runtime protection. */
+export const CRYPTO_OPERATIONS = ["key-generation","symmetric-key-generation","aead-configuration",
+  "signature-configuration","verification-configuration","signing","verification"] as const;
+export type CryptoOperation = typeof CRYPTO_OPERATIONS[number];
+export const API_RULE_NAMES = ["RSA key generation","EC key generation","AES-GCM","ChaCha20-Poly1305","Signature API","Key generation API"] as const;
+export const INVENTORY_API_RULES = new Set(["AES-GCM","ChaCha20-Poly1305","Signature API","Key generation API"]);
+export const isInventoryRule = (name:string) => ["SHA-256","SHA-512"].includes(name)||INVENTORY_API_RULES.has(name);
+export type ApiObservation = {rule:string;operation:CryptoOperation;algorithmStatus:"known-family"|"unresolved-key-type";
+  keySizeStatus:"unverified"|"literal-configuration";keySizeBits?:number};
+export const API_REVIEW_REASON = "Bound API evidence identifies a configuration or operation candidate. Review test/production purpose, consumers and runtime provider. It does not prove execution, a vulnerability or PQ protection.";
+export function classifyNodeApi(callee:string,argument:string|undefined,keySizeBits?:number):ApiObservation|undefined {
+  const base={keySizeStatus:"unverified" as const,algorithmStatus:"known-family" as const};
+  if(callee==="generateKeyPair"||callee==="generateKeyPairSync") {
+    const family=argument?.toLowerCase();
+    const rules:Record<string,string>={rsa:"RSA key generation","rsa-pss":"RSA key generation",ec:"EC key generation",
+      dsa:"DSA",ed25519:"Ed25519",ed448:"Ed448",x25519:"X25519",x448:"X448",dh:"DH Generic (quantum)"};
+    let rule=family&&Object.hasOwn(rules,family)?rules[family]:undefined;
+    const size=keySizeBits!==undefined&&Number.isInteger(keySizeBits)&&keySizeBits>=512&&keySizeBits<=65536?keySizeBits:undefined;
+    if(rule==="RSA key generation"&&size&&[512,1024,2048,3072,4096].includes(size)) rule="RSA-"+size;
+    return {...base,rule:rule||"Key generation API",operation:"key-generation",
+      algorithmStatus:rule?"known-family":"unresolved-key-type",
+      ...(size&&(family==="rsa"||family==="rsa-pss")?{keySizeBits:size,keySizeStatus:"literal-configuration" as const}:{})};
+  }
+  if(callee==="createCipheriv"||callee==="createDecipheriv") {
+    const algorithm=argument?.toLowerCase();
+    const rule=algorithm&&/^aes-(128|192|256)-gcm$/.test(algorithm)?"AES-GCM":algorithm==="chacha20-poly1305"?"ChaCha20-Poly1305":undefined;
+    return rule?{...base,rule,operation:"aead-configuration"}:undefined;
+  }
+  const roles:Record<string,CryptoOperation>={sign:"signing",verify:"verification",createSign:"signature-configuration",createVerify:"verification-configuration"};
+  if(roles[callee]) return {...base,rule:"Signature API",operation:roles[callee],algorithmStatus:"unresolved-key-type"};
+}

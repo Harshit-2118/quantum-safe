@@ -1,4 +1,5 @@
 import type { QuantumScoreReport } from "./quantum-score";
+import type { CryptoOperation } from "./crypto-api";
 
 export interface DetectionRule {
   name: string;
@@ -25,6 +26,8 @@ export interface Finding {
   column?: number;
   sourceContext?: { kind: string; analyzerVersion: string; parserVersion: string };
   dataFlow?: { resolvedCallee: string; algorithm: string; evidence: { path?: string; line: number; kind: string }[];
+    operation?:CryptoOperation;algorithmStatus?:"known-family"|"unresolved-key-type";
+    keySizeStatus?:"unverified"|"literal-configuration";keySizeBits?:number;
     projectHash?: string;
     callChains?: { path?: string; functionPath?: string; line: number; functionLine: number }[][];
     conditional: boolean; method: string };

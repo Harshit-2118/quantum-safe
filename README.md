@@ -387,8 +387,8 @@ Run npm run test:python-inheritance for the regression suite.
 
 ### JavaScript and TypeScript aliases and value flow
 
-The CLI and uploaded web files use `typescript-modules-4` for
-supported Node crypto digest calls. Named/default/namespace imports, literal
+The CLI and uploaded web files use `typescript-crypto-api-5` for
+supported Node crypto digest calls and [selected crypto APIs](docs/CRYPTO_API_COVERAGE.md). Named/default/namespace imports, literal
 CommonJS require, destructuring, callable aliases and basic string constants or
 concatenation can add call-site findings beyond regex matches. Supported local
 functions, arrows, function aliases and returned helpers propagate known arguments
@@ -562,11 +562,11 @@ for supported versions, scope, commands, and acceptance gates.
 
 | Feature | Description |
 |---|---|
-| **127 detection rules** | Hashes, symmetric ciphers, asymmetric keys, protocols, key exchange — regex-based with line-number pinpointing |
+| **133 catalog entries** | 127 pattern rules plus six semantic-only API rules; see [coverage and limits](docs/CRYPTO_API_COVERAGE.md) |
 | **Quantum Readiness Score v2.1** | 5-factor heuristic (see below) with grade A–F, factor breakdown, HNDL exposure and deadline urgency; unverified PQC text earns no credit |
 | **Migration Guide** | Per-finding modal with Overview / Fix / Threat Intel / Compliance tabs: original review guidance, evidence limits, technical references, and policy applicability |
-| **Knowledge Base** | Browse all 127 rules with live search, category & severity filters |
-| **Language coverage** | Python has bounded digest-focused static flow; JS/TS have single-file Node digest binding/constant analysis; Java, Go, C#, PHP, Ruby, Rust and C/C++ have literal pattern coverage. See [coverage limits](docs/SCANNER_QUALITY.md) |
+| **Knowledge Base** | Browse all 133 catalog entries with live search, category & severity filters |
+| **Language coverage** | Python has bounded digest and selected cryptography API flow; JS/TS have Node digest/API flow and bounded CLI relative ESM analysis; Java, Go, C#, PHP, Ruby, Rust and C/C++ have literal pattern coverage. See [coverage limits](docs/SCANNER_QUALITY.md) |
 | **Exports** | JSON, CSV, SARIF, CycloneDX CBOM, and printable reports |
 | **Finding triage** | Built-in offline analysis, with opt-in sharing to a configured model endpoint |
 | **Test suites** | `npm test` — 62 assertions (rule integrity, multi-language detection, false-positive regressions, precision/recall/F1) · `npm run stress` — depth, size ladder up to 16 MB, hostile shapes, 1000-file batch, throughput benchmarks |
@@ -664,11 +664,11 @@ Run `npm run test:scoring` for the direct, web API and CLI regression checks;
 │   │   ├── globals.css             # Tailwind 4 theme
 │   │   └── api/route.ts            # POST /api — scan endpoint (multipart: files[] / text)
 │   ├── components/
-│   │   ├── knowledge-base.tsx      # 127-rule browser (search/filter)
+│   │   ├── knowledge-base.tsx      # 133-entry browser (search/filter)
 │   │   ├── migration-guide-dialog.tsx
 │   │   └── ui/                     # shadcn/ui primitives
 │   └── lib/
-│       ├── crypto-rules.ts         # 127 detection rules + types
+│       ├── crypto-rules.ts         # 133 catalog entries + types
 │       ├── scanner.ts              # Regex engine (pre-compiled, line-level)
 │       └── quantum-score.ts        # Score v2 engine
 ├── scripts/

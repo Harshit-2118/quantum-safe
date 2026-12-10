@@ -633,5 +633,35 @@
     "SHA-512",
     "Hash",
     "Medium"
+  ],
+  [
+    "RSA key generation",
+    "Asymmetric",
+    "High"
+  ],
+  [
+    "EC key generation",
+    "Asymmetric",
+    "Medium"
+  ],
+  [
+    "AES-GCM",
+    "Symmetric",
+    "Medium"
+  ],
+  [
+    "ChaCha20-Poly1305",
+    "Symmetric",
+    "Medium"
+  ],
+  [
+    "Signature API",
+    "Asymmetric",
+    "Medium"
+  ],
+  [
+    "Key generation API",
+    "Asymmetric",
+    "Medium"
   ]
 ]

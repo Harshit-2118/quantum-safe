@@ -18,6 +18,12 @@ Release target — a local application inventory, an evidence-based migration pl
 
 ## Product purpose
 
+December 10 quality-track checkpoint: [crypto API coverage](CRYPTO_API_COVERAGE.md)
+adds bounded Python `cryptography` and Node API inventory with operation and
+literal-size evidence. Acceptance requires regression, schema, pinned-source and
+Windows/Linux checks. Independent labels, holdout quality and operator reproduction
+remain pending; this does not close the pilot's Render or image-digest blockers.
+
 QuantumSafe helps developers discover cryptography across an application, understand which uses require changes, and verify a supported migration to post-quantum protection. It connects source evidence, resolved dependencies, runtime capabilities, and deployed TLS observations into one reviewable report.
 
 The first release serves developers who control an application repository and can inspect its deployment. Hex Quirky is the first pilot. Product success requires a developer to identify the component that controls a cryptographic operation, make an appropriate change, and obtain evidence of the resulting behavior.

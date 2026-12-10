@@ -1,0 +1,951 @@
+{
+  "schemaVersion": 1,
+  "labelStatus": "agent-proposed",
+  "independentReview": {
+    "status": "pending",
+    "reviewer": null,
+    "evidence": null
+  },
+  "implementation": {
+    "status": "available",
+    "commit": "e9a99275d639687be269b3ca1e9088648aee128a",
+    "dirty": true
+  },
+  "rulesSha256": "dc1b396d01d8a336655b56ae78d19e03c0318cd3e97154cbfa792b71ee94e27a",
+  "scope": "Selected bound API call-site/operation labels in three pinned files; no whole-repository accuracy claim.",
+  "metrics": {
+    "files": 3,
+    "labeledApiSites": 14,
+    "resolvedExpectedApiSites": 14,
+    "missedApiSites": 0,
+    "assessmentMismatches": 0,
+    "precision": null,
+    "independentAccuracy": null,
+    "falseMigrationRecommendations": null
+  },
+  "limitations": [
+    "Labels were proposed by the implementing agent and await independent review.",
+    "Selected source API attempts/configurations are not verified runtime uses or vulnerabilities.",
+    "Non-selected findings remain unreviewed, not automatically false positives.",
+    "API/routing matches do not establish recommendation accuracy, nonce safety, key sizes or PQ protection."
+  ],
+  "cases": [
+    {
+      "id": "mitmproxy-certs",
+      "sourceUrl": "https://github.com/mitmproxy/mitmproxy/blob/ea511942c7c154cc50ea567546bc503ecac8684c/mitmproxy/certs.py",
+      "parserStatus": "parsed",
+      "flow": {
+        "resolvedCalls": 1,
+        "unresolvedCalls": 0,
+        "interproceduralCalls": 2,
+        "skippedCalls": {
+          "recursive-call": 1
+        },
+        "limitReached": false,
+        "dynamicImports": [],
+        "dynamicDispatch": [],
+        "classDefinitions": [
+          {
+            "path": "mitmproxy-certs/source.py",
+            "line": 152,
+            "name": "Cert",
+            "supported": false,
+            "reason": "unsupported-method-decorator",
+            "bases": [],
+            "mro": []
+          },
+          {
+            "path": "mitmproxy-certs/source.py",
+            "line": 522,
+            "name": "CertStoreEntry",
+            "supported": false,
+            "reason": "metaclass-or-class-decorator",
+            "bases": [],
+            "mro": []
+          },
+          {
+            "path": "mitmproxy-certs/source.py",
+            "line": 536,
+            "name": "CertStore",
+            "supported": false,
+            "reason": "unsupported-method-decorator",
+            "bases": [],
+            "mro": []
+          }
+        ],
+        "methodResolution": [
+          {
+            "path": "mitmproxy-certs/source.py",
+            "line": 494,
+            "column": 12,
+            "classPath": "mitmproxy-certs/source.py",
+            "classLine": 152,
+            "className": "Cert",
+            "attribute": "__init__",
+            "receiverKind": "constructor",
+            "status": "unresolved",
+            "reason": "unsupported-method-decorator",
+            "definingClass": {
+              "path": "mitmproxy-certs/source.py",
+              "line": 152,
+              "name": "Cert",
+              "builtin": false
+            }
+          }
+        ],
+        "superResolution": []
+      },
+      "sourceSha256": "bbeb79f2976fa345597f0ec5626216af56f9359a389b2b6205cb64e7a9d02937",
+      "operations": [
+        {
+          "line": 327,
+          "rule": "RSA key generation",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Bound family-level key-generation candidate; security use, test purpose and size need review.",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key",
+            "algorithm": "RSA key generation",
+            "evidence": [
+              {
+                "line": 22,
+                "kind": "import",
+                "path": "mitmproxy-certs/source.py"
+              },
+              {
+                "line": 327,
+                "kind": "call",
+                "path": "mitmproxy-certs/source.py"
+              }
+            ],
+            "operation": "key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "callChains": [],
+            "method": "bounded-python-static-flow"
+          },
+          "otherReferencesAtSite": []
+        }
+      ],
+      "unreviewedFindingSites": [
+        {
+          "line": 20,
+          "rule": "DSA",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 204,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 255,
+          "rule": "DSA",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 256,
+          "rule": "DSA",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 368,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 456,
+          "rule": "SHA-1",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 458,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 462,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 493,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 517,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        }
+      ]
+    },
+    {
+      "id": "jsonwebtoken-rsa",
+      "sourceUrl": "https://github.com/auth0/node-jsonwebtoken/blob/b924272f29192e12926b5414546f7c5bfcc9579d/test/rsa-public-key.tests.js",
+      "parserStatus": "parsed",
+      "flow": {
+        "resolvedCalls": 2,
+        "unresolvedCalls": 35,
+        "interproceduralCalls": 0,
+        "skippedCalls": {},
+        "limitReached": false
+      },
+      "sourceSha256": "6e865786cdedb4b9e0c03c49bb171dafa3180b82047e6cd33482537fae8f7d15",
+      "operations": [
+        {
+          "line": 19,
+          "rule": "RSA-1024",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "literal-configuration",
+          "rationale": "Intentional short-key negative test fixture; record the API/size configuration, then review test purpose. Not evidence of a deployed weakness.",
+          "keySizeBits": 1024,
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.generateKeyPairSync",
+            "algorithm": "RSA-1024",
+            "evidence": [
+              {
+                "line": 4,
+                "kind": "require"
+              },
+              {
+                "line": 4,
+                "kind": "binding"
+              },
+              {
+                "line": 19,
+                "kind": "literal"
+              },
+              {
+                "line": 19,
+                "kind": "key-size-literal"
+              },
+              {
+                "line": 19,
+                "kind": "call"
+              }
+            ],
+            "operation": "key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "literal-configuration",
+            "keySizeBits": 1024,
+            "conditional": false,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "otherReferencesAtSite": []
+        },
+        {
+          "line": 29,
+          "rule": "RSA-1024",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "literal-configuration",
+          "rationale": "Intentional short-key negative test fixture; record the API/size configuration, then review test purpose. Not evidence of a deployed weakness.",
+          "keySizeBits": 1024,
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.generateKeyPairSync",
+            "algorithm": "RSA-1024",
+            "evidence": [
+              {
+                "line": 4,
+                "kind": "require"
+              },
+              {
+                "line": 4,
+                "kind": "binding"
+              },
+              {
+                "line": 29,
+                "kind": "literal"
+              },
+              {
+                "line": 29,
+                "kind": "key-size-literal"
+              },
+              {
+                "line": 29,
+                "kind": "call"
+              }
+            ],
+            "operation": "key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "literal-configuration",
+            "keySizeBits": 1024,
+            "conditional": false,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "otherReferencesAtSite": []
+        }
+      ],
+      "unreviewedFindingSites": []
+    },
+    {
+      "id": "node-crypto-workload",
+      "sourceUrl": "https://github.com/nodejs/node/blob/9d803ec1fbd2a9b31b1e5faf19f7eb3e4a468153/tools/pgo/pgo-crypto.js",
+      "parserStatus": "parsed",
+      "flow": {
+        "resolvedCalls": 12,
+        "unresolvedCalls": 131,
+        "interproceduralCalls": 12,
+        "skippedCalls": {
+          "unsupported-helper-signature": 5,
+          "unsupported-helper-control-flow": 8,
+          "unknown-algorithm": 10
+        },
+        "limitReached": false
+      },
+      "sourceSha256": "4d15d4c3fed95bfef08da3f03e2e4f61edf9973baf7141fd2d23f5f8acdbe3b2",
+      "operations": [
+        {
+          "line": 42,
+          "rule": "RSA-2048",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "literal-configuration",
+          "rationale": "Bound family-level key-generation candidate; security use, test purpose and size need review.",
+          "keySizeBits": 2048,
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.generateKeyPairSync",
+            "algorithm": "RSA-2048",
+            "evidence": [
+              {
+                "line": 17,
+                "kind": "require"
+              },
+              {
+                "line": 17,
+                "kind": "binding"
+              },
+              {
+                "line": 42,
+                "kind": "member"
+              },
+              {
+                "line": 42,
+                "kind": "literal"
+              },
+              {
+                "line": 43,
+                "kind": "key-size-literal"
+              },
+              {
+                "line": 42,
+                "kind": "call"
+              }
+            ],
+            "operation": "key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "literal-configuration",
+            "keySizeBits": 2048,
+            "conditional": false,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "otherReferencesAtSite": []
+        },
+        {
+          "line": 50,
+          "rule": "EC key generation",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Bound family-level key-generation candidate; security use, test purpose and size need review.",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.generateKeyPairSync",
+            "algorithm": "EC key generation",
+            "evidence": [
+              {
+                "line": 17,
+                "kind": "require"
+              },
+              {
+                "line": 17,
+                "kind": "binding"
+              },
+              {
+                "line": 50,
+                "kind": "member"
+              },
+              {
+                "line": 50,
+                "kind": "literal"
+              },
+              {
+                "line": 50,
+                "kind": "call"
+              }
+            ],
+            "operation": "key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": false,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "otherReferencesAtSite": []
+        },
+        {
+          "line": 58,
+          "rule": "Ed25519",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Bound family-level key-generation candidate; security use, test purpose and size need review.",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.generateKeyPairSync",
+            "algorithm": "Ed25519",
+            "evidence": [
+              {
+                "line": 17,
+                "kind": "require"
+              },
+              {
+                "line": 17,
+                "kind": "binding"
+              },
+              {
+                "line": 58,
+                "kind": "member"
+              },
+              {
+                "line": 58,
+                "kind": "literal"
+              },
+              {
+                "line": 58,
+                "kind": "call"
+              }
+            ],
+            "operation": "key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": false,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "otherReferencesAtSite": [
+            "Ed25519"
+          ]
+        },
+        {
+          "line": 123,
+          "rule": "AES-GCM",
+          "operation": "aead-configuration",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven.",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.createCipheriv",
+            "algorithm": "AES-GCM",
+            "evidence": [
+              {
+                "line": 17,
+                "kind": "require"
+              },
+              {
+                "line": 17,
+                "kind": "binding"
+              },
+              {
+                "line": 123,
+                "kind": "member"
+              },
+              {
+                "line": 123,
+                "kind": "literal"
+              },
+              {
+                "line": 123,
+                "kind": "call"
+              }
+            ],
+            "operation": "aead-configuration",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "otherReferencesAtSite": []
+        },
+        {
+          "line": 129,
+          "rule": "AES-GCM",
+          "operation": "aead-configuration",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven.",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.createDecipheriv",
+            "algorithm": "AES-GCM",
+            "evidence": [
+              {
+                "line": 17,
+                "kind": "require"
+              },
+              {
+                "line": 17,
+                "kind": "binding"
+              },
+              {
+                "line": 129,
+                "kind": "member"
+              },
+              {
+                "line": 129,
+                "kind": "literal"
+              },
+              {
+                "line": 129,
+                "kind": "call"
+              }
+            ],
+            "operation": "aead-configuration",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "otherReferencesAtSite": []
+        },
+        {
+          "line": 145,
+          "rule": "Signature API",
+          "operation": "signature-configuration",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven.",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.createSign",
+            "algorithm": "Signature API",
+            "evidence": [
+              {
+                "line": 17,
+                "kind": "require"
+              },
+              {
+                "line": 17,
+                "kind": "binding"
+              },
+              {
+                "line": 145,
+                "kind": "member"
+              },
+              {
+                "line": 145,
+                "kind": "literal"
+              },
+              {
+                "line": 145,
+                "kind": "call"
+              }
+            ],
+            "operation": "signature-configuration",
+            "algorithmStatus": "unresolved-key-type",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "otherReferencesAtSite": [
+            "SHA-256"
+          ]
+        },
+        {
+          "line": 151,
+          "rule": "Signature API",
+          "operation": "verification-configuration",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven.",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.createVerify",
+            "algorithm": "Signature API",
+            "evidence": [
+              {
+                "line": 17,
+                "kind": "require"
+              },
+              {
+                "line": 17,
+                "kind": "binding"
+              },
+              {
+                "line": 151,
+                "kind": "member"
+              },
+              {
+                "line": 151,
+                "kind": "literal"
+              },
+              {
+                "line": 151,
+                "kind": "call"
+              }
+            ],
+            "operation": "verification-configuration",
+            "algorithmStatus": "unresolved-key-type",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "otherReferencesAtSite": [
+            "SHA-256"
+          ]
+        },
+        {
+          "line": 166,
+          "rule": "Signature API",
+          "operation": "signing",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven.",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.sign",
+            "algorithm": "Signature API",
+            "evidence": [
+              {
+                "line": 17,
+                "kind": "require"
+              },
+              {
+                "line": 17,
+                "kind": "binding"
+              },
+              {
+                "line": 166,
+                "kind": "member"
+              },
+              {
+                "line": 166,
+                "kind": "literal"
+              },
+              {
+                "line": 166,
+                "kind": "call"
+              }
+            ],
+            "operation": "signing",
+            "algorithmStatus": "unresolved-key-type",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "otherReferencesAtSite": [
+            "SHA-256"
+          ]
+        },
+        {
+          "line": 169,
+          "rule": "Signature API",
+          "operation": "verification",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven.",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.verify",
+            "algorithm": "Signature API",
+            "evidence": [
+              {
+                "line": 17,
+                "kind": "require"
+              },
+              {
+                "line": 17,
+                "kind": "binding"
+              },
+              {
+                "line": 169,
+                "kind": "member"
+              },
+              {
+                "line": 169,
+                "kind": "literal"
+              },
+              {
+                "line": 169,
+                "kind": "call"
+              }
+            ],
+            "operation": "verification",
+            "algorithmStatus": "unresolved-key-type",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "otherReferencesAtSite": [
+            "SHA-256"
+          ]
+        },
+        {
+          "line": 182,
+          "rule": "Signature API",
+          "operation": "signing",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven.",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.sign",
+            "algorithm": "Signature API",
+            "evidence": [
+              {
+                "line": 17,
+                "kind": "require"
+              },
+              {
+                "line": 17,
+                "kind": "binding"
+              },
+              {
+                "line": 182,
+                "kind": "member"
+              },
+              {
+                "line": 182,
+                "kind": "call"
+              }
+            ],
+            "operation": "signing",
+            "algorithmStatus": "unresolved-key-type",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "otherReferencesAtSite": []
+        },
+        {
+          "line": 185,
+          "rule": "Signature API",
+          "operation": "verification",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven.",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.verify",
+            "algorithm": "Signature API",
+            "evidence": [
+              {
+                "line": 17,
+                "kind": "require"
+              },
+              {
+                "line": 17,
+                "kind": "binding"
+              },
+              {
+                "line": 185,
+                "kind": "member"
+              },
+              {
+                "line": 185,
+                "kind": "call"
+              }
+            ],
+            "operation": "verification",
+            "algorithmStatus": "unresolved-key-type",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "otherReferencesAtSite": []
+        }
+      ],
+      "unreviewedFindingSites": [
+        {
+          "line": 9,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 9,
+          "rule": "SHA-512",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 56,
+          "rule": "Ed25519",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 65,
+          "rule": "MD5",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 65,
+          "rule": "SHA-1",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 65,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 65,
+          "rule": "SHA-512",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 96,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 96,
+          "rule": "SHA-512",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 145,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 151,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 159,
+          "rule": "ECDSA",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 166,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 169,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 175,
+          "rule": "Ed25519",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 226,
+          "rule": "SHA-512",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 262,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 284,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 303,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 304,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 315,
+          "rule": "ECDH",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 326,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 366,
+          "rule": "ECDSA",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 370,
+          "rule": "Ed25519",
+          "assessment": "needs-review",
+          "hasFlow": false
+        }
+      ]
+    }
+  ]
+}

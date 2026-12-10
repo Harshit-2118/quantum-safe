@@ -38,6 +38,7 @@
   ],
   "exclude": [
     "tests/real-sources",
+    "tests/api-sources",
     "node_modules",
     "examples",
     "skills",

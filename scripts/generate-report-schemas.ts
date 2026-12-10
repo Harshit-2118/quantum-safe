@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { CRYPTO_OPERATIONS } from "../src/lib/crypto-api";
 
 // Draft-07 contracts are committed JSON artifacts. Regeneration is explicit.
 const text = { type: "string" };
@@ -49,8 +50,14 @@ const location = object({ id: { type: "string", pattern: "^qs1-[a-f0-9]{64}$" },
   column: line, matchedText: text, assessment: { enum: ["inventory-only", "needs-review"] }, assessmentReason: text,
   sourceContext: object({ kind: nonempty, analyzerVersion: nonempty, parserVersion: nonempty }),
   dataFlow: object({ resolvedCallee: nonempty, algorithm: nonempty, evidence: array(evidenceStep), conditional: { type: "boolean" }, method: nonempty,
+    operation:{enum:[...CRYPTO_OPERATIONS]},algorithmStatus:{enum:["known-family","unresolved-key-type"]},
+    keySizeStatus:{enum:["unverified","literal-configuration"]},keySizeBits:{type:"integer",minimum:512,maximum:65536},
     projectHash: hash, callChains: array(array(edge)) }, ["resolvedCallee", "algorithm", "evidence", "conditional", "method"]),
 }, ["id", "evidenceHash", "review", "path", "line", "matchedText", "assessment", "assessmentReason"]);
+Object.assign(location.properties.dataFlow,{allOf:[
+  {if:{required:["operation"]},then:{required:["algorithmStatus","keySizeStatus"]}},
+  {if:{properties:{keySizeStatus:{const:"literal-configuration"}},required:["keySizeStatus"]},then:{required:["keySizeBits"]}}
+]});
 const inventory = object({ algorithm: nonempty, category: { enum: ["Asymmetric", "Hash", "Symmetric", "Protocol", "Key Exchange"] },
   severity: { enum: ["Critical", "High", "Medium"] }, occurrences: { type: "integer", minimum: 1 }, files: array(text, 1), reviewRequired: { type: "boolean" },
   reason: text, recommendedChange: text, example: text, confidence: text, sourceReferences: array(text),

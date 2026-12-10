@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "labelStatus": "agent-proposed; independent review pending",
   "scope": "Selected digest/HMAC algorithm-site labels in five pinned source files; not whole-repository accuracy.",
-  "rulesSha256": "e06f09c3b95e341789aecdbefdc65d26ed9a7b7f506e34ea0c22efc19f7a4a08",
+  "rulesSha256": "dc1b396d01d8a336655b56ae78d19e03c0318cd3e97154cbfa792b71ee94e27a",
   "metrics": {
     "files": 5,
     "repositories": 5,
@@ -41,7 +41,7 @@
       "sha256": "481d14fe2f8c968700f64177f1f1912d26c7fc4127ba9c7acdd20eda22e8f727",
       "lines": 455,
       "parserVersion": "3.11.9",
-      "analyzerVersion": "python-ast-flow-8",
+      "analyzerVersion": "python-crypto-api-9",
       "pythonFlow": {
         "resolvedCalls": 3,
         "unresolvedCalls": 0,
@@ -214,7 +214,7 @@
       "sha256": "fdc8bb34a8a5a088b169ca13277d107b0bc94ee63ed5e89dd4f5569d9b2bb04c",
       "lines": 354,
       "parserVersion": "3.11.9",
-      "analyzerVersion": "python-ast-flow-8",
+      "analyzerVersion": "python-crypto-api-9",
       "pythonFlow": {
         "resolvedCalls": 0,
         "unresolvedCalls": 0,
@@ -419,7 +419,7 @@
       "sha256": "9a89f4f0fd6c448b29efe2f7fc91a5cf8d506ebe0af59ea302298d6a5629f3bc",
       "lines": 65,
       "parserVersion": "5.9.3",
-      "analyzerVersion": "typescript-modules-4",
+      "analyzerVersion": "typescript-crypto-api-5",
       "pythonFlow": null,
       "javascriptFlow": {
         "resolvedCalls": 2,
@@ -475,7 +475,7 @@
       "sha256": "6e749929d9d289d7ee635eeff67cbdf6f11c2859bc867f576b164a1fe54e6cb4",
       "lines": 47,
       "parserVersion": "5.9.3",
-      "analyzerVersion": "typescript-modules-4",
+      "analyzerVersion": "typescript-crypto-api-5",
       "pythonFlow": null,
       "javascriptFlow": {
         "resolvedCalls": 1,
@@ -513,11 +513,11 @@
       "sha256": "d526ad85300203ff279417e44c4f2eb660901c733408a6cfe3bdf1b402e8b144",
       "lines": 146,
       "parserVersion": "5.9.3",
-      "analyzerVersion": "typescript-modules-4",
+      "analyzerVersion": "typescript-crypto-api-5",
       "pythonFlow": null,
       "javascriptFlow": {
-        "resolvedCalls": 2,
-        "unresolvedCalls": 812,
+        "resolvedCalls": 3,
+        "unresolvedCalls": 805,
         "interproceduralCalls": 34,
         "skippedCalls": {
           "unsupported-helper-control-flow": 42,
@@ -620,6 +620,24 @@
           "staticFlow": false,
           "rules": [
             "SHA-256"
+          ]
+        },
+        {
+          "line": 8,
+          "algorithm": "Signature API",
+          "assessment": "inventory-only",
+          "context": "resolved-call",
+          "staticFlow": true,
+          "callChains": [
+            [
+              {
+                "line": 103,
+                "functionLine": 7
+              }
+            ]
+          ],
+          "rules": [
+            "Signature API"
           ]
         },
         {
@@ -738,6 +756,24 @@
           "staticFlow": false,
           "rules": [
             "SHA-256"
+          ]
+        },
+        {
+          "line": 8,
+          "algorithm": "Signature API",
+          "assessment": "inventory-only",
+          "context": "resolved-call",
+          "staticFlow": true,
+          "callChains": [
+            [
+              {
+                "line": 103,
+                "functionLine": 7
+              }
+            ]
+          ],
+          "rules": [
+            "Signature API"
           ]
         }
       ]

@@ -41,6 +41,8 @@ jobs:
           mkdir -p validation
           npm run evaluate:javascript-project -- --output validation/js-modules-source.json
           QS_TEST_PYTHON=python3 npm run test:quality
+          QS_TEST_PYTHON=python3 npm run test:api
+          QS_TEST_PYTHON=python3 npm run evaluate:api -- --check --output validation/api-coverage.json
           QS_TEST_PYTHON=python3 npm run test:python-context
           QS_TEST_PYTHON=python3 npm run test:python-flow
           QS_TEST_PYTHON=python3 npm run test:python-interprocedural
@@ -94,6 +96,10 @@ jobs:
           npm.cmd run test:cli
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm.cmd run test:quality
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run test:api
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run evaluate:api -- --check
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm.cmd run test:javascript-flow
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

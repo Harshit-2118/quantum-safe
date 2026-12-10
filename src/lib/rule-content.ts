@@ -1,6 +1,7 @@
 // Copyright (c) 2026 QuantumSafe Scanner Contributors
 // SPDX-License-Identifier: MIT
 // Independently authored expressions and guidance, December 4, 2026.
+import { API_RULE_NAMES, INVENTORY_API_RULES } from "./crypto-api";
 const escape = (text: string) => text.replace(/[.*+?^$()|[\]{}\\]/g, "\\$&");
 const token = (text: string) => "(?<![A-Za-z0-9_])" + text + "(?![A-Za-z0-9_])";
 const patterns: Record<string, string> = {
@@ -40,6 +41,7 @@ const patterns: Record<string, string> = {
   "Curve448 ECDH": "\\bcurve448\\b",
 };
 export function authoredPattern(name: string) {
+  if((API_RULE_NAMES as readonly string[]).includes(name)) return {pattern:"(?!)",caseSensitive:true}; // Semantic-only; no text/reference credit.
   let pattern = patterns[name];
   if (name.startsWith("RSA-")) {
     const bits = name.slice(4);
@@ -75,6 +77,7 @@ const references: Record<string, string[]> = {
   "Key Exchange": ["https://csrc.nist.gov/projects/post-quantum-cryptography", "https://docs.openssl.org/3.5/man3/SSL_CTX_set1_curves/"],
 };
 export function authoredAdvice(name: string, category: string) {
+  const api=(API_RULE_NAMES as readonly string[]).includes(name);
   const sourceReferences = name === "SHA-512"
     ? ["https://csrc.nist.gov/pubs/fips/180-4/upd1/final", "https://docs.python.org/3/library/hashlib.html"]
     : references[category] ?? [];
@@ -95,7 +98,13 @@ export function authoredAdvice(name: string, category: string) {
     communityConsensus: "Technical reference scope requires review for the specific algorithm and application. " + sourceReferences.join(" "),
     businessRisk: "Impact depends on the protected data, trust boundaries, and active use of the matched construct.",
     detectionConfidence: "Pattern evidence; human review required",
-    sourceReferences,
-    contentProvenance: { version: name === "SHA-512" ? "authored-2026-12-10" : "authored-2026-12-04", license: "MIT", method: "Independent patterns and original guidance; factual algorithm/API identifiers retained." },
+    sourceReferences:api?["https://nodejs.org/docs/latest-v24.x/api/crypto.html","https://cryptography.io/en/stable/hazmat/primitives/asymmetric/rsa/","https://cryptography.io/en/stable/hazmat/primitives/aead/"]:sourceReferences,
+    contentProvenance: { version: api||name === "SHA-512" ? "authored-2026-12-10" : "authored-2026-12-04", license: "MIT", method: api?"Original bounded API classification and purpose-aware guidance; semantic-only rule.":"Independent patterns and original guidance; factual algorithm/API identifiers retained." },
+    ...(api?{
+      recommendation:INVENTORY_API_RULES.has(name)?"Inventory this API use. Determine key type/size, nonce and tag handling, test purpose and runtime support before proposing a change. This observation does not prescribe PQ replacement.":"Identify whether this generated key is a test fixture or protects production data, then establish signing/key-establishment purpose, key size and consumers before choosing and verifying a migration.",
+      explanation:name+" identified through a supported bound API call, not a text keyword. Execution, valid parameters and runtime protection are unverified.",
+      fixedExample:"Record the actual operation and consumers; retain unknowns until reviewed. Validate any justified change with compatibility and rollback evidence.",
+      detectionConfidence:"Bound source API evidence; parameter validity, runtime use and security purpose require review"
+    }:{})
   };
 }

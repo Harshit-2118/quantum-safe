@@ -104,3 +104,12 @@ are excluded from application compilation/linting, and are never executed by the
 benchmark. Preserve all adjacent notices when redistributing this corpus. The
 repository's MIT license applies to original project code and labels/evaluator,
 not as a replacement for these source licenses. No new runtime dependency is added.
+
+## December 10 API development corpus
+
+`tests/api-sources/manifest.json` pins source and license blobs from mitmproxy,
+node-jsonwebtoken and Node.js. Unmodified source and upstream MIT notices are
+retained in each directory; Node's full license includes its third-party notices.
+The evaluator verifies both source and license bytes. Proposed labels and the
+original detector/evaluation code are authored for QuantumSafe; independent label
+review remains pending. See [coverage and review protocol](CRYPTO_API_COVERAGE.md).

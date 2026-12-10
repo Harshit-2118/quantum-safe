@@ -3,6 +3,7 @@
 import ts from "typescript";
 import type { JavaScriptGraph, ExportTarget, ModuleIssue } from "./javascript-project-graph";
 import { DETECTION_RULES, type Finding } from "./crypto-rules";
+import { classifyNodeApi, isInventoryRule, API_REVIEW_REASON } from "./crypto-api";
 
 export type JavaScriptFlowSummary = { resolvedCalls: number; unresolvedCalls: number;
   interproceduralCalls: number; skippedCalls: Record<string, number>; limitReached: boolean;
@@ -14,7 +15,8 @@ type Frame = { fn: Fn; env: Map<ts.Symbol, Value | undefined>; chain: Edge[]; hi
   parent?: Frame; invalid: boolean; conditional: boolean };
 type Value = { kind: "namespace" | "callee" | "literal" | "function" | "module"; text: string; evidence: Trace[];
   fn?: Fn; closure?: Frame; chains?: Edge[][]; conditional?: boolean };
-const APIS = new Set(["createHash", "createHmac", "hash"]);
+const APIS = new Set(["createHash", "createHmac", "hash","generateKeyPair","generateKeyPairSync",
+  "createCipheriv","createDecipheriv","createSign","createVerify","sign","verify"]);
 const HASHES: Record<string, string> = { md5: "MD5", sha1: "SHA-1", "sha-1": "SHA-1", sha224: "SHA-224", "sha-224": "SHA-224",
   sha256: "SHA-256", "sha-256": "SHA-256", sha512: "SHA-512", "sha-512": "SHA-512", "sha3-224": "SHA3-224",
   ripemd160: "RIPEMD-160", "ripemd-160": "RIPEMD-160" };
@@ -326,14 +328,25 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if (callee?.kind !== 'callee') { count("unresolvedCalls",node); return; }
     if (providerTainted) { count("unresolvedCalls",node); skip('provider-mutation-or-escape'); return; }
     const argument = node.arguments[0] && resolve(node.arguments[0], 0, frame);
-    const digest = argument?.kind === "literal" ? HASHES[argument.text.toLowerCase()] : undefined;
+    let size: {bits:number;node:ts.Node}|undefined;
+    if((callee.text==="generateKeyPair"||callee.text==="generateKeyPairSync") && node.arguments[1] && ts.isObjectLiteralExpression(node.arguments[1])) {
+      const properties=node.arguments[1].properties;
+      const matches=properties.filter(p=>ts.isPropertyAssignment(p)&&(ts.isIdentifier(p.name)||ts.isStringLiteral(p.name))&&p.name.text==="modulusLength");
+      if(!properties.some(p=>ts.isSpreadAssignment(p)||!ts.isPropertyAssignment(p)||ts.isComputedPropertyName(p.name))&&matches.length===1&&
+        ts.isPropertyAssignment(matches[0])&&ts.isNumericLiteral(matches[0].initializer)) size={bits:Number(matches[0].initializer.text),node:matches[0].initializer};
+    }
+    const observation=classifyNodeApi(callee.text,argument?.kind==="literal"?argument.text:undefined,size?.bits);
+    const digest = ["createHash","createHmac","hash"].includes(callee.text)&&argument?.kind === "literal" ? HASHES[argument.text.toLowerCase()] : undefined;
     const algorithm = callee.text === "createHmac" ? ({ MD5: "HMAC-MD5", "SHA-1": "HMAC-SHA1",
       "SHA-256": "SHA-256", "SHA-512": "SHA-512" } as Record<string, string>)[digest || ""] : digest;
-    const rule = DETECTION_RULES.find(rule => rule.name === algorithm);
+    const rule = DETECTION_RULES.find(rule => rule.name === (observation?.rule||algorithm));
     if (!rule) { count("unresolvedCalls",node); skip(argument?.kind === "literal" ? "unsupported-algorithm" : "unknown-algorithm"); return; }
     const position = node.getSourceFile().getLineAndCharacterOfPosition(node.getStart());
     const dataFlow: NonNullable<Finding["dataFlow"]> = { resolvedCallee: "node:crypto." + callee.text,
-      algorithm: rule.name, evidence: [...callee.evidence, ...argument!.evidence, trace(node, "call")].slice(-16),
+      algorithm: rule.name, evidence: [...callee.evidence, ...(argument?.evidence||[]),
+        ...(observation?.keySizeStatus==="literal-configuration"&&size?[trace(size.node,"key-size-literal")]:[]),trace(node, "call")].slice(-16),
+      ...(observation?{operation:observation.operation,algorithmStatus:observation.algorithmStatus,
+        keySizeStatus:observation.keySizeStatus,...(observation.keySizeBits!==undefined?{keySizeBits:observation.keySizeBits}:{})}:{}),
       conditional: Boolean(frame?.conditional || callee.conditional || argument?.conditional || conditionalCall(node)),
       method: "bounded-javascript-static-bindings" };
     const callChains = chains([...(frame?.chain.length ? [frame.chain] : []), ...(frame?.history || []),
@@ -347,6 +360,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     }
     const operationSource = node.getSourceFile();
     const existing = result.find(f => f.file === operationSource.fileName && f.rule.name === rule.name &&
+      !["comment","import"].includes(f.sourceContext?.kind||"") &&
       operationSource.getPositionOfLineAndCharacter(f.line - 1, (f.column || 1) - 1) >= node.getStart() &&
       operationSource.getPositionOfLineAndCharacter(f.line - 1, (f.column || 1) - 1) < node.end);
     if (existing) {
@@ -356,13 +370,21 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       existing.dataFlow = { ...dataFlow, conditional: Boolean(previous?.conditional || dataFlow.conditional),
         evidence: [...new Map([...(previous?.evidence || []), ...dataFlow.evidence].map(step => [JSON.stringify(step), step])).values()].slice(-32),
         ...(merged.length ? { callChains: merged, method: previous?.method === 'bounded-javascript-cross-module-flow' || dataFlow.method === 'bounded-javascript-cross-module-flow' ? 'bounded-javascript-cross-module-flow' : 'bounded-javascript-interprocedural-flow' } : {}) };
+      if(observation){existing.assessment=isInventoryRule(rule.name)?"inventory-only":"needs-review";existing.assessmentReason=API_REVIEW_REASON;}
     }
     else result.push({ id: `js-flow-${position.line}-${position.character}-${rule.name}`, file: operationSource.fileName,
       line: position.line + 1, column: position.character + 1, matchedText: operationSource.text.slice(node.getStart(), Math.min(node.end, node.getStart() + 512)), rule, dataFlow,
       sourceContext: { kind: "resolved-call", analyzerVersion, parserVersion: ts.version },
-      assessment: ["SHA-256", "SHA-512"].includes(rule.name) ? "inventory-only" : "needs-review",
-      assessmentReason: "Static bindings identify a digest call. Review purpose and runtime provider identity; no code was executed.",
+      assessment: isInventoryRule(rule.name) ? "inventory-only" : "needs-review",
+      assessmentReason: observation?API_REVIEW_REASON:"Static bindings identify a digest call. Review purpose and runtime provider identity; no code was executed.",
       explanation: "Bounded source bindings resolve this call to " + dataFlow.resolvedCallee + "." });
+    if(observation?.operation==="aead-configuration") for(const finding of result) {
+      if(finding.file===operationSource.fileName&&["AES-128","AES-192"].includes(finding.rule.name)&&
+        operationSource.getPositionOfLineAndCharacter(finding.line-1,(finding.column||1)-1)>=node.getStart()&&
+        operationSource.getPositionOfLineAndCharacter(finding.line-1,(finding.column||1)-1)<node.end) {
+        finding.assessment="inventory-only";finding.assessmentReason="Bound authenticated-encryption configuration; key size alone does not justify a replacement. Verify nonce/tag handling and application policy separately.";
+      }
+    }
     const site=node.getSourceFile().fileName + ':' + node.pos + ':' + rule.name;
     if(!resolvedSites.has(site)) perFile.get(node.getSourceFile().fileName)!.resolvedCalls++;
     resolvedSites.add(site);

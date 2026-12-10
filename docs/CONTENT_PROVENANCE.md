@@ -72,3 +72,12 @@ reference alone does not grant permission to copy an article or implementation.
 Keep the metadata and regression corpus with the implementation. Update the
 authorship version when the generation policy changes and preserve the documented
 stale-review behavior.
+
+## December 10 API development corpus
+
+`tests/api-sources/manifest.json` pins source and license blobs from mitmproxy,
+node-jsonwebtoken and Node.js. Unmodified source and upstream MIT notices are
+retained in each directory; Node's full license includes its third-party notices.
+The evaluator verifies both source and license bytes. Proposed labels and the
+original detector/evaluation code are authored for QuantumSafe; independent label
+review remains pending. See [coverage and review protocol](CRYPTO_API_COVERAGE.md).

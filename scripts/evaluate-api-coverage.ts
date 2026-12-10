@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync,writeFileSync} from "node:fs";
+import path from "node:path";
+import manifest from "../tests/api-sources/manifest.json";
+import {scanText} from "../src/lib/scanner";
+import {annotateSource} from "../src/lib/source-context";
+import {annotatePython} from "../src/lib/python-source-context";
+import {DETECTION_RULES,type Finding} from "../src/lib/crypto-rules";
+import {gitProvenance} from "../src/lib/cli-evidence";
+
+async function main(){
+  type Expected=typeof manifest.cases[number]["operations"][number];
+  const cases:{id:string;sourceUrl:string;parserStatus:string;flow?:{limitReached:boolean};sourceSha256:string;
+    operations:(Expected&{resolved:boolean;assessmentMatched:boolean|null;keySizeMatched:boolean|null;evidence?:Finding["dataFlow"];otherReferencesAtSite:string[]})[];
+    unreviewedFindingSites:{line:number;rule:string;assessment:Finding["assessment"];hasFlow:boolean}[]}[]=[];
+  for(const entry of manifest.cases){
+    const bytes=readFileSync(path.join("tests/api-sources",entry.file));
+    const license=readFileSync(path.join("tests/api-sources",entry.licenseFile));
+    const blob=(data:Buffer)=>createHash("sha1").update(`blob ${data.length}\0`).update(data).digest("hex");
+    assert.equal(blob(bytes),entry.gitBlobSha,entry.id+": source bytes changed");
+    assert.equal(blob(license),entry.licenseGitBlobSha,entry.id+": license bytes changed");
+    const source=bytes.toString("utf8"),raw=scanText(source,entry.file);
+    const result=entry.file.endsWith(".py")?await annotatePython(source,process.env.QS_TEST_PYTHON||"python",raw,entry.file):annotateSource(source,entry.file,raw);
+    const operations=entry.operations.map(expected=>{
+      const candidate=result.findings.find(f=>f.line===expected.line&&f.rule.name===expected.rule&&
+        (f.dataFlow as {operation?:string}|undefined)?.operation===expected.operation);
+      return {...expected,resolved:Boolean(candidate),assessmentMatched:candidate?candidate.assessment===expected.assessment:null,
+        keySizeMatched:candidate?candidate.dataFlow?.keySizeStatus===expected.keySize&&
+          candidate.dataFlow?.keySizeBits===("keySizeBits" in expected?expected.keySizeBits:undefined):null,
+        evidence:candidate?.dataFlow,otherReferencesAtSite:raw.filter(f=>f.line===expected.line).map(f=>f.rule.name)};
+    });
+    cases.push({id:entry.id,sourceUrl:entry.sourceUrl,parserStatus:result.status,flow:result.flowSummary,
+      sourceSha256:createHash("sha256").update(bytes).digest("hex"),operations,
+      unreviewedFindingSites:result.findings.filter(f=>!operations.some(o=>o.line===f.line&&o.rule===f.rule.name))
+        .map(f=>({line:f.line,rule:f.rule.name,assessment:f.assessment,hasFlow:Boolean(f.dataFlow)}))});
+  }
+  const all=cases.flatMap(c=>c.operations),resolved=all.filter(o=>o.resolved);
+  const report={schemaVersion:1,labelStatus:manifest.labelStatus,independentReview:manifest.independentReview,
+    implementation:gitProvenance(process.cwd()),rulesSha256:createHash("sha256").update(JSON.stringify(DETECTION_RULES)).digest("hex"),scope:manifest.scope,
+    metrics:{files:cases.length,labeledApiSites:all.length,resolvedExpectedApiSites:resolved.length,missedApiSites:all.length-resolved.length,
+      assessmentMismatches:resolved.filter(o=>!o.assessmentMatched).length,precision:null,independentAccuracy:null,falseMigrationRecommendations:null},
+    limitations:["Labels were proposed by the implementing agent and await independent review.",
+      "Selected source API attempts/configurations are not verified runtime uses or vulnerabilities.",
+      "Non-selected findings remain unreviewed, not automatically false positives.",
+      "API/routing matches do not establish recommendation accuracy, nonce safety, key sizes or PQ protection."],cases};
+  if(process.argv.includes("--check")){
+    assert.equal(report.metrics.missedApiSites,0,"Known labeled API misses remain");
+    assert.equal(report.metrics.assessmentMismatches,0,"Assessment routing differs from proposed labels");
+    assert(resolved.every(o=>o.keySizeMatched),"Configured key-size evidence differs from proposed labels");
+    assert(cases.every(c=>c.parserStatus==="parsed"&&!c.flow?.limitReached),"Source analysis was incomplete");
+  }
+  const out=process.argv.indexOf("--output");if(out>=0){assert(process.argv[out+1]);writeFileSync(process.argv[out+1],JSON.stringify(report,null,2)+"\n");}
+  console.log(JSON.stringify({metrics:report.metrics,labelStatus:report.labelStatus,independentReview:report.independentReview},null,2));
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});

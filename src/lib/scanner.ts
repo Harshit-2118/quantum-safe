@@ -5,6 +5,7 @@ import {
   type ScanResult,
 } from "./crypto-rules";
 import { buildQuantumScore, type PqcAgility } from "./quantum-score";
+import { isInventoryRule } from "./crypto-api";
 
 // Pre-compile all rule regexes once at module load (much faster than
 // re-compiling per line per rule on large files).
@@ -24,7 +25,7 @@ for (const rule of DETECTION_RULES) {
 const MAX_LINE_LENGTH = 2000;
 
 function assessMatch(rule: DetectionRule, matchedText: string) {
-  if (["SHA-256", "SHA-512"].includes(rule.name)) {
+  if (isInventoryRule(rule.name)) {
     return { assessment: "inventory-only" as const, assessmentReason: rule.name + " usage alone does not establish a weakness. Review its purpose and security requirements before changing it." };
   }
   if (rule.name === "HTTP (no TLS)") {

@@ -17,6 +17,45 @@ MODULE_ATTRIBUTES = {
 }
 IMPLICIT_BUILTINS = {"__import__", "getattr", "setattr", "delattr", "staticmethod", "classmethod", "property", "object", "isinstance", "issubclass", "super"}
 OBJECT_KEY = ("<builtins.object>", 0)
+CRYPTOGRAPHY_MODULES = {
+    "cryptography", "cryptography.hazmat", "cryptography.hazmat.primitives",
+    "cryptography.hazmat.primitives.asymmetric", "cryptography.hazmat.primitives.asymmetric.rsa",
+    "cryptography.hazmat.primitives.asymmetric.ec", "cryptography.hazmat.primitives.asymmetric.ed25519",
+    "cryptography.hazmat.primitives.asymmetric.x25519", "cryptography.hazmat.primitives.ciphers",
+    "cryptography.hazmat.primitives.ciphers.aead",
+}
+MODULE_ATTRIBUTES.update({
+    "cryptography": {"hazmat"}, "cryptography.hazmat": {"primitives"},
+    "cryptography.hazmat.primitives": {"asymmetric", "ciphers"},
+    "cryptography.hazmat.primitives.asymmetric": {"rsa", "ec", "ed25519", "x25519"},
+    "cryptography.hazmat.primitives.asymmetric.rsa": {"generate_private_key"},
+    "cryptography.hazmat.primitives.asymmetric.ec": {"generate_private_key"},
+    "cryptography.hazmat.primitives.asymmetric.ed25519": {"Ed25519PrivateKey"},
+    "cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey": {"generate"},
+    "cryptography.hazmat.primitives.asymmetric.x25519": {"X25519PrivateKey"},
+    "cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey": {"generate"},
+    "cryptography.hazmat.primitives.ciphers": {"aead"},
+    "cryptography.hazmat.primitives.ciphers.aead": {"AESGCM", "ChaCha20Poly1305"},
+    "cryptography.hazmat.primitives.ciphers.aead.AESGCM": {"generate_key"},
+    "cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305": {"generate_key"},
+})
+CRYPTO_APIS = {
+    "cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key": ("RSA key generation", "key-generation"),
+    "cryptography.hazmat.primitives.asymmetric.ec.generate_private_key": ("EC key generation", "key-generation"),
+    "cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.generate": ("Ed25519", "key-generation"),
+    "cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey.generate": ("X25519", "key-generation"),
+    "cryptography.hazmat.primitives.ciphers.aead.AESGCM": ("AES-GCM", "aead-configuration"),
+    "cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305": ("ChaCha20-Poly1305", "aead-configuration"),
+    "cryptography.hazmat.primitives.ciphers.aead.AESGCM.generate_key": ("AES-GCM", "symmetric-key-generation"),
+    "cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305.generate_key": ("ChaCha20-Poly1305", "symmetric-key-generation"),
+}
+
+
+def external_provider(module, project=None):
+    if module not in CRYPTOGRAPHY_MODULES and module not in ("hashlib", "hmac", "importlib", "builtins"):
+        return False
+    root = module.split(".")[0]
+    return not (project and any(name == root or name.startswith(root + ".") for name in project.index))
 
 
 def class_reference(classes, key):
@@ -466,14 +505,26 @@ def analyze_flow(tree, text, filename="", project=None):
         if not binding or binding["kind"] != "symbol":
             return
         callee = binding["value"]
-        if not (callee.startswith("hashlib.") or callee == "hmac.new"):
+        if not (callee.startswith("hashlib.") or callee == "hmac.new" or callee in CRYPTO_APIS):
             return
         if callee.split(".")[0] in runtime.get("mutatedRoots", set()):
             unresolved.add((filename, node.lineno, node.col_offset))
             return
         argument = None
         algorithm = None
-        if callee == "hashlib.new":
+        api = {}
+        if callee in CRYPTO_APIS:
+            algorithm, operation = CRYPTO_APIS[callee]
+            api = dict(operation=operation, algorithmStatus="known-family", keySizeStatus="unverified")
+            if algorithm == "RSA key generation" and not any(isinstance(arg, ast.Starred) for arg in node.args) and not any(kw.arg is None for kw in node.keywords):
+                sizes = [kw.value for kw in node.keywords if kw.arg == "key_size"] + ([node.args[1]] if len(node.args) > 1 else [])
+                if len(sizes) == 1 and isinstance(sizes[0], ast.Constant) and type(sizes[0].value) is int and 512 <= sizes[0].value <= 65536:
+                    bits = sizes[0].value
+                    api.update(keySizeBits=bits, keySizeStatus="literal-configuration")
+                    if bits in (512, 1024, 2048, 3072, 4096):
+                        algorithm = "RSA-" + str(bits)
+                    argument = value("evidence", None, [evidence(sizes[0], "key-size-literal")])
+        elif callee == "hashlib.new":
             selected = next((kw.value for kw in node.keywords if kw.arg == "name"), node.args[0] if node.args else None)
             argument = resolve(selected, env) if selected is not None else None
         elif callee == "hmac.new":
@@ -483,7 +534,7 @@ def analyze_flow(tree, text, filename="", project=None):
             algorithm = {"hashlib.md5": "MD5", "hashlib.sha1": "SHA-1",
                          "hashlib.sha224": "SHA-224", "hashlib.sha256": "SHA-256", "hashlib.sha512": "SHA-512",
                          "hashlib.sha3_224": "SHA3-224"}.get(callee)
-        if argument and argument["kind"] in ("symbol", "literal"):
+        if not api and argument and argument["kind"] in ("symbol", "literal"):
             label = argument["value"].removeprefix("hashlib.") if argument["kind"] == "symbol" else argument["value"]
             algorithm = HASHES.get(label.replace("_", "").replace("-", "").lower())
         if callee == "hmac.new":
@@ -501,6 +552,7 @@ def analyze_flow(tree, text, filename="", project=None):
             "matchedText": ast.get_source_segment(text, node.func),
             "evidence": trace if len(trace) <= 8 else trace[:1] + trace[-7:], "conditional": conditional,
             "callChains": [list(stack)] if stack else [],
+            **api,
         })
 
     def dynamic_import(node, binding, env):
@@ -569,8 +621,8 @@ def analyze_flow(tree, text, filename="", project=None):
                 fromlist = bool(supplied.elts)
         if not module or not all(part.isidentifier() for part in module.split(".")):
             return unknown("invalid-module-name")
-        if module in ("hashlib", "hmac", "importlib", "builtins") and not (project and project.has_module(module)):
-            imported = value("symbol", module, [])
+        if external_provider(module, project):
+            imported = value("symbol", module.split(".")[0] if importer == "builtins.__import__" and not fromlist else module, [])
         elif project:
             imported = project.module(module, filename)
             if imported:
@@ -917,8 +969,8 @@ def analyze_flow(tree, text, filename="", project=None):
                         imported = project.import_binding(filename, node, alias) if project else None
                         if imported:
                             env[local] = value(imported["kind"], imported["value"], imported["trace"] + [evidence(node, "import")])
-                        elif module in ("hashlib", "hmac", "importlib", "builtins") and not getattr(node, "level", 0) and not (project and project.has_module(module)):
-                            symbol = module if isinstance(node, ast.Import) else module + "." + alias.name
+                        elif external_provider(module, project) and not getattr(node, "level", 0):
+                            symbol = (module if alias.asname else module.split(".")[0]) if isinstance(node, ast.Import) else module + "." + alias.name
                             env[local] = value("symbol", symbol, [evidence(node, "import")])
             elif isinstance(node, (ast.Assign, ast.AnnAssign)):
                 expression(node.value, env, conditional)
@@ -1167,7 +1219,7 @@ class ProjectFlow:
                     return None
                 parts = package[:len(package) - node.level + 1]
                 name = ".".join(parts + ([name] if name else []))
-        if name in ("hashlib", "hmac", "importlib", "builtins") and not self.has_module(name):
+        if external_provider(name, self):
             return None
         if isinstance(node, ast.ImportFrom) and not node.module and node.level:
             child = name + "." + alias.name

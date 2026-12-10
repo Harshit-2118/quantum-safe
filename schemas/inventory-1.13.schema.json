@@ -1562,6 +1562,34 @@
                       "type": "string",
                       "pattern": "\\S"
                     },
+                    "operation": {
+                      "enum": [
+                        "key-generation",
+                        "symmetric-key-generation",
+                        "aead-configuration",
+                        "signature-configuration",
+                        "verification-configuration",
+                        "signing",
+                        "verification"
+                      ]
+                    },
+                    "algorithmStatus": {
+                      "enum": [
+                        "known-family",
+                        "unresolved-key-type"
+                      ]
+                    },
+                    "keySizeStatus": {
+                      "enum": [
+                        "unverified",
+                        "literal-configuration"
+                      ]
+                    },
+                    "keySizeBits": {
+                      "type": "integer",
+                      "minimum": 512,
+                      "maximum": 65536
+                    },
                     "projectHash": {
                       "type": "string",
                       "pattern": "^[a-f0-9]{64}$"
@@ -1606,7 +1634,39 @@
                     "conditional",
                     "method"
                   ],
-                  "additionalProperties": false
+                  "additionalProperties": false,
+                  "allOf": [
+                    {
+                      "if": {
+                        "required": [
+                          "operation"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "algorithmStatus",
+                          "keySizeStatus"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "properties": {
+                          "keySizeStatus": {
+                            "const": "literal-configuration"
+                          }
+                        },
+                        "required": [
+                          "keySizeStatus"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "keySizeBits"
+                        ]
+                      }
+                    }
+                  ]
                 }
               },
               "required": [

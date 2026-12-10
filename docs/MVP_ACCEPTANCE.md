@@ -1,5 +1,11 @@
 # MVP acceptance checkpoint
 
+December 10 scanner update: [bounded crypto API coverage](CRYPTO_API_COVERAGE.md)
+adds Python `cryptography` and Node key-generation/AEAD/signature inventory with
+literal-size provenance. The 14-site development API gate and regression tests
+do not complete independent labeling, general accuracy or deployed migration.
+Render ingress and image identity blockers below remain open.
+
 Historical scope frozen at source commit `9b411d4` on December 4, 2026. Updated December 5
 with verified live pilot evidence. No further Python features, dependency
 ecosystems, baseline comparison, SARIF or production deployment automation are

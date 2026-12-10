@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "labelStatus": "agent-proposed",
+  "independentReview": {
+    "status": "pending",
+    "reviewer": null,
+    "evidence": null
+  },
+  "scope": "Selected bound API call-site/operation labels in three pinned files; no whole-repository accuracy claim.",
+  "cases": [
+    {
+      "id": "mitmproxy-certs",
+      "file": "mitmproxy-certs/source.py",
+      "repository": "mitmproxy/mitmproxy",
+      "commit": "ea511942c7c154cc50ea567546bc503ecac8684c",
+      "upstreamPath": "mitmproxy/certs.py",
+      "sourceUrl": "https://github.com/mitmproxy/mitmproxy/blob/ea511942c7c154cc50ea567546bc503ecac8684c/mitmproxy/certs.py",
+      "gitBlobSha": "65014098fb62a792105ac2bbbfcaca3cac66d820",
+      "licenseFile": "mitmproxy-certs/LICENSE",
+      "licenseGitBlobSha": "c08a0186d79d45a4647c31f5dfeabfbc4db82daf",
+      "license": "MIT (upstream notices retained)",
+      "operations": [
+        {
+          "line": 327,
+          "rule": "RSA key generation",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Bound family-level key-generation candidate; security use, test purpose and size need review."
+        }
+      ]
+    },
+    {
+      "id": "jsonwebtoken-rsa",
+      "file": "jsonwebtoken-rsa/source.js",
+      "repository": "auth0/node-jsonwebtoken",
+      "commit": "b924272f29192e12926b5414546f7c5bfcc9579d",
+      "upstreamPath": "test/rsa-public-key.tests.js",
+      "sourceUrl": "https://github.com/auth0/node-jsonwebtoken/blob/b924272f29192e12926b5414546f7c5bfcc9579d/test/rsa-public-key.tests.js",
+      "gitBlobSha": "a5fdb7696a88c0fd2ad63fc965a38fe9da15a764",
+      "licenseFile": "jsonwebtoken-rsa/LICENSE",
+      "licenseGitBlobSha": "bcd1854c4841162bbfc81048e40697bcb81eb5c1",
+      "license": "MIT (upstream notices retained)",
+      "operations": [
+        {
+          "line": 19,
+          "rule": "RSA-1024",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "literal-configuration",
+          "rationale": "Intentional short-key negative test fixture; record the API/size configuration, then review test purpose. Not evidence of a deployed weakness.",
+          "keySizeBits": 1024
+        },
+        {
+          "line": 29,
+          "rule": "RSA-1024",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "literal-configuration",
+          "rationale": "Intentional short-key negative test fixture; record the API/size configuration, then review test purpose. Not evidence of a deployed weakness.",
+          "keySizeBits": 1024
+        }
+      ]
+    },
+    {
+      "id": "node-crypto-workload",
+      "file": "node-crypto-workload/source.js",
+      "repository": "nodejs/node",
+      "commit": "9d803ec1fbd2a9b31b1e5faf19f7eb3e4a468153",
+      "upstreamPath": "tools/pgo/pgo-crypto.js",
+      "sourceUrl": "https://github.com/nodejs/node/blob/9d803ec1fbd2a9b31b1e5faf19f7eb3e4a468153/tools/pgo/pgo-crypto.js",
+      "gitBlobSha": "977942a0f7f3649744c638ad5a47e80ba7d51f4d",
+      "licenseFile": "node-crypto-workload/LICENSE",
+      "licenseGitBlobSha": "2d7aaf98efb11da8a4c8d49e60817429a78d27b6",
+      "license": "MIT (upstream notices retained)",
+      "operations": [
+        {
+          "line": 42,
+          "rule": "RSA-2048",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "literal-configuration",
+          "rationale": "Bound family-level key-generation candidate; security use, test purpose and size need review.",
+          "keySizeBits": 2048
+        },
+        {
+          "line": 50,
+          "rule": "EC key generation",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Bound family-level key-generation candidate; security use, test purpose and size need review."
+        },
+        {
+          "line": 58,
+          "rule": "Ed25519",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Bound family-level key-generation candidate; security use, test purpose and size need review."
+        },
+        {
+          "line": 123,
+          "rule": "AES-GCM",
+          "operation": "aead-configuration",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven."
+        },
+        {
+          "line": 129,
+          "rule": "AES-GCM",
+          "operation": "aead-configuration",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven."
+        },
+        {
+          "line": 145,
+          "rule": "Signature API",
+          "operation": "signature-configuration",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven."
+        },
+        {
+          "line": 151,
+          "rule": "Signature API",
+          "operation": "verification-configuration",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven."
+        },
+        {
+          "line": 166,
+          "rule": "Signature API",
+          "operation": "signing",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven."
+        },
+        {
+          "line": 169,
+          "rule": "Signature API",
+          "operation": "verification",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven."
+        },
+        {
+          "line": 182,
+          "rule": "Signature API",
+          "operation": "signing",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven."
+        },
+        {
+          "line": 185,
+          "rule": "Signature API",
+          "operation": "verification",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven."
+        }
+      ]
+    }
+  ]
+}
