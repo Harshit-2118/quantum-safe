@@ -87,3 +87,14 @@ exact package versions and artifact identities with each release review.
 The acceptance checkpoint makes the existing lockfile dependency Ajv 6.15.0
 a direct dependency for local Draft-07 validation. Its installed package and
 lockfile declare MIT; no third-party source was copied into the repository.
+
+## December 10 evaluation corpus
+
+`tests/real-sources` now deliberately includes unmodified source evaluation inputs
+from Django (BSD-3-Clause), Requests (Apache-2.0, including its NOTICE), etag (MIT)
+and cookie-signature (MIT). The pinned source URLs/commits and original license
+texts are included with the inputs. These files retain their upstream licenses,
+are excluded from application compilation/linting, and are never executed by the
+benchmark. Preserve all adjacent notices when redistributing this corpus. The
+repository's MIT license applies to original project code and labels/evaluator,
+not as a replacement for these source licenses. No new runtime dependency is added.

@@ -48,6 +48,18 @@ subject to their own notices and distribution terms.
 
 ## Maintenance
 
+December 10 quality additions: the SHA-512 expression and inventory guidance were
+independently authored for the documented digest spellings and Python API, with
+[FIPS 180-4](https://csrc.nist.gov/pubs/fips/180-4/upd1/final) and the Python digest
+documentation as primary references. Its content version is `authored-2026-12-10`.
+The new rule changes the ruleset hash; evidence-bound reviews must be refreshed.
+
+The files under `tests/real-sources` are a deliberate exception to original project
+authorship: unmodified upstream evaluation inputs with pinned commits/blob hashes,
+BSD-3-Clause, Apache-2.0 or MIT licenses, and Requests' NOTICE preserved alongside
+them. See their manifest and README. They are scanned as data, not imported or
+executed. The project MIT license does not replace these upstream licenses.
+
 New rule content must identify its primary references and authored changes. A
 reference alone does not grant permission to copy an article or implementation.
 Keep the metadata and regression corpus with the implementation. Update the

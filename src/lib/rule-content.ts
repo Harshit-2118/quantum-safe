@@ -6,7 +6,7 @@ const token = (text: string) => "(?<![A-Za-z0-9_])" + text + "(?![A-Za-z0-9_])";
 const patterns: Record<string, string> = {
   MD5: "\\bmd5\\b|\\bMD5_(?:Init|Update|Final)\\b",
   "SHA-0": token("sha[-_ ]?0"), "SHA-1": token("sha[-_ ]?1") + "|SHA1withRSA",
-  "SHA-224": token("sha[-_ ]?224"), "SHA-256": token("sha[-_ ]?256"), "SHA3-224": token("sha3[-_ ]?224"),
+  "SHA-224": token("sha[-_ ]?224"), "SHA-256": token("sha[-_ ]?256"), "SHA-512": token("sha[-_ ]?512"), "SHA3-224": token("sha3[-_ ]?224"),
   "RIPEMD-128": token("ripemd[-_ ]?128"), "RIPEMD-160": token("ripemd[-_ ]?160"),
   DES: "\\bdes\\b|\\bEVP_des_", "3DES": "(?<![A-Za-z0-9])(?:3des|desede|tripledes)(?![A-Za-z0-9])|des[-_]ede3", RC4: "\\b(?:rc4|arc4)\\b",
   SEED: "\\bSEED[-_]|[\"']SEED[\"']",
@@ -75,7 +75,9 @@ const references: Record<string, string[]> = {
   "Key Exchange": ["https://csrc.nist.gov/projects/post-quantum-cryptography", "https://docs.openssl.org/3.5/man3/SSL_CTX_set1_curves/"],
 };
 export function authoredAdvice(name: string, category: string) {
-  const sourceReferences = references[category] ?? [];
+  const sourceReferences = name === "SHA-512"
+    ? ["https://csrc.nist.gov/pubs/fips/180-4/upd1/final", "https://docs.python.org/3/library/hashlib.html"]
+    : references[category] ?? [];
   const recommendation = category === "Asymmetric" || category === "Key Exchange"
     ? "Identify whether this use performs key establishment or signatures. Select a supported ML-KEM or ML-DSA migration for that purpose and verify interoperability."
     : category === "Protocol"
@@ -84,7 +86,7 @@ export function authoredAdvice(name: string, category: string) {
         ? "Review key size, nonce generation, authentication, and library support. Prefer a supported authenticated encryption construction when confidentiality is required."
         : "Establish whether the digest is a fingerprint, password operation, signature component, or authenticator before selecting a replacement.";
   return {
-    recommendation: name === "SHA-256" ? "Preserve ordinary SHA-256 fingerprints unless the application's security requirements justify a format change." : recommendation,
+    recommendation: ["SHA-256", "SHA-512"].includes(name) ? "Preserve ordinary " + name + " fingerprints unless the application's security requirements justify a format change." : recommendation,
     explanation: name + " matched a source pattern. Determine its actual security purpose and runtime configuration before assigning a migration action.",
     fixedExample: "Inventory the call site, document its inputs and consumers, then validate a purpose-specific replacement in staging.",
     realWorldAttack: "This pattern match alone does not establish an exploit or an incident. Review the algorithm's use with the cited technical references.",
@@ -94,6 +96,6 @@ export function authoredAdvice(name: string, category: string) {
     businessRisk: "Impact depends on the protected data, trust boundaries, and active use of the matched construct.",
     detectionConfidence: "Pattern evidence; human review required",
     sourceReferences,
-    contentProvenance: { version: "authored-2026-12-04", license: "MIT", method: "Independent patterns and original guidance; factual algorithm/API identifiers retained." },
+    contentProvenance: { version: name === "SHA-512" ? "authored-2026-12-10" : "authored-2026-12-04", license: "MIT", method: "Independent patterns and original guidance; factual algorithm/API identifiers retained." },
   };
 }

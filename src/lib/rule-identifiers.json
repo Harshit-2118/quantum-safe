@@ -628,5 +628,10 @@
     "ECDH P-521",
     "Key Exchange",
     "Medium"
+  ],
+  [
+    "SHA-512",
+    "Hash",
+    "Medium"
   ]
 ]

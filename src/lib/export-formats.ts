@@ -144,7 +144,7 @@ type CbomAsset = {
   nistQuantumSecurityLevel: number;
 };
 
-// Mapping for the algorithm families the 126-rule KB covers. Keys are
+// Mapping for selected algorithm families in the KB. Keys are
 // matched as case-insensitive prefixes of the rule/algorithm name.
 const CBOM_MAP: Array<[RegExp, CbomAsset]> = [
   // --- Asymmetric (Shor-broken) ---

@@ -1,0 +1,447 @@
+{
+  "schemaVersion": 1,
+  "labelStatus": "agent-proposed; independent review pending",
+  "scope": "Selected digest construction calls in four pinned source files; not whole-repository accuracy.",
+  "rulesSha256": "e06f09c3b95e341789aecdbefdc65d26ed9a7b7f506e34ea0c22efc19f7a4a08",
+  "metrics": {
+    "files": 4,
+    "repositories": 4,
+    "labeledOperations": 12,
+    "discoveredOperations": 12,
+    "missedOperations": 0,
+    "selectedOperationRecall": 1,
+    "precision": null,
+    "falseMigrationRecommendations": null,
+    "independentAccuracy": null
+  },
+  "perLanguage": [
+    {
+      "language": "Python",
+      "labeledOperations": 9,
+      "discoveredOperations": 9
+    },
+    {
+      "language": "JavaScript/TypeScript",
+      "labeledOperations": 3,
+      "discoveredOperations": 3
+    }
+  ],
+  "limitations": [
+    "Labels were proposed by the implementing agent, not an independent reviewer.",
+    "Selected digest calls in four source files are not representative of repository or language accuracy.",
+    "Non-operation sites include legitimate references; they are not automatically false positives.",
+    "Python flow counters expose reported skips/limits; zero unresolved calls does not establish complete traversal or resolution.",
+    "Review routing, recommendations and runtime protection are not scored by this benchmark."
+  ],
+  "cases": [
+    {
+      "id": "django-cache",
+      "sourceUrl": "https://github.com/django/django/blob/53155300b4967a7adff142b73b32add8ade44563/django/utils/cache.py",
+      "language": "Python",
+      "sha256": "481d14fe2f8c968700f64177f1f1912d26c7fc4127ba9c7acdd20eda22e8f727",
+      "lines": 455,
+      "parserVersion": "3.11.9",
+      "analyzerVersion": "python-ast-flow-8",
+      "pythonFlow": {
+        "resolvedCalls": 3,
+        "unresolvedCalls": 0,
+        "skippedCalls": {
+          "unsupported-function": 3
+        },
+        "limitReached": false
+      },
+      "operations": [
+        {
+          "line": 125,
+          "algorithm": "MD5",
+          "purpose": "HTTP cache key or ETag",
+          "discovered": true
+        },
+        {
+          "line": 356,
+          "algorithm": "MD5",
+          "purpose": "HTTP cache key or ETag",
+          "discovered": true
+        },
+        {
+          "line": 368,
+          "algorithm": "MD5",
+          "purpose": "HTTP cache key or ETag",
+          "discovered": true
+        },
+        {
+          "line": 380,
+          "algorithm": "MD5",
+          "purpose": "HTTP cache key or ETag",
+          "discovered": true
+        }
+      ],
+      "findingSites": [
+        {
+          "line": 20,
+          "algorithm": "MD5",
+          "assessment": "inventory-only",
+          "context": "import",
+          "staticFlow": false,
+          "rules": [
+            "MD5"
+          ]
+        },
+        {
+          "line": 125,
+          "algorithm": "MD5",
+          "assessment": "needs-review",
+          "context": "call",
+          "staticFlow": true,
+          "rules": [
+            "MD5"
+          ]
+        },
+        {
+          "line": 312,
+          "algorithm": "MD5",
+          "assessment": "inventory-only",
+          "context": "comment",
+          "staticFlow": false,
+          "rules": [
+            "MD5"
+          ]
+        },
+        {
+          "line": 356,
+          "algorithm": "MD5",
+          "assessment": "needs-review",
+          "context": "call",
+          "staticFlow": true,
+          "rules": [
+            "MD5"
+          ]
+        },
+        {
+          "line": 368,
+          "algorithm": "MD5",
+          "assessment": "needs-review",
+          "context": "call",
+          "staticFlow": false,
+          "rules": [
+            "MD5"
+          ]
+        },
+        {
+          "line": 380,
+          "algorithm": "MD5",
+          "assessment": "needs-review",
+          "context": "call",
+          "staticFlow": true,
+          "rules": [
+            "MD5"
+          ]
+        }
+      ],
+      "nonOperationSites": [
+        {
+          "line": 20,
+          "algorithm": "MD5",
+          "assessment": "inventory-only",
+          "context": "import",
+          "staticFlow": false,
+          "rules": [
+            "MD5"
+          ]
+        },
+        {
+          "line": 312,
+          "algorithm": "MD5",
+          "assessment": "inventory-only",
+          "context": "comment",
+          "staticFlow": false,
+          "rules": [
+            "MD5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "requests-auth",
+      "sourceUrl": "https://github.com/psf/requests/blob/76dfda3dbbe33933fa68700320ad889a3b97aa6a/src/requests/auth.py",
+      "language": "Python",
+      "sha256": "fdc8bb34a8a5a088b169ca13277d107b0bc94ee63ed5e89dd4f5569d9b2bb04c",
+      "lines": 354,
+      "parserVersion": "3.11.9",
+      "analyzerVersion": "python-ast-flow-8",
+      "pythonFlow": {
+        "resolvedCalls": 0,
+        "unresolvedCalls": 0,
+        "skippedCalls": {},
+        "limitReached": false
+      },
+      "operations": [
+        {
+          "line": 179,
+          "algorithm": "MD5",
+          "purpose": "HTTP Digest authentication or nonce derivation",
+          "discovered": true
+        },
+        {
+          "line": 187,
+          "algorithm": "SHA-1",
+          "purpose": "HTTP Digest authentication or nonce derivation",
+          "discovered": true
+        },
+        {
+          "line": 195,
+          "algorithm": "SHA-256",
+          "purpose": "HTTP Digest authentication or nonce derivation",
+          "discovered": true
+        },
+        {
+          "line": 203,
+          "algorithm": "SHA-512",
+          "purpose": "HTTP Digest authentication or nonce derivation",
+          "discovered": true
+        },
+        {
+          "line": 237,
+          "algorithm": "SHA-1",
+          "purpose": "HTTP Digest authentication or nonce derivation",
+          "discovered": true
+        }
+      ],
+      "findingSites": [
+        {
+          "line": 170,
+          "algorithm": "MD5",
+          "assessment": "needs-review",
+          "context": "string",
+          "staticFlow": false,
+          "rules": [
+            "MD5"
+          ]
+        },
+        {
+          "line": 174,
+          "algorithm": "MD5",
+          "assessment": "needs-review",
+          "context": "string",
+          "staticFlow": false,
+          "rules": [
+            "MD5"
+          ]
+        },
+        {
+          "line": 179,
+          "algorithm": "MD5",
+          "assessment": "needs-review",
+          "context": "call",
+          "staticFlow": false,
+          "rules": [
+            "Python hashlib md5",
+            "MD5"
+          ]
+        },
+        {
+          "line": 187,
+          "algorithm": "SHA-1",
+          "assessment": "needs-review",
+          "context": "call",
+          "staticFlow": false,
+          "rules": [
+            "Python hashlib sha1",
+            "SHA-1"
+          ]
+        },
+        {
+          "line": 190,
+          "algorithm": "SHA-256",
+          "assessment": "inventory-only",
+          "context": "string",
+          "staticFlow": false,
+          "rules": [
+            "SHA-256"
+          ]
+        },
+        {
+          "line": 195,
+          "algorithm": "SHA-256",
+          "assessment": "inventory-only",
+          "context": "call",
+          "staticFlow": false,
+          "rules": [
+            "SHA-256"
+          ]
+        },
+        {
+          "line": 198,
+          "algorithm": "SHA-512",
+          "assessment": "inventory-only",
+          "context": "string",
+          "staticFlow": false,
+          "rules": [
+            "SHA-512"
+          ]
+        },
+        {
+          "line": 203,
+          "algorithm": "SHA-512",
+          "assessment": "inventory-only",
+          "context": "call",
+          "staticFlow": false,
+          "rules": [
+            "SHA-512"
+          ]
+        },
+        {
+          "line": 237,
+          "algorithm": "SHA-1",
+          "assessment": "needs-review",
+          "context": "call",
+          "staticFlow": false,
+          "rules": [
+            "Python hashlib sha1",
+            "SHA-1"
+          ]
+        },
+        {
+          "line": 238,
+          "algorithm": "MD5",
+          "assessment": "needs-review",
+          "context": "string",
+          "staticFlow": false,
+          "rules": [
+            "MD5"
+          ]
+        }
+      ],
+      "nonOperationSites": [
+        {
+          "line": 170,
+          "algorithm": "MD5",
+          "assessment": "needs-review",
+          "context": "string",
+          "staticFlow": false,
+          "rules": [
+            "MD5"
+          ]
+        },
+        {
+          "line": 174,
+          "algorithm": "MD5",
+          "assessment": "needs-review",
+          "context": "string",
+          "staticFlow": false,
+          "rules": [
+            "MD5"
+          ]
+        },
+        {
+          "line": 190,
+          "algorithm": "SHA-256",
+          "assessment": "inventory-only",
+          "context": "string",
+          "staticFlow": false,
+          "rules": [
+            "SHA-256"
+          ]
+        },
+        {
+          "line": 198,
+          "algorithm": "SHA-512",
+          "assessment": "inventory-only",
+          "context": "string",
+          "staticFlow": false,
+          "rules": [
+            "SHA-512"
+          ]
+        },
+        {
+          "line": 238,
+          "algorithm": "MD5",
+          "assessment": "needs-review",
+          "context": "string",
+          "staticFlow": false,
+          "rules": [
+            "MD5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "etag",
+      "sourceUrl": "https://github.com/jshttp/etag/blob/ea49ad3e60e0642954d277f88d9db018038717bc/src/index.ts",
+      "language": "JavaScript/TypeScript",
+      "sha256": "9a89f4f0fd6c448b29efe2f7fc91a5cf8d506ebe0af59ea302298d6a5629f3bc",
+      "lines": 65,
+      "parserVersion": "5.9.3",
+      "analyzerVersion": "typescript-context-1",
+      "pythonFlow": null,
+      "operations": [
+        {
+          "line": 50,
+          "algorithm": "SHA-256",
+          "purpose": "HTTP ETag",
+          "discovered": true
+        },
+        {
+          "line": 51,
+          "algorithm": "SHA-256",
+          "purpose": "HTTP ETag",
+          "discovered": true
+        }
+      ],
+      "findingSites": [
+        {
+          "line": 50,
+          "algorithm": "SHA-256",
+          "assessment": "inventory-only",
+          "context": "call-argument",
+          "staticFlow": false,
+          "rules": [
+            "SHA-256"
+          ]
+        },
+        {
+          "line": 51,
+          "algorithm": "SHA-256",
+          "assessment": "inventory-only",
+          "context": "call-argument",
+          "staticFlow": false,
+          "rules": [
+            "SHA-256"
+          ]
+        }
+      ],
+      "nonOperationSites": []
+    },
+    {
+      "id": "cookie-signature",
+      "sourceUrl": "https://github.com/tj/node-cookie-signature/blob/b7bd4cb9500bfa5e696143f51d61e5f24f7a625d/index.js",
+      "language": "JavaScript/TypeScript",
+      "sha256": "6e749929d9d289d7ee635eeff67cbdf6f11c2859bc867f576b164a1fe54e6cb4",
+      "lines": 47,
+      "parserVersion": "5.9.3",
+      "analyzerVersion": "typescript-context-1",
+      "pythonFlow": null,
+      "operations": [
+        {
+          "line": 20,
+          "algorithm": "SHA-256",
+          "purpose": "Cookie HMAC authentication",
+          "discovered": true
+        }
+      ],
+      "findingSites": [
+        {
+          "line": 20,
+          "algorithm": "SHA-256",
+          "assessment": "inventory-only",
+          "context": "call-argument",
+          "staticFlow": false,
+          "rules": [
+            "SHA-256"
+          ]
+        }
+      ],
+      "nonOperationSites": []
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import ast
 
 HASHES = {
     "md4": "MD4", "md5": "MD5", "sha1": "SHA-1", "sha224": "SHA-224",
-    "sha256": "SHA-256", "sha3224": "SHA3-224",
+    "sha256": "SHA-256", "sha512": "SHA-512", "sha3224": "SHA3-224",
     "ripemd128": "RIPEMD-128", "ripemd160": "RIPEMD-160", "whirlpool": "Whirlpool",
 }
 MODULE_ATTRIBUTES = {
@@ -481,7 +481,7 @@ def analyze_flow(tree, text, filename="", project=None):
             argument = resolve(selected, env) if selected is not None else None
         else:
             algorithm = {"hashlib.md5": "MD5", "hashlib.sha1": "SHA-1",
-                         "hashlib.sha224": "SHA-224", "hashlib.sha256": "SHA-256",
+                         "hashlib.sha224": "SHA-224", "hashlib.sha256": "SHA-256", "hashlib.sha512": "SHA-512",
                          "hashlib.sha3_224": "SHA3-224"}.get(callee)
         if argument and argument["kind"] in ("symbol", "literal"):
             label = argument["value"].removeprefix("hashlib.") if argument["kind"] == "symbol" else argument["value"]

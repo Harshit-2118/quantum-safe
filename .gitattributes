@@ -1,0 +1,2 @@
+# Preserve upstream benchmark bytes on Windows and Linux.
+tests/real-sources/** text eol=lf

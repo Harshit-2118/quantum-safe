@@ -1,9 +1,17 @@
 # MVP acceptance checkpoint
 
-Scope frozen at source commit `9b411d4` on December 4, 2026. Updated December 5
+Historical scope frozen at source commit `9b411d4` on December 4, 2026. Updated December 5
 with verified live pilot evidence. No further Python features, dependency
 ecosystems, baseline comparison, SARIF or production deployment automation are
 admitted by this evidence update.
+
+On December 10, the owner started a separate [scanner quality track](SCANNER_QUALITY.md)
+prioritizing Python and JavaScript/TypeScript over further pilot application fixes.
+It adds SHA-512 inventory, web JS/TS syntax parity and a four-source development
+benchmark (11/12 selected operations before, 12/12 after). Q1 engineering checks
+are automated; independent labels, precision/false-recommendation evaluation and
+the broader Q2-Q5 gates remain pending. These changes do not close any provider,
+image digest, client, independent operator or deployed PQ migration gate below.
 
 ## Accepted engineering work
 

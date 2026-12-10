@@ -1,0 +1,111 @@
+# Scanner quality and coverage
+
+Updated December 10, 2026. Scanner quality is the active priority, starting with
+Python and JavaScript/TypeScript. Further Hex Quirky application fixes and the
+next deployed PQ migration are deferred while this work progresses. Existing
+provider, image identity, client and independent reproduction gates remain open.
+
+## What is supported today?
+
+| Surface | Current evidence and implementation | Important missing coverage |
+|---|---|---|
+| Python source, optional `--python-syntax` | AST classification and bounded import/alias/value/function/module/class/inheritance analysis, concentrated on supported digest APIs; project code is never executed | Broad semantic coverage of cryptography/PyCryptodome asymmetric, symmetric, X.509 and TLS APIs; arbitrary dynamic behavior; complete call graphs and purpose inference |
+| JavaScript/TypeScript source | Regex discovery with parsed comment/import/string/call-argument classification; CLI and uploaded web files now share this classification | Binding/alias resolution, constants at call sites, cross-function/module flow, comprehensive Node crypto and Web Crypto operations |
+| Java, Go, C#, C/C++, Rust, PHP, Ruby | Literal patterns demonstrated by short regression examples | Language-specific parsers, symbols/types, dependency resolution, flow and independently measured repository accuracy |
+| Other accepted source/config extensions | File discovery and matching patterns where applicable | Acceptance of an extension does not establish semantic language support; framework/config interpretation is incomplete |
+| Dependencies and runtime | Python declared requirements, supplied snapshots and explicit runtime inventory | Comparable resolved/transitive crypto inventories for npm, JVM, Go, .NET, Rust and other ecosystems |
+| Deployed TLS | Explicit endpoint probes with certificate validation and negotiated-group evidence where supported | Full application path discovery, every client/provider hop and certificate-signature migration; source text cannot prove negotiated protection |
+
+Python analysis is opt-in in the CLI and requires an explicitly selected interpreter.
+The web handler does not run the Python analyzer. Pasted text has no declared
+language and retains conservative pattern results. JS/TS parse failures retain
+findings; this does not make the parse complete. The web surface still needs the
+CLI's full coverage/omission reporting. No-findings and score 100 are not evidence
+that all cryptography was discovered or that an application is PQ-protected.
+
+## Reproducible real-source starter benchmark
+
+Four unmodified, pinned source files (921 lines) from Django, Requests, etag and
+cookie-signature supply 12 selected digest-construction labels. Upstream commits,
+Git blob hashes, source locations, license files and Requests' NOTICE are retained
+in [the manifest](../tests/real-sources/manifest.json). The runner verifies source
+bytes against the upstream Git blob before scanning and collapses overlapping
+generic/API rules at the same algorithm and line. This starter uses one labeled
+construction per algorithm/line; it does not evaluate multiple same-line calls.
+
+| Run | Python operations | JS/TS operations | Total discovered | Missed |
+|---|---|---|---|---|
+| Baseline scanner `a443284` | 8/9 | 3/3 | 11/12 | SHA-512 construction in Requests |
+| This change | 9/9 | 3/3 | 12/12 | None among these selected labels |
+
+The baseline and current JSON reports preserve all finding sites and non-operation
+references. The current report also includes Python's unresolved/skipped flow
+counters and limit flags; these count more than cryptographic operations and are
+not an accuracy denominator. Zero unresolved counters do not establish complete
+traversal: Requests has zero flow-resolved calls in this run, while its five
+labeled constructions are discovered through patterns. The reports make no precision or false-recommendation claim. The labels were
+proposed by the implementing agent; **independent label review is pending**.
+This is a development set selected after inspecting the code, with no holdout.
+12/12 is not 100% language accuracy, an independent evaluation, or a 95% product gate.
+The existing 20-sample synthetic accuracy corpus remains a separate regression
+check. Neither sample establishes accuracy on arbitrary repositories.
+
+The baseline exposed a missed inventory item, now fixed by an authored SHA-512
+rule and Python alias/factory resolution. SHA-512 stays inventory-only and earns
+no protection credit; its presence alone does not justify replacement. Django
+cache hashes and Requests HTTP Digest operations both use `usedforsecurity=False`.
+That flag is not a reliable purpose classifier. Their MD5/SHA-1 operations remain
+reviewable; automatic purpose classification and recommendation accuracy are open.
+
+After installation, with Python 3 available:
+
+```sh
+npm run evaluate:real -- --output benchmark.json
+npm run test:quality
+```
+
+The runner defaults to `python`. Set `QS_TEST_PYTHON` to the chosen interpreter
+(`$env:QS_TEST_PYTHON='C:\path\python.exe'` in PowerShell, or
+`QS_TEST_PYTHON=python3 npm run test:quality` on Linux). No target code is executed
+and the benchmark makes no network requests. `--check` fails if a labeled operation
+is missed; unknown/new findings remain visible and are not silently scored as false
+positives. Python parser failures and altered source bytes fail the run.
+
+## Path toward a credible 95% target
+
+This is a new quality track following the earlier frozen MVP checkpoint. It does
+not reopen claims that the pilot's privacy fixes completed a deployed PQ migration.
+
+| Checkpoint | Work | Acceptance gate |
+|---|---|---|
+| Q1: truthful baseline | Preserve scoring regressions; pin real source/license provenance; publish every selected miss and untriaged reference; document language maturity | Current starter and regression checks pass; independent accuracy explicitly unknown. Engineering work delivered, independent labels pending |
+| Q2: independent evaluation | Agree on inventory and review labels before tuning; have a different developer review labels and disagreements; reserve entire repositories as unseen holdout | At least 20 distinct projects, 200 positive operation sites and 100 negative/context cases **per priority language** across common crypto families; provenance, reviewer identities and exclusions published. Minimums are planning gates, not statistical proof |
+| Q3: deepen Python + JS/TS | JS/TS imports, aliases, immutable constants, shadowing/mutation and bounded flow; Python crypto library operations beyond digests; classify operation purpose conservatively | Tests include aliases, wrappers, generated/unsupported input, monkey-patching and ambiguous values. Every unsupported/limited analysis is visible; recommendations require purpose evidence |
+| Q4: measured quality | Evaluate frozen detectors against the untouched repository holdout; count overlapping rules once per labeled operation span; publish language and crypto-family breakdowns | At least 95% discovery precision **and** recall per priority language on the declared holdout; show TP/FP/FN, sample counts and 95% confidence intervals. Report review routing separately, including false migration recommendations and unknowns. No aggregate can conceal a weak language/family |
+| Q5: adoption evidence | Clean-install walkthrough, useful redacted inventory/decision report and independent operator reproduction; then a pilot with controllable TLS termination | Different developer reproduces commands/results. Deployed migration has before/after measurements, relevant-client compatibility and a demonstrated rollback; blocked/unknown connections remain explicit |
+
+For Q4, unknown or unsupported in-scope operations remain in the recall
+denominator. Precision requires reviewing **all emitted operation candidates** in
+the evaluation scope, not only checking known positives. References (comments,
+imports, documentation) and actual operations need separate labels. Assess advice
+against adjudicated purpose/action labels; publish false forced migrations and
+unknown recommendations separately. Zero forced replacements of ordinary approved
+fingerprints and zero protection claims from failed/unverified TLS evidence remain
+hard regression gates. If holdout cases inform a fix, move them to development and
+use a fresh holdout for the next independent claim.
+
+Whole-application discovery also requires symmetric/key-generation/signature/TLS
+APIs, dependencies, build artifacts and runtime boundaries. Add languages after
+their own evaluation gate. Universal 100% static detection is not a defensible
+target: runtime-loaded code, external services, native extensions and omitted
+artifacts require additional evidence. The practical target is high measured
+coverage within a declared scope, with honest unknowns outside it.
+
+## Independent review record
+
+Status: pending. A reviewer should annotate each selected construction's source
+span, canonical operation/algorithm, security purpose, expected review action and
+confidence; add missed operations and classify non-operation sites. Record their
+name/handle, date, commit, disagreements and resolution in a PR. Until that exists,
+leave independent accuracy, precision and false-recommendation fields null.
+CI, repeat Codex runs and these proposed labels are not another developer's review.

@@ -179,7 +179,7 @@ export function KnowledgeBase() {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search 126 rules — try 'kyber', 'SWEET32', 'TLS', 'bitcoin'..."
+              placeholder={`Search ${DETECTION_RULES.length} rules — try 'SHA-512', 'RSA', 'TLS'...`}
               className="pl-9"
               value={search}
               onChange={(e) => setSearch(e.target.value)}

@@ -1542,7 +1542,7 @@ export default function HomePage() {
                 </div>
                 <p className="text-sm font-semibold mb-1">Detect Weak Crypto</p>
                 <p className="text-xs text-muted-foreground">
-                  Scans for 126 known weak algorithms &amp; patterns — RSA-1024,
+                  Scans for {totalRules} crypto inventory and review patterns — RSA-1024,
                   MD5, SHA-1, DES, 3DES, RC4, TLS 1.0/1.1, PKCS#1 v1.5, weak DH
                   groups, ECB mode, and many more.
                 </p>

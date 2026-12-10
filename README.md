@@ -11,8 +11,11 @@ Built with **Next.js 16 · TypeScript · Tailwind CSS 4 · shadcn/ui · Recharts
 
 [Platform validation results](docs/VALIDATION.md)
 
-Current checkpoint: [frozen MVP acceptance ledger](docs/MVP_ACCEPTANCE.md).
-Python feature work, baseline comparison and SARIF are deferred. CLI inventory
+Current priority: [scanner quality and language coverage](docs/SCANNER_QUALITY.md),
+starting with Python and JavaScript/TypeScript. See the
+[two-minute walkthrough](docs/SCANNER_DEMO.md) and reproducible pinned-source benchmark.
+Other languages currently have pattern coverage, not equivalent semantic support.
+The earlier [MVP acceptance ledger](docs/MVP_ACCEPTANCE.md) remains historical evidence. CLI inventory
 schema 1.13 adds [migration action records, contract validation and restricted
 redacted exports](docs/REPORTS_AND_ACTIONS.md). Independent reproduction and a
 real deployed PQ migration remain explicit gates. The
@@ -53,7 +56,7 @@ The inventory reflects the bundled regex rules and requires review of each use.
 PQC mentions require confirmation of active use. Python dependency and runtime
 inventory, explicit TLS probes, and the OpenSSL staging recipe are available below.
 
-Findings carry an assessment and a reason. SHA-256 mentions and literal loopback
+Findings carry an assessment and a reason. SHA-256/SHA-512 mentions and literal loopback
 or reserved test HTTP destinations are inventory observations. Dynamic HTTP hosts
 and other rule matches require review. Private network HTTP still requires review.
 The fail-on threshold considers findings requiring review. Inventory observations
@@ -539,11 +542,11 @@ for supported versions, scope, commands, and acceptance gates.
 
 | Feature | Description |
 |---|---|
-| **126 detection rules** | Hashes, symmetric ciphers, asymmetric keys, protocols, key exchange — regex-based with line-number pinpointing |
+| **127 detection rules** | Hashes, symmetric ciphers, asymmetric keys, protocols, key exchange — regex-based with line-number pinpointing |
 | **Quantum Readiness Score v2.1** | 5-factor heuristic (see below) with grade A–F, factor breakdown, HNDL exposure and deadline urgency; unverified PQC text earns no credit |
 | **Migration Guide** | Per-finding modal with Overview / Fix / Threat Intel / Compliance tabs: original review guidance, evidence limits, technical references, and policy applicability |
-| **Knowledge Base** | Browse all 126 rules with live search, category & severity filters |
-| **9+ language support** | Python, Java, JavaScript/Node, Go, C#, PHP, Ruby, Rust, C/C++ + nginx, Apache, SSH, OpenSSL configs |
+| **Knowledge Base** | Browse all 127 rules with live search, category & severity filters |
+| **Language coverage** | Python has bounded digest-focused static flow; JS/TS have syntax classification; Java, Go, C#, PHP, Ruby, Rust and C/C++ have literal pattern coverage. See [coverage limits](docs/SCANNER_QUALITY.md) |
 | **Exports** | JSON, CSV, SARIF, CycloneDX CBOM, and printable reports |
 | **Finding triage** | Built-in offline analysis, with opt-in sharing to a configured model endpoint |
 | **Test suites** | `npm test` — 62 assertions (rule integrity, multi-language detection, false-positive regressions, precision/recall/F1) · `npm run stress` — depth, size ladder up to 16 MB, hostile shapes, 1000-file batch, throughput benchmarks |
@@ -641,11 +644,11 @@ Run `npm run test:scoring` for the direct, web API and CLI regression checks;
 │   │   ├── globals.css             # Tailwind 4 theme
 │   │   └── api/route.ts            # POST /api — scan endpoint (multipart: files[] / text)
 │   ├── components/
-│   │   ├── knowledge-base.tsx      # 126-rule browser (search/filter)
+│   │   ├── knowledge-base.tsx      # 127-rule browser (search/filter)
 │   │   ├── migration-guide-dialog.tsx
 │   │   └── ui/                     # shadcn/ui primitives
 │   └── lib/
-│       ├── crypto-rules.ts         # 126 detection rules + types
+│       ├── crypto-rules.ts         # 127 detection rules + types
 │       ├── scanner.ts              # Regex engine (pre-compiled, line-level)
 │       └── quantum-score.ts        # Score v2 engine
 ├── scripts/

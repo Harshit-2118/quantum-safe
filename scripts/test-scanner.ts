@@ -2,7 +2,7 @@
  * QuantumSafe Scanner — Comprehensive Test Suite v2
  * =================================================
  * Sections:
- *   1.  Rule integrity (126 rules, unique names, valid metadata, compilable regexes)
+ *   1.  Rule integrity (127 rules, unique names, valid metadata, compilable regexes)
  *   2.  Detection correctness across 9 languages
  *   3.  Configuration files (nginx / SSH / OpenSSL / Apache)
  *   4.  Protocols & cipher suites
@@ -85,7 +85,7 @@ console.log(`\n═══ QuantumSafe Scanner Test Suite v2 — ${DETECTION_RULES
 // =====================================================================
 console.log("── 1. Rule integrity ──");
 
-ok("Rule count is 126", DETECTION_RULES.length === 126, `got ${DETECTION_RULES.length}`);
+ok("Rule count is 127", DETECTION_RULES.length === 127, `got ${DETECTION_RULES.length}`);
 
 const ruleNames = DETECTION_RULES.map((r) => r.name);
 ok("All rule names unique", new Set(ruleNames).size === ruleNames.length,
@@ -93,7 +93,8 @@ ok("All rule names unique", new Set(ruleNames).size === ruleNames.length,
 
 ok("Every authored rule has reference and content provenance", DETECTION_RULES.every(rule =>
   rule.sourceReferences?.length && rule.sourceReferences.every(url => url.startsWith("https://")) &&
-  rule.contentProvenance?.license === "MIT" && rule.contentProvenance.version === "authored-2026-12-04"));
+  rule.contentProvenance?.license === "MIT" && rule.contentProvenance.version ===
+    (rule.name === "SHA-512" ? "authored-2026-12-10" : "authored-2026-12-04")));
 ok("Rules contain no inherited community quotes or incident claims", DETECTION_RULES.every(rule =>
   !/r\/crypto|r\/netsec|StackOverflow|Flame malware|CVE-/.test(JSON.stringify(rule))));
 ok("Deterministic seed variables are not cipher or random-call findings", scanText("SEED = 42\nrng = random.Random(SEED)\nVOCABULARY_SHA256 = digest", "generator.py").length === 0);
@@ -119,7 +120,7 @@ const enhanced = DETECTION_RULES.map((rule) => {
   return missingField;
 });
 ok("All rules compile as regexes", compileFails.length === 0, compileFails.join(", "));
-ok("All 126 rules have all 12 advisor fields populated", brokenRules === 0, `${brokenRules} rules incomplete`);
+ok("All 127 rules have all 12 advisor fields populated", brokenRules === 0, `${brokenRules} rules incomplete`);
 
 const validSeverity = DETECTION_RULES.every((r) => ["Critical", "High", "Medium"].includes(r.severity));
 const validCategory = DETECTION_RULES.every((r) =>
@@ -320,7 +321,7 @@ check("Precision: SHA-256/384/512 fire their own rules, not SHA-1 or MD5", `
 h1 = SHA-256
 h2 = SHA-384
 h3 = SHA-512
-`, ["SHA-256"], ["SHA-1", "MD5"], "hash.java", ["SHA-384", "SHA-512"]);
+`, ["SHA-256", "SHA-512"], ["SHA-1", "MD5"], "hash.java", ["SHA-384"]);
 
 check("Precision: salt/seed variables in code are not crypto rules", `
 const salt = await bcrypt.genSalt(12);

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { scanText, aggregateResults } from "@/lib/scanner";
 import { detectPqcSignals, type PqcAgility } from "@/lib/quantum-score";
 import type { ScanResult } from "@/lib/crypto-rules";
+import { annotateSource } from "@/lib/source-context";
 
 export async function POST(request: NextRequest) {
   try {
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
           const buffer = await file.arrayBuffer();
           const content = new TextDecoder("utf-8", { fatal: false }).decode(buffer);
           notePqc(content);
-          const findings = scanText(content, file.name);
+          const findings = annotateSource(content, file.name, scanText(content, file.name)).findings;
           allFindings.push(...findings);
         } catch {
           // Skip binary or unreadable files

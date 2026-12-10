@@ -37,6 +37,7 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
+    "tests/real-sources",
     "node_modules",
     "examples",
     "skills",

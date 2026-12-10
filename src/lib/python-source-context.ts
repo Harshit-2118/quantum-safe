@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { DETECTION_RULES, type Finding } from "./crypto-rules";
 
-export const PYTHON_CONTEXT_VERSION = "python-ast-flow-7";
+export const PYTHON_CONTEXT_VERSION = "python-ast-flow-8";
 export type PythonDynamicImport = { path: string; line: number; column: number; importer: string;
   module: string; status: "resolved" | "unresolved"; reason: string };
 export type PythonDynamicDispatch = { path: string; line: number; column: number; dispatcher: string;
@@ -132,7 +132,7 @@ export async function annotatePython(source: string, executable: string, finding
     if (existing) { existing.dataFlow = dataFlow; continue; }
     annotated.push({ id: "flow-" + call.start.line + "-" + call.start.column + "-" + rule.name, file: fileName, line: call.start.line, column: call.start.column,
       matchedText: call.matchedText, rule, explanation: "Static import and value tracking resolves this call to " + call.resolvedCallee + ". Review its actual use.",
-      assessment: rule.name === "SHA-256" ? "inventory-only" : "needs-review",
+      assessment: ["SHA-256", "SHA-512"].includes(rule.name) ? "inventory-only" : "needs-review",
       assessmentReason: "Bounded static evidence identifies " + call.algorithm + " at this call. Runtime execution and provider identity require verification.",
       sourceContext: { kind: "resolved-call", analyzerVersion: PYTHON_CONTEXT_VERSION, parserVersion: result.parserVersion }, dataFlow });
   }

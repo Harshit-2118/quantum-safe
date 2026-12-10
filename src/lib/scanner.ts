@@ -24,8 +24,8 @@ for (const rule of DETECTION_RULES) {
 const MAX_LINE_LENGTH = 2000;
 
 function assessMatch(rule: DetectionRule, matchedText: string) {
-  if (rule.name === "SHA-256") {
-    return { assessment: "inventory-only" as const, assessmentReason: "SHA-256 usage alone does not establish a weakness. Review its purpose and security requirements before changing it." };
+  if (["SHA-256", "SHA-512"].includes(rule.name)) {
+    return { assessment: "inventory-only" as const, assessmentReason: rule.name + " usage alone does not establish a weakness. Review its purpose and security requirements before changing it." };
   }
   if (rule.name === "HTTP (no TLS)") {
     if (/[{}$]/.test(matchedText)) {

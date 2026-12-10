@@ -1,9 +1,14 @@
 # QuantumSafe product requirements
 
-Version 1.4 - verified live location privacy rollout, December 5, 2026
+Version 1.5 - scanner quality track, December 10, 2026
 
-Scope remains frozen. Requirements retain their original acceptance conditions;
-the live privacy/runtime rollouts do not satisfy the deployed PQ migration gate.
+The owner has prioritized scanner quality, starting with Python and
+JavaScript/TypeScript, before further pilot application fixes. The prior frozen
+MVP checkpoint retains its original acceptance conditions; live privacy/runtime
+rollouts do not satisfy the deployed PQ migration gate. The new
+[quality track](SCANNER_QUALITY.md) defines independent evaluation and per-language
+95% precision/recall targets within a declared scope. These targets are not met
+by the starter benchmark. Independent reproduction remains pending.
 See [MVP acceptance](MVP_ACCEPTANCE.md), [pilot review](PILOT_ACCEPTANCE.md), and
 the [reviewed public evidence summary](evidence/hex-render-2026-12-05.json).
 Original planning date: December 4, 2026.
@@ -118,7 +123,7 @@ The initial product supports these roles in one repository. Organization-wide as
 
 ## Current implementation baseline
 
-The public repository contains the Next.js interface, 126 authored detection
+The public repository contains the Next.js interface, 127 authored detection
 rules and a local text/JSON CLI. Inventory schema 1.13 includes provenance,
 stable finding IDs, evidence-bound reviews and operator action records. Six
 committed report contracts, synthetic fixtures, restricted redacted CLI exports,
@@ -126,8 +131,12 @@ Python requirements/snapshot/runtime collection, explicit authenticated TLS
 probes, connection mapping and the OpenSSL 3.5 staging/rollback recipe are
 implemented and exercised by automated acceptance checks.
 
-Python analysis is frozen at `python-ast-flow-7`; no further language features,
-baseline comparison or SARIF enter this checkpoint. Dynamic source evidence
+The earlier checkpoint used `python-ast-flow-7`. The quality track adds SHA-512
+inventory and alias/factory resolution in `python-ast-flow-8`, web/CLI JS/TS syntax
+parity and a pinned four-file real-source development benchmark. Proposed labels
+cover 12 selected digest operations, with 11 discovered before the fix and 12 after.
+This does not establish independent precision, recommendation accuracy or broad
+language coverage. Baseline comparison and CLI SARIF remain deferred. Dynamic source evidence
 still requires purpose and ownership review. Deployed runtime import is explicit;
 the pilot's authorized manual rollout does not add automatic production deployment
 to the scanner. The source score remains a heuristic and cannot certify complete
