@@ -25,6 +25,13 @@ two algorithms passed to oauth-sign's shared HMAC helper. Context-isolation and
 helper-limit regressions supplement the previous suites. Independent accuracy and
 all provider/deployment gates remain open.
 
+`typescript-modules-4` adds a bounded CLI ES-module subset, project-bound review
+hashes and path-bearing caller evidence. Module tests cover ambiguity, cycles,
+exclusions, mutation and scope. Actual two-file production-source evidence links
+the migration action module to its hash helper while retaining known omitted
+dependencies as incomplete. This does not close independent accuracy or deployment
+gates, and CommonJS/package/dynamic linking remains unsupported.
+
 ## Accepted engineering work
 
 Inventory schema 1.13, stable IDs, evidence-bound review/action records, six report

@@ -1,6 +1,6 @@
 # JavaScript and TypeScript binding analysis
 
-Analyzer `typescript-interprocedural-3` runs automatically for `.js`, `.jsx`, `.mjs`,
+Analyzer `typescript-modules-4` runs automatically for `.js`, `.jsx`, `.mjs`,
 `.cjs`, `.ts`, `.tsx`, `.mts` and `.cts` files in the local CLI and uploaded web
 files. It uses the installed TypeScript parser and lexical binding checker with
 an in-memory, single-source host. It does not load project modules, read project
@@ -8,6 +8,9 @@ configuration, install packages or execute the scanned code. Pasted text without
 a language/file extension retains pattern-only analysis.
 
 ## Supported subset
+
+The CLI additionally supports a [bounded relative ES-module graph](JAVASCRIPT_MODULES.md).
+The single-file behavior below remains available for web uploads and isolated scans.
 
 - Named, renamed, default and namespace imports from `crypto` or `node:crypto`.
 - Literal CommonJS `require` with namespace or object-destructuring bindings.
@@ -74,7 +77,8 @@ exports, returns and passing the provider to unknown calls. Direct `eval` and
 resolutions. They cannot prove the absence of external or runtime monkey-patching.
 Existing pattern findings remain available for review.
 
-There is no cross-module call analysis, object/class method dispatch,
+CommonJS/package/dynamic module graphs and object/class method dispatch remain unsupported;
+the CLI's relative ES-module subset is described separately. There is no
 arbitrary dynamic dispatch, Web Crypto, CryptoJS, native-addon/provider verification,
 or comprehensive asymmetric/symmetric/TLS API coverage. Captured stable lexical
 bindings inside functions can resolve; function invocation is not established.
@@ -97,7 +101,8 @@ counters, so its shape/version is unchanged. `resolvedCallee`, `algorithm`,
 `evidence`, `conditional` and method `bounded-javascript-static-bindings` explain
 each direct resolution. Cross-function evidence uses method
 `bounded-javascript-interprocedural-flow` with `callChains` (caller and function
-definition lines). `interproceduralCalls` counts supported static helper expansions,
+definition lines). CLI cross-file evidence adds path fields, a project hash and
+method `bounded-javascript-cross-module-flow`. `interproceduralCalls` counts supported static helper expansions,
 not runtime invocations. The new analyzer
 version and flow evidence change review hashes; existing IDs for retained pattern
 findings remain stable, and prior reviews can become stale.

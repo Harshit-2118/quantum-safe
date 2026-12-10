@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "analyzerVersion": "typescript-modules-4",
+  "labelStatus": "agent-proposed; independent review pending",
+  "implementation": {
+    "status": "available",
+    "commit": "47c5ead669a52f90ac334092133ddb58c1b206bf",
+    "dirty": true
+  },
+  "projectHash": "3d6c55f70bdcfc977a613a3edf910718c542b4a8dbbd0bfb7c50177adced0a7d",
+  "scope": "Two actual QuantumSafe production files supplied as a partial source graph, not a whole-project acceptance scan.",
+  "sourceFiles": [
+    {
+      "path": "src/lib/cli-evidence.ts",
+      "sha256": "92496c419e5ff5ed93797cd9e227aecf0f4daecc42ef87b001de2dfe205d0206"
+    },
+    {
+      "path": "src/lib/migration-actions.ts",
+      "sha256": "8854ca1abd3b7a27a1637425cb658b0f6bd7949bdd297d86045abe15698fd421"
+    }
+  ],
+  "comparison": {
+    "baselineMode": "current engine in per-file mode without a module graph",
+    "baselineCrossFileSites": 0,
+    "afterMode": "bounded ES-module graph over the two supplied files",
+    "afterCrossFileSites": 1
+  },
+  "findings": [
+    {
+      "path": "src/lib/cli-evidence.ts",
+      "line": 8,
+      "column": 54,
+      "algorithm": "SHA-256",
+      "dataFlow": {
+        "resolvedCallee": "node:crypto.createHash",
+        "algorithm": "SHA-256",
+        "evidence": [
+          {
+            "line": 1,
+            "kind": "import",
+            "path": "src/lib/cli-evidence.ts"
+          },
+          {
+            "line": 8,
+            "kind": "literal",
+            "path": "src/lib/cli-evidence.ts"
+          },
+          {
+            "line": 8,
+            "kind": "call",
+            "path": "src/lib/cli-evidence.ts"
+          }
+        ],
+        "conditional": false,
+        "method": "bounded-javascript-cross-module-flow",
+        "projectHash": "3d6c55f70bdcfc977a613a3edf910718c542b4a8dbbd0bfb7c50177adced0a7d",
+        "callChains": [
+          [
+            {
+              "line": 88,
+              "functionLine": 8,
+              "path": "src/lib/migration-actions.ts",
+              "functionPath": "src/lib/cli-evidence.ts"
+            }
+          ],
+          [
+            {
+              "line": 87,
+              "functionLine": 8,
+              "path": "src/lib/migration-actions.ts",
+              "functionPath": "src/lib/cli-evidence.ts"
+            }
+          ],
+          [
+            {
+              "line": 60,
+              "functionLine": 8,
+              "path": "src/lib/migration-actions.ts",
+              "functionPath": "src/lib/cli-evidence.ts"
+            }
+          ],
+          [
+            {
+              "line": 43,
+              "functionLine": 8,
+              "path": "src/lib/cli-evidence.ts",
+              "functionPath": "src/lib/cli-evidence.ts"
+            }
+          ],
+          [
+            {
+              "line": 42,
+              "functionLine": 8,
+              "path": "src/lib/cli-evidence.ts",
+              "functionPath": "src/lib/cli-evidence.ts"
+            }
+          ],
+          [
+            {
+              "line": 38,
+              "functionLine": 8,
+              "path": "src/lib/cli-evidence.ts",
+              "functionPath": "src/lib/cli-evidence.ts"
+            }
+          ],
+          [
+            {
+              "line": 9,
+              "functionLine": 8,
+              "path": "src/lib/cli-evidence.ts",
+              "functionPath": "src/lib/cli-evidence.ts"
+            }
+          ]
+        ]
+      }
+    }
+  ],
+  "issues": [
+    {
+      "path": "src/lib/cli-evidence.ts",
+      "module": "./crypto-rules",
+      "reason": "missing-or-excluded-module"
+    },
+    {
+      "path": "src/lib/cli-evidence.ts",
+      "module": "../../package.json",
+      "reason": "missing-or-excluded-module"
+    },
+    {
+      "path": "src/lib/migration-actions.ts",
+      "module": "./report-contracts",
+      "reason": "missing-or-excluded-module"
+    }
+  ],
+  "incomplete": true,
+  "limitations": [
+    "Known omitted local dependencies keep this selected scope incomplete.",
+    "Caller evidence is static and does not establish runtime execution or PQ protection.",
+    "This compares analysis modes, not independent accuracy or two released scanner commits."
+  ]
+}

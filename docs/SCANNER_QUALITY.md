@@ -10,7 +10,7 @@ provider, image identity, client and independent reproduction gates remain open.
 | Surface | Current evidence and implementation | Important missing coverage |
 |---|---|---|
 | Python source, optional `--python-syntax` | AST classification and bounded import/alias/value/function/module/class/inheritance analysis, concentrated on supported digest APIs; project code is never executed | Broad semantic coverage of cryptography/PyCryptodome asymmetric, symmetric, X.509 and TLS APIs; arbitrary dynamic behavior; complete call graphs and purpose inference |
-| JavaScript/TypeScript source | Parsed context, imports/require, aliases, constants and bounded local helper parameter/return/closure flow for supported Node digest APIs; shared CLI/web-upload path | Sequential reassignment and branch merging, cross-module and object/class method flow, comprehensive Node crypto and Web Crypto operations |
+| JavaScript/TypeScript source | Parsed context, aliases/constants and local helper flow; CLI adds bounded relative ES-module imports/exports with project hashes | CommonJS/package/dynamic module graphs, sequential reassignment/branch merging, object/class methods, comprehensive Node crypto and Web Crypto operations; web uploads remain per-file |
 | Java, Go, C#, C/C++, Rust, PHP, Ruby | Literal patterns demonstrated by short regression examples | Language-specific parsers, symbols/types, dependency resolution, flow and independently measured repository accuracy |
 | Other accepted source/config extensions | File discovery and matching patterns where applicable | Acceptance of an extension does not establish semantic language support; framework/config interpretation is incomplete |
 | Dependencies and runtime | Python declared requirements, supplied snapshots and explicit runtime inventory | Comparable resolved/transitive crypto inventories for npm, JVM, Go, .NET, Rust and other ecosystems |
@@ -66,6 +66,13 @@ Apache-2.0 with its source commit/blob hash and license preserved; it is never
 executed. The prior baseline stays intact, while `interprocedural-baseline.json`
 records the expanded before run and `current.json` records the after run.
 This remains an agent-proposed development set with no independent accuracy claim.
+
+`typescript-modules-4` adds a separate [production-source module check](JAVASCRIPT_MODULES.md):
+one existing SHA-256 construction gains callers from another real QuantumSafe file,
+versus zero cross-file sites in per-file mode. The two-file graph deliberately
+reports omitted dependencies as incomplete. It does not alter the 14 selected
+algorithm-site labels or establish broader precision/recall. Synthetic module
+regressions cover new discovery through imported helper arguments and constants.
 
 The baseline exposed a missed inventory item, now fixed by an authored SHA-512
 rule and Python alias/factory resolution. SHA-512 stays inventory-only and earns

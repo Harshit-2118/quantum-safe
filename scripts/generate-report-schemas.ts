@@ -68,8 +68,10 @@ const handshake = { ...object({ outcome, certificateValidation: { enum: ["valid"
 const command = object({ output: text, exitCode: nullable({ type: "integer" }), errorCode: nullable(text) });
 const tls = object({ target: object({ host: text, port: text, origin: text }), observedAt: date, clientVersion: text,
   clientCapabilities: command, postQuantumAuthentication: { const: "not established" }, caSource: text, baseline: handshake, hybrid: handshake, scope: text });
-const flow = object({ resolvedCalls: count, unresolvedCalls: count, interproceduralCalls: count, skippedCalls: { type: "object", additionalProperties: count },
+const flowCounters = object({ resolvedCalls: count, unresolvedCalls: count, interproceduralCalls: count, skippedCalls: { type: "object", additionalProperties: count },
   limitReached: { type: "boolean" } }, ["resolvedCalls", "unresolvedCalls", "interproceduralCalls", "skippedCalls", "limitReached"], true);
+const flow = object({...flowCounters.properties,project:object({hash,modules:count,incomplete:{type:"boolean"},countersScope:nonempty,
+  issues:array(object({path:text,module:text,reason:nonempty})),aggregate:flowCounters},["hash","modules","incomplete","countersScope","issues"])},flowCounters.required,true);
 const snapshot = object({ schemaVersion: { const: "1.0" }, collectedAt: date, environmentId: nonempty,
   origin: { enum: ["local", "image-build", "deployed"] }, imageDigest: nullable({ type: "string", pattern: "^sha256:[a-f0-9]{64}$" }),
   pythonVersion: nonempty, opensslVersion: nullable(text), packages: array(object({ name: nonempty, version: nonempty })), errors: array(text) });

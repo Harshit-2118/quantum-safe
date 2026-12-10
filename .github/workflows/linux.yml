@@ -37,6 +37,9 @@ jobs:
           npm run test:context
           npm run test:javascript-flow
           npm run test:javascript-interprocedural
+          npm run test:javascript-modules
+          mkdir -p validation
+          npm run evaluate:javascript-project -- --output validation/js-modules-source.json
           QS_TEST_PYTHON=python3 npm run test:quality
           QS_TEST_PYTHON=python3 npm run test:python-context
           QS_TEST_PYTHON=python3 npm run test:python-flow
@@ -95,4 +98,6 @@ jobs:
           npm.cmd run test:javascript-flow
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm.cmd run test:javascript-interprocedural
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run test:javascript-modules
           exit $LASTEXITCODE

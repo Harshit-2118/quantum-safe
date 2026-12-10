@@ -12,6 +12,7 @@ import { pythonDeclarations, collectPython, validateSnapshot, type PythonSnapsho
 import { probeTLS, parseTarget, connectionReferences, type ConnectionReference } from "../src/lib/tls-inventory";
 import { annotateSource, SOURCE_CONTEXT_VERSION } from "../src/lib/source-context";
 import type { JavaScriptFlowSummary } from "../src/lib/javascript-flow";
+import { annotateJavaScriptProject, type JavaScriptInput } from "../src/lib/javascript-project";
 import { annotatePython, annotatePythonProject, PYTHON_CONTEXT_VERSION, type PythonFlowSummary, type PythonProjectSummary } from "../src/lib/python-source-context";
 
 const HELP = [
@@ -143,6 +144,8 @@ async function main() {
   let pythonProject: PythonProjectSummary | null = null;
   let pythonSourceBytes = 0;
   let pythonProjectSizeLimit = false;
+  const javascriptSources:JavaScriptInput[]=[];
+  let javascriptBytes=0, javascriptLimit=false;
   async function visit(directory: string): Promise<void> {
     let entries;
     try { entries = await readdir(directory, { withFileTypes: true }); }
@@ -195,6 +198,16 @@ async function main() {
             pythonSources.push({ path: relative, source: content, findings: rawFindings });
             pythonSourceBytes += size;
           }
+        } else if (/\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i.test(relative)) {
+          const size=Buffer.byteLength(content);
+          if(javascriptSources.length>=64 || size>1024*1024 || javascriptBytes+size>4*1024*1024) {
+            javascriptLimit=true;
+            const annotated=annotateSource(content,relative,rawFindings);
+            syntaxAnalysis.push({path:relative,status:"project-limit",flow:annotated.flowSummary});
+            findings.push(...identifyFindings(annotated.findings,content));
+          } else {
+            javascriptSources.push({path:relative,source:content,findings:rawFindings});javascriptBytes+=size;
+          }
         } else {
           const annotated = annotateSource(content, relative, rawFindings);
           syntaxAnalysis.push({ path: relative, status: annotated.status, flow: annotated.flowSummary });
@@ -211,6 +224,14 @@ async function main() {
     }
   }
   await visit(root);
+  if(javascriptSources.length) {
+    const project=annotateJavaScriptProject(javascriptSources,javascriptLimit);
+    for(const file of project.files) {
+      syntaxAnalysis.push({path:file.path,status:file.status,flow:file.flowSummary});
+      findings.push(...identifyFindings(file.findings,javascriptSources.find(source=>source.path===file.path)!.source));
+    }
+    syntaxAnalysis.sort((a,b)=>a.path.localeCompare(b.path,"en"));
+  }
   if (values["python-syntax"]) {
     const project = await annotatePythonProject(pythonSources, values["python-syntax"], pythonProjectSizeLimit);
     pythonProject = project.summary;
@@ -286,6 +307,7 @@ async function main() {
     syntaxAnalysis.some(file => /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i.test(file.path) && file.status !== "parsed") ||
     (Boolean(values["python-syntax"]) && syntaxAnalysis.some(file => /\.py$/i.test(file.path) && file.status !== "parsed")) ||
     syntaxAnalysis.some(file => file.flow?.limitReached) ||
+    syntaxAnalysis.some(file=>file.flow?.project?.incomplete) ||
     (pythonProject !== null && (pythonProject.status !== "parsed" || pythonProject.limitReached ||
       pythonProject.issues.some(issue => ["ambiguous-module", "ambiguous-export", "import-cycle", "parse-error",
         "import-depth-limit", "relative-import-outside-root", "module-mutation"].includes(issue.reason)))) ||

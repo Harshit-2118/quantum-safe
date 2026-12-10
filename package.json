@@ -31,7 +31,9 @@
     "evaluate:real": "tsx scripts/evaluate-real-sources.ts",
     "test:quality": "tsx scripts/test-scanner-quality.ts && tsx scripts/evaluate-real-sources.ts --check",
     "test:javascript-flow": "tsx scripts/test-javascript-flow.ts",
-    "test:javascript-interprocedural": "tsx scripts/test-javascript-interprocedural.ts"
+    "test:javascript-interprocedural": "tsx scripts/test-javascript-interprocedural.ts",
+    "test:javascript-modules": "tsx scripts/test-javascript-modules.ts",
+    "evaluate:javascript-project": "tsx scripts/evaluate-javascript-project.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

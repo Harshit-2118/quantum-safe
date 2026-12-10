@@ -2,7 +2,7 @@ import ts from "typescript";
 import type { Finding } from "./crypto-rules";
 import { analyzeJavaScript } from "./javascript-flow";
 
-export const SOURCE_CONTEXT_VERSION = "typescript-interprocedural-3";
+export const SOURCE_CONTEXT_VERSION = "typescript-modules-4";
 type Span = { start: number; end: number };
 function contains(spans: Span[], position: number) {
   let lower = 0;
@@ -18,7 +18,7 @@ function contains(spans: Span[], position: number) {
 }
 
 /** Add syntax evidence without executing the scanned project. */
-export function annotateSource(content: string, file: string, findings: Finding[]) {
+export function annotateSource(content: string, file: string, findings: Finding[], syntaxOnly = false) {
   if (!/\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i.test(file)) {
     return { status: "unsupported-language", findings };
   }
@@ -72,6 +72,7 @@ export function annotateSource(content: string, file: string, findings: Finding[
         }
         return { ...finding, sourceContext: context };
       });
+    if(syntaxOnly) return {status:"parsed",findings:annotated};
     const flow = analyzeJavaScript(source, annotated, SOURCE_CONTEXT_VERSION);
     return { status: "parsed", findings: flow.findings, flowSummary: flow.summary };
   } catch {

@@ -419,7 +419,7 @@
       "sha256": "9a89f4f0fd6c448b29efe2f7fc91a5cf8d506ebe0af59ea302298d6a5629f3bc",
       "lines": 65,
       "parserVersion": "5.9.3",
-      "analyzerVersion": "typescript-interprocedural-3",
+      "analyzerVersion": "typescript-modules-4",
       "pythonFlow": null,
       "javascriptFlow": {
         "resolvedCalls": 2,
@@ -475,7 +475,7 @@
       "sha256": "6e749929d9d289d7ee635eeff67cbdf6f11c2859bc867f576b164a1fe54e6cb4",
       "lines": 47,
       "parserVersion": "5.9.3",
-      "analyzerVersion": "typescript-interprocedural-3",
+      "analyzerVersion": "typescript-modules-4",
       "pythonFlow": null,
       "javascriptFlow": {
         "resolvedCalls": 1,
@@ -513,7 +513,7 @@
       "sha256": "d526ad85300203ff279417e44c4f2eb660901c733408a6cfe3bdf1b402e8b144",
       "lines": 146,
       "parserVersion": "5.9.3",
-      "analyzerVersion": "typescript-interprocedural-3",
+      "analyzerVersion": "typescript-modules-4",
       "pythonFlow": null,
       "javascriptFlow": {
         "resolvedCalls": 2,

@@ -64,6 +64,94 @@
                   },
                   "limitReached": {
                     "type": "boolean"
+                  },
+                  "project": {
+                    "type": "object",
+                    "properties": {
+                      "hash": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "modules": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "incomplete": {
+                        "type": "boolean"
+                      },
+                      "countersScope": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "issues": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "path": {
+                              "type": "string"
+                            },
+                            "module": {
+                              "type": "string"
+                            },
+                            "reason": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            }
+                          },
+                          "required": [
+                            "path",
+                            "module",
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 0
+                      },
+                      "aggregate": {
+                        "type": "object",
+                        "properties": {
+                          "resolvedCalls": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "unresolvedCalls": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "interproceduralCalls": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "skippedCalls": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "limitReached": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "resolvedCalls",
+                          "unresolvedCalls",
+                          "interproceduralCalls",
+                          "skippedCalls",
+                          "limitReached"
+                        ],
+                        "additionalProperties": true
+                      }
+                    },
+                    "required": [
+                      "hash",
+                      "modules",
+                      "incomplete",
+                      "countersScope",
+                      "issues"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [

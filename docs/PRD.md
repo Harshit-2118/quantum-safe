@@ -1,6 +1,6 @@
 # QuantumSafe product requirements
 
-Version 1.7 - JS/TS cross-function flow, December 10, 2026
+Version 1.8 - bounded JS/TS ES-module flow, December 10, 2026
 
 The owner has prioritized scanner quality, starting with Python and
 JavaScript/TypeScript, before further pilot application fixes. The prior frozen
@@ -158,6 +158,15 @@ expanded five-file development corpus improves from 12/14 at `5f36524` to 14/14.
 These are selected algorithm-site labels, not independent accuracy. Cross-module
 flow, receiver/method dispatch, broad crypto APIs and the independent quality gates
 remain open. Inventory schema 1.13 already accommodates these evidence fields.
+
+The next `typescript-modules-4` increment links captured relative ES imports and
+unambiguous exports/re-exports in the CLI. Path-bearing caller evidence and a
+captured-source project hash bind findings to that scope. A two-file production
+source check links migration action construction to the SHA-256 evidence helper;
+omitted dependencies remain explicitly incomplete. This is an analysis-mode
+comparison, not independent accuracy or a new vulnerability. CommonJS/package/
+dynamic graphs and object/class method dispatch remain open. See
+[module scope and acceptance evidence](JAVASCRIPT_MODULES.md).
 
 The [acceptance ledger](MVP_ACCEPTANCE.md) records implementation evidence and
 the still-open human, provider and deployed-migration gates. CI is not independent

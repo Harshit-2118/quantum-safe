@@ -387,7 +387,7 @@ Run npm run test:python-inheritance for the regression suite.
 
 ### JavaScript and TypeScript aliases and value flow
 
-The CLI and uploaded web files automatically use `typescript-interprocedural-3` for
+The CLI and uploaded web files use `typescript-modules-4` for
 supported Node crypto digest calls. Named/default/namespace imports, literal
 CommonJS require, destructuring, callable aliases and basic string constants or
 concatenation can add call-site findings beyond regex matches. Supported local
@@ -397,6 +397,14 @@ and uncertain provider bindings remain unresolved. See [supported APIs, examples
 limits and real-source evidence](docs/JAVASCRIPT_ANALYSIS.md).
 Run `npm run test:javascript-flow` and `npm run test:javascript-interprocedural`
 for the regression suites.
+
+The CLI also links supported helpers/constants across captured relative ES modules.
+Named/default/namespace imports and unambiguous re-exports gain path-bearing caller
+evidence and project-bound review hashes. Missing, excluded, cyclic, ambiguous or
+unsupported local module edges keep the graph incomplete (exit 2). CommonJS module
+graphs, packages, aliases and dynamic imports remain unresolved. See
+[limits and real production-source evidence](docs/JAVASCRIPT_MODULES.md).
+Run `npm run test:javascript-modules` for the module suite.
 
 The CLI annotates supported JavaScript and TypeScript files using the installed
 TypeScript parser, without executing scanned code. JSON schema 1.4 includes
