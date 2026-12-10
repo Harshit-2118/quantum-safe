@@ -6,7 +6,7 @@
     "reviewer": null,
     "evidence": null
   },
-  "scope": "Selected bound API call-site/operation labels in three pinned files; no whole-repository accuracy claim.",
+  "scope": "Selected bound API/operation labels in five pinned files; no whole-repository accuracy claim.",
   "cases": [
     {
       "id": "mitmproxy-certs",
@@ -162,6 +162,104 @@
           "assessment": "inventory-only",
           "keySize": "unverified",
           "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven."
+        }
+      ]
+    },
+    {
+      "id": "pyca-aead",
+      "file": "pyca-aead/source.py",
+      "repository": "pyca/cryptography",
+      "commit": "94852e345776d257539b88f8b0c81db9162198c3",
+      "upstreamPath": "tests/hazmat/primitives/test_aead.py",
+      "sourceUrl": "https://github.com/pyca/cryptography/blob/94852e345776d257539b88f8b0c81db9162198c3/tests/hazmat/primitives/test_aead.py",
+      "gitBlobSha": "dbac0b21cab0ebda558376a8cf751a36d4284576",
+      "licenseFile": "pyca-aead/LICENSE.BSD",
+      "licenseGitBlobSha": "ec1a29d34d6e419411c75523408aca72f705345c",
+      "license": "BSD-3-Clause OR Apache-2.0; both notices retained",
+      "operations": [
+        {
+          "line": 67,
+          "rule": "ChaCha20-Poly1305",
+          "operation": "symmetric-key-generation",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
+          "unsupportedReason": "unsupported-method-decorator"
+        },
+        {
+          "line": 68,
+          "rule": "ChaCha20-Poly1305",
+          "operation": "aead-configuration",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
+          "unsupportedReason": "unsupported-method-decorator"
+        },
+        {
+          "line": 85,
+          "rule": "ChaCha20-Poly1305",
+          "operation": "aead-configuration",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
+          "unsupportedReason": "unsupported-method-decorator"
+        },
+        {
+          "line": 88,
+          "rule": "ChaCha20-Poly1305",
+          "operation": "aead-configuration",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
+          "unsupportedReason": "unsupported-method-decorator"
+        },
+        {
+          "line": 584,
+          "rule": "AES-GCM",
+          "operation": "aead-configuration",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
+          "unsupportedReason": "unsupported-method-decorator"
+        },
+        {
+          "line": 671,
+          "rule": "AES-GCM",
+          "operation": "aead-configuration",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
+          "unsupportedReason": "unsupported-method-decorator"
+        },
+        {
+          "line": 54,
+          "rule": "ChaCha20-Poly1305",
+          "operation": "aead-configuration",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Module-level unsupported-provider negative control; API attempt does not prove runtime success."
+        }
+      ]
+    },
+    {
+      "id": "oauth-sign-api",
+      "file": "oauth-sign/source.js",
+      "repository": "request/oauth-sign",
+      "commit": "18a2513da6ba7a2c0cd8179170d7c296c7625137",
+      "upstreamPath": "index.js",
+      "sourceUrl": "https://github.com/request/oauth-sign/blob/18a2513da6ba7a2c0cd8179170d7c296c7625137/index.js",
+      "gitBlobSha": "6482f77b54be855f340d27aa67bce88c98cc8456",
+      "licenseFile": "oauth-sign/LICENSE",
+      "licenseGitBlobSha": "a4a9aee0c2fa14a2007895d018bfa06f0592fd34",
+      "license": "Apache-2.0",
+      "operations": [
+        {
+          "line": 8,
+          "rule": "Signature API",
+          "operation": "signature-configuration",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Source API attempt/configuration only; test validity and purpose require separate review."
         }
       ]
     }

@@ -45,7 +45,16 @@ async function main(){
       "Non-selected findings remain unreviewed, not automatically false positives.",
       "API/routing matches do not establish recommendation accuracy, nonce safety, key sizes or PQ protection."],cases};
   if(process.argv.includes("--check")){
-    assert.equal(report.metrics.missedApiSites,0,"Known labeled API misses remain");
+    const unexpectedMisses=all.filter(o=>!o.resolved&&!("unsupportedReason" in o));
+    assert.equal(unexpectedMisses.length,0,"Unexpected labeled API misses remain");
+    for(const entry of manifest.cases) for(const expected of entry.operations) {
+      if("unsupportedReason" in expected) {
+        const c=cases.find(c=>c.id===entry.id)!;
+        const classes=(c.flow as {classDefinitions?:{reason?:string}[]}|undefined)?.classDefinitions||[];
+        assert(classes.some(item=>item.reason===expected.unsupportedReason),"Declared unsupported reason must be reported by analyzer");
+        assert(!c.operations.find(o=>o.line===expected.line&&o.rule===expected.rule)?.resolved,"Review a formerly unsupported label before changing its expected state");
+      }
+    }
     assert.equal(report.metrics.assessmentMismatches,0,"Assessment routing differs from proposed labels");
     assert(resolved.every(o=>o.keySizeMatched),"Configured key-size evidence differs from proposed labels");
     assert(cases.every(c=>c.parserStatus==="parsed"&&!c.flow?.limitReached),"Source analysis was incomplete");

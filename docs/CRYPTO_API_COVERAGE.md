@@ -73,3 +73,24 @@ Next, broaden crypto-family samples and establish the Q2 repository holdout befo
 tuning against it. Full application coverage still needs more libraries, key-object
 and instance-method flow, dependency ecosystems, build/native artifacts and runtime
 boundaries. Independent measured 95% precision/recall remains a future gate.
+
+## December 11 expanded source check
+
+Added pinned PyCA AEAD tests and OAuth RSA-signature configuration to the API
+corpus. The corpus now has 22 proposed labels across five files: 16 resolved,
+six missed. All six misses are in Python classes rejected for unsupported method
+decorators; their bodies are not assumed to execute unchanged. The added module-level
+ChaCha constructor is resolved, as is OAuth signature configuration. Invalid-input
+tests remain API attempts, not verified cryptography or production vulnerabilities.
+
+The evaluator now permits only explicitly recorded unsupported misses whose reason
+is also present in analyzer output. Unexpected misses still fail. Known misses stay
+in the denominator and remain visible; a passing regression gate does not mean full
+coverage. `expanded-before.json` preserves the initial 21-label run before the added
+module-level control; `current.json` contains all 22. No detector resolution change
+was justified by these cases. Decorated-class body inventory remains a follow-up,
+requiring evidence distinct from modeled runtime dispatch. Independent review,
+precision and recommendation accuracy remain pending/null.
+
+PyCA source retains its license pointer plus both BSD and Apache license texts;
+OAuth source retains its Apache license. Commits and Git blobs are in the manifest.

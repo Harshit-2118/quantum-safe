@@ -14,3 +14,6 @@ Node's input is a workload. No upstream project security claim is made here.
 Run `npm run evaluate:api -- --check`; see
 [scope and review protocol](../../docs/CRYPTO_API_COVERAGE.md). Baseline and current
 snapshots are development evidence, never a held-out accuracy measurement.
+
+Expanded corpus: PyCA is BSD-3-Clause OR Apache-2.0 (both texts retained);
+OAuth is Apache-2.0. Six known unsupported decorated-class misses remain visible.
