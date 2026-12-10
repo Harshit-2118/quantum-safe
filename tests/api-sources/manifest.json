@@ -304,8 +304,7 @@
           "operation": "key-generation",
           "assessment": "needs-review",
           "keySize": "unverified",
-          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
-          "deferredReason": "unmodeled-promisify-and-switch"
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified."
         },
         {
           "line": 57,
@@ -313,8 +312,7 @@
           "operation": "key-generation",
           "assessment": "needs-review",
           "keySize": "unverified",
-          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
-          "deferredReason": "unmodeled-promisify-and-switch"
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified."
         },
         {
           "line": 65,
@@ -322,8 +320,7 @@
           "operation": "key-generation",
           "assessment": "needs-review",
           "keySize": "unverified",
-          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
-          "deferredReason": "unmodeled-promisify-and-switch"
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified."
         },
         {
           "line": 72,
@@ -331,8 +328,7 @@
           "operation": "key-generation",
           "assessment": "needs-review",
           "keySize": "unverified",
-          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
-          "deferredReason": "unmodeled-promisify-and-switch"
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified."
         },
         {
           "line": 89,
@@ -340,8 +336,7 @@
           "operation": "key-generation",
           "assessment": "needs-review",
           "keySize": "unverified",
-          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
-          "deferredReason": "unmodeled-promisify-and-switch"
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified."
         },
         {
           "line": 91,
@@ -349,8 +344,7 @@
           "operation": "key-generation",
           "assessment": "needs-review",
           "keySize": "unverified",
-          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
-          "deferredReason": "unmodeled-promisify-and-switch"
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified."
         }
       ]
     },

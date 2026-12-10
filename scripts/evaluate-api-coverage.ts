@@ -25,6 +25,10 @@ async function main(){
     const operations=entry.operations.map(expected=>{
       const candidate=result.findings.find(f=>f.line===expected.line&&f.rule.name===expected.rule&&
         (f.dataFlow as {operation?:string}|undefined)?.operation===expected.operation);
+      if(entry.id==="jose-keygen" && process.argv.includes("--check")) {
+        assert(candidate?.dataFlow?.conditional,"jose switch calls must remain conditional");
+        assert(candidate.dataFlow.evidence.some(e=>e.kind==="node-util-promisify"));
+      }
       if("expectedMethod" in expected && process.argv.includes("--check")) {
         assert.equal(candidate?.dataFlow?.method,expected.expectedMethod,"Declared body must retain inventory provenance");
         assert.equal(candidate?.dataFlow?.conditional,true);

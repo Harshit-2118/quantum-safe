@@ -197,3 +197,23 @@ No blanket claim of Node, Python or whole-repository coverage follows from this.
 run. Independent review remains pending; precision, independent accuracy and false
 migration recommendation rates remain null. Next work includes safe promisify
 binding semantics and more libraries/negative cases before any holdout claim.
+
+## December 11 jose wrapper resolution
+
+`typescript-promisify-6` recognizes a named (possibly aliased) `promisify` import
+from `util` or `node:util` applied directly to a bound Node `generateKeyPair`.
+Wrapper aliases reuse existing immutable-binding rules. A mutated/customized or
+escaped callback invalidates this inference. Shadowed, reassigned and unrelated
+wrappers are not accepted. Namespace/CommonJS util imports, custom promisifiers,
+arbitrary callback APIs and runtime branch-value evaluation remain unsupported.
+
+Switch/if branch calls are conditional source candidates, including calls inside
+async function bodies. Async helpers and switch bodies are not modeled as runtime
+function summaries; finding a literal key type does not prove invocation, success,
+key size or production security purpose. Evidence includes `node-util-promisify`.
+
+All six selected jose sites now resolve with conditional wrapper evidence: 32/32
+selected API sites across eight pinned files, versus 26/32 before. The historical
+before snapshots remain unchanged. Independent review stays pending; precision,
+independent accuracy and recommendation accuracy remain null. This development
+regression result is not a whole-language accuracy measurement.

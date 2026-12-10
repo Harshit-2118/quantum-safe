@@ -8,7 +8,7 @@
   },
   "implementation": {
     "status": "available",
-    "commit": "f71b1f0f84b319c94ace1969322515afc1fd8f48",
+    "commit": "e90c5f9ad61ae46990ccf94f449e9efcaa5c3e00",
     "dirty": true
   },
   "rulesSha256": "dc1b396d01d8a336655b56ae78d19e03c0318cd3e97154cbfa792b71ee94e27a",
@@ -16,8 +16,8 @@
   "metrics": {
     "files": 8,
     "labeledApiSites": 32,
-    "resolvedExpectedApiSites": 26,
-    "missedApiSites": 6,
+    "resolvedExpectedApiSites": 32,
+    "missedApiSites": 0,
     "assessmentMismatches": 0,
     "precision": null,
     "independentAccuracy": null,
@@ -237,7 +237,7 @@
       "parserStatus": "parsed",
       "flow": {
         "resolvedCalls": 2,
-        "unresolvedCalls": 35,
+        "unresolvedCalls": 36,
         "interproceduralCalls": 0,
         "skippedCalls": {},
         "limitReached": false
@@ -343,12 +343,12 @@
       "parserStatus": "parsed",
       "flow": {
         "resolvedCalls": 12,
-        "unresolvedCalls": 131,
+        "unresolvedCalls": 134,
         "interproceduralCalls": 12,
         "skippedCalls": {
           "unsupported-helper-signature": 5,
           "unsupported-helper-control-flow": 8,
-          "unknown-algorithm": 10
+          "unknown-algorithm": 13
         },
         "limitReached": false
       },
@@ -1688,11 +1688,11 @@
       "parserStatus": "parsed",
       "flow": {
         "resolvedCalls": 3,
-        "unresolvedCalls": 805,
+        "unresolvedCalls": 3242,
         "interproceduralCalls": 34,
         "skippedCalls": {
-          "unsupported-helper-control-flow": 42,
-          "unknown-algorithm": 3
+          "unsupported-helper-control-flow": 224,
+          "unknown-algorithm": 4
         },
         "limitReached": false
       },
@@ -1958,8 +1958,8 @@
       "sourceUrl": "https://github.com/panva/jose/blob/839b6dad41af850ced40c7a9badf1d725259aefc/dist/node/esm/runtime/generate.js",
       "parserStatus": "parsed",
       "flow": {
-        "resolvedCalls": 0,
-        "unresolvedCalls": 29,
+        "resolvedCalls": 11,
+        "unresolvedCalls": 7,
         "interproceduralCalls": 0,
         "skippedCalls": {},
         "limitReached": false
@@ -1973,10 +1973,44 @@
           "assessment": "needs-review",
           "keySize": "unverified",
           "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
-          "deferredReason": "unmodeled-promisify-and-switch",
-          "resolved": false,
-          "assessmentMatched": null,
-          "keySizeMatched": null,
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.generateKeyPair",
+            "algorithm": "RSA key generation",
+            "evidence": [
+              {
+                "line": 1,
+                "kind": "import"
+              },
+              {
+                "line": 2,
+                "kind": "import"
+              },
+              {
+                "line": 5,
+                "kind": "node-util-promisify"
+              },
+              {
+                "line": 5,
+                "kind": "binding"
+              },
+              {
+                "line": 50,
+                "kind": "literal"
+              },
+              {
+                "line": 50,
+                "kind": "call"
+              }
+            ],
+            "operation": "key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
           "otherReferencesAtSite": []
         },
         {
@@ -1986,10 +2020,44 @@
           "assessment": "needs-review",
           "keySize": "unverified",
           "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
-          "deferredReason": "unmodeled-promisify-and-switch",
-          "resolved": false,
-          "assessmentMatched": null,
-          "keySizeMatched": null,
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.generateKeyPair",
+            "algorithm": "EC key generation",
+            "evidence": [
+              {
+                "line": 1,
+                "kind": "import"
+              },
+              {
+                "line": 2,
+                "kind": "import"
+              },
+              {
+                "line": 5,
+                "kind": "node-util-promisify"
+              },
+              {
+                "line": 5,
+                "kind": "binding"
+              },
+              {
+                "line": 57,
+                "kind": "literal"
+              },
+              {
+                "line": 57,
+                "kind": "call"
+              }
+            ],
+            "operation": "key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
           "otherReferencesAtSite": []
         },
         {
@@ -1999,10 +2067,44 @@
           "assessment": "needs-review",
           "keySize": "unverified",
           "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
-          "deferredReason": "unmodeled-promisify-and-switch",
-          "resolved": false,
-          "assessmentMatched": null,
-          "keySizeMatched": null,
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.generateKeyPair",
+            "algorithm": "Ed25519",
+            "evidence": [
+              {
+                "line": 1,
+                "kind": "import"
+              },
+              {
+                "line": 2,
+                "kind": "import"
+              },
+              {
+                "line": 5,
+                "kind": "node-util-promisify"
+              },
+              {
+                "line": 5,
+                "kind": "binding"
+              },
+              {
+                "line": 65,
+                "kind": "literal"
+              },
+              {
+                "line": 65,
+                "kind": "call"
+              }
+            ],
+            "operation": "key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
           "otherReferencesAtSite": [
             "Ed25519"
           ]
@@ -2014,10 +2116,44 @@
           "assessment": "needs-review",
           "keySize": "unverified",
           "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
-          "deferredReason": "unmodeled-promisify-and-switch",
-          "resolved": false,
-          "assessmentMatched": null,
-          "keySizeMatched": null,
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.generateKeyPair",
+            "algorithm": "Ed448",
+            "evidence": [
+              {
+                "line": 1,
+                "kind": "import"
+              },
+              {
+                "line": 2,
+                "kind": "import"
+              },
+              {
+                "line": 5,
+                "kind": "node-util-promisify"
+              },
+              {
+                "line": 5,
+                "kind": "binding"
+              },
+              {
+                "line": 72,
+                "kind": "literal"
+              },
+              {
+                "line": 72,
+                "kind": "call"
+              }
+            ],
+            "operation": "key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
           "otherReferencesAtSite": [
             "Ed448"
           ]
@@ -2029,10 +2165,44 @@
           "assessment": "needs-review",
           "keySize": "unverified",
           "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
-          "deferredReason": "unmodeled-promisify-and-switch",
-          "resolved": false,
-          "assessmentMatched": null,
-          "keySizeMatched": null,
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.generateKeyPair",
+            "algorithm": "X25519",
+            "evidence": [
+              {
+                "line": 1,
+                "kind": "import"
+              },
+              {
+                "line": 2,
+                "kind": "import"
+              },
+              {
+                "line": 5,
+                "kind": "node-util-promisify"
+              },
+              {
+                "line": 5,
+                "kind": "binding"
+              },
+              {
+                "line": 89,
+                "kind": "literal"
+              },
+              {
+                "line": 89,
+                "kind": "call"
+              }
+            ],
+            "operation": "key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
           "otherReferencesAtSite": [
             "X25519"
           ]
@@ -2044,10 +2214,44 @@
           "assessment": "needs-review",
           "keySize": "unverified",
           "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
-          "deferredReason": "unmodeled-promisify-and-switch",
-          "resolved": false,
-          "assessmentMatched": null,
-          "keySizeMatched": null,
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.generateKeyPair",
+            "algorithm": "X448",
+            "evidence": [
+              {
+                "line": 1,
+                "kind": "import"
+              },
+              {
+                "line": 2,
+                "kind": "import"
+              },
+              {
+                "line": 5,
+                "kind": "node-util-promisify"
+              },
+              {
+                "line": 5,
+                "kind": "binding"
+              },
+              {
+                "line": 91,
+                "kind": "literal"
+              },
+              {
+                "line": 91,
+                "kind": "call"
+              }
+            ],
+            "operation": "key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
           "otherReferencesAtSite": [
             "X448"
           ]
@@ -2088,7 +2292,7 @@
           "line": 70,
           "rule": "Ed25519",
           "assessment": "needs-review",
-          "hasFlow": false
+          "hasFlow": true
         },
         {
           "line": 71,
@@ -2155,6 +2359,30 @@
           "rule": "X448",
           "assessment": "needs-review",
           "hasFlow": false
+        },
+        {
+          "line": 87,
+          "rule": "EC key generation",
+          "assessment": "needs-review",
+          "hasFlow": true
+        },
+        {
+          "line": 63,
+          "rule": "EC key generation",
+          "assessment": "needs-review",
+          "hasFlow": true
+        },
+        {
+          "line": 61,
+          "rule": "EC key generation",
+          "assessment": "needs-review",
+          "hasFlow": true
+        },
+        {
+          "line": 59,
+          "rule": "EC key generation",
+          "assessment": "needs-review",
+          "hasFlow": true
         }
       ]
     },

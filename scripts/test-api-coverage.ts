@@ -52,6 +52,19 @@ async function main(){
     'function run(c){c.generateKeyPairSync("rsa",options)}','c.generateKeyPairSync=custom;c.generateKeyPairSync("rsa",options);']){
     assert.equal(js(prefix+body).findings.filter(f=>f.dataFlow?.operation).length,0,body);
   }
+  const wrap='import {generateKeyPair as cb} from "node:crypto"; import {promisify as p} from "node:util"; const gen=p(cb);';
+  const branches=js(wrap+'async function run(type){switch(type){case "a": return await gen("rsa",options);default:return gen("x448",options)}}');
+  const generated=branches.findings.filter(f=>f.dataFlow?.operation==="key-generation");
+  assert.equal(generated.length,2);
+  assert(generated.every(f=>f.dataFlow?.conditional&&f.dataFlow.evidence.some(e=>e.kind==="node-util-promisify")));
+  assert(generated.every(f=>!f.dataFlow?.callChains?.length),"Branch inventory must not infer runtime callers");
+  for(const source of [
+    wrap+'cb[custom]=replacement;gen("rsa",options)',
+    wrap+'unknown(cb);gen("rsa",options)',
+    'import {generateKeyPair as cb} from "crypto"; import {promisify as p} from "other"; const gen=p(cb);gen("rsa",options)',
+    wrap+'function run(p){const local=p(cb);return local("rsa",options)}',
+    wrap+'gen=custom;gen("rsa",options)',
+  ]) assert(!js(source).findings.some(f=>f.dataFlow?.operation==="key-generation"),source);
   const jwt=js('import jwt from "jsonwebtoken";jwt.sign(data,key);');
   assert(!js(prefix+'c.createCipheriv("sha1",key,iv);').findings.some(f=>f.dataFlow),"Unsupported cipher names must not fall back to digest classification");
   assert(js(prefix+'c.generateKeyPairSync("rsa-unknown",{modulusLength:1024});').findings.some(f=>f.rule.name==="Key generation API"&&f.dataFlow?.keySizeStatus==="unverified"),"Unmodeled key types must not inherit RSA size semantics");

@@ -13,7 +13,7 @@ type Fn = ts.FunctionDeclaration | ts.FunctionExpression | ts.ArrowFunction;
 type Edge = { line: number; functionLine: number; path?: string; functionPath?: string };
 type Frame = { fn: Fn; env: Map<ts.Symbol, Value | undefined>; chain: Edge[]; history: Edge[][];
   parent?: Frame; invalid: boolean; conditional: boolean };
-type Value = { kind: "namespace" | "callee" | "literal" | "function" | "module"; text: string; evidence: Trace[];
+type Value = { kind: "promisifier" | "namespace" | "callee" | "literal" | "function" | "module"; text: string; evidence: Trace[];
   fn?: Fn; closure?: Frame; chains?: Edge[][]; conditional?: boolean };
 const APIS = new Set(["createHash", "createHmac", "hash","generateKeyPair","generateKeyPairSync",
   "createCipheriv","createDecipheriv","createSign","createVerify","sign","verify"]);
@@ -88,6 +88,9 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if (ts.isImportSpecifier(declaration)) {
       const clause = declaration.parent.parent;
       const name = (declaration.propertyName || declaration.name).text;
+      if (!declaration.isTypeOnly && !clause.isTypeOnly && name === "promisify" &&
+        ts.isStringLiteral(clause.parent.moduleSpecifier) && ["util","node:util"].includes(clause.parent.moduleSpecifier.text))
+        return {kind:"promisifier",text:"node:util.promisify",evidence:[trace(declaration,"import")]};
       if (!declaration.isTypeOnly && !clause.isTypeOnly && moduleName(clause.parent) && APIS.has(name))
         return { kind: "callee", text: name, evidence: [trace(declaration, "import")] };
       if (!declaration.isTypeOnly && !clause.isTypeOnly && project && ts.isStringLiteral(clause.parent.moduleSpecifier)) {
@@ -116,7 +119,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     }
     return false;
   };
-  let flowEnabled = false;
+  let flowEnabled = false, promisifyUnsafe = false;
   const resolveTarget = (target: ExportTarget | undefined, depth=0): Value | undefined => {
     if(!target || moduleObjectsUnsafe) return;
     if(++resolutions > 100000*scale || depth>20) {summary.limitReached=true;return;}
@@ -145,7 +148,15 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       return { kind: "namespace", text: "node:crypto", evidence: [trace(node, "require")] };
     if (ts.isFunctionExpression(node) || ts.isArrowFunction(node))
       return { kind: "function", text: "local-function", fn: node, closure: frame, evidence: [trace(node, "function")] };
-    if (ts.isCallExpression(node)) return flowEnabled ? evaluateCall(node, frame) : undefined;
+    if (ts.isCallExpression(node)) {
+      const wrapper = resolve(node.expression,depth+1,frame);
+      if(wrapper?.kind === "promisifier" && node.arguments.length===1 && !node.questionDotToken) {
+        const callback = resolve(node.arguments[0],depth+1,frame);
+        if(callback?.kind === "callee" && callback.text === "generateKeyPair" && !promisifyUnsafe)
+          return {...callback,evidence:[...callback.evidence,...wrapper.evidence,trace(node,"node-util-promisify")].slice(-16)};
+      }
+      return flowEnabled ? evaluateCall(node, frame) : undefined;
+    }
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
       const base = resolve(node.expression, depth + 1, frame);
       const key = ts.isElementAccessExpression(node) && node.argumentExpression ? resolve(node.argumentExpression, depth + 1, frame) : undefined;
@@ -246,6 +257,17 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     providerTainted=true;
     project.issues.push({path:source.fileName,module:"<project>",reason:"module-namespace-mutation-or-escape"});
   }
+  // A custom promisifier or escaped callback can change wrapper semantics.
+  for(const receiver of mutations) {
+    const value=resolve(receiver);
+    if(value?.kind === "callee" && value.text === "generateKeyPair") promisifyUnsafe=true;
+  }
+  for(const node of nodes) if(ts.isCallExpression(node)) {
+    for(const arg of node.arguments) {
+      const value=resolve(arg);
+      if(value?.kind === "callee" && value.text === "generateKeyPair" && resolve(node.expression)?.kind!=="promisifier") promisifyUnsafe=true;
+    }
+  }
   const result = findings.map(finding => ({ ...finding }));
   const active: Frame[] = [];
   const resolvedSites = new Set<string>();
@@ -257,7 +279,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if (ts.isCallExpression(node) && (node.questionDotToken ||
       ((ts.isPropertyAccessExpression(node.expression) || ts.isElementAccessExpression(node.expression)) && node.expression.questionDotToken))) return true;
     for (let parent = node.parent; parent; parent = parent.parent)
-      if (ts.isIfStatement(parent) || ts.isConditionalExpression(parent) || ts.isIterationStatement(parent, false) ||
+      if (ts.isIfStatement(parent) || ts.isSwitchStatement(parent) || ts.isConditionalExpression(parent) || ts.isIterationStatement(parent, false) ||
         (ts.isBinaryExpression(parent) && [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken,
           ts.SyntaxKind.QuestionQuestionToken].includes(parent.operatorToken.kind))) return true;
     return false;
