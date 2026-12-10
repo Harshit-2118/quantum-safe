@@ -446,17 +446,20 @@ function ScoreDashboard({ readiness }: { readiness: QuantumScoreReport }) {
             </div>
           )}
           {readiness.pqcSignals.length > 0 && (
-            <div className="rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-500/5 p-3">
-              <p className="text-xs font-semibold mb-2 flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
-                <Atom className="h-3.5 w-3.5" /> PQC signals found (crypto-agility credit)
+            <div className="rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-500/5 p-3">
+              <p className="text-xs font-semibold mb-2 flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+                <Atom className="h-3.5 w-3.5" /> Unverified PQC text references
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {readiness.pqcSignals.slice(0, 8).map((signal) => (
-                  <Badge key={signal} variant="outline" className="text-[10px] border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400">
+                  <Badge key={signal} variant="outline" className="text-[10px] border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-400">
                     {signal}
                   </Badge>
                 ))}
               </div>
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                Matches may be comments, TODOs, examples or strings. They add no readiness score credit.
+              </p>
             </div>
           )}
         </div>

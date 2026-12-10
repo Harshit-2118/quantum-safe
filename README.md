@@ -540,7 +540,7 @@ for supported versions, scope, commands, and acceptance gates.
 | Feature | Description |
 |---|---|
 | **126 detection rules** | Hashes, symmetric ciphers, asymmetric keys, protocols, key exchange — regex-based with line-number pinpointing |
-| **Quantum Readiness Score v2** | 5-factor weighted model (see below) with grade A–F, factor breakdown, HNDL exposure, deadline urgency & crypto-agility credit |
+| **Quantum Readiness Score v2.1** | 5-factor heuristic (see below) with grade A–F, factor breakdown, HNDL exposure and deadline urgency; unverified PQC text earns no credit |
 | **Migration Guide** | Per-finding modal with Overview / Fix / Threat Intel / Compliance tabs: original review guidance, evidence limits, technical references, and policy applicability |
 | **Knowledge Base** | Browse all 126 rules with live search, category & severity filters |
 | **9+ language support** | Python, Java, JavaScript/Node, Go, C#, PHP, Ruby, Rust, C/C++ + nginx, Apache, SSH, OpenSSL configs |
@@ -605,7 +605,7 @@ Run the stress suite on your target machine to record current performance and co
 
 The browser sends scanned text and files to the scanner server. Run the server locally to keep scans on your machine. The analyst offers offline triage on that same server. If an administrator configures `AI_BASE_URL`, `AI_API_KEY`, and `AI_MODEL`, selecting **Send to configured provider** sends the file name, matched text, and surrounding snippet to that endpoint. See `.env.example` for configuration.
 
-## 🧮 Quantum Readiness Score v2
+## 🧮 Quantum Readiness Score v2.1
 
 The score (0–100, grade A–F) is a weighted composite of five factors:
 
@@ -614,12 +614,22 @@ The score (0–100, grade A–F) is a weighted composite of five factors:
 | **Algorithmic Risk** | 35% | Severity-weighted deduction per unique vulnerable algorithm, amplified (capped) by usage frequency |
 | **HNDL Exposure** | 20% | Share of weighted risk in *harvest-now-decrypt-later* exposed paths: key exchange, asymmetric crypto, transport protocols |
 | **Migration Urgency** | 20% | Proximity of the earliest date stored in the matched rule metadata |
-| **Crypto-Agility** | 15% | Positive credit when post-quantum / hybrid primitives (ML-KEM, ML-DSA, Kyber, Dilithium, X25519MLKEM768…) already appear in the code |
+| **Crypto-Agility** | 15% | Fixed baseline: 40 with scored findings, 100 without them. Text references never raise it or establish runtime agility. |
 | **Remediation Effort** | 10% | Migration surface breadth: unique algorithms × affected files |
 
 **Grades:** `A` ≥ 85 Low Detected Risk · `B` ≥ 70 Prepared · `C` ≥ 55 Transitioning · `D` ≥ 40 At Risk · `F` < 40 Quantum-Vulnerable
 
-A scan with no matches scores 100/A. The score describes evidence found by the configured patterns in the scanned input. Dependencies, runtime configuration, and network paths require their own evidence.
+A scan with no scored findings scores 100/A. The score describes evidence found by the configured patterns in the scanned input. Dependencies, runtime configuration, and network paths require their own evidence.
+
+In v2.1, PQC mentions—including comments, TODOs, documentation, strings and
+executable-looking source—remain unverified inventory metadata and earn **no
+readiness credit**. The same scored findings receive the same numeric score and
+grade with or without those references. The five factor weights, reference-free
+baselines and report fields are retained; scores that previously received a text
+bonus may decrease. A 100/A result means no scored matches in the inspected input,
+not verified post-quantum protection. Runtime/TLS verification remains separate.
+Run `npm run test:scoring` for the direct, web API and CLI regression checks;
+`npm test` includes them too.
 
 ## 🗂 Project structure
 

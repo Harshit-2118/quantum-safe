@@ -19,8 +19,8 @@ export async function POST(request: NextRequest) {
     const allFindings: ReturnType<typeof scanText> = [];
     let totalFiles = 0;
 
-    // Crypto-agility signals: track post-quantum / hybrid primitives that
-    // already exist in the scanned codebase (feeds the score's agility factor).
+    // Inventory-only text references, including comments/TODOs. The scoring
+    // boundary never treats these as verified use or grants readiness credit.
     const agility: PqcAgility = { filesWithPqc: 0, signals: [] };
     const signalSet = new Set<string>();
     const notePqc = (content: string) => {

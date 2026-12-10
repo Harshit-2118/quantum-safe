@@ -381,9 +381,9 @@ ok("Multi-file scan: files counted, findings merged",
    `files=${multi.summary.totalFilesScanned} findings=${multi.summary.totalFindings}`);
 
 // =====================================================================
-// 8. QUANTUM READINESS SCORE v2
+// 8. QUANTUM READINESS SCORE v2.1
 // =====================================================================
-console.log("\n── 8. Quantum Readiness Score v2 ──");
+console.log("\n── 8. Quantum Readiness Score v2.1 ──");
 
 const cleanReport = buildQuantumScore([], 1);
 ok("Clean codebase scores 100 / grade A / Low Detected Risk",
@@ -440,13 +440,13 @@ ok("Urgency factor parses earliest NIST deadline from rule metadata",
    urgentReport.factors.find((f) => f.key === "urgency")!.detail.length > 10,
    `deadline="${md5Rule.migrationDeadline}"`);
 
-// Agility: PQC signals raise the agility factor
+// Agility: unverified text references must never raise the score.
 const noPqc = buildQuantumScore(scanText("h = MD5(data)", "a.py"), 1);
 const withPqc = buildQuantumScore(scanText("h = MD5(data)", "a.py"), 1, { filesWithPqc: 1, signals: ["ML-KEM-768", "Kyber"] });
 const noPqcAgility = noPqc.factors.find((f) => f.key === "agility")!.score;
 const withPqcAgility = withPqc.factors.find((f) => f.key === "agility")!.score;
-ok("Crypto-agility: PQC signals in code raise the agility factor (40 -> 85)",
-   withPqcAgility > noPqcAgility && noPqcAgility === 40 && withPqcAgility === 85,
+ok("Crypto-agility: unverified PQC references preserve the baseline (40 -> 40)",
+   withPqc.score === noPqc.score && noPqcAgility === 40 && withPqcAgility === 40,
    `noPqc=${noPqcAgility} withPqc=${withPqcAgility}`);
 
 ok("detectPqcSignals finds ML-KEM/Kyber/post-quantum terms",

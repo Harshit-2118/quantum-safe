@@ -310,7 +310,7 @@ async function main() {
       "Comments, imports, strings, and test fixtures can produce matches.",
       "Migration advice comes from bundled rule metadata and requires verification for the target library and protocol.",
       "Lines over 2000 characters are omitted by the scanner.",
-      "PQC text signals indicate mentions and require confirmation of active use.",
+      "PQC text signals are unverified mentions, including comments and TODOs; they earn no readiness credit and require confirmation of active use.",
       "Default exclusions and --exclude are applied. Git ignore files are not interpreted.",
     ],
     summary: { totalFilesScanned: scanned, totalFindings: findings.length,

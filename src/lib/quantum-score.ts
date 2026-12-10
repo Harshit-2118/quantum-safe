@@ -1,5 +1,5 @@
 /**
- * QuantumSafe Scanner — Quantum Readiness Score v2
+ * QuantumSafe Scanner — Quantum Readiness Score v2.1
  *
  * A multi-factor scoring model that replaces the naive linear deduction
  * (100 - critical*15 - high*8 - medium*3) with a weighted composite of
@@ -12,9 +12,8 @@
  *                                 (key exchange / asymmetric / protocol).
  *   3. Migration Urgency  (20%) — proximity of the earliest NIST/IETF
  *                                 deadline parsed from rule metadata.
- *   4. Crypto-Agility     (15%) — positive credit for post-quantum /
- *                                 hybrid primitives already present in the
- *                                 scanned code (ML-KEM, Kyber, ...).
+ *   4. Crypto-Agility     (15%) — fixed baseline; unverified text references
+ *                                 never establish active use or earn credit.
  *   5. Remediation Effort (10%) — breadth of the migration surface
  *                                 (unique algorithms x affected files).
  *
@@ -58,9 +57,9 @@ export interface TopRisk {
 }
 
 export interface PqcAgility {
-  /** number of scanned files that contain at least one PQC/hybrid reference */
+  /** Legacy field: files containing unverified text references; never scoring evidence. */
   filesWithPqc: number;
-  /** unique post-quantum terms found (e.g. "ML-KEM-768", "Kyber") */
+  /** Unverified text references, including comments/strings (e.g. "ML-KEM-768"). */
   signals: string[];
 }
 
@@ -106,7 +105,7 @@ const HNDL_CATEGORIES = new Set<string>(["Asymmetric", "Key Exchange", "Protocol
 
 const CURRENT_YEAR = new Date().getFullYear();
 
-/** Positive crypto-agility signals: post-quantum & hybrid primitives. */
+/** Inventory-only text references; these may be comments, TODOs, strings or examples. */
 const PQC_PATTERN =
   /ML-?KEM[\w-]*|ML-?DSA[\w-]*|SLH-?DSA[\w-]*|FN-?DSA[\w-]*|Kyber[\w-]*|Dilithium[\w-]*|SPHINCS\+?[\w-]*|X25519MLKEM768|X448MLKEM768|CHAMP\+?|\bHQC\b|\bPQC\b|post-?quantum/gi;
 
@@ -125,7 +124,7 @@ const GRADE_BANDS: { min: number; grade: Grade; level: string; tone: Tone; advic
     level: "Low Detected Risk",
     tone: "emerald",
     advice:
-      "Legacy quantum-vulnerable cryptography is largely absent or already replaced by PQC standards. Maintain agility, monitor NIST updates, and keep an inventory so new code stays quantum-safe.",
+      "Few or no scored pattern matches were found in the inspected input. This heuristic does not establish post-quantum protection; review coverage, cryptographic purpose and deployed connections.",
   },
   {
     min: 70,
@@ -165,7 +164,7 @@ const GRADE_BANDS: { min: number; grade: Grade; level: string; tone: Tone; advic
 
 const clamp = (n: number, min = 0, max = 100) => Math.min(max, Math.max(min, n));
 
-/** Extract unique PQC / hybrid terms from source text. */
+/** Extract unverified PQC/hybrid text references for inventory, not readiness credit. */
 export function detectPqcSignals(content: string): string[] {
   const found = new Set<string>();
   for (const match of content.matchAll(PQC_PATTERN)) {
@@ -249,14 +248,13 @@ export function buildQuantumScore(
         : `Earliest NIST/IETF deadline is ${earliest} (${yearsLeft} year${yearsLeft === 1 ? "" : "s"} left) for ${earliestName}.`;
 
   // ---- factor 4: crypto-agility ---------------------------------------
-  const agilityScore =
-    totalFindings === 0
-      ? 100
-      : clamp(40 + 25 * Math.min(agility.filesWithPqc, 2) + 10 * Math.min(agility.signals.length, 2));
+  // Preserve the pre-reference baseline and report shape. Even executable-looking
+  // source text cannot prove active deployment, compatibility or protection.
+  const agilityScore = totalFindings === 0 ? 100 : 40;
   const agilityDetail =
     agility.signals.length > 0
-      ? `PQC/hybrid usage detected (${[...agility.signals].slice(0, 4).join(", ")}${agility.signals.length > 4 ? ", …" : ""}) in ${agility.filesWithPqc} file(s) — a migration escape hatch exists.`
-      : "No post-quantum or hybrid primitives detected — no crypto-agility escape hatch yet.";
+      ? `Unverified PQC/hybrid text references (${[...agility.signals].slice(0, 4).join(", ")}${agility.signals.length > 4 ? ", …" : ""}). Comments, TODOs and other text do not establish active use and earn no readiness credit.`
+      : "Source text provides no verified crypto-agility evidence; no PQC readiness credit is awarded.";
 
   // ---- factor 5: remediation effort ------------------------------------
   const uniqueCount = byAlgorithm.size;
@@ -299,7 +297,9 @@ export function buildQuantumScore(
       label: "Crypto-Agility",
       score: agilityScore,
       weight: FACTOR_WEIGHTS.agility,
-      detail: totalFindings === 0 ? "No cryptography to migrate — maximally agile." : agilityDetail,
+      detail: totalFindings === 0
+        ? `Baseline for no scored findings; runtime crypto-agility is unverified. ${agilityDetail}`
+        : agilityDetail,
     },
     {
       key: "effort",
