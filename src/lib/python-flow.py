@@ -24,10 +24,11 @@ CRYPTOGRAPHY_MODULES = {
     "cryptography.hazmat.primitives.asymmetric.x25519", "cryptography.hazmat.primitives.ciphers",
     "cryptography.hazmat.primitives.ciphers.aead",
 }
+CRYPTOGRAPHY_MODULES.add("cryptography.hazmat.primitives.asymmetric.x448")
 MODULE_ATTRIBUTES.update({
     "cryptography": {"hazmat"}, "cryptography.hazmat": {"primitives"},
     "cryptography.hazmat.primitives": {"asymmetric", "ciphers"},
-    "cryptography.hazmat.primitives.asymmetric": {"rsa", "ec", "ed25519", "x25519"},
+    "cryptography.hazmat.primitives.asymmetric": {"rsa", "ec", "ed25519", "x25519", "x448"},
     "cryptography.hazmat.primitives.asymmetric.rsa": {"generate_private_key"},
     "cryptography.hazmat.primitives.asymmetric.ec": {"generate_private_key"},
     "cryptography.hazmat.primitives.asymmetric.ed25519": {"Ed25519PrivateKey"},
@@ -39,7 +40,10 @@ MODULE_ATTRIBUTES.update({
     "cryptography.hazmat.primitives.ciphers.aead.AESGCM": {"generate_key"},
     "cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305": {"generate_key"},
 })
+MODULE_ATTRIBUTES["cryptography.hazmat.primitives.asymmetric.x448"] = {"X448PrivateKey"}
+MODULE_ATTRIBUTES["cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey"] = {"generate"}
 CRYPTO_APIS = {
+    "cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey.generate": ("X448", "key-generation"),
     "cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key": ("RSA key generation", "key-generation"),
     "cryptography.hazmat.primitives.asymmetric.ec.generate_private_key": ("EC key generation", "key-generation"),
     "cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.generate": ("Ed25519", "key-generation"),

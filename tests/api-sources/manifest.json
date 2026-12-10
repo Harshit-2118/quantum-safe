@@ -6,7 +6,7 @@
     "reviewer": null,
     "evidence": null
   },
-  "scope": "Selected bound API/operation labels in five pinned files; no whole-repository accuracy claim.",
+  "scope": "Selected API/operation labels in eight pinned source files; not whole-project accuracy.",
   "cases": [
     {
       "id": "mitmproxy-certs",
@@ -260,6 +260,137 @@
           "assessment": "inventory-only",
           "keySize": "unverified",
           "rationale": "Source API attempt/configuration only; test validity and purpose require separate review."
+        }
+      ]
+    },
+    {
+      "id": "paramiko-rsa",
+      "file": "paramiko-rsa/source.py",
+      "repository": "paramiko/paramiko",
+      "commit": "e93073265bd7d3347ccf9f04fc1d37708edf5ea2",
+      "upstreamPath": "paramiko/rsakey.py",
+      "sourceUrl": "https://github.com/paramiko/paramiko/blob/e93073265bd7d3347ccf9f04fc1d37708edf5ea2/paramiko/rsakey.py",
+      "gitBlobSha": "6a473576e8af8c9799e7a7a5e45992b65446c270",
+      "licenseFile": "paramiko-rsa/LICENSE",
+      "licenseGitBlobSha": "d12bef0c5a9d251034217ab1e404412f43023492",
+      "license": "LGPL-2.1-or-later; upstream source and license retained",
+      "operations": [
+        {
+          "line": 189,
+          "rule": "RSA key generation",
+          "operation": "key-generation",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "expectedMethod": "python-declared-body-inventory"
+        }
+      ]
+    },
+    {
+      "id": "jose-keygen",
+      "file": "jose-keygen/source.js",
+      "repository": "panva/jose",
+      "commit": "839b6dad41af850ced40c7a9badf1d725259aefc",
+      "upstreamPath": "dist/node/esm/runtime/generate.js",
+      "sourceUrl": "https://github.com/panva/jose/blob/839b6dad41af850ced40c7a9badf1d725259aefc/dist/node/esm/runtime/generate.js",
+      "gitBlobSha": "a0f706ef3f7c158e5897c2a0c054e95d60505851",
+      "licenseFile": "jose-keygen/LICENSE",
+      "licenseGitBlobSha": "d0ec038a85d95944b66fec1b44cbb1ade45919b7",
+      "license": "MIT",
+      "operations": [
+        {
+          "line": 50,
+          "rule": "RSA key generation",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "deferredReason": "unmodeled-promisify-and-switch"
+        },
+        {
+          "line": 57,
+          "rule": "EC key generation",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "deferredReason": "unmodeled-promisify-and-switch"
+        },
+        {
+          "line": 65,
+          "rule": "Ed25519",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "deferredReason": "unmodeled-promisify-and-switch"
+        },
+        {
+          "line": 72,
+          "rule": "Ed448",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "deferredReason": "unmodeled-promisify-and-switch"
+        },
+        {
+          "line": 89,
+          "rule": "X25519",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "deferredReason": "unmodeled-promisify-and-switch"
+        },
+        {
+          "line": 91,
+          "rule": "X448",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "deferredReason": "unmodeled-promisify-and-switch"
+        }
+      ]
+    },
+    {
+      "id": "pyca-x448",
+      "file": "pyca-x448/source.py",
+      "repository": "pyca/cryptography",
+      "commit": "94852e345776d257539b88f8b0c81db9162198c3",
+      "upstreamPath": "tests/hazmat/primitives/test_x448.py",
+      "sourceUrl": "https://github.com/pyca/cryptography/blob/94852e345776d257539b88f8b0c81db9162198c3/tests/hazmat/primitives/test_x448.py",
+      "gitBlobSha": "0b4e0ff740a3acb2e451a9ce4e1cb6fc67ad6d55",
+      "licenseFile": "pyca-x448/LICENSE",
+      "licenseGitBlobSha": "ec1a29d34d6e419411c75523408aca72f705345c",
+      "license": "BSD-3-Clause OR Apache-2.0",
+      "operations": [
+        {
+          "line": 41,
+          "rule": "X448",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified."
+        },
+        {
+          "line": 176,
+          "rule": "X448",
+          "operation": "key-generation",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "expectedMethod": "python-declared-body-inventory"
+        },
+        {
+          "line": 182,
+          "rule": "X448",
+          "operation": "key-generation",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "expectedMethod": "python-declared-body-inventory"
         }
       ]
     }

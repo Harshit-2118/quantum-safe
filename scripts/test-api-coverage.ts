@@ -29,6 +29,7 @@ const nodeCases:[string,string,string,number?][]=[
   ['c.createVerify(runtimeDigest);',"Signature API","verification-configuration"],
 ];
 const pythonCases:[string,string,string,number?][]=[
+  ['from cryptography.hazmat.primitives.asymmetric.x448 import X448PrivateKey as Key\nKey.generate()',"X448","key-generation"],
   ['from cryptography.hazmat.primitives.asymmetric import rsa\nrsa.generate_private_key(public_exponent=65537,key_size=2048)',"RSA-2048","key-generation",2048],
   ['from cryptography.hazmat.primitives.asymmetric.rsa import generate_private_key as make\nmake(65537,1024)',"RSA-1024","key-generation",1024],
   ['import cryptography.hazmat.primitives.asymmetric.rsa\ncryptography.hazmat.primitives.asymmetric.rsa.generate_private_key(65537,size)',"RSA key generation","key-generation"],
@@ -111,7 +112,7 @@ class C:
   assert(!project.files.flatMap(f=>f.findings).some(f=>f.dataFlow?.operation),"A local provider root must not gain third-party API identity");
   const fixture=mkdtempSync(path.join(tmpdir(),"qs-apis-"));assert(path.resolve(fixture).startsWith(path.resolve(tmpdir())+path.sep));
   try{
-    writeFileSync(path.join(fixture,"app.js"),prefix+nodeCases[0][0]);writeFileSync(path.join(fixture,"app.py"),pythonCases[6][0]);
+    writeFileSync(path.join(fixture,"app.js"),prefix+nodeCases[0][0]);writeFileSync(path.join(fixture,"app.py"),pythonCases.find(c=>c[2]==="aead-configuration")![0]);
     const child=spawnSync(process.execPath,[path.resolve("node_modules/tsx/dist/cli.mjs"),"scripts/cli.ts",fixture,"--python-syntax",python,"--format","json"],{encoding:"utf8",timeout:30000});
     assert.equal(child.status,0,child.stderr);const report=JSON.parse(child.stdout);
     assertContract("inventory",report);assert(report.inventory.some((i:any)=>i.locations.some((l:any)=>l.dataFlow?.operation==="aead-configuration")));

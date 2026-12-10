@@ -8,16 +8,16 @@
   },
   "implementation": {
     "status": "available",
-    "commit": "2342291d61fd8502562d68dafd170ee2191e4268",
+    "commit": "f71b1f0f84b319c94ace1969322515afc1fd8f48",
     "dirty": true
   },
   "rulesSha256": "dc1b396d01d8a336655b56ae78d19e03c0318cd3e97154cbfa792b71ee94e27a",
-  "scope": "Selected bound API/operation labels in five pinned files; no whole-repository accuracy claim.",
+  "scope": "Selected API/operation labels in eight pinned source files; not whole-project accuracy.",
   "metrics": {
-    "files": 5,
-    "labeledApiSites": 22,
-    "resolvedExpectedApiSites": 22,
-    "missedApiSites": 0,
+    "files": 8,
+    "labeledApiSites": 32,
+    "resolvedExpectedApiSites": 26,
+    "missedApiSites": 6,
     "assessmentMismatches": 0,
     "precision": null,
     "independentAccuracy": null,
@@ -1812,6 +1812,633 @@
           "rule": "HMAC-SHA1",
           "assessment": "needs-review",
           "hasFlow": true
+        }
+      ]
+    },
+    {
+      "id": "paramiko-rsa",
+      "sourceUrl": "https://github.com/paramiko/paramiko/blob/e93073265bd7d3347ccf9f04fc1d37708edf5ea2/paramiko/rsakey.py",
+      "parserStatus": "parsed",
+      "flow": {
+        "resolvedCalls": 1,
+        "unresolvedCalls": 0,
+        "interproceduralCalls": 0,
+        "skippedCalls": {},
+        "limitReached": false,
+        "dynamicImports": [],
+        "dynamicDispatch": [],
+        "classDefinitions": [
+          {
+            "path": "paramiko-rsa/source.py",
+            "line": 35,
+            "name": "RSAKey",
+            "supported": false,
+            "reason": "unknown-or-unsupported-base",
+            "bases": [],
+            "mro": []
+          }
+        ],
+        "methodResolution": [],
+        "superResolution": []
+      },
+      "sourceSha256": "a87c8014636ff7500787171ef42422d05d097a39ff2805de34171d1590845065",
+      "operations": [
+        {
+          "line": 189,
+          "rule": "RSA key generation",
+          "operation": "key-generation",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "expectedMethod": "python-declared-body-inventory",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key",
+            "algorithm": "RSA key generation",
+            "evidence": [
+              {
+                "line": 28,
+                "kind": "import",
+                "path": "paramiko-rsa/source.py"
+              },
+              {
+                "line": 189,
+                "kind": "call",
+                "path": "paramiko-rsa/source.py"
+              },
+              {
+                "line": 180,
+                "kind": "declared-body-only",
+                "path": "paramiko-rsa/source.py"
+              }
+            ],
+            "operation": "key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "callChains": [],
+            "method": "python-declared-body-inventory"
+          },
+          "otherReferencesAtSite": []
+        }
+      ],
+      "unreviewedFindingSites": [
+        {
+          "line": 41,
+          "rule": "ssh-rsa",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 44,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 45,
+          "rule": "SHA-256",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 46,
+          "rule": "SHA-512",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 47,
+          "rule": "SHA-512",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 77,
+          "rule": "ssh-rsa",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 85,
+          "rule": "ssh-rsa",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 85,
+          "rule": "SHA-1",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 86,
+          "rule": "ssh-rsa",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 90,
+          "rule": "ssh-rsa",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 91,
+          "rule": "ssh-rsa",
+          "assessment": "needs-review",
+          "hasFlow": false
+        }
+      ]
+    },
+    {
+      "id": "jose-keygen",
+      "sourceUrl": "https://github.com/panva/jose/blob/839b6dad41af850ced40c7a9badf1d725259aefc/dist/node/esm/runtime/generate.js",
+      "parserStatus": "parsed",
+      "flow": {
+        "resolvedCalls": 0,
+        "unresolvedCalls": 29,
+        "interproceduralCalls": 0,
+        "skippedCalls": {},
+        "limitReached": false
+      },
+      "sourceSha256": "80edd5856354e4a48e41061680da9aa72582b030126f8a49b75de0b589e0787e",
+      "operations": [
+        {
+          "line": 50,
+          "rule": "RSA key generation",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "deferredReason": "unmodeled-promisify-and-switch",
+          "resolved": false,
+          "assessmentMatched": null,
+          "keySizeMatched": null,
+          "otherReferencesAtSite": []
+        },
+        {
+          "line": 57,
+          "rule": "EC key generation",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "deferredReason": "unmodeled-promisify-and-switch",
+          "resolved": false,
+          "assessmentMatched": null,
+          "keySizeMatched": null,
+          "otherReferencesAtSite": []
+        },
+        {
+          "line": 65,
+          "rule": "Ed25519",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "deferredReason": "unmodeled-promisify-and-switch",
+          "resolved": false,
+          "assessmentMatched": null,
+          "keySizeMatched": null,
+          "otherReferencesAtSite": [
+            "Ed25519"
+          ]
+        },
+        {
+          "line": 72,
+          "rule": "Ed448",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "deferredReason": "unmodeled-promisify-and-switch",
+          "resolved": false,
+          "assessmentMatched": null,
+          "keySizeMatched": null,
+          "otherReferencesAtSite": [
+            "Ed448"
+          ]
+        },
+        {
+          "line": 89,
+          "rule": "X25519",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "deferredReason": "unmodeled-promisify-and-switch",
+          "resolved": false,
+          "assessmentMatched": null,
+          "keySizeMatched": null,
+          "otherReferencesAtSite": [
+            "X25519"
+          ]
+        },
+        {
+          "line": 91,
+          "rule": "X448",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "deferredReason": "unmodeled-promisify-and-switch",
+          "resolved": false,
+          "assessmentMatched": null,
+          "keySizeMatched": null,
+          "otherReferencesAtSite": [
+            "X448"
+          ]
+        }
+      ],
+      "unreviewedFindingSites": [
+        {
+          "line": 9,
+          "rule": "JWT HS256",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 12,
+          "rule": "JWT HS256",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 59,
+          "rule": "secp256k1",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 64,
+          "rule": "Ed25519",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 69,
+          "rule": "Ed25519",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 70,
+          "rule": "Ed25519",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 71,
+          "rule": "Ed448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 74,
+          "rule": "Ed25519",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 74,
+          "rule": "Ed448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 77,
+          "rule": "ECDH",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 78,
+          "rule": "ECDH",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 79,
+          "rule": "ECDH",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 80,
+          "rule": "ECDH",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 88,
+          "rule": "X25519",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 90,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 93,
+          "rule": "X25519",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 93,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        }
+      ]
+    },
+    {
+      "id": "pyca-x448",
+      "sourceUrl": "https://github.com/pyca/cryptography/blob/94852e345776d257539b88f8b0c81db9162198c3/tests/hazmat/primitives/test_x448.py",
+      "parserStatus": "parsed",
+      "flow": {
+        "resolvedCalls": 7,
+        "unresolvedCalls": 0,
+        "interproceduralCalls": 0,
+        "skippedCalls": {},
+        "limitReached": false,
+        "dynamicImports": [],
+        "dynamicDispatch": [],
+        "classDefinitions": [
+          {
+            "path": "pyca-x448/source.py",
+            "line": 48,
+            "name": "TestX448Exchange",
+            "supported": false,
+            "reason": "unsupported-method-decorator",
+            "bases": [],
+            "mro": []
+          }
+        ],
+        "methodResolution": [],
+        "superResolution": []
+      },
+      "sourceSha256": "687832dad5ee5dfef15560b672c867e57e3e207ebc46b326aa5ed75787983910",
+      "operations": [
+        {
+          "line": 41,
+          "rule": "X448",
+          "operation": "key-generation",
+          "assessment": "needs-review",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey.generate",
+            "algorithm": "X448",
+            "evidence": [
+              {
+                "line": 16,
+                "kind": "import",
+                "path": "pyca-x448/source.py"
+              },
+              {
+                "line": 41,
+                "kind": "call",
+                "path": "pyca-x448/source.py"
+              }
+            ],
+            "operation": "key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "callChains": [],
+            "method": "bounded-python-static-flow"
+          },
+          "otherReferencesAtSite": []
+        },
+        {
+          "line": 176,
+          "rule": "X448",
+          "operation": "key-generation",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "expectedMethod": "python-declared-body-inventory",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey.generate",
+            "algorithm": "X448",
+            "evidence": [
+              {
+                "line": 16,
+                "kind": "import",
+                "path": "pyca-x448/source.py"
+              },
+              {
+                "line": 176,
+                "kind": "call",
+                "path": "pyca-x448/source.py"
+              },
+              {
+                "line": 173,
+                "kind": "declared-body-only",
+                "path": "pyca-x448/source.py"
+              }
+            ],
+            "operation": "key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "callChains": [],
+            "method": "python-declared-body-inventory"
+          },
+          "otherReferencesAtSite": []
+        },
+        {
+          "line": 182,
+          "rule": "X448",
+          "operation": "key-generation",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
+          "expectedMethod": "python-declared-body-inventory",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey.generate",
+            "algorithm": "X448",
+            "evidence": [
+              {
+                "line": 16,
+                "kind": "import",
+                "path": "pyca-x448/source.py"
+              },
+              {
+                "line": 182,
+                "kind": "call",
+                "path": "pyca-x448/source.py"
+              },
+              {
+                "line": 181,
+                "kind": "declared-body-only",
+                "path": "pyca-x448/source.py"
+              }
+            ],
+            "operation": "key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "callChains": [],
+            "method": "python-declared-body-inventory"
+          },
+          "otherReferencesAtSite": []
+        }
+      ],
+      "unreviewedFindingSites": [
+        {
+          "line": 16,
+          "rule": "X448",
+          "assessment": "inventory-only",
+          "hasFlow": false
+        },
+        {
+          "line": 31,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 46,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 52,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 187,
+          "rule": "X448",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 206,
+          "rule": "X448",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 235,
+          "rule": "X448",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 279,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 283,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 283,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 289,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": true
+        },
+        {
+          "line": 299,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 303,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 303,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 315,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 319,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 319,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 331,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 335,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 335,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 347,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 351,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
+        },
+        {
+          "line": 351,
+          "rule": "X448",
+          "assessment": "needs-review",
+          "hasFlow": false
         }
       ]
     }

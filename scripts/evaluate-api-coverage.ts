@@ -50,8 +50,12 @@ async function main(){
       "Non-selected findings remain unreviewed, not automatically false positives.",
       "API/routing matches do not establish recommendation accuracy, nonce safety, key sizes or PQ protection."],cases};
   if(process.argv.includes("--check")){
-    const unexpectedMisses=all.filter(o=>!o.resolved&&!("unsupportedReason" in o));
+    const unexpectedMisses=all.filter(o=>!o.resolved&&!("unsupportedReason" in o)&&!("deferredReason" in o));
     assert.equal(unexpectedMisses.length,0,"Unexpected labeled API misses remain");
+    for(const o of all) if("deferredReason" in o) {
+      assert.equal(o.deferredReason,"unmodeled-promisify-and-switch");
+      assert(!o.resolved,"Review newly resolved deferred labels before changing the regression gate");
+    }
     for(const entry of manifest.cases) for(const expected of entry.operations) {
       if("unsupportedReason" in expected) {
         const c=cases.find(c=>c.id===entry.id)!;

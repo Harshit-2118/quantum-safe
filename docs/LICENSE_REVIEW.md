@@ -113,3 +113,25 @@ retained in each directory; Node's full license includes its third-party notices
 The evaluator verifies both source and license bytes. Proposed labels and the
 original detector/evaluation code are authored for QuantumSafe; independent label
 review remains pending. See [coverage and review protocol](CRYPTO_API_COVERAGE.md).
+
+## December 11 broader-family evaluation
+
+Eight pinned files now provide 32 agent-proposed operation labels. Added Paramiko
+RSA generation (LGPL-2.1-or-later upstream source; its header and license retained),
+jose Node runtime generation (MIT), and PyCA X448 tests (dual BSD/Apache notices).
+These copied sources remain under their upstream terms, separate from the root
+license covering authored QuantumSafe code. Files are development fixtures, not
+executed application dependencies. Source/license blobs and commits are pinned.
+
+Before the X448 API model: 23/32 recognized, nine missed. After: 26/32 recognized,
+six missed. Paramiko RSA retains declared-body provenance. Python now recognizes
+bound `X448PrivateKey.generate` including aliases; sizes and runtime success remain
+unverified. jose's promisified callback and switch-driven generation stays explicitly
+unsupported. The six misses remain in the denominator; the check permits only
+named deferred cases and rejects unexpected misses or silently changed resolution.
+No blanket claim of Node, Python or whole-repository coverage follows from this.
+
+`families-before.json` preserves the before run; `current.json` contains the after
+run. Independent review remains pending; precision, independent accuracy and false
+migration recommendation rates remain null. Next work includes safe promisify
+binding semantics and more libraries/negative cases before any holdout claim.
