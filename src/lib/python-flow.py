@@ -703,7 +703,11 @@ def analyze_flow(tree, text, filename="", project=None):
         return value(item["kind"], item["value"], binding["trace"] + target["trace"] + name["trace"] +
                      item["trace"] + [evidence(node, "getattr-dispatch")])
 
+    body_inventory = [False]
+
     def invoke(node, binding, env, arguments=None, keywords=None, call_file=None, call_column=None):
+        if body_inventory[0]:
+            return None
         if binding and binding["kind"] == "object-init":
             kind, key = binding["value"]
             expected = 0 if kind == "instance" else 1
@@ -1048,7 +1052,12 @@ def analyze_flow(tree, text, filename="", project=None):
         return False, None
 
     def baseline(functions, stable):
-        for function in functions:
+        # Unsupported decorators block dispatch, but not lexical source inventory.
+        # Never register these methods as callable summaries or infer receiver types.
+        rejected = {spec["line"] for spec in classes.values() if spec["path"] == filename and not spec["supported"]}
+        extra = [method for cls in ast.walk(tree) if isinstance(cls, ast.ClassDef) and cls.lineno in rejected
+                 for method in cls.body if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        for function in list(functions) + [f for f in extra if f not in functions]:
             env = dict(stable)
             local = set().union(*(names_written(node) for node in function.body)) if function.body else set()
             parameters = function.args.posonlyargs + function.args.args + function.args.kwonlyargs
@@ -1058,7 +1067,17 @@ def analyze_flow(tree, text, filename="", project=None):
                 env.pop(name, None)
             if function.lineno in method_classes and "__class__" not in local:
                 env["__class__"] = value("class", method_classes[function.lineno], [])
-            block(function.body, env, True)
+            inventory = function in extra
+            before = len(calls)
+            body_inventory[0] = inventory
+            try:
+                block(function.body, env, True)
+            finally:
+                body_inventory[0] = False
+            if inventory:
+                for call in calls[before:]:
+                    call["callChains"] = []
+                    call["evidence"].append(evidence(function, "declared-body-only"))
 
     module_env = {name: value("symbol", "builtins." + name, []) for name in IMPLICIT_BUILTINS}
     if filename:

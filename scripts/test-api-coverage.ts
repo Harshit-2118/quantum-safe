@@ -84,6 +84,26 @@ async function main(){
     'from cryptography.hazmat.primitives.asymmetric import rsa\ndef run(rsa):\n return rsa.generate_private_key(65537,2048)',
     'from cryptography.hazmat.primitives.ciphers import aead\naead.AESGCM=custom\naead.AESGCM(key)',
   ]){const result=await annotatePython(source,python,scanText(source,"api.py"),"api.py");assert.equal(result.status,"parsed");assert(!result.findings.some(f=>f.dataFlow?.operation),source);}
+  const decorated = await annotatePython(`from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.asymmetric import rsa
+@replace_class
+class C:
+ @replace_method
+ def run(self, key):
+  AESGCM(key)
+  rsa.generate_private_key(65537, 1024)
+ @replace_method
+ def shadow(self, AESGCM):
+  AESGCM(key)
+ @replace_method
+ def helper(self):
+  return self.run(key)
+`,python,[],"decorated.py");
+  const bodies=decorated.findings.filter(f=>f.dataFlow?.method==="python-declared-body-inventory");
+  assert.equal(bodies.length,2);
+  assert(bodies.every(f=>f.assessment==="inventory-only"&&f.dataFlow?.conditional&&!f.dataFlow.callChains?.length));
+  assert(bodies.some(f=>f.rule.name==="RSA-1024"),"Classical keys in declared bodies are inventory, not verified runtime risk");
+  assert(decorated.flowSummary?.classDefinitions?.some(c=>!c.supported));
   const project=await annotatePythonProject([
     {path:"cryptography/patch.py",source:"value=1",findings:[]},
     {path:"app.py",source:pythonCases[0][0],findings:scanText(pythonCases[0][0],"app.py")}

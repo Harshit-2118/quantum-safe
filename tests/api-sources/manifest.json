@@ -184,7 +184,7 @@
           "assessment": "inventory-only",
           "keySize": "unverified",
           "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
-          "unsupportedReason": "unsupported-method-decorator"
+          "expectedMethod": "python-declared-body-inventory"
         },
         {
           "line": 68,
@@ -193,7 +193,7 @@
           "assessment": "inventory-only",
           "keySize": "unverified",
           "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
-          "unsupportedReason": "unsupported-method-decorator"
+          "expectedMethod": "python-declared-body-inventory"
         },
         {
           "line": 85,
@@ -202,7 +202,7 @@
           "assessment": "inventory-only",
           "keySize": "unverified",
           "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
-          "unsupportedReason": "unsupported-method-decorator"
+          "expectedMethod": "python-declared-body-inventory"
         },
         {
           "line": 88,
@@ -211,7 +211,7 @@
           "assessment": "inventory-only",
           "keySize": "unverified",
           "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
-          "unsupportedReason": "unsupported-method-decorator"
+          "expectedMethod": "python-declared-body-inventory"
         },
         {
           "line": 584,
@@ -220,7 +220,7 @@
           "assessment": "inventory-only",
           "keySize": "unverified",
           "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
-          "unsupportedReason": "unsupported-method-decorator"
+          "expectedMethod": "python-declared-body-inventory"
         },
         {
           "line": 671,
@@ -229,7 +229,7 @@
           "assessment": "inventory-only",
           "keySize": "unverified",
           "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
-          "unsupportedReason": "unsupported-method-decorator"
+          "expectedMethod": "python-declared-body-inventory"
         },
         {
           "line": 54,

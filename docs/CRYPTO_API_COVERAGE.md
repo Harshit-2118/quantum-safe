@@ -94,3 +94,19 @@ precision and recommendation accuracy remain pending/null.
 
 PyCA source retains its license pointer plus both BSD and Apache license texts;
 OAuth source retains its Apache license. Commits and Git blobs are in the manifest.
+
+## December 11 declared-body inventory
+
+`python-declared-body-10` inventories direct, statically bound calls in methods of
+unsupported classes without accepting those classes for runtime method resolution.
+Findings carry `python-declared-body-inventory` and `declared-body-only` evidence,
+are conditional and inventory-only, and contain no runtime call chains. Parameters
+and locally written names shadow module bindings. Helper invocation is disabled in
+this path; receiver types, decorator results and execution are not inferred.
+
+The six previously missed PyCA sites now have declared-body evidence: 22/22 selected
+API sites are recognized, with zero proposed routing mismatches. Unsupported class
+records remain present. This is source discovery, not proof of execution or valid
+parameters. Historical before results remain preserved. Independent review and
+precision/recommendation accuracy stay pending/null. Nested definitions and more
+complex decorator effects remain outside the dispatch model.

@@ -8,7 +8,7 @@
   },
   "implementation": {
     "status": "available",
-    "commit": "8b67882c52a5125c29fb40e9190f4e967dc4b7f5",
+    "commit": "2342291d61fd8502562d68dafd170ee2191e4268",
     "dirty": true
   },
   "rulesSha256": "dc1b396d01d8a336655b56ae78d19e03c0318cd3e97154cbfa792b71ee94e27a",
@@ -16,8 +16,8 @@
   "metrics": {
     "files": 5,
     "labeledApiSites": 22,
-    "resolvedExpectedApiSites": 16,
-    "missedApiSites": 6,
+    "resolvedExpectedApiSites": 22,
+    "missedApiSites": 0,
     "assessmentMismatches": 0,
     "precision": null,
     "independentAccuracy": null,
@@ -89,6 +89,42 @@
               "path": "mitmproxy-certs/source.py",
               "line": 152,
               "name": "Cert",
+              "builtin": false
+            }
+          },
+          {
+            "path": "mitmproxy-certs/source.py",
+            "line": 711,
+            "column": 16,
+            "classPath": "mitmproxy-certs/source.py",
+            "classLine": 152,
+            "className": "Cert",
+            "attribute": "from_pem",
+            "receiverKind": "class",
+            "status": "unresolved",
+            "reason": "unsupported-method-decorator",
+            "definingClass": {
+              "path": "mitmproxy-certs/source.py",
+              "line": 152,
+              "name": "Cert",
+              "builtin": false
+            }
+          },
+          {
+            "path": "mitmproxy-certs/source.py",
+            "line": 767,
+            "column": 20,
+            "classPath": "mitmproxy-certs/source.py",
+            "classLine": 536,
+            "className": "CertStore",
+            "attribute": "asterisk_forms",
+            "receiverKind": "class",
+            "status": "unresolved",
+            "reason": "unsupported-method-decorator",
+            "definingClass": {
+              "path": "mitmproxy-certs/source.py",
+              "line": 536,
+              "name": "CertStore",
               "builtin": false
             }
           }
@@ -952,7 +988,7 @@
       "sourceUrl": "https://github.com/pyca/cryptography/blob/94852e345776d257539b88f8b0c81db9162198c3/tests/hazmat/primitives/test_aead.py",
       "parserStatus": "parsed",
       "flow": {
-        "resolvedCalls": 3,
+        "resolvedCalls": 64,
         "unresolvedCalls": 0,
         "interproceduralCalls": 2,
         "skippedCalls": {},
@@ -1027,10 +1063,37 @@
           "assessment": "inventory-only",
           "keySize": "unverified",
           "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
-          "unsupportedReason": "unsupported-method-decorator",
-          "resolved": false,
-          "assessmentMatched": null,
-          "keySizeMatched": null,
+          "expectedMethod": "python-declared-body-inventory",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305.generate_key",
+            "algorithm": "ChaCha20-Poly1305",
+            "evidence": [
+              {
+                "line": 16,
+                "kind": "import",
+                "path": "pyca-aead/source.py"
+              },
+              {
+                "line": 67,
+                "kind": "call",
+                "path": "pyca-aead/source.py"
+              },
+              {
+                "line": 66,
+                "kind": "declared-body-only",
+                "path": "pyca-aead/source.py"
+              }
+            ],
+            "operation": "symmetric-key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "callChains": [],
+            "method": "python-declared-body-inventory"
+          },
           "otherReferencesAtSite": []
         },
         {
@@ -1040,10 +1103,37 @@
           "assessment": "inventory-only",
           "keySize": "unverified",
           "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
-          "unsupportedReason": "unsupported-method-decorator",
-          "resolved": false,
-          "assessmentMatched": null,
-          "keySizeMatched": null,
+          "expectedMethod": "python-declared-body-inventory",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305",
+            "algorithm": "ChaCha20-Poly1305",
+            "evidence": [
+              {
+                "line": 16,
+                "kind": "import",
+                "path": "pyca-aead/source.py"
+              },
+              {
+                "line": 68,
+                "kind": "call",
+                "path": "pyca-aead/source.py"
+              },
+              {
+                "line": 66,
+                "kind": "declared-body-only",
+                "path": "pyca-aead/source.py"
+              }
+            ],
+            "operation": "aead-configuration",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "callChains": [],
+            "method": "python-declared-body-inventory"
+          },
           "otherReferencesAtSite": []
         },
         {
@@ -1053,10 +1143,37 @@
           "assessment": "inventory-only",
           "keySize": "unverified",
           "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
-          "unsupportedReason": "unsupported-method-decorator",
-          "resolved": false,
-          "assessmentMatched": null,
-          "keySizeMatched": null,
+          "expectedMethod": "python-declared-body-inventory",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305",
+            "algorithm": "ChaCha20-Poly1305",
+            "evidence": [
+              {
+                "line": 16,
+                "kind": "import",
+                "path": "pyca-aead/source.py"
+              },
+              {
+                "line": 85,
+                "kind": "call",
+                "path": "pyca-aead/source.py"
+              },
+              {
+                "line": 83,
+                "kind": "declared-body-only",
+                "path": "pyca-aead/source.py"
+              }
+            ],
+            "operation": "aead-configuration",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "callChains": [],
+            "method": "python-declared-body-inventory"
+          },
           "otherReferencesAtSite": []
         },
         {
@@ -1066,10 +1183,37 @@
           "assessment": "inventory-only",
           "keySize": "unverified",
           "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
-          "unsupportedReason": "unsupported-method-decorator",
-          "resolved": false,
-          "assessmentMatched": null,
-          "keySizeMatched": null,
+          "expectedMethod": "python-declared-body-inventory",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305",
+            "algorithm": "ChaCha20-Poly1305",
+            "evidence": [
+              {
+                "line": 16,
+                "kind": "import",
+                "path": "pyca-aead/source.py"
+              },
+              {
+                "line": 88,
+                "kind": "call",
+                "path": "pyca-aead/source.py"
+              },
+              {
+                "line": 83,
+                "kind": "declared-body-only",
+                "path": "pyca-aead/source.py"
+              }
+            ],
+            "operation": "aead-configuration",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "callChains": [],
+            "method": "python-declared-body-inventory"
+          },
           "otherReferencesAtSite": []
         },
         {
@@ -1079,10 +1223,37 @@
           "assessment": "inventory-only",
           "keySize": "unverified",
           "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
-          "unsupportedReason": "unsupported-method-decorator",
-          "resolved": false,
-          "assessmentMatched": null,
-          "keySizeMatched": null,
+          "expectedMethod": "python-declared-body-inventory",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "cryptography.hazmat.primitives.ciphers.aead.AESGCM",
+            "algorithm": "AES-GCM",
+            "evidence": [
+              {
+                "line": 16,
+                "kind": "import",
+                "path": "pyca-aead/source.py"
+              },
+              {
+                "line": 584,
+                "kind": "call",
+                "path": "pyca-aead/source.py"
+              },
+              {
+                "line": 582,
+                "kind": "declared-body-only",
+                "path": "pyca-aead/source.py"
+              }
+            ],
+            "operation": "aead-configuration",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "callChains": [],
+            "method": "python-declared-body-inventory"
+          },
           "otherReferencesAtSite": []
         },
         {
@@ -1092,10 +1263,37 @@
           "assessment": "inventory-only",
           "keySize": "unverified",
           "rationale": "Source API attempt/configuration only; test validity and purpose require separate review.",
-          "unsupportedReason": "unsupported-method-decorator",
-          "resolved": false,
-          "assessmentMatched": null,
-          "keySizeMatched": null,
+          "expectedMethod": "python-declared-body-inventory",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "cryptography.hazmat.primitives.ciphers.aead.AESGCM",
+            "algorithm": "AES-GCM",
+            "evidence": [
+              {
+                "line": 16,
+                "kind": "import",
+                "path": "pyca-aead/source.py"
+              },
+              {
+                "line": 671,
+                "kind": "call",
+                "path": "pyca-aead/source.py"
+              },
+              {
+                "line": 669,
+                "kind": "declared-body-only",
+                "path": "pyca-aead/source.py"
+              }
+            ],
+            "operation": "aead-configuration",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "callChains": [],
+            "method": "python-declared-body-inventory"
+          },
           "otherReferencesAtSite": []
         },
         {
@@ -1137,6 +1335,336 @@
         {
           "line": 36,
           "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 80,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 99,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 100,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 108,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 109,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 125,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 126,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 135,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 136,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 158,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 187,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 194,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 195,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 202,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 209,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 210,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 224,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 225,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 233,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 234,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 248,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 249,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 257,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 258,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 273,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 274,
+          "rule": "ChaCha20-Poly1305",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 583,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 596,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 597,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 621,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 641,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 642,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 656,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 657,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 674,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 678,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 681,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 684,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 685,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 695,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 696,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 703,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 711,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 722,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 723,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 737,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 738,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 746,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 747,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 761,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 762,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 770,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 771,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 786,
+          "rule": "AES-GCM",
+          "assessment": "inventory-only",
+          "hasFlow": true
+        },
+        {
+          "line": 787,
+          "rule": "AES-GCM",
           "assessment": "inventory-only",
           "hasFlow": true
         },

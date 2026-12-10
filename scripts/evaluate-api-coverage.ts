@@ -25,6 +25,11 @@ async function main(){
     const operations=entry.operations.map(expected=>{
       const candidate=result.findings.find(f=>f.line===expected.line&&f.rule.name===expected.rule&&
         (f.dataFlow as {operation?:string}|undefined)?.operation===expected.operation);
+      if("expectedMethod" in expected && process.argv.includes("--check")) {
+        assert.equal(candidate?.dataFlow?.method,expected.expectedMethod,"Declared body must retain inventory provenance");
+        assert.equal(candidate?.dataFlow?.conditional,true);
+        assert(!candidate?.dataFlow?.callChains?.length,"Declared body must not claim runtime callers");
+      }
       return {...expected,resolved:Boolean(candidate),assessmentMatched:candidate?candidate.assessment===expected.assessment:null,
         keySizeMatched:candidate?candidate.dataFlow?.keySizeStatus===expected.keySize&&
           candidate.dataFlow?.keySizeBits===("keySizeBits" in expected?expected.keySizeBits:undefined):null,

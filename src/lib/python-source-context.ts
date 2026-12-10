@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { DETECTION_RULES, type Finding } from "./crypto-rules";
 import { isInventoryRule, API_REVIEW_REASON } from "./crypto-api";
 
-export const PYTHON_CONTEXT_VERSION = "python-crypto-api-9";
+export const PYTHON_CONTEXT_VERSION = "python-declared-body-10";
 export type PythonDynamicImport = { path: string; line: number; column: number; importer: string;
   module: string; status: "resolved" | "unresolved"; reason: string };
 export type PythonDynamicDispatch = { path: string; line: number; column: number; dispatcher: string;
@@ -124,10 +124,11 @@ export async function annotatePython(source: string, executable: string, finding
   for (const call of result.flow.calls) {
     const rule = DETECTION_RULES.find(item => item.name === call.algorithm);
     if (!rule || typeof call.matchedText !== "string") continue;
+    const declaredBody = call.evidence.some(step => step.kind === "declared-body-only");
     const dataFlow = { resolvedCallee: call.resolvedCallee, algorithm: call.algorithm, evidence: call.evidence,
       ...(call.operation?{operation:call.operation,algorithmStatus:call.algorithmStatus,keySizeStatus:call.keySizeStatus,
         ...(call.keySizeBits!==undefined?{keySizeBits:call.keySizeBits}:{})}:{}),
-      conditional: call.conditional, callChains: call.callChains, projectHash: project?.hash, method: "bounded-python-static-flow" };
+      conditional: call.conditional, callChains: call.callChains, projectHash: project?.hash, method: declaredBody ? "python-declared-body-inventory" : "bounded-python-static-flow" };
     const inCall = (finding: Finding) => {
       const column = finding.column ?? 1;
       return (finding.line > call.start.line || (finding.line === call.start.line && column >= call.start.column)) &&
@@ -142,6 +143,10 @@ export async function annotatePython(source: string, executable: string, finding
       assessment: isInventoryRule(rule.name) ? "inventory-only" : "needs-review",
       assessmentReason: call.operation?API_REVIEW_REASON:"Bounded static evidence identifies " + call.algorithm + " at this call. Runtime execution and provider identity require verification.",
       sourceContext: { kind: "resolved-call", analyzerVersion: PYTHON_CONTEXT_VERSION, parserVersion: result.parserVersion }, dataFlow });
+  }
+  for (const finding of annotated) if (finding.dataFlow?.method === "python-declared-body-inventory") {
+    finding.assessment = "inventory-only";
+    finding.assessmentReason = "Lexical inventory of a declared method body in an unsupported class. Decorators may replace or alter execution; runtime dispatch, parameter validity and protection are unverified.";
   }
   annotated.sort((left, right) => left.line - right.line || (left.column ?? 1) - (right.column ?? 1) || left.rule.name.localeCompare(right.rule.name));
   return { status: "parsed", findings: annotated,
