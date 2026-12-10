@@ -246,3 +246,11 @@ queue nor CI constitutes independent review; precision and accuracy remain null.
 Regression tests inject an incorrect operation into a negative span to confirm the
 gate fails, reject changed spans, check complete deterministic queue generation,
 and ensure review decisions remain pending. CI runs these via `npm run test:api`.
+
+## Implementation-team review checkpoint
+
+[All 189 original candidates were reviewed](IMPLEMENTATION_REVIEW.md) in source
+context: 39 review warnings now route to reference inventory and one incorrect
+family match was removed. The 32 selected operation and 17 negative gates still
+pass. Four disjoint repositories are reserved unopened as a starter holdout.
+Independent review, full Q2 sample sizes and Q4 accuracy remain pending.

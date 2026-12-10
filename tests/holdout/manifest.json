@@ -1,0 +1,49 @@
+{
+  "status": "reserved-unopened",
+  "reservedOn": "2026-12-11",
+  "repositories": [
+    {
+      "sourceInspected": false,
+      "labels": null,
+      "repository": "authlib/authlib",
+      "results": null,
+      "sourceFetched": false,
+      "scanned": false,
+      "commit": "399c6c4baa14a6f644c016a19354734278de6f97",
+      "language": "Python"
+    },
+    {
+      "sourceInspected": false,
+      "labels": null,
+      "repository": "pyauth/pyotp",
+      "results": null,
+      "sourceFetched": false,
+      "scanned": false,
+      "commit": "f1bb10af791fcfb240a8d002deaf22b5933d3908",
+      "language": "Python"
+    },
+    {
+      "sourceInspected": false,
+      "labels": null,
+      "repository": "hapijs/iron",
+      "results": null,
+      "sourceFetched": false,
+      "scanned": false,
+      "commit": "f4561238446e4ab487f691eb718fec00dee7dcae",
+      "language": "JavaScript"
+    },
+    {
+      "sourceInspected": false,
+      "labels": null,
+      "repository": "panva/openid-client",
+      "results": null,
+      "sourceFetched": false,
+      "scanned": false,
+      "commit": "0aff2a7d24eaa83c85ce71cfc3c343fd5ed0fc97",
+      "language": "TypeScript"
+    }
+  ],
+  "independentReview": "pending",
+  "scope": "Starter repository holdout reservation; not the full Q2 size gate. Untouched during this work; prior model exposure cannot be established.",
+  "schemaVersion": 1
+}

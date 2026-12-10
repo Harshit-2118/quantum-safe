@@ -32,7 +32,7 @@ const patterns: Record<string, string> = {
   "TLS ANON Cipher": "\\b(?:ADH|AECDH)[-_:]|\\bTLS_DH_anon_",
   Telnet: "\\btelnet://", "FTP (unencrypted)": "\\bftp://", WPA: "\\bWPA\\b(?![23])", "WPA2 TKIP": "\\bTKIP\\b",
   "HTTP (no TLS)": "http://[^\\s\\x22\\x27<>\\x60]+", "SMTP Plain": "\\bsmtp://", "LDAP (no TLS)": "\\bldap://",
-  "JWT HS256": "\\bHS256\\b", "JWT none algorithm": "\\balg[\"']?\\s*[:=]\\s*[\"']?none\\b",
+  "JWT HS256": "(?<![A-Za-z0-9_-])HS256(?![A-Za-z0-9_-])", "JWT none algorithm": "\\balg[\"']?\\s*[:=]\\s*[\"']?none\\b",
   "Kerberos DES": "\\bdes-cbc-(?:crc|md5)\\b", "DH Small Group": "\\bDH[-_ ](?:512|768|1024)\\b",
   "ECDH Weak Curve": "\\bECDH[-_ ]P[-_ ](?:192|224)\\b", ECDH: "\\bECDH\\b|\\bECDHE\\b",
   "DH-Group1-SHA1": "\\bdiffie-hellman-group1-sha1\\b", "DH-Group14-SHA1": "\\bdiffie-hellman-group14-sha1\\b",

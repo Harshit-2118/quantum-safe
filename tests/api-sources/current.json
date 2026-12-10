@@ -8,17 +8,17 @@
   },
   "implementation": {
     "status": "available",
-    "commit": "bc274a9c9e09028a48ef5f5804e34087b72c14c1",
+    "commit": "a4db77e2b198e3e6fa2d59975d33ad678eb996fa",
     "dirty": true
   },
-  "rulesSha256": "dc1b396d01d8a336655b56ae78d19e03c0318cd3e97154cbfa792b71ee94e27a",
+  "rulesSha256": "61b4b678a060ef4a2d8ef9d378e8386db51bfae90a58eea08a33f2f3e1a6167a",
   "scope": "Selected API/operation labels in eight pinned source files; not whole-project accuracy.",
   "manifestSha256": "36d3b61497f07f998e758d0972c5a45474cf74ece3a5b41b4fba58c075a43b19",
   "reviewStatus": "pending-independent-review",
   "metrics": {
     "negativeSites": 17,
     "negativeSiteFailures": 0,
-    "reviewCandidates": 189,
+    "reviewCandidates": 188,
     "files": 8,
     "labeledApiSites": 32,
     "resolvedExpectedApiSites": 32,
@@ -170,7 +170,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "import",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -190,7 +190,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -207,10 +207,10 @@
           "line": 255,
           "column": 35,
           "rule": "DSA",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "code",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -227,10 +227,10 @@
           "line": 256,
           "column": 21,
           "rule": "DSA",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -250,7 +250,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -291,7 +291,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -311,7 +311,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -331,7 +331,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -351,7 +351,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -371,7 +371,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -391,7 +391,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -455,13 +455,13 @@
         {
           "line": 255,
           "rule": "DSA",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 256,
           "rule": "DSA",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
@@ -533,7 +533,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -584,7 +584,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -777,7 +777,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -797,7 +797,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -817,7 +817,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -872,7 +872,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -922,7 +922,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -942,7 +942,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -992,7 +992,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1012,7 +1012,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1032,7 +1032,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1052,7 +1052,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1072,7 +1072,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1092,7 +1092,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1112,7 +1112,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1162,7 +1162,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1212,7 +1212,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1262,7 +1262,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1282,7 +1282,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1332,7 +1332,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1352,7 +1352,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1372,7 +1372,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1422,7 +1422,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1442,7 +1442,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1492,7 +1492,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1512,7 +1512,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1532,7 +1532,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1578,7 +1578,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1624,7 +1624,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1644,7 +1644,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1664,7 +1664,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1684,7 +1684,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1704,7 +1704,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1724,7 +1724,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1744,7 +1744,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1788,10 +1788,10 @@
           "line": 366,
           "column": 56,
           "rule": "ECDSA",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1808,10 +1808,10 @@
           "line": 370,
           "column": 56,
           "rule": "Ed25519",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -2442,13 +2442,13 @@
         {
           "line": 366,
           "rule": "ECDSA",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 370,
           "rule": "Ed25519",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         }
       ]
@@ -2551,7 +2551,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2611,7 +2611,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2652,7 +2652,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2698,7 +2698,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2744,7 +2744,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2790,7 +2790,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2836,7 +2836,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2882,7 +2882,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2928,7 +2928,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2974,7 +2974,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3020,7 +3020,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3066,7 +3066,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3112,7 +3112,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3158,7 +3158,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3204,7 +3204,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3250,7 +3250,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3296,7 +3296,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3342,7 +3342,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3388,7 +3388,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3434,7 +3434,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3480,7 +3480,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3526,7 +3526,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3572,7 +3572,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3618,7 +3618,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3664,7 +3664,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3710,7 +3710,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3756,7 +3756,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3802,7 +3802,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3848,7 +3848,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3894,7 +3894,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3940,7 +3940,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3986,7 +3986,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4032,7 +4032,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4078,7 +4078,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4124,7 +4124,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4170,7 +4170,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4216,7 +4216,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4262,7 +4262,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4308,7 +4308,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4354,7 +4354,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4400,7 +4400,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4446,7 +4446,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4492,7 +4492,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4538,7 +4538,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4584,7 +4584,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4630,7 +4630,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4676,7 +4676,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4722,7 +4722,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4768,7 +4768,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4814,7 +4814,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4860,7 +4860,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4906,7 +4906,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4952,7 +4952,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4998,7 +4998,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5044,7 +5044,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5090,7 +5090,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5136,7 +5136,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5182,7 +5182,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5228,7 +5228,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5274,7 +5274,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5320,7 +5320,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5366,7 +5366,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5412,7 +5412,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5455,10 +5455,10 @@
           "line": 1402,
           "column": 18,
           "rule": "AES-192",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -5475,10 +5475,10 @@
           "line": 1435,
           "column": 18,
           "rule": "AES-192",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6106,13 +6106,13 @@
         {
           "line": 1402,
           "rule": "AES-192",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 1435,
           "rule": "AES-192",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         }
       ]
@@ -6151,7 +6151,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -6214,7 +6214,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -6277,7 +6277,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -6335,7 +6335,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6355,7 +6355,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6375,7 +6375,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6395,7 +6395,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6412,10 +6412,10 @@
           "line": 120,
           "column": 15,
           "rule": "SHA-1",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6432,10 +6432,10 @@
           "line": 123,
           "column": 11,
           "rule": "HMAC-SHA1",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6452,10 +6452,10 @@
           "line": 123,
           "column": 16,
           "rule": "SHA-1",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6474,8 +6474,8 @@
           "rule": "SHA-256",
           "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6570,19 +6570,19 @@
         {
           "line": 120,
           "rule": "SHA-1",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 123,
           "rule": "SHA-1",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 123,
           "rule": "HMAC-SHA1",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
@@ -6655,10 +6655,10 @@
           "line": 41,
           "column": 13,
           "rule": "ssh-rsa",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6678,7 +6678,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "code",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6698,7 +6698,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "code",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6718,7 +6718,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "code",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6738,7 +6738,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "code",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6755,10 +6755,10 @@
           "line": 77,
           "column": 28,
           "rule": "ssh-rsa",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6778,7 +6778,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6798,7 +6798,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6818,7 +6818,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6835,10 +6835,10 @@
           "line": 90,
           "column": 14,
           "rule": "ssh-rsa",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6855,10 +6855,10 @@
           "line": 91,
           "column": 14,
           "rule": "ssh-rsa",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6878,7 +6878,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -6962,7 +6962,7 @@
         {
           "line": 41,
           "rule": "ssh-rsa",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
@@ -6992,7 +6992,7 @@
         {
           "line": 77,
           "rule": "ssh-rsa",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
@@ -7016,13 +7016,13 @@
         {
           "line": 90,
           "rule": "ssh-rsa",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 91,
           "rule": "ssh-rsa",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         }
       ]
@@ -7062,30 +7062,10 @@
           "line": 9,
           "column": 15,
           "rule": "JWT HS256",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
-            "parserVersion": "5.9.3"
-          },
-          "dataFlow": null,
-          "reviewer": null,
-          "decision": null,
-          "purpose": null,
-          "recommendedAction": null,
-          "rationale": null
-        },
-        {
-          "candidateId": "95ab11dba1ba825afeb1f11ab473330add53c328b6ef0f0e0a7307d55df4d6ed",
-          "sourceUrl": "https://github.com/panva/jose/blob/839b6dad41af850ced40c7a9badf1d725259aefc/dist/node/esm/runtime/generate.js#L12",
-          "sourceBlob": "a0f706ef3f7c158e5897c2a0c054e95d60505851",
-          "line": 12,
-          "column": 23,
-          "rule": "JWT HS256",
-          "proposedAssessment": "needs-review",
-          "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7105,7 +7085,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7159,7 +7139,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7213,7 +7193,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7267,7 +7247,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7287,7 +7267,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7341,7 +7321,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7392,10 +7372,10 @@
           "line": 64,
           "column": 15,
           "rule": "Ed25519",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7415,7 +7395,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7466,10 +7446,10 @@
           "line": 69,
           "column": 23,
           "rule": "Ed25519",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7489,7 +7469,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7540,10 +7520,10 @@
           "line": 71,
           "column": 23,
           "rule": "Ed448",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7563,7 +7543,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7614,10 +7594,10 @@
           "line": 74,
           "column": 114,
           "rule": "Ed25519",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7634,10 +7614,10 @@
           "line": 74,
           "column": 126,
           "rule": "Ed448",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7654,10 +7634,10 @@
           "line": 77,
           "column": 15,
           "rule": "ECDH",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7674,10 +7654,10 @@
           "line": 78,
           "column": 15,
           "rule": "ECDH",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7694,10 +7674,10 @@
           "line": 79,
           "column": 15,
           "rule": "ECDH",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7714,10 +7694,10 @@
           "line": 80,
           "column": 15,
           "rule": "ECDH",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7737,7 +7717,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7788,10 +7768,10 @@
           "line": 88,
           "column": 23,
           "rule": "X25519",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7811,7 +7791,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7862,10 +7842,10 @@
           "line": 90,
           "column": 23,
           "rule": "X448",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7885,7 +7865,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-promisify-6",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7936,10 +7916,10 @@
           "line": 93,
           "column": 135,
           "rule": "X25519",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7956,10 +7936,10 @@
           "line": 93,
           "column": 147,
           "rule": "X448",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "string",
-            "analyzerVersion": "typescript-promisify-6",
+            "kind": "reference",
+            "analyzerVersion": "typescript-review-context-7",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8267,13 +8247,7 @@
         {
           "line": 9,
           "rule": "JWT HS256",
-          "assessment": "needs-review",
-          "hasFlow": false
-        },
-        {
-          "line": 12,
-          "rule": "JWT HS256",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
@@ -8285,13 +8259,13 @@
         {
           "line": 64,
           "rule": "Ed25519",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 69,
           "rule": "Ed25519",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
@@ -8303,67 +8277,67 @@
         {
           "line": 71,
           "rule": "Ed448",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 74,
           "rule": "Ed25519",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 74,
           "rule": "Ed448",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 77,
           "rule": "ECDH",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 78,
           "rule": "ECDH",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 79,
           "rule": "ECDH",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 80,
           "rule": "ECDH",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 88,
           "rule": "X25519",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 90,
           "rule": "X448",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 93,
           "rule": "X25519",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 93,
           "rule": "X448",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
@@ -8445,7 +8419,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "import",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8462,10 +8436,10 @@
           "line": 31,
           "column": 44,
           "rule": "X448",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8485,7 +8459,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -8523,10 +8497,10 @@
           "line": 46,
           "column": 41,
           "rule": "X448",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8546,7 +8520,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8566,7 +8540,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -8612,7 +8586,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -8658,7 +8632,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -8704,7 +8678,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -8750,7 +8724,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -8793,10 +8767,10 @@
           "line": 279,
           "column": 41,
           "rule": "X448",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8816,7 +8790,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8833,10 +8807,10 @@
           "line": 283,
           "column": 45,
           "rule": "X448",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8856,7 +8830,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -8894,10 +8868,10 @@
           "line": 299,
           "column": 41,
           "rule": "X448",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8917,7 +8891,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8934,10 +8908,10 @@
           "line": 303,
           "column": 45,
           "rule": "X448",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8954,10 +8928,10 @@
           "line": 315,
           "column": 41,
           "rule": "X448",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8977,7 +8951,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8994,10 +8968,10 @@
           "line": 319,
           "column": 45,
           "rule": "X448",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9014,10 +8988,10 @@
           "line": 331,
           "column": 41,
           "rule": "X448",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9037,7 +9011,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9054,10 +9028,10 @@
           "line": 335,
           "column": 45,
           "rule": "X448",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9074,10 +9048,10 @@
           "line": 347,
           "column": 41,
           "rule": "X448",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9097,7 +9071,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9114,10 +9088,10 @@
           "line": 351,
           "column": 45,
           "rule": "X448",
-          "proposedAssessment": "needs-review",
+          "proposedAssessment": "inventory-only",
           "sourceContext": {
-            "kind": "call-argument",
-            "analyzerVersion": "python-crypto-families-11",
+            "kind": "reference",
+            "analyzerVersion": "python-review-context-12",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9255,13 +9229,13 @@
         {
           "line": 31,
           "rule": "X448",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 46,
           "rule": "X448",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
@@ -9291,7 +9265,7 @@
         {
           "line": 279,
           "rule": "X448",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
@@ -9303,7 +9277,7 @@
         {
           "line": 283,
           "rule": "X448",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
@@ -9315,7 +9289,7 @@
         {
           "line": 299,
           "rule": "X448",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
@@ -9327,13 +9301,13 @@
         {
           "line": 303,
           "rule": "X448",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 315,
           "rule": "X448",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
@@ -9345,13 +9319,13 @@
         {
           "line": 319,
           "rule": "X448",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 331,
           "rule": "X448",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
@@ -9363,13 +9337,13 @@
         {
           "line": 335,
           "rule": "X448",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
           "line": 347,
           "rule": "X448",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         },
         {
@@ -9381,7 +9355,7 @@
         {
           "line": 351,
           "rule": "X448",
-          "assessment": "needs-review",
+          "assessment": "inventory-only",
           "hasFlow": false
         }
       ]

@@ -159,3 +159,11 @@ These are workload measurements, not general accuracy or production latency.
 See [pilot review](PILOT_ACCEPTANCE.md), [public evidence summary](evidence/hex-render-2026-12-05.json),
 and [report/action workflow](REPORTS_AND_ACTIONS.md). Raw owner-held reports/logs
 stay outside this public repository; only the reviewed deployment summary is added.
+
+## Implementation-team review checkpoint
+
+[All 189 original candidates were reviewed](IMPLEMENTATION_REVIEW.md) in source
+context: 39 review warnings now route to reference inventory and one incorrect
+family match was removed. The 32 selected operation and 17 negative gates still
+pass. Four disjoint repositories are reserved unopened as a starter holdout.
+Independent review, full Q2 sample sizes and Q4 accuracy remain pending.

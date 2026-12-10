@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { DETECTION_RULES, type Finding } from "./crypto-rules";
 import { isInventoryRule, API_REVIEW_REASON } from "./crypto-api";
 
-export const PYTHON_CONTEXT_VERSION = "python-crypto-families-11";
+export const PYTHON_CONTEXT_VERSION = "python-review-context-12";
 export type PythonDynamicImport = { path: string; line: number; column: number; importer: string;
   module: string; status: "resolved" | "unresolved"; reason: string };
 export type PythonDynamicDispatch = { path: string; line: number; column: number; dispatcher: string;
@@ -47,11 +47,12 @@ const ANALYZER = [
   "  start = len(lines[node.lineno-1].encode('utf-8')[:node.col_offset].decode('utf-8'))",
   "  end = len(lines[node.end_lineno-1].encode('utf-8')[:node.end_col_offset].decode('utf-8'))",
   "  return (point(node.lineno, start), point(node.end_lineno, end))",
-  " spans = dict(comment=[], docstring=[], imported=[], aliased=[], call=[], argument=[], string=[])",
+  " spans = dict(comment=[], docstring=[], imported=[], aliased=[], call=[], argument=[], reference=[], string=[])",
   " for token in tokenize.generate_tokens(io.StringIO(text).readline):",
   "  if token.type in (tokenize.COMMENT, tokenize.STRING):",
   "   kind = 'comment' if token.type == tokenize.COMMENT else 'string'",
   "   spans[kind].append((point(*token.start), point(*token.end)))",
+  " parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}",
   " for node in ast.walk(tree):",
   "  if isinstance(node, (ast.Import, ast.ImportFrom)):",
   "   key = 'aliased' if any(alias.asname for alias in node.names) else 'imported'",
@@ -64,12 +65,24 @@ const ANALYZER = [
   "   spans['call'].append(node_span(node.func))",
   "   for arg in list(node.args) + [kw.value for kw in node.keywords]:",
   "    if isinstance(arg, ast.Constant) and isinstance(arg.value, str): spans['argument'].append(node_span(arg))",
+  "  if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'isinstance' and len(node.args) == 2:",
+  "   spans['reference'].append(node_span(node.args[1]))",
+  "  if isinstance(node, ast.Constant) and isinstance(node.value, str):",
+  "   parent = parents.get(node)",
+  "   if node.value == 'DSA' and isinstance(parent, ast.Tuple) and isinstance(parents.get(parent), ast.Return): spans['reference'].append(node_span(node))",
+  "   if node.value in ('ssh-rsa', 'ssh-rsa-cert-v01@openssh.com'):",
+  "    if isinstance(parent, ast.keyword) and parent.arg == 'cert_type': spans['reference'].append(node_span(node))",
+  "    if isinstance(parent, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'name' for t in parent.targets): spans['reference'].append(node_span(node))",
+  "    if isinstance(parent, ast.List) and isinstance(parents.get(parent), (ast.Return, ast.BinOp)): spans['reference'].append(node_span(node))",
+  "   if node.value.endswith(('.txt', '.der', '.pem')): spans['reference'].append(node_span(node))",
+  "  if isinstance(node, ast.keyword) and node.arg == 'skip_message' and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):",
+  "   spans['reference'].append(node_span(node.value))",
   " for item in request['positions']:",
   "  line = lines[item['line']-1]",
   "  column = len(line.encode('utf-16-le')[:(item['column']-1)*2].decode('utf-16-le'))",
   "  position = point(item['line'], column)",
   "  kind = 'code'",
-  "  for key, label in [('comment','comment'),('docstring','docstring'),('aliased','import-alias'),('imported','import'),('call','call'),('argument','call-argument'),('string','string')]:",
+  "  for key, label in [('comment','comment'),('docstring','docstring'),('aliased','import-alias'),('imported','import'),('reference','reference'),('call','call'),('argument','call-argument'),('string','string')]:",
   "   if any(start <= position < end for start,end in spans[key]):",
   "    kind = label",
   "    break",
@@ -109,12 +122,12 @@ export async function annotatePython(source: string, executable: string, finding
   if (result.status !== "parsed" || result.kinds?.length !== findings.length || typeof result.parserVersion !== "string") {
     return { status: result.status === "parser-unavailable" ? "parser-unavailable" : "parse-error", findings };
   }
-  const allowedKinds = new Set(["comment", "docstring", "import", "import-alias", "call", "call-argument", "string", "code"]);
+  const allowedKinds = new Set(["comment", "docstring", "import", "import-alias", "call", "call-argument", "string", "code", "reference"]);
   if (!result.kinds.every(kind => allowedKinds.has(kind))) return { status: "parse-error", findings };
   const annotated: Finding[] = findings.map((finding, index) => {
     const kind = result.kinds![index];
     const sourceContext = { kind, analyzerVersion: PYTHON_CONTEXT_VERSION, parserVersion: result.parserVersion! };
-    if (["comment", "docstring", "import"].includes(kind)) {
+    if (["comment", "docstring", "import", "reference"].includes(kind)) {
       return { ...finding, sourceContext, assessment: "inventory-only" as const,
         assessmentReason: "This occurrence is in a parsed Python " + kind + ". Review cryptographic operations at their active call sites." };
     }

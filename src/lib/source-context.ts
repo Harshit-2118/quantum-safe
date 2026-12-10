@@ -2,7 +2,7 @@ import ts from "typescript";
 import type { Finding } from "./crypto-rules";
 import { analyzeJavaScript } from "./javascript-flow";
 
-export const SOURCE_CONTEXT_VERSION = "typescript-promisify-6";
+export const SOURCE_CONTEXT_VERSION = "typescript-review-context-7";
 type Span = { start: number; end: number };
 function contains(spans: Span[], position: number) {
   let lower = 0;
@@ -32,6 +32,7 @@ export function annotateSource(content: string, file: string, findings: Finding[
     const imports: Span[] = [];
     const strings: Span[] = [];
     const callArguments: Span[] = [];
+    const references: Span[] = [];
     const noteComments = (position: number) => {
       for (const range of [...(ts.getLeadingCommentRanges(content, position) ?? []),
         ...(ts.getTrailingCommentRanges(content, position) ?? [])]) {
@@ -48,6 +49,12 @@ export function annotateSource(content: string, file: string, findings: Finding[
       if (ts.isStringLiteralLike(node)) {
         const span = { start: node.getStart(source), end: node.end };
         strings.push(span);
+        const parent=node.parent;
+        if(ts.isCaseClause(parent) ||
+          (ts.isNewExpression(parent) && ts.isIdentifier(parent.expression) && /(?:Error|NotSupported)$/.test(parent.expression.text)) ||
+          (ts.isCallExpression(parent) && ts.isPropertyAccessExpression(parent.expression) &&
+            ts.isIdentifier(parent.expression.expression) && parent.expression.expression.text==="console" &&
+            ["log","info","warn","error","debug"].includes(parent.expression.name.text))) references.push(span);
         if (ts.isCallExpression(node.parent) && node.parent.arguments.includes(node as ts.Expression)) {
           callArguments.push(span);
         }
@@ -58,15 +65,16 @@ export function annotateSource(content: string, file: string, findings: Finding[
     const commentSpans = [...comments.values()].sort((a, b) => a.start - b.start);
     imports.sort((a, b) => a.start - b.start);
     strings.sort((a, b) => a.start - b.start);
+    references.sort((a,b)=>a.start-b.start);
     callArguments.sort((a, b) => a.start - b.start);
     const annotated: Finding[] = findings.map(finding => {
         const position = source.getPositionOfLineAndCharacter(finding.line - 1, (finding.column ?? 1) - 1);
         const kind = contains(commentSpans, position) ? "comment" : contains(imports, position) ? "import" :
-          contains(callArguments, position) ? "call-argument" : contains(strings, position) ? "string" : "code";
+          contains(references, position) ? "reference" : contains(callArguments, position) ? "call-argument" : contains(strings, position) ? "string" : "code";
         const context = { kind, analyzerVersion: SOURCE_CONTEXT_VERSION, parserVersion: ts.version };
-        if (kind === "comment" || kind === "import") {
+        if (kind === "comment" || kind === "import" || kind === "reference") {
           return { ...finding, sourceContext: context, assessment: "inventory-only" as const,
-            assessmentReason: kind === "comment"
+            assessmentReason: kind === "reference" ? "Diagnostic text or switch label is a source reference; it does not establish an active crypto operation. Bound API findings elsewhere require review." : kind === "comment"
               ? "This occurrence is inside a parsed source comment. Active uses elsewhere require separate review."
               : "This occurrence is inside an import declaration. Confirm any cryptographic operations at their call sites." };
         }
