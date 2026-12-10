@@ -28,6 +28,23 @@
           "keySize": "unverified",
           "rationale": "Bound family-level key-generation candidate; security use, test purpose and size need review."
         }
+      ],
+      "negativeSites": [
+        {
+          "line": 20,
+          "sourceLine": "from cryptography.hazmat.primitives.asymmetric import dsa",
+          "reason": "Import, provider binding or reference; not a resolved cryptographic operation."
+        },
+        {
+          "line": 21,
+          "sourceLine": "from cryptography.hazmat.primitives.asymmetric import ec",
+          "reason": "Import, provider binding or reference; not a resolved cryptographic operation."
+        },
+        {
+          "line": 22,
+          "sourceLine": "from cryptography.hazmat.primitives.asymmetric import rsa",
+          "reason": "Import, provider binding or reference; not a resolved cryptographic operation."
+        }
       ]
     },
     {
@@ -59,6 +76,13 @@
           "keySize": "literal-configuration",
           "rationale": "Intentional short-key negative test fixture; record the API/size configuration, then review test purpose. Not evidence of a deployed weakness.",
           "keySizeBits": 1024
+        }
+      ],
+      "negativeSites": [
+        {
+          "line": 4,
+          "sourceLine": "const {generateKeyPairSync} = require('crypto')",
+          "reason": "Import, provider binding or reference; not a resolved cryptographic operation."
         }
       ]
     },
@@ -163,6 +187,28 @@
           "keySize": "unverified",
           "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven."
         }
+      ],
+      "negativeSites": [
+        {
+          "line": 7,
+          "sourceLine": "// - Password hashing (bcrypt-like patterns via pbkdf2/scrypt)",
+          "reason": "Import, provider binding or reference; not a resolved cryptographic operation."
+        },
+        {
+          "line": 9,
+          "sourceLine": "// - SHA-256/SHA-512 hashing for checksums, ETags, content-addressing",
+          "reason": "Import, provider binding or reference; not a resolved cryptographic operation."
+        },
+        {
+          "line": 10,
+          "sourceLine": "// - AES-GCM encryption for data-at-rest",
+          "reason": "Import, provider binding or reference; not a resolved cryptographic operation."
+        },
+        {
+          "line": 17,
+          "sourceLine": "const crypto = require('crypto');",
+          "reason": "Import, provider binding or reference; not a resolved cryptographic operation."
+        }
       ]
     },
     {
@@ -239,6 +285,18 @@
           "keySize": "unverified",
           "rationale": "Module-level unsupported-provider negative control; API attempt does not prove runtime success."
         }
+      ],
+      "negativeSites": [
+        {
+          "line": 18,
+          "sourceLine": "    AESGCM,",
+          "reason": "Import, provider binding or reference; not a resolved cryptographic operation."
+        },
+        {
+          "line": 22,
+          "sourceLine": "    ChaCha20Poly1305,",
+          "reason": "Import, provider binding or reference; not a resolved cryptographic operation."
+        }
       ]
     },
     {
@@ -260,6 +318,13 @@
           "assessment": "inventory-only",
           "keySize": "unverified",
           "rationale": "Source API attempt/configuration only; test validity and purpose require separate review."
+        }
+      ],
+      "negativeSites": [
+        {
+          "line": 1,
+          "sourceLine": "var crypto = require('crypto')",
+          "reason": "Import, provider binding or reference; not a resolved cryptographic operation."
         }
       ]
     },
@@ -283,6 +348,18 @@
           "keySize": "unverified",
           "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
           "expectedMethod": "python-declared-body-inventory"
+        }
+      ],
+      "negativeSites": [
+        {
+          "line": 19,
+          "sourceLine": "\"\"\"",
+          "reason": "Import, provider binding or reference; not a resolved cryptographic operation."
+        },
+        {
+          "line": 20,
+          "sourceLine": "RSA keys.",
+          "reason": "Import, provider binding or reference; not a resolved cryptographic operation."
         }
       ]
     },
@@ -346,6 +423,18 @@
           "keySize": "unverified",
           "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified."
         }
+      ],
+      "negativeSites": [
+        {
+          "line": 1,
+          "sourceLine": "import { createSecretKey, generateKeyPair as generateKeyPairCb } from 'node:crypto';",
+          "reason": "Import, provider binding or reference; not a resolved cryptographic operation."
+        },
+        {
+          "line": 2,
+          "sourceLine": "import { promisify } from 'node:util';",
+          "reason": "Import, provider binding or reference; not a resolved cryptographic operation."
+        }
       ]
     },
     {
@@ -385,6 +474,18 @@
           "keySize": "unverified",
           "rationale": "Source-level key-generation candidate; runtime execution, size and security purpose unverified.",
           "expectedMethod": "python-declared-body-inventory"
+        }
+      ],
+      "negativeSites": [
+        {
+          "line": 17,
+          "sourceLine": "    X448PrivateKey,",
+          "reason": "Import, provider binding or reference; not a resolved cryptographic operation."
+        },
+        {
+          "line": 18,
+          "sourceLine": "    X448PublicKey,",
+          "reason": "Import, provider binding or reference; not a resolved cryptographic operation."
         }
       ]
     }

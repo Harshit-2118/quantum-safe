@@ -152,3 +152,32 @@ selected API sites across eight pinned files, versus 26/32 before. The historica
 before snapshots remain unchanged. Independent review stays pending; precision,
 independent accuracy and recommendation accuracy remain null. This development
 regression result is not a whole-language accuracy measurement.
+
+## Evaluation handoff and negative-source gate
+
+The current API evaluation includes 17 agent-proposed negative source spans across
+all eight pinned files. These imports, provider bindings and references must not
+acquire resolved-operation evidence. Source lines are checked against their pinned
+text. Raw pattern references may remain visible; passing this gate does not mean
+all raw findings are correct or recommendations are safe. These cases currently
+have zero failures, alongside 32/32 selected operation matches.
+
+Each run includes `manifestSha256`, `reviewStatus` and `reviewCandidates` for every
+emitted finding (currently 189), not just selected positives. Each candidate has
+source-blob/span identity, a linked source location, proposed assessment, context
+and flow evidence. Reviewer, decision, purpose, action and rationale start null.
+Candidates include legitimate references and overlapping rules; their count is
+not an operation count or a false-positive count. IDs identify a source candidate
+in this evaluation, not the CLI's stable finding identity contract.
+
+Run `npm run evaluate:api -- --check --output review-packet.json`. Give another
+developer the report, pinned source and existing REVIEW_TEMPLATE.md. They must
+review all candidates, inspect source for missed operations and adjudicate scope,
+purpose and recommendations. Preserve an untouched copy of the generated packet;
+record independent decisions separately with reviewer/date/commit and disagreement
+history. This development corpus cannot become an unseen holdout. Neither the
+queue nor CI constitutes independent review; precision and accuracy remain null.
+
+Regression tests inject an incorrect operation into a negative span to confirm the
+gate fails, reject changed spans, check complete deterministic queue generation,
+and ensure review decisions remain pending. CI runs these via `npm run test:api`.

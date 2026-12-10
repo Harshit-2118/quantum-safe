@@ -15,3 +15,8 @@ explicit. Distinguish discovery, review routing and recommendation correctness.
 Record disagreements before adjudication and link the resolution. Keep precision
 and false-recommendation fields null until the evaluation scope is fully labeled.
 These development files cannot become an untouched holdout after detector tuning.
+
+Use `current.json` or a fresh evaluator report: inspect all `reviewCandidates`
+and `negativeSites`, and search the source for missed operations. All decisions
+start null; generated candidate records are not independent labels. Record the
+manifest SHA-256 and detector commit before reviewing.

@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {negativeSiteResults,reviewQueue} from "../src/lib/evaluation-review";
+import {scanText} from "../src/lib/scanner";
+const source='// MD5 reference\nMD5(data)';
+const findings=scanText(source,"sample.js");
+const sites=[{line:1,sourceLine:"// MD5 reference",reason:"comment"}];
+assert(negativeSiteResults(source,sites,findings)[0].passed,"Raw references may remain visible");
+const injected={...findings[0],dataFlow:{resolvedCallee:"test",algorithm:"MD5",evidence:[],conditional:true,method:"test"}};
+assert(!negativeSiteResults(source,sites,[injected])[0].passed,"Invented operation evidence must fail the negative gate");
+assert.throws(()=>negativeSiteResults(source,[{...sites[0],line:3}],findings));
+assert.throws(()=>negativeSiteResults(source,[{...sites[0],sourceLine:"changed"}],findings));
+const queue=reviewQueue("https://example.test/source","blob",findings);
+assert.equal(queue.length,findings.length,"Queue includes every emitted candidate, including references");
+assert(queue.every(q=>q.reviewer===null&&q.decision===null&&q.purpose===null));
+assert.deepEqual(queue,reviewQueue("https://example.test/source","blob",[...findings].reverse()));
+assert.notEqual(queue[0].candidateId,reviewQueue("https://example.test/source","changed",findings)[0].candidateId);
+console.log("Evaluation review checks passed: negative failures, span integrity, complete deterministic queue and pending decisions.");

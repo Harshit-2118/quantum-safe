@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "test:api": "tsx scripts/test-api-coverage.ts",
+    "test:api": "tsx scripts/test-api-coverage.ts && tsx scripts/test-evaluation-review.ts",
     "evaluate:api": "tsx scripts/evaluate-api-coverage.ts",
     "scan": "tsx scripts/cli.ts",
     "test:cli": "tsx scripts/test-cli.ts",

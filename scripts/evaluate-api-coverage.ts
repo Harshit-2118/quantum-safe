@@ -9,10 +9,13 @@ import {annotatePython} from "../src/lib/python-source-context";
 import {DETECTION_RULES,type Finding} from "../src/lib/crypto-rules";
 import {gitProvenance} from "../src/lib/cli-evidence";
 
+import {negativeSiteResults,reviewQueue} from "../src/lib/evaluation-review";
+
 async function main(){
   type Expected=typeof manifest.cases[number]["operations"][number];
   const cases:{id:string;sourceUrl:string;parserStatus:string;flow?:{limitReached:boolean};sourceSha256:string;
     operations:(Expected&{resolved:boolean;assessmentMatched:boolean|null;keySizeMatched:boolean|null;evidence?:Finding["dataFlow"];otherReferencesAtSite:string[]})[];
+    negativeSites:ReturnType<typeof negativeSiteResults>;reviewCandidates:ReturnType<typeof reviewQueue>;
     unreviewedFindingSites:{line:number;rule:string;assessment:Finding["assessment"];hasFlow:boolean}[]}[]=[];
   for(const entry of manifest.cases){
     const bytes=readFileSync(path.join("tests/api-sources",entry.file));
@@ -40,6 +43,8 @@ async function main(){
         evidence:candidate?.dataFlow,otherReferencesAtSite:raw.filter(f=>f.line===expected.line).map(f=>f.rule.name)};
     });
     cases.push({id:entry.id,sourceUrl:entry.sourceUrl,parserStatus:result.status,flow:result.flowSummary,
+      negativeSites:negativeSiteResults(source,entry.negativeSites,result.findings),
+      reviewCandidates:reviewQueue(entry.sourceUrl,entry.gitBlobSha,result.findings),
       sourceSha256:createHash("sha256").update(bytes).digest("hex"),operations,
       unreviewedFindingSites:result.findings.filter(f=>!operations.some(o=>o.line===f.line&&o.rule===f.rule.name))
         .map(f=>({line:f.line,rule:f.rule.name,assessment:f.assessment,hasFlow:Boolean(f.dataFlow)}))});
@@ -47,13 +52,16 @@ async function main(){
   const all=cases.flatMap(c=>c.operations),resolved=all.filter(o=>o.resolved);
   const report={schemaVersion:1,labelStatus:manifest.labelStatus,independentReview:manifest.independentReview,
     implementation:gitProvenance(process.cwd()),rulesSha256:createHash("sha256").update(JSON.stringify(DETECTION_RULES)).digest("hex"),scope:manifest.scope,
-    metrics:{files:cases.length,labeledApiSites:all.length,resolvedExpectedApiSites:resolved.length,missedApiSites:all.length-resolved.length,
+    manifestSha256:createHash("sha256").update(readFileSync("tests/api-sources/manifest.json")).digest("hex"),
+    reviewStatus:"pending-independent-review",
+    metrics:{negativeSites:cases.reduce((n,c)=>n+c.negativeSites.length,0),negativeSiteFailures:cases.flatMap(c=>c.negativeSites).filter(n=>!n.passed).length,reviewCandidates:cases.reduce((n,c)=>n+c.reviewCandidates.length,0),files:cases.length,labeledApiSites:all.length,resolvedExpectedApiSites:resolved.length,missedApiSites:all.length-resolved.length,
       assessmentMismatches:resolved.filter(o=>!o.assessmentMatched).length,precision:null,independentAccuracy:null,falseMigrationRecommendations:null},
     limitations:["Labels were proposed by the implementing agent and await independent review.",
       "Selected source API attempts/configurations are not verified runtime uses or vulnerabilities.",
       "Non-selected findings remain unreviewed, not automatically false positives.",
       "API/routing matches do not establish recommendation accuracy, nonce safety, key sizes or PQ protection."],cases};
   if(process.argv.includes("--check")){
+    assert.equal(report.metrics.negativeSiteFailures,0,"References incorrectly gained operation evidence");
     const unexpectedMisses=all.filter(o=>!o.resolved&&!("unsupportedReason" in o)&&!("deferredReason" in o));
     assert.equal(unexpectedMisses.length,0,"Unexpected labeled API misses remain");
     for(const o of all) if("deferredReason" in o) {
