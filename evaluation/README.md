@@ -33,3 +33,8 @@ The active reservation is 20 Python plus 20 JS/TS projects. The original four-pi
 experiment is preserved in `archives/reservation-01/`; its reporter code is at
 commit `be42665`. Expanding the reservation changed the freeze identity, not the
 detector. Synthetic examples use the new identity; no holdout results were created.
+
+The [independent reviewer handoff](reviewer-handoff/README.md) covers all 40 pins
+with blank templates and an opening/blind-labeling/reconciliation workflow. Run
+`npm run evaluation:handoff -- --check` and `npm run test:handoff` to validate the
+prepared packet without fetching source. Nothing is assigned or sent by these tools.

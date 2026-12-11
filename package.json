@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "evaluation:handoff": "tsx scripts/reviewer-handoff.ts",
+    "test:handoff": "tsx scripts/test-reviewer-handoff.ts",
     "evaluation:freeze": "tsx scripts/evaluation-freeze.ts",
     "evaluation:report": "tsx scripts/evaluation-report.ts",
     "test:evaluation": "tsx scripts/test-frozen-evaluation.ts",

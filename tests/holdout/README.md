@@ -40,3 +40,8 @@ has a new freeze identity. Multiple libraries share organizations and dependenci
 40 repository names do not establish 40 statistically independent implementations.
 Selection is purposive, not a representative random sample. Archive/fork status,
 license eligibility and source language/family coverage await independent review.
+
+The [reviewer handoff](../../evaluation/reviewer-handoff/README.md) contains draft
+assignments and labeling/access/disagreement templates for all 40 pins. It is
+prepared only: independent review is pending and source access is not authorized
+by generating or checking the packet.

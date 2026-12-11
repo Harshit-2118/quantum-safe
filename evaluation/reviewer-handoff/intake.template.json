@@ -1,0 +1,12 @@
+{
+  "status": "pending",
+  "reviewer": null,
+  "adjudicator": null,
+  "independenceDeclaration": null,
+  "priorFamiliarity": null,
+  "scopeAcceptedAt": null,
+  "protocolSha256": "dbdbe885b9d0b545d4f42ca4e38121fa967c76c9a225d6c5c76c926fe73be5ea",
+  "freezeId": "qsf1-c71e172d9f779515b95f526374089d3116b03a27eff6f69e453e6c2861e1639b",
+  "sourceAccessAuthorizedAt": null,
+  "detectorOutputAccessAuthorizedAt": null
+}

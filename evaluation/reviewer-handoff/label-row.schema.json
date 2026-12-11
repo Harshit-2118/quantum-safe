@@ -1,0 +1,103 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Completed independent source label row",
+  "type": "object",
+  "additionalProperties": false,
+  "$comment": "Draft null-valued rows intentionally fail. The frozen reporter checks end > start, overlapping operation spans and run identities.",
+  "required": [
+    "id",
+    "repository",
+    "path",
+    "sourceSha256",
+    "start",
+    "end",
+    "language",
+    "family",
+    "kind",
+    "expectedAction",
+    "purpose",
+    "rationale"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sourceSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "start": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "end": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "language": {
+      "enum": [
+        "Python",
+        "JavaScript",
+        "TypeScript"
+      ]
+    },
+    "family": {
+      "enum": [
+        "RSA",
+        "EC",
+        "DSA",
+        "DH",
+        "Ed25519",
+        "Ed448",
+        "X25519",
+        "X448",
+        "AES-GCM",
+        "ChaCha20-Poly1305",
+        "MD5",
+        "SHA-1",
+        "SHA-224",
+        "SHA-256",
+        "SHA-384",
+        "SHA-512",
+        "HMAC",
+        "TLS",
+        "password-KDF",
+        "other-symmetric",
+        "other-asymmetric",
+        "other-hash",
+        "unknown"
+      ]
+    },
+    "kind": {
+      "enum": [
+        "operation",
+        "reference"
+      ]
+    },
+    "expectedAction": {
+      "enum": [
+        "replace",
+        "review",
+        "inventory",
+        "unknown"
+      ]
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

@@ -446,3 +446,13 @@ pending and no source has been fetched, inspected, scanned or labeled.
 Repository count is reserved, not an evaluated quality gate: operation/context
 quotas, source languages/families, licenses and correlated dependencies still
 require independent evaluation. See [the reservation protocol](../tests/holdout/README.md).
+
+## Independent reviewer handoff prepared
+
+The [40-project handoff](../evaluation/reviewer-handoff/README.md) provides pinned
+project entries, blank reviewer intake and labeling templates, completed-row
+structural schema, blind-labeling rubric, file inventory, access/disagreement logs
+and candidate mapping instructions. Metadata-only generation and synthetic tests
+check the packet against the existing freeze without changing that experiment.
+No reviewer is assigned or contacted; no access/independence/completion attestation
+is prefilled. The holdout remains unopened and independent review remains pending.
