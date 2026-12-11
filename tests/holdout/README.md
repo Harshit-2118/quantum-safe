@@ -1,9 +1,12 @@
-# Reserved repository holdout — unopened
+# Reserved repository holdout - unopened
 
-The manifest reserves four exact commits using GitHub commit metadata only.
+The manifest reserves 40 exact commits: 20 Python and 20 JavaScript/TypeScript
+intended source projects, using public commit-list metadata only.
 No repository source was fetched, inspected, labeled or scanned during this work.
-This is a starter reservation, not the Q2 minimum of 20 projects and the required
-positive/negative sample sizes per priority language. Prior model exposure or
+The repository-count reservation target is met. Q2 is not complete: operation
+counts, negative-context quotas, crypto-family coverage, independence and labels
+have not been established. Language tags state intended evaluation scope; they
+are not source inspection or verified semantic coverage. Prior model exposure or
 external contributors' prior familiarity cannot be established.
 
 Do not download source, add fixtures, scan these repositories or tune rules against
@@ -30,3 +33,10 @@ Before opening:
    result and update access/contamination records, never silently reset status.
 
 No labels, scores, source contents or accuracy results are present in this holdout.
+
+The initial four pins are preserved. The prior reservation, freeze and protocol
+are archived under `evaluation/archives/reservation-01/`. The expanded reservation
+has a new freeze identity. Multiple libraries share organizations and dependencies;
+40 repository names do not establish 40 statistically independent implementations.
+Selection is purposive, not a representative random sample. Archive/fork status,
+license eligibility and source language/family coverage await independent review.

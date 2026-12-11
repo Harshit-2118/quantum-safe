@@ -28,3 +28,8 @@ and results first. Never regenerate it merely to make an unexpected hash change
 pass. The checker verifies pinned Git objects and reporter/protocol files; it does
 not assert the current working tree is a clean checkout of the detector. Run the
 detector separately from the pinned checkout and retain runtime/artifact evidence.
+
+The active reservation is 20 Python plus 20 JS/TS projects. The original four-pin
+experiment is preserved in `archives/reservation-01/`; its reporter code is at
+commit `be42665`. Expanding the reservation changed the freeze identity, not the
+detector. Synthetic examples use the new identity; no holdout results were created.

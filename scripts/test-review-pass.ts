@@ -4,6 +4,7 @@ import {readFileSync,readdirSync} from "node:fs";
 import {annotateSource} from "../src/lib/source-context";
 import {annotatePython} from "../src/lib/python-source-context";
 import {scanText} from "../src/lib/scanner";
+import {validateReservation} from "./evaluation-freeze";
 
 async function main(){
   const js=`import {generateKeyPairSync as gen} from 'crypto';
@@ -45,7 +46,18 @@ rsa.generate_private_key(65537,1024)`;
   const holdout=read("tests/holdout/manifest.json");
   assert.equal(holdout.status,"reserved-unopened");assert.equal(holdout.independentReview,"pending");
   const existing=new Set([...dev.cases,...read("tests/real-sources/manifest.json").cases].map((e:any)=>e.repository));
-  assert.equal(new Set(holdout.repositories.map((e:any)=>e.repository)).size,4);
+  validateReservation(holdout);
+  const prior=read("evaluation/archives/reservation-01/holdout-manifest.json");
+  for(const entry of prior.repositories)assert.deepEqual(holdout.repositories.find((r:any)=>r.repository===entry.repository),entry,"Initial pins must be preserved");
+  for(const mutate of [
+    (r:any)=>r.repositories.pop(),
+    (r:any)=>{r.repositories[1].repository=r.repositories[0].repository.toUpperCase();},
+    (r:any)=>{r.repositories[0].language="JavaScript";},
+    (r:any)=>{r.repositories[0].sourceFetched=true;},
+    (r:any)=>{r.repositories[0].repository="pyca/cryptography";},
+    (r:any)=>{r.repositories[0].commit="HEAD";},
+    (r:any)=>{r.independentReview="completed";},
+  ]){const invalid=structuredClone(holdout);mutate(invalid);assert.throws(()=>validateReservation(invalid));}
   for(const entry of holdout.repositories){
     assert(!existing.has(entry.repository));assert.match(entry.commit,/^[a-f0-9]{40}$/);
     assert.equal(entry.sourceFetched,false);assert.equal(entry.sourceInspected,false);assert.equal(entry.scanned,false);

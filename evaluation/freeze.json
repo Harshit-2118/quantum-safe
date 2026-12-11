@@ -197,10 +197,10 @@
       "sha256": "7c8c3dfc0cdd370d44932828eb067ef771c8fe7996693221d5d4b90af6d54f2d"
     }
   ],
-  "protocolSha256": "336ce361d70057970f35e94d8b6b225b1084d28b10bb9b02ebe04269966214a2",
-  "reporterSha256": "0d14cfa9d289d20150fc819d2ece4fd2eb213e1801ec9ec7fcd77821cf7034e7",
-  "holdoutSha256": "a720aa519a2ae6c98d09d475105150f8ce5ffd48c37d126802b308e5d6c84124",
+  "protocolSha256": "dbdbe885b9d0b545d4f42ca4e38121fa967c76c9a225d6c5c76c926fe73be5ea",
+  "reporterSha256": "e555f7230cd9f40bae744f4d731881fa279561cea89b8d247aade583842ea16b",
+  "holdoutSha256": "cd292178443b632500795a8013eb9dc75529465e877eb982cd88d51c8088d72e",
   "independentReview": "pending",
   "holdoutStatus": "reserved-unopened",
-  "freezeId": "qsf1-b6be6fee3db1f162db7f318eec4461b01e552c45c385a34cc8a69f93631ddf96"
+  "freezeId": "qsf1-c71e172d9f779515b95f526374089d3116b03a27eff6f69e453e6c2861e1639b"
 }

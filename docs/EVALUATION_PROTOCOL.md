@@ -21,7 +21,10 @@ holdout source. Recreate a freeze only as an explicitly new experiment. Before
 opening, a different developer must accept the scope and label the pinned source
 without seeing scan output. Freeze the exact file list and exclusions, licenses,
 runtime/container identities and report artifact hashes in that experiment's run
-record. The four reserved repositories are a starter, below full Q2 sample gates.
+record. The reservation contains 20 Python and 20 JS/TS projects. Repository counts are
+reserved, not evaluated: full Q2 operation/negative quotas, family coverage and
+independent labels remain pending. Shared owners/dependencies may correlate results;
+repository count alone does not establish independent implementations.
 
 ## Labels and candidates
 

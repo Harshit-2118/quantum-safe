@@ -263,3 +263,15 @@ reporter and protocol identities, and holdout metadata. JSON-only reporting has
 synthetic tests for counts, intervals, unknowns, advice and pending-review gates.
 This ships tooling, not independent results. The holdout remains unopened; full
 Q2/Q4 evaluation, sample targets and independent review remain pending.
+
+## Expanded unopened reservation — December 11
+
+The active holdout now reserves 20 Python and 20 JS/TS repository commits
+(40 unique names), using public commit-list metadata only. Original four pins
+are unchanged; the prior protocol/manifest/freeze are archived under
+`evaluation/archives/reservation-01/`. The detector stays frozen at `53c9027`;
+the expanded reservation has a new freeze identity. Independent review stays
+pending and no source has been fetched, inspected, scanned or labeled.
+Repository count is reserved, not an evaluated quality gate: operation/context
+quotas, source languages/families, licenses and correlated dependencies still
+require independent evaluation. See [the reservation protocol](../tests/holdout/README.md).

@@ -3,9 +3,14 @@ import {spawnSync} from "node:child_process";
 import {mkdtempSync,writeFileSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import path from "node:path";
-import {evaluateFrozen,interval,type EvaluationInput} from "../src/lib/frozen-evaluation";
+import {evaluateFrozen,interval,sha256,canonical,type EvaluationInput} from "../src/lib/frozen-evaluation";
 import {checkFreeze,readJson} from "./evaluation-freeze";
 const freeze=checkFreeze(),reserved=readJson("tests/holdout/manifest.json").repositories;
+const archived=readJson("evaluation/archives/reservation-01/freeze.json");
+const prior=readJson("evaluation/archives/reservation-01/holdout-manifest.json");
+assert.equal(archived.holdoutSha256,sha256(canonical(prior)));
+assert.equal(archived.protocolSha256,sha256(readFileSync("evaluation/archives/reservation-01/protocol.md","utf8").replace(/\r\n/g,"\n")));
+assert.notEqual(freeze.freezeId,archived.freezeId);assert.equal(freeze.detectorCommit,archived.detectorCommit);
 const base:EvaluationInput={kind:"synthetic",freezeId:freeze.freezeId,detectorCommit:freeze.detectorCommit,configurationSha256:freeze.configurationSha256,
   run:{nodeVersion:"synthetic-node",pythonVersion:"synthetic-python",cleanCheckout:true,artifactSha256:"1".repeat(64)},
   repositories:[{repository:"synthetic/python",commit:"1".repeat(40)},{repository:"synthetic/js",commit:"2".repeat(40)}],
