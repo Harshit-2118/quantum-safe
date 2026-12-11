@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "evaluation:freeze": "tsx scripts/evaluation-freeze.ts",
+    "evaluation:report": "tsx scripts/evaluation-report.ts",
+    "test:evaluation": "tsx scripts/test-frozen-evaluation.ts",
     "test:api": "tsx scripts/test-api-coverage.ts && tsx scripts/test-evaluation-review.ts && tsx scripts/test-review-pass.ts",
     "evaluate:api": "tsx scripts/evaluate-api-coverage.ts",
     "scan": "tsx scripts/cli.ts",

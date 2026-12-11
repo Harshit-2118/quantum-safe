@@ -425,3 +425,12 @@ can evolve independently after any recorded observation.
 - [OpenSSL 3.5 TLS group configuration](https://docs.openssl.org/3.5/man3/SSL_CTX_set1_curves/)
 - [NIST migration project](https://www.nccoe.nist.gov/applied-cryptography/migration-to-pqc)
 - [NIST post-quantum FAQs](https://csrc.nist.gov/projects/post-quantum-cryptography/faqs)
+
+## Frozen source-evaluation tooling
+
+The [evaluation protocol](EVALUATION_PROTOCOL.md) and versioned freeze manifest
+now pin detector commit `53c9027`, Git-byte source/lock hashes, source-only settings,
+reporter and protocol identities, and holdout metadata. JSON-only reporting has
+synthetic tests for counts, intervals, unknowns, advice and pending-review gates.
+This ships tooling, not independent results. The holdout remains unopened; full
+Q2/Q4 evaluation, sample targets and independent review remain pending.

@@ -17,6 +17,8 @@ jobs:
       npm_config_fetch_timeout: "60000"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Install runtime tools
         run: |
           apt-get update
@@ -31,6 +33,7 @@ jobs:
           npm run lint
           npx tsc --noEmit --incremental false
           npm test
+          npm run test:evaluation
           npm run schemas:check
           npm run test:acceptance
           QS_TEST_PYTHON=python3 npm run test:cli
@@ -78,6 +81,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -96,6 +101,8 @@ jobs:
           npm.cmd run test:cli
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm.cmd run test:quality
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run test:evaluation
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm.cmd run test:api
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

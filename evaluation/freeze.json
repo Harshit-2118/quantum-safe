@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "detectorCommit": "53c9027e271444315b3a69e7531664bd72bef041",
+  "configuration": {
+    "pythonSyntax": true,
+    "sourceOnly": true,
+    "targetExecution": false,
+    "defaultExclusions": [
+      ".aws",
+      ".env",
+      ".git",
+      ".hg",
+      ".idea",
+      ".netrc",
+      ".next",
+      ".npmrc",
+      ".nuxt",
+      ".pypirc",
+      ".pytest_cache",
+      ".ruff_cache",
+      ".ssh",
+      ".svn",
+      ".venv",
+      "__pycache__",
+      "build",
+      "coverage",
+      "dist",
+      "node_modules",
+      "target",
+      "vendor",
+      "venv"
+    ],
+    "excludedPrefix": ".env.",
+    "maxFileMb": 2,
+    "evaluationExtensions": [
+      ".py",
+      ".js",
+      ".jsx",
+      ".ts",
+      ".tsx",
+      ".mjs",
+      ".cjs"
+    ],
+    "gitignoreInterpreted": false,
+    "additionalExclusions": [],
+    "canonicalFamilies": [
+      "RSA",
+      "EC",
+      "DSA",
+      "DH",
+      "Ed25519",
+      "Ed448",
+      "X25519",
+      "X448",
+      "AES-GCM",
+      "ChaCha20-Poly1305",
+      "MD5",
+      "SHA-1",
+      "SHA-224",
+      "SHA-256",
+      "SHA-384",
+      "SHA-512",
+      "HMAC",
+      "TLS",
+      "password-KDF",
+      "other-symmetric",
+      "other-asymmetric",
+      "other-hash",
+      "unknown"
+    ],
+    "scope": "Python and JS/TS source operations including unsupported families"
+  },
+  "configurationSha256": "a424f724a867120cc47780cfe460c7d7146467c03c22f2a9f90a7317217503b6",
+  "files": [
+    {
+      "path": "package-lock.json",
+      "sha256": "e8868b4c5811a3eee840297e460876bd46e3649becfb6dc597d5b6625e782ee1"
+    },
+    {
+      "path": "package.json",
+      "sha256": "afdc632f80679339eba5febc394e9f94ede032631de469be9595c42d76d72db9"
+    },
+    {
+      "path": "schemas/actions-1.0.schema.json",
+      "sha256": "32dd79aac84dbd87d1ac0171cefae70d46a23ef49cbf9eabbb9dbf3ece76974b"
+    },
+    {
+      "path": "schemas/inventory-1.13.schema.json",
+      "sha256": "499c5981726cc56156e2ae8d0a47231fb4c00f9c565293afb5f124289eea8bea"
+    },
+    {
+      "path": "schemas/python-snapshot-1.0.schema.json",
+      "sha256": "5845ad578ed84aacca0e2a4c2a2ae026cc0a140537a6b1e37d835b910c5c2e8f"
+    },
+    {
+      "path": "schemas/redacted-1.0.schema.json",
+      "sha256": "851aea27cdf2bf47cc5bfc9a6cd4e5511512eb9bb0a6ac721ea910609adccea9"
+    },
+    {
+      "path": "schemas/reviews-1.0.schema.json",
+      "sha256": "e33e0c9a51ab820026a6f3e4561964376783499460f277e7800207bd1c24e76f"
+    },
+    {
+      "path": "schemas/staging-1.0.schema.json",
+      "sha256": "aca8770c1ab736c3a9169ef057444a000da7dfdd9472bf0efc8eedd750f1e8be"
+    },
+    {
+      "path": "scripts/cli.ts",
+      "sha256": "ffad7129a232837d244ecb6812fbb0d6403981c2c7974497cfd7f5774ceb0d80"
+    },
+    {
+      "path": "src/lib/ai-offline-analyst.ts",
+      "sha256": "5af9a11dbf3493fa961ee8bb3680841eb121b9ca86416835d730d0fbcd202967"
+    },
+    {
+      "path": "src/lib/cli-evidence.ts",
+      "sha256": "92496c419e5ff5ed93797cd9e227aecf0f4daecc42ef87b001de2dfe205d0206"
+    },
+    {
+      "path": "src/lib/crypto-api.ts",
+      "sha256": "3aa9f8dc9fabc52e9e698c07a85a3a2b369590d134c11ab53712b58e17f54f0d"
+    },
+    {
+      "path": "src/lib/crypto-rules.ts",
+      "sha256": "b9c9ba83757fd171047293d727b539fab6116c6c13991d57cb8179cdd03830c7"
+    },
+    {
+      "path": "src/lib/evaluation-review.ts",
+      "sha256": "eb71cd03ae2a26236da11fa276c2f9fc4ba37b92f161384c006c4213b25f1530"
+    },
+    {
+      "path": "src/lib/export-formats.ts",
+      "sha256": "ff38a72ee3e16b88ea5dacbfe18fa4f555da38c5c594d49c2ebd882949571919"
+    },
+    {
+      "path": "src/lib/javascript-flow.ts",
+      "sha256": "3133a0bb1dd0a6f7a79ee213db315a282f09853f7c5f75fda84d387e8b17d178"
+    },
+    {
+      "path": "src/lib/javascript-project-graph.ts",
+      "sha256": "cee8842b20fce7db5db4e15e6a4978549d2943c6423956029a32a379af31fba2"
+    },
+    {
+      "path": "src/lib/javascript-project.ts",
+      "sha256": "7c4a6df725bf8cd643ec96d4af5e3feab3aa060d8278f2df9d1e83d5ea08aaf7"
+    },
+    {
+      "path": "src/lib/migration-actions.ts",
+      "sha256": "8854ca1abd3b7a27a1637425cb658b0f6bd7949bdd297d86045abe15698fd421"
+    },
+    {
+      "path": "src/lib/python-flow.py",
+      "sha256": "cdf09b210b8f672463ad4c07632e6cb5c914df9c75c918aeaf69ae06cba6e769"
+    },
+    {
+      "path": "src/lib/python-inventory.ts",
+      "sha256": "84b7ec2e840095d0b9ee45ccd2b2fefb78c5b85d0619954b7df929f6f1959a1e"
+    },
+    {
+      "path": "src/lib/python-source-context.ts",
+      "sha256": "0ac3eaea87b1b933b4bcdcc81eef50f29425c2a7714db188ea31226248a61327"
+    },
+    {
+      "path": "src/lib/quantum-score.ts",
+      "sha256": "230c9673fc745ff877cd0f0adbd272219e761eab36da65969785abc1c9d2197f"
+    },
+    {
+      "path": "src/lib/redacted-report.ts",
+      "sha256": "250864f099d4b9eb02a4fa2bcce501ec610ba582b95ea326bbdfde89aa0b599d"
+    },
+    {
+      "path": "src/lib/report-contracts.ts",
+      "sha256": "502b7e1bfe601a397a34540cedcb03724827fd8aee88e8215ff03010a8353aa2"
+    },
+    {
+      "path": "src/lib/rule-content.ts",
+      "sha256": "2288556a85e7a4a38450447947b177f5e6defa40eaf2d308a9feabe21c6220df"
+    },
+    {
+      "path": "src/lib/rule-identifiers.json",
+      "sha256": "acf7784a371ee9b64a52002790a7d687f1fe346fac4099682ba561746b6a0273"
+    },
+    {
+      "path": "src/lib/scanner.ts",
+      "sha256": "94e3fe3a976ef726359f2cfeebeabc18993b714a946d878926e6b3953b9d67b4"
+    },
+    {
+      "path": "src/lib/source-context.ts",
+      "sha256": "e0666a191b6b39e14bb01df13ce3eaa7a4fd047c791d55ab4f38ac1b9e056c1b"
+    },
+    {
+      "path": "src/lib/tls-inventory.ts",
+      "sha256": "5609a7dc73b93b133402b1bcf8c73fae54a4cdb7b6392e2b2eea8c4ccdc87f4d"
+    },
+    {
+      "path": "src/lib/utils.ts",
+      "sha256": "7c8c3dfc0cdd370d44932828eb067ef771c8fe7996693221d5d4b90af6d54f2d"
+    }
+  ],
+  "protocolSha256": "336ce361d70057970f35e94d8b6b225b1084d28b10bb9b02ebe04269966214a2",
+  "reporterSha256": "0d14cfa9d289d20150fc819d2ece4fd2eb213e1801ec9ec7fcd77821cf7034e7",
+  "holdoutSha256": "a720aa519a2ae6c98d09d475105150f8ce5ffd48c37d126802b308e5d6c84124",
+  "independentReview": "pending",
+  "holdoutStatus": "reserved-unopened",
+  "freezeId": "qsf1-b6be6fee3db1f162db7f318eec4461b01e552c45c385a34cc8a69f93631ddf96"
+}

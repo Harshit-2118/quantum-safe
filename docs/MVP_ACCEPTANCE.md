@@ -167,3 +167,12 @@ context: 39 review warnings now route to reference inventory and one incorrect
 family match was removed. The 32 selected operation and 17 negative gates still
 pass. Four disjoint repositories are reserved unopened as a starter holdout.
 Independent review, full Q2 sample sizes and Q4 accuracy remain pending.
+
+## Frozen source-evaluation tooling
+
+The [evaluation protocol](EVALUATION_PROTOCOL.md) and versioned freeze manifest
+now pin detector commit `53c9027`, Git-byte source/lock hashes, source-only settings,
+reporter and protocol identities, and holdout metadata. JSON-only reporting has
+synthetic tests for counts, intervals, unknowns, advice and pending-review gates.
+This ships tooling, not independent results. The holdout remains unopened; full
+Q2/Q4 evaluation, sample targets and independent review remain pending.
