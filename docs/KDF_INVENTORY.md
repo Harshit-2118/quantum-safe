@@ -183,3 +183,39 @@ fixture now uses named `N` and `LENGTH` inside an aliased dictionary; a CLI modu
 fixture exercises a captured imported constant. No target source is executed.
 The frozen baseline stays unchanged, the 40-project holdout remains unopened,
 and independent review remains pending.
+
+
+### Bounded object spread and dictionary unpacking (2026-12-16)
+
+Node scrypt options support resolved object-literal spreads (`{...base,p:5}`),
+including the existing private const alias chains, shorthand and bounded constants.
+Python hashlib KDF dictionaries support resolved dictionary-literal unpacking
+(`{**base,"p":5}`), with construction-time captured values. Nested resolved copies
+are supported. These extend the earlier spread limitations described above.
+
+Copies merge left to right: a later known property or unpacked mapping overwrites
+the same key. Conflicting Node option aliases (`N` and `cost`, etc.) remain unknown.
+Repeated explicit keys within one literal remain conservative unknowns under the
+existing duplicate-key policy. Python function-call `**` arguments have different
+semantics: duplicate keywords across call arguments remain invalid/unknown; they
+are never merged as dictionary overwrites.
+
+An unresolved spread/unpack source makes the whole options mapping unknown, even
+if a later field could overwrite some keys. Mutation, escapes, dynamic keys,
+accessors, unsupported source expressions and cross-module object flow stay
+unsupported. Node rejects prototype setters and accepts source bindings only along
+the analyzed private alias/spread path; extra uses can conservatively lose evidence.
+Python allows scalar dictionary copies while retaining the existing mutation and
+escape guards. No target code or getters are executed. Copies retain source value
+provenance and no runtime defaults or protection credit are inferred.
+
+Expanded mappings are capped at 64 keys. Node also caps literal/spread recursion at
+20; alias and overall work budgets remain active. Python uses bounded snapshots,
+alias depth and its overall work limit. Analyzer identities:
+`typescript-kdf-spreads-12` / `python-kdf-unpacking-18`. Parameter schema unchanged.
+
+Regression tests cover overwrite order, nested copies, constants, aliases,
+mutations/escapes, unknown sources, duplicate call keywords, cycles and limits.
+Both authored development scrypt fixtures now use a spread/unpack plus aliases.
+The 40-project holdout remains unopened and independent review remains pending;
+the frozen evaluation baseline is unchanged.

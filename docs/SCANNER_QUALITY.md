@@ -370,3 +370,21 @@ returned five KDF locations; Python scrypt resolved `N=16384, r=8, p=5` and
 Pinned API evaluation remains 35/35 selected sites and 0/17 negative-span failures;
 191 candidates are not an independently reviewed accuracy result. Freeze and
 reviewer-handoff checks passed without accessing holdout source.
+
+
+### Development checkpoint: KDF spread/unpacking (2026-12-16)
+
+Added bounded Node scrypt options-object spread and Python hashlib dictionary
+unpacking, including aliases, constants, nested copies and ordered overwrites.
+Unknown sources, mutations/escapes, ambiguous aliases and invalid duplicate call
+keywords remain unknown. See [KDF inventory](KDF_INVENTORY.md) for precise limits.
+Authored development fixtures exercise both languages. No protection credit or
+independent accuracy claim is added. The frozen baseline and unopened 40-project
+holdout remain unchanged; independent review remains pending.
+
+Validation: KDF regressions, Python/JS binding/cross-function/module suites, CLI
+integration, type checking and targeted lint passed. Development CLI scan: five
+KDF locations; both scrypt copies resolve `N=16384, r=8, p=5, outputBytes=32`,
+with purpose unknown. Pinned API evaluation: 35/35 selected sites, 0/17 negative
+span failures, 191 candidates; independent accuracy remains unknown. Frozen
+manifest and reviewer handoff checks passed without opening holdout source.

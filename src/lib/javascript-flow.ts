@@ -121,28 +121,44 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     return false;
   };
   // KDF-only object resolution: never model arbitrary mutable JavaScript objects.
-  const kdfObject = (expression: ts.Expression, call: ts.CallExpression, seen=new Set<ts.Symbol>()): ts.ObjectLiteralExpression | undefined => {
+  type KdfProperty=ts.PropertyAssignment|ts.ShorthandPropertyAssignment;
+  const kdfObject = (expression: ts.Expression, call: ts.CallExpression, seen=new Set<ts.Symbol>(), allowed=new Set<ts.Node>(), depth=0): Map<string,KdfProperty[]> | undefined => {
+    if(depth>20){skip("kdf-object-depth");return;}
     const node=unwrap(expression);
-    if(ts.isObjectLiteralExpression(node)) return node;
+    if(ts.isObjectLiteralExpression(node)){
+      if(node.properties.length>64)return;
+      const fields=new Map<string,KdfProperty[]>(),own=new Set<string>();
+      for(const property of node.properties){
+        if(ts.isSpreadAssignment(property)){
+          const uses=new Set(allowed);uses.add(property.expression);
+          const spread=kdfObject(property.expression,call,seen,uses,depth+1);if(!spread)return;
+          for(const [key,values] of spread)fields.set(key,values);
+        }else if((ts.isPropertyAssignment(property)||ts.isShorthandPropertyAssignment(property))&&
+          (ts.isIdentifier(property.name)||ts.isStringLiteral(property.name))&&property.name.text!=="__proto__"){
+          const key=property.name.text;
+          fields.set(key,own.has(key)?[...(fields.get(key)||[]),property]:[property]);own.add(key);
+        }else return;
+        if(fields.size>64)return;
+      }
+      return fields;
+    }
     if(!ts.isIdentifier(node)||seen.size>=20) return;
     const binding=symbol(node);if(!binding||seen.has(binding)||writes.has(binding)||binding.declarations?.length!==1)return;
     const declaration=binding.declarations[0];
     if(!ts.isVariableDeclaration(declaration)||!declaration.initializer||!ts.isVariableDeclarationList(declaration.parent)||
-      !(declaration.parent.flags&ts.NodeFlags.Const)||conditionalDeclaration(declaration)||declaration.getSourceFile()!==call.getSourceFile()||declaration.getStart()>=call.getStart())return;
-    // Only private aliases and this exact options argument may reference the object.
+      !(declaration.parent.flags&ts.NodeFlags.Const)||conditionalDeclaration(declaration)||declaration.getSourceFile()!==call.getSourceFile()||declaration.getStart()>=node.getStart())return;
     if(ts.isVariableStatement(declaration.parent.parent)&&declaration.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))return;
     for(const ref of nodes){if(++resolutions>100000*scale){summary.limitReached=true;return;}if(!ts.isIdentifier(ref)||symbol(ref)!==binding||ref===declaration.name)continue;
       let use:ts.Node=ref;while(use.parent&&(ts.isParenthesizedExpression(use.parent)||ts.isAsExpression(use.parent)||ts.isSatisfiesExpression(use.parent)||ts.isNonNullExpression(use.parent)))use=use.parent;
-      if(use===call.arguments[3])continue;
+      if(use===call.arguments[3]||allowed.has(use))continue;
       if(ts.isVariableDeclaration(use.parent)&&use.parent.initializer===use&&ts.isIdentifier(use.parent.name)){
-        // Aliases are validated as a group below; reject extra alias branches.
         if(!seen.has(symbol(use.parent.name)!))return;
         continue;
       }
       return;
     }
     const next=new Set(seen);next.add(binding);
-    return kdfObject(declaration.initializer,call,next);
+    return kdfObject(declaration.initializer,call,next,allowed,depth+1);
   };
   let flowEnabled = false, promisifyUnsafe = false;
   const resolvingInitializers=new Set<ts.VariableDeclaration>();
@@ -411,11 +427,11 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         const salt=node.arguments[hk?2:1],saltValue=salt&&resolve(salt,0,frame);if(saltValue?.kind==="literal"){input.saltLiteral=true;input.saltBytes=Buffer.byteLength(saltValue.text,"utf8");kdfEvidence.push(...saltValue.evidence);}
         const digest=node.arguments[pb?4:0],digestValue=digest&&resolve(digest,0,frame);if((pb||hk)&&digestValue?.kind==="literal"){input.digest=digestValue.text;kdfEvidence.push(...digestValue.evidence);}
         if(pb)input.iterations=numeric(node.arguments[2]);input.outputBytes=numeric(node.arguments[pb?3:hk?4:2]);
-        if(!pb&&!hk){const options=node.arguments[3]&&kdfObject(node.arguments[3],node);if(options&&options.properties.every(p=>(ts.isPropertyAssignment(p)||ts.isShorthandPropertyAssignment(p))&&!ts.isComputedPropertyName(p.name))){
+        if(!pb&&!hk){const options=node.arguments[3]&&kdfObject(node.arguments[3],node);if(options){
           for(const key of ["N","r","p"] as const){const aliases=key==="N"?["N","cost"]:key==="r"?["r","blockSize"]:["p","parallelization"];
-            const props=options.properties.filter(p=>(ts.isPropertyAssignment(p)||ts.isShorthandPropertyAssignment(p))&&(ts.isIdentifier(p.name)||ts.isStringLiteral(p.name))&&aliases.includes(p.name.text));
+            const props=aliases.flatMap(alias=>options.get(alias)||[]);
             if(props.length===1){const prop=props[0];if(ts.isPropertyAssignment(prop))input[key]=numeric(prop.initializer);else if(ts.isShorthandPropertyAssignment(prop))input[key]=numeric(prop.name);}
-            if(input[key]!==undefined)kdfEvidence.push(trace(options,"kdf-options-object"));
+            if(input[key]!==undefined)kdfEvidence.push(trace(node.arguments[3],"kdf-options-object"));
           }
         }}
       }

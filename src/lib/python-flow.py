@@ -149,9 +149,9 @@ def analyze_flow(tree, text, filename="", project=None):
     def kdf_dictionary(node, call, env, seen=None):
         seen = set() if seen is None else seen
         if isinstance(node, ast.Dict):
-            if len(node.keys) > 64 or any(not isinstance(key, ast.Constant) or type(key.value) is not str for key in node.keys):
+            if len(node.keys) > 64 or any(key is not None and (not isinstance(key, ast.Constant) or type(key.value) is not str) for key in node.keys):
                 return None
-            keys = [key.value for key in node.keys]
+            keys = [key.value for key in node.keys if key is not None]
             if len(set(keys)) != len(keys):
                 return None
             captured = dictionary_snapshots.get((id(env), id(node)))
@@ -177,6 +177,8 @@ def analyze_flow(tree, text, filename="", project=None):
                 continue
             parent = parents.get(ref)
             if isinstance(parent, ast.keyword) and parent.arg is None and parents.get(parent) is call:
+                continue
+            if isinstance(parent, ast.Dict) and any(key is None and item is ref for key, item in zip(parent.keys, parent.values)):
                 continue
             if isinstance(parent, ast.Assign) and parent.value is ref and len(parent.targets) == 1 and isinstance(parent.targets[0], ast.Name) and parent.targets[0].id in seen:
                 continue
@@ -1041,18 +1043,26 @@ def analyze_flow(tree, text, filename="", project=None):
             return
         if isinstance(node, ast.Dict):
             entries = {}
+            unpacking_known = True
             for key, item in zip(node.keys, node.values):
                 expression(key, env, conditional)
                 expression(item, env, conditional)
+                if key is None:
+                    spread = kdf_dictionary(item, node, env)
+                    if spread is None:
+                        unpacking_known = False
+                    else:
+                        entries.update(spread)
+                    continue
                 # Capture at construction, never re-resolve against the later call environment.
                 captured = None
                 if not any(isinstance(child, (ast.Call, ast.Attribute, ast.Subscript, ast.NamedExpr)) for child in ast.walk(item)):
                     found = kdf_resolve(item, env)
                     if found and found["kind"] in ("integer", "literal", "byte-literal"):
                         captured = value(found["kind"], found["value"], found["trace"] + [evidence(item, "kdf-dictionary-constant")])
-                if isinstance(key, ast.Constant) and type(key.value) is str and len(entries) < 64:
+                if isinstance(key, ast.Constant) and type(key.value) is str:
                     entries[key.value] = (item, captured)
-            dictionary_snapshots[(id(env), id(node))] = (env, entries)
+            dictionary_snapshots[(id(env), id(node))] = (env, entries if unpacking_known and len(entries) <= 64 else None)
             return
         if isinstance(node, ast.Attribute):
             expression(node.value, env, conditional)

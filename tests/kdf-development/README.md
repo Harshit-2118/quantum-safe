@@ -27,3 +27,6 @@ PBKDF2/scrypt. Both scrypt alias chains resolved `N=16384, r=8, p=5` and
 `outputBytes=32`. Both PBKDF2 sites resolved 10000 iterations, SHA-256 and 32
 output bytes. HKDF resolved SHA-256 and 32 output bytes. Password-storage purpose
 remained unknown at every site. No fixture code was executed.
+
+Both scrypt fixtures now exercise resolved object spread / dictionary unpacking
+before the final alias. Expected parameters and purpose status remain unchanged.

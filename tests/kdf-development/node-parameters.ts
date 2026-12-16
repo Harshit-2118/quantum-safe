@@ -9,7 +9,8 @@ export function passwordAttempt(password: string, salt: string){
   return pbkdf2Sync(password,salt,ROUNDS,LENGTH,DIGEST);
 }
 export function scryptAttempt(password: string,salt: string){
-  const options={N,r:4+4,p:3+2};
+  const base={N,r:4+4};
+  const options={...base,p:3+2};
   const alias=options;
   return scryptSync(password,salt,LENGTH,alias);
 }

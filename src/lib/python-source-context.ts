@@ -7,7 +7,7 @@ import { DETECTION_RULES, type Finding } from "./crypto-rules";
 import {analyzeKdf,type KdfInput} from "./kdf-parameters";
 import { isInventoryRule, API_REVIEW_REASON } from "./crypto-api";
 
-export const PYTHON_CONTEXT_VERSION = "python-kdf-dictionary-constants-17";
+export const PYTHON_CONTEXT_VERSION = "python-kdf-unpacking-18";
 export type PythonDynamicImport = { path: string; line: number; column: number; importer: string;
   module: string; status: "resolved" | "unresolved"; reason: string };
 export type PythonDynamicDispatch = { path: string; line: number; column: number; dispatcher: string;
