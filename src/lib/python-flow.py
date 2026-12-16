@@ -9,7 +9,7 @@ HASHES = {
     "ripemd128": "RIPEMD-128", "ripemd160": "RIPEMD-160", "whirlpool": "Whirlpool",
 }
 MODULE_ATTRIBUTES = {
-    "hashlib": {"new", "md5", "sha1", "sha224", "sha256", "sha384", "sha512",
+    "hashlib": {"pbkdf2_hmac", "scrypt", "new", "md5", "sha1", "sha224", "sha256", "sha384", "sha512",
                 "sha3_224", "sha3_256", "sha3_384", "sha3_512", "shake_128", "shake_256", "blake2b", "blake2s"},
     "hmac": {"new"},
     "importlib": {"import_module"},
@@ -43,6 +43,8 @@ MODULE_ATTRIBUTES.update({
 MODULE_ATTRIBUTES["cryptography.hazmat.primitives.asymmetric.x448"] = {"X448PrivateKey"}
 MODULE_ATTRIBUTES["cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey"] = {"generate"}
 CRYPTO_APIS = {
+    "hashlib.pbkdf2_hmac": ("PBKDF2 API", "key-derivation"),
+    "hashlib.scrypt": ("scrypt API", "key-derivation"),
     "cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey.generate": ("X448", "key-generation"),
     "cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key": ("RSA key generation", "key-generation"),
     "cryptography.hazmat.primitives.asymmetric.ec.generate_private_key": ("EC key generation", "key-generation"),

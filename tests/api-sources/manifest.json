@@ -186,6 +186,30 @@
           "assessment": "inventory-only",
           "keySize": "unverified",
           "rationale": "API configuration/attempt inventory; key type, nonce/tag correctness and runtime success are not proven."
+        },
+        {
+          "line": 226,
+          "rule": "PBKDF2 API",
+          "operation": "key-derivation",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Workload KDF attempt; purpose, password/salt/work factors and runtime behavior require review. No protection credit."
+        },
+        {
+          "line": 236,
+          "rule": "scrypt API",
+          "operation": "key-derivation",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Workload KDF attempt; purpose, password/salt/work factors and runtime behavior require review. No protection credit."
+        },
+        {
+          "line": 262,
+          "rule": "HKDF API",
+          "operation": "key-derivation",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Workload KDF attempt; purpose, password/salt/work factors and runtime behavior require review. No protection credit."
         }
       ],
       "negativeSites": [

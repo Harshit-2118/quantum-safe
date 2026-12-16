@@ -8,20 +8,20 @@
   },
   "implementation": {
     "status": "available",
-    "commit": "a4db77e2b198e3e6fa2d59975d33ad678eb996fa",
+    "commit": "a091f076fab4532af7ece8a9a64712741860c2ed",
     "dirty": true
   },
-  "rulesSha256": "61b4b678a060ef4a2d8ef9d378e8386db51bfae90a58eea08a33f2f3e1a6167a",
+  "rulesSha256": "5a9f7108d1f7ccdb2b77ff1981bc22a377bfd9224d53437815f593302c3d9359",
   "scope": "Selected API/operation labels in eight pinned source files; not whole-project accuracy.",
-  "manifestSha256": "36d3b61497f07f998e758d0972c5a45474cf74ece3a5b41b4fba58c075a43b19",
+  "manifestSha256": "c6dbe0c5e2f31b465c751e6a6cd5be783cd8632ada414fcc633189da169caaeb",
   "reviewStatus": "pending-independent-review",
   "metrics": {
     "negativeSites": 17,
     "negativeSiteFailures": 0,
-    "reviewCandidates": 188,
+    "reviewCandidates": 191,
     "files": 8,
-    "labeledApiSites": 32,
-    "resolvedExpectedApiSites": 32,
+    "labeledApiSites": 35,
+    "resolvedExpectedApiSites": 35,
     "missedApiSites": 0,
     "assessmentMismatches": 0,
     "precision": null,
@@ -170,7 +170,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "import",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -190,7 +190,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -210,7 +210,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -230,7 +230,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -250,7 +250,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -291,7 +291,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -311,7 +311,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -331,7 +331,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -351,7 +351,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -371,7 +371,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -391,7 +391,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -533,7 +533,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -584,7 +584,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -726,8 +726,8 @@
       "sourceUrl": "https://github.com/nodejs/node/blob/9d803ec1fbd2a9b31b1e5faf19f7eb3e4a468153/tools/pgo/pgo-crypto.js",
       "parserStatus": "parsed",
       "flow": {
-        "resolvedCalls": 12,
-        "unresolvedCalls": 134,
+        "resolvedCalls": 15,
+        "unresolvedCalls": 131,
         "interproceduralCalls": 12,
         "skippedCalls": {
           "unsupported-helper-signature": 5,
@@ -777,7 +777,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -797,7 +797,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -817,7 +817,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -872,7 +872,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -922,7 +922,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -942,7 +942,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -992,7 +992,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1012,7 +1012,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1032,7 +1032,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1052,7 +1052,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1072,7 +1072,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1092,7 +1092,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1112,7 +1112,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1162,7 +1162,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1212,7 +1212,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1262,7 +1262,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1282,7 +1282,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1332,7 +1332,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1352,7 +1352,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1372,7 +1372,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1422,7 +1422,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1442,7 +1442,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1492,7 +1492,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1512,7 +1512,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1532,7 +1532,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1578,7 +1578,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1615,6 +1615,52 @@
           "rationale": null
         },
         {
+          "candidateId": "fb8316921c3342c2f54ec7c7ce630c12b57ff50c9a7caadca5933b9ed76472bf",
+          "sourceUrl": "https://github.com/nodejs/node/blob/9d803ec1fbd2a9b31b1e5faf19f7eb3e4a468153/tools/pgo/pgo-crypto.js#L226",
+          "sourceBlob": "977942a0f7f3649744c638ad5a47e80ba7d51f4d",
+          "line": 226,
+          "column": 7,
+          "rule": "PBKDF2 API",
+          "proposedAssessment": "inventory-only",
+          "sourceContext": {
+            "kind": "resolved-call",
+            "analyzerVersion": "typescript-kdf-8",
+            "parserVersion": "5.9.3"
+          },
+          "dataFlow": {
+            "resolvedCallee": "node:crypto.pbkdf2",
+            "algorithm": "PBKDF2 API",
+            "evidence": [
+              {
+                "line": 17,
+                "kind": "require"
+              },
+              {
+                "line": 17,
+                "kind": "binding"
+              },
+              {
+                "line": 226,
+                "kind": "member"
+              },
+              {
+                "line": 226,
+                "kind": "call"
+              }
+            ],
+            "operation": "key-derivation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "reviewer": null,
+          "decision": null,
+          "purpose": null,
+          "recommendedAction": null,
+          "rationale": null
+        },
+        {
           "candidateId": "a937d882a9cec87b4165340cc89211e140be5792595fdefbf7b51ffde9a8c795",
           "sourceUrl": "https://github.com/nodejs/node/blob/9d803ec1fbd2a9b31b1e5faf19f7eb3e4a468153/tools/pgo/pgo-crypto.js#L226",
           "sourceBlob": "977942a0f7f3649744c638ad5a47e80ba7d51f4d",
@@ -1624,10 +1670,106 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
+          "reviewer": null,
+          "decision": null,
+          "purpose": null,
+          "recommendedAction": null,
+          "rationale": null
+        },
+        {
+          "candidateId": "195c973e913b9e3b5c1d27d0041943f77e3f52df7821914982d849fb36d89fa5",
+          "sourceUrl": "https://github.com/nodejs/node/blob/9d803ec1fbd2a9b31b1e5faf19f7eb3e4a468153/tools/pgo/pgo-crypto.js#L236",
+          "sourceBlob": "977942a0f7f3649744c638ad5a47e80ba7d51f4d",
+          "line": 236,
+          "column": 9,
+          "rule": "scrypt API",
+          "proposedAssessment": "inventory-only",
+          "sourceContext": {
+            "kind": "resolved-call",
+            "analyzerVersion": "typescript-kdf-8",
+            "parserVersion": "5.9.3"
+          },
+          "dataFlow": {
+            "resolvedCallee": "node:crypto.scrypt",
+            "algorithm": "scrypt API",
+            "evidence": [
+              {
+                "line": 17,
+                "kind": "require"
+              },
+              {
+                "line": 17,
+                "kind": "binding"
+              },
+              {
+                "line": 236,
+                "kind": "member"
+              },
+              {
+                "line": 236,
+                "kind": "call"
+              }
+            ],
+            "operation": "key-derivation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "reviewer": null,
+          "decision": null,
+          "purpose": null,
+          "recommendedAction": null,
+          "rationale": null
+        },
+        {
+          "candidateId": "f77a1e56bee32baca7c20933b0e9c7f02c09eeee187310a3f90bc70a3faaf3a6",
+          "sourceUrl": "https://github.com/nodejs/node/blob/9d803ec1fbd2a9b31b1e5faf19f7eb3e4a468153/tools/pgo/pgo-crypto.js#L262",
+          "sourceBlob": "977942a0f7f3649744c638ad5a47e80ba7d51f4d",
+          "line": 262,
+          "column": 7,
+          "rule": "HKDF API",
+          "proposedAssessment": "inventory-only",
+          "sourceContext": {
+            "kind": "resolved-call",
+            "analyzerVersion": "typescript-kdf-8",
+            "parserVersion": "5.9.3"
+          },
+          "dataFlow": {
+            "resolvedCallee": "node:crypto.hkdf",
+            "algorithm": "HKDF API",
+            "evidence": [
+              {
+                "line": 17,
+                "kind": "require"
+              },
+              {
+                "line": 17,
+                "kind": "binding"
+              },
+              {
+                "line": 262,
+                "kind": "member"
+              },
+              {
+                "line": 262,
+                "kind": "literal"
+              },
+              {
+                "line": 262,
+                "kind": "call"
+              }
+            ],
+            "operation": "key-derivation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
           "reviewer": null,
           "decision": null,
           "purpose": null,
@@ -1644,7 +1786,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1664,7 +1806,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1684,7 +1826,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1704,7 +1846,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1724,7 +1866,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1744,7 +1886,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1791,7 +1933,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1811,7 +1953,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -2304,6 +2446,131 @@
             "method": "bounded-javascript-static-bindings"
           },
           "otherReferencesAtSite": []
+        },
+        {
+          "line": 226,
+          "rule": "PBKDF2 API",
+          "operation": "key-derivation",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Workload KDF attempt; purpose, password/salt/work factors and runtime behavior require review. No protection credit.",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.pbkdf2",
+            "algorithm": "PBKDF2 API",
+            "evidence": [
+              {
+                "line": 17,
+                "kind": "require"
+              },
+              {
+                "line": 17,
+                "kind": "binding"
+              },
+              {
+                "line": 226,
+                "kind": "member"
+              },
+              {
+                "line": 226,
+                "kind": "call"
+              }
+            ],
+            "operation": "key-derivation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "otherReferencesAtSite": [
+            "SHA-512"
+          ]
+        },
+        {
+          "line": 236,
+          "rule": "scrypt API",
+          "operation": "key-derivation",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Workload KDF attempt; purpose, password/salt/work factors and runtime behavior require review. No protection credit.",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.scrypt",
+            "algorithm": "scrypt API",
+            "evidence": [
+              {
+                "line": 17,
+                "kind": "require"
+              },
+              {
+                "line": 17,
+                "kind": "binding"
+              },
+              {
+                "line": 236,
+                "kind": "member"
+              },
+              {
+                "line": 236,
+                "kind": "call"
+              }
+            ],
+            "operation": "key-derivation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "otherReferencesAtSite": []
+        },
+        {
+          "line": 262,
+          "rule": "HKDF API",
+          "operation": "key-derivation",
+          "assessment": "inventory-only",
+          "keySize": "unverified",
+          "rationale": "Workload KDF attempt; purpose, password/salt/work factors and runtime behavior require review. No protection credit.",
+          "resolved": true,
+          "assessmentMatched": true,
+          "keySizeMatched": true,
+          "evidence": {
+            "resolvedCallee": "node:crypto.hkdf",
+            "algorithm": "HKDF API",
+            "evidence": [
+              {
+                "line": 17,
+                "kind": "require"
+              },
+              {
+                "line": 17,
+                "kind": "binding"
+              },
+              {
+                "line": 262,
+                "kind": "member"
+              },
+              {
+                "line": 262,
+                "kind": "literal"
+              },
+              {
+                "line": 262,
+                "kind": "call"
+              }
+            ],
+            "operation": "key-derivation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "method": "bounded-javascript-static-bindings"
+          },
+          "otherReferencesAtSite": [
+            "SHA-256"
+          ]
         }
       ],
       "unreviewedFindingSites": [
@@ -2551,7 +2818,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2611,7 +2878,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2652,7 +2919,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2698,7 +2965,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2744,7 +3011,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2790,7 +3057,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2836,7 +3103,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2882,7 +3149,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2928,7 +3195,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -2974,7 +3241,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3020,7 +3287,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3066,7 +3333,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3112,7 +3379,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3158,7 +3425,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3204,7 +3471,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3250,7 +3517,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3296,7 +3563,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3342,7 +3609,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3388,7 +3655,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3434,7 +3701,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3480,7 +3747,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3526,7 +3793,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3572,7 +3839,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3618,7 +3885,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3664,7 +3931,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3710,7 +3977,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3756,7 +4023,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3802,7 +4069,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3848,7 +4115,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3894,7 +4161,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3940,7 +4207,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3986,7 +4253,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4032,7 +4299,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4078,7 +4345,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4124,7 +4391,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4170,7 +4437,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4216,7 +4483,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4262,7 +4529,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4308,7 +4575,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4354,7 +4621,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4400,7 +4667,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4446,7 +4713,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4492,7 +4759,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4538,7 +4805,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4584,7 +4851,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4630,7 +4897,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4676,7 +4943,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4722,7 +4989,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4768,7 +5035,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4814,7 +5081,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4860,7 +5127,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4906,7 +5173,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4952,7 +5219,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4998,7 +5265,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5044,7 +5311,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5090,7 +5357,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5136,7 +5403,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5182,7 +5449,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5228,7 +5495,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5274,7 +5541,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5320,7 +5587,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5366,7 +5633,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5412,7 +5679,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5458,7 +5725,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -5478,7 +5745,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6151,7 +6418,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -6214,7 +6481,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -6277,7 +6544,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -6335,7 +6602,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6355,7 +6622,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6375,7 +6642,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6395,7 +6662,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6415,7 +6682,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6435,7 +6702,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6455,7 +6722,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6475,7 +6742,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6658,7 +6925,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6678,7 +6945,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "code",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6698,7 +6965,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "code",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6718,7 +6985,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "code",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6738,7 +7005,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "code",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6758,7 +7025,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6778,7 +7045,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6798,7 +7065,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6818,7 +7085,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6838,7 +7105,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6858,7 +7125,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6878,7 +7145,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -7065,7 +7332,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7085,7 +7352,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7139,7 +7406,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7193,7 +7460,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7247,7 +7514,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7267,7 +7534,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7321,7 +7588,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7375,7 +7642,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7395,7 +7662,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7449,7 +7716,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7469,7 +7736,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7523,7 +7790,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7543,7 +7810,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7597,7 +7864,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7617,7 +7884,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7637,7 +7904,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7657,7 +7924,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7677,7 +7944,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7697,7 +7964,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7717,7 +7984,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7771,7 +8038,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7791,7 +8058,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7845,7 +8112,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7865,7 +8132,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7919,7 +8186,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7939,7 +8206,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-review-context-7",
+            "analyzerVersion": "typescript-kdf-8",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8419,7 +8686,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "import",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8439,7 +8706,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8459,7 +8726,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -8500,7 +8767,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8520,7 +8787,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8540,7 +8807,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -8586,7 +8853,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -8632,7 +8899,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -8678,7 +8945,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -8724,7 +8991,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -8770,7 +9037,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8790,7 +9057,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8810,7 +9077,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8830,7 +9097,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -8871,7 +9138,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8891,7 +9158,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8911,7 +9178,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8931,7 +9198,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8951,7 +9218,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8971,7 +9238,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8991,7 +9258,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9011,7 +9278,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9031,7 +9298,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9051,7 +9318,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9071,7 +9338,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9091,7 +9358,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-review-context-12",
+            "analyzerVersion": "python-kdf-13",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,

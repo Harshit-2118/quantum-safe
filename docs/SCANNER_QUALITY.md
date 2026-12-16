@@ -311,3 +311,10 @@ academic/practitioner introduction and an optional follow-up. They request a bou
 voluntary development exercise, disclose the public proposed key and pending
 evaluation, and exclude holdout access. No messages were sent and no reviewer is
 assigned. Independent review remains pending; the holdout remains unopened.
+
+## Scanner development resumed
+
+Reviewer outreach is deferred. The development branch adds [bounded KDF inventory](KDF_INVENTORY.md)
+for Node crypto and Python hashlib, with regressions and development-source checks.
+Parameter strength and unsupported providers remain unknown. Independent review and
+holdout opening stay pending; the frozen baseline is preserved.

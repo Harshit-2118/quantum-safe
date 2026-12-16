@@ -2,15 +2,17 @@
 // SPDX-License-Identifier: MIT
 /** API observations are source evidence, never verified runtime protection. */
 export const CRYPTO_OPERATIONS = ["key-generation","symmetric-key-generation","aead-configuration",
-  "signature-configuration","verification-configuration","signing","verification"] as const;
+  "signature-configuration","verification-configuration","signing","verification","key-derivation"] as const;
 export type CryptoOperation = typeof CRYPTO_OPERATIONS[number];
-export const API_RULE_NAMES = ["RSA key generation","EC key generation","AES-GCM","ChaCha20-Poly1305","Signature API","Key generation API"] as const;
-export const INVENTORY_API_RULES = new Set(["AES-GCM","ChaCha20-Poly1305","Signature API","Key generation API"]);
+export const API_RULE_NAMES = ["PBKDF2 API","scrypt API","HKDF API","RSA key generation","EC key generation","AES-GCM","ChaCha20-Poly1305","Signature API","Key generation API"] as const;
+export const INVENTORY_API_RULES = new Set(["PBKDF2 API","scrypt API","HKDF API","AES-GCM","ChaCha20-Poly1305","Signature API","Key generation API"]);
 export const isInventoryRule = (name:string) => ["SHA-256","SHA-512"].includes(name)||INVENTORY_API_RULES.has(name);
 export type ApiObservation = {rule:string;operation:CryptoOperation;algorithmStatus:"known-family"|"unresolved-key-type";
   keySizeStatus:"unverified"|"literal-configuration";keySizeBits?:number};
 export const API_REVIEW_REASON = "Bound API evidence identifies a configuration or operation candidate. Review test/production purpose, consumers and runtime provider. It does not prove execution, a vulnerability or PQ protection.";
 export function classifyNodeApi(callee:string,argument:string|undefined,keySizeBits?:number):ApiObservation|undefined {
+  const kdf:Record<string,string>={pbkdf2:"PBKDF2 API",pbkdf2Sync:"PBKDF2 API",scrypt:"scrypt API",scryptSync:"scrypt API",hkdf:"HKDF API",hkdfSync:"HKDF API"};
+  if(Object.hasOwn(kdf,callee))return {rule:kdf[callee],operation:"key-derivation",algorithmStatus:"known-family",keySizeStatus:"unverified"};
   const base={keySizeStatus:"unverified" as const,algorithmStatus:"known-family" as const};
   if(callee==="generateKeyPair"||callee==="generateKeyPairSync") {
     const family=argument?.toLowerCase();

@@ -15,7 +15,7 @@ type Frame = { fn: Fn; env: Map<ts.Symbol, Value | undefined>; chain: Edge[]; hi
   parent?: Frame; invalid: boolean; conditional: boolean };
 type Value = { kind: "promisifier" | "namespace" | "callee" | "literal" | "function" | "module"; text: string; evidence: Trace[];
   fn?: Fn; closure?: Frame; chains?: Edge[][]; conditional?: boolean };
-const APIS = new Set(["createHash", "createHmac", "hash","generateKeyPair","generateKeyPairSync",
+const APIS = new Set(["pbkdf2","pbkdf2Sync","scrypt","scryptSync","hkdf","hkdfSync","createHash", "createHmac", "hash","generateKeyPair","generateKeyPairSync",
   "createCipheriv","createDecipheriv","createSign","createVerify","sign","verify"]);
 const HASHES: Record<string, string> = { md5: "MD5", sha1: "SHA-1", "sha-1": "SHA-1", sha224: "SHA-224", "sha-224": "SHA-224",
   sha256: "SHA-256", "sha-256": "SHA-256", sha512: "SHA-512", "sha-512": "SHA-512", "sha3-224": "SHA3-224",

@@ -474,3 +474,10 @@ worksheet and a separate implementer-proposed discussion key. Integrity/schema/s
 tests and syntax parsing use development material only. No reviewer has completed
 the exercise; independent review stays pending and the 40-project holdout remains
 unopened. This exercise is not an independent accuracy result or opening approval.
+
+## Scanner development resumed
+
+Reviewer outreach is deferred. The development branch adds [bounded KDF inventory](KDF_INVENTORY.md)
+for Node crypto and Python hashlib, with regressions and development-source checks.
+Parameter strength and unsupported providers remain unknown. Independent review and
+holdout opening stay pending; the frozen baseline is preserved.

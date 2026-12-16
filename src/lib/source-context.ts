@@ -2,7 +2,7 @@ import ts from "typescript";
 import type { Finding } from "./crypto-rules";
 import { analyzeJavaScript } from "./javascript-flow";
 
-export const SOURCE_CONTEXT_VERSION = "typescript-review-context-7";
+export const SOURCE_CONTEXT_VERSION = "typescript-kdf-8";
 type Span = { start: number; end: number };
 function contains(spans: Span[], position: number) {
   let lower = 0;

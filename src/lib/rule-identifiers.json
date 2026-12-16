@@ -663,5 +663,20 @@
     "Key generation API",
     "Asymmetric",
     "Medium"
+  ],
+  [
+    "PBKDF2 API",
+    "Hash",
+    "Medium"
+  ],
+  [
+    "scrypt API",
+    "Hash",
+    "Medium"
+  ],
+  [
+    "HKDF API",
+    "Hash",
+    "Medium"
   ]
 ]
