@@ -30,3 +30,8 @@ remained unknown at every site. No fixture code was executed.
 
 Both scrypt fixtures now exercise resolved object spread / dictionary unpacking
 before the final alias. Expected parameters and purpose status remain unchanged.
+
+The scrypt fixtures now pass their aliased copies into a named helper. Source-only
+caller statements exercise that path; tests parse them and never execute them.
+Expected KDF counts and numeric parameters remain unchanged. Literal fixture salts
+can now be traced through the callers; password-storage purpose remains unknown.

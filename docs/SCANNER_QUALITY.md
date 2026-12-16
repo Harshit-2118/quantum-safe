@@ -388,3 +388,24 @@ KDF locations; both scrypt copies resolve `N=16384, r=8, p=5, outputBytes=32`,
 with purpose unknown. Pinned API evaluation: 35/35 selected sites, 0/17 negative
 span failures, 191 candidates; independent accuracy remains unknown. Frozen
 manifest and reviewer handoff checks passed without opening holdout source.
+
+
+### Development checkpoint: cross-function KDF options (2026-12-16)
+
+Added bounded helper inputs and forwarding for Node scrypt options objects and
+Python hashlib dictionaries, including aliases and spread/unpacking copies.
+Static mutation/escape guards and caller-context reconciliation preserve unknowns
+for ambiguous actual callers. Factory-returned mappings remain unsupported; see
+[KDF inventory](KDF_INVENTORY.md) for exact scope and budgets. Regression cases and
+authored development source exercise both languages without executing targets.
+No protection credit or independent accuracy claim is added. The frozen baseline
+and unopened 40-project holdout remain unchanged; independent review stays pending.
+
+Validation: KDF regression suite, Python binding/cross-function/module/class/
+inheritance suites, JS binding/cross-function/module suites, CLI integration,
+type checking and targeted lint passed. The CLI development scan emitted five
+KDF locations; both scrypt helper paths resolve `N=16384, r=8, p=5` and 32-byte
+output, with caller traces and purpose unknown. Pinned API evaluation remains
+35/35 selected sites, 0/17 negative-span failures and 191 total candidates;
+independent accuracy remains unknown. Freeze/handoff checks passed without
+accessing holdout source.

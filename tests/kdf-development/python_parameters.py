@@ -9,8 +9,14 @@ N = 2 ** 14
 def password_attempt(password, salt):
     return hashlib.pbkdf2_hmac(DIGEST, password, salt, ROUNDS, dklen=LENGTH)
 
+def derive_scrypt(password, salt, settings):
+    return hashlib.scrypt(password, salt=salt, **settings)
+
 def scrypt_attempt(password, salt):
     base = {"n": N, "r": 4 + 4}
     options = {**base, "p": 3 + 2, "dklen": LENGTH}
     alias = options
-    return hashlib.scrypt(password, salt=salt, **alias)
+    return derive_scrypt(password, salt, alias)
+
+# Authored source-only caller; scanner tests never execute this fixture.
+scrypt_attempt("fixture-password", "fixture-salt")

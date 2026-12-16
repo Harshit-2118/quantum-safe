@@ -219,3 +219,39 @@ mutations/escapes, unknown sources, duplicate call keywords, cycles and limits.
 Both authored development scrypt fixtures now use a spread/unpack plus aliases.
 The 40-project holdout remains unopened and independent review remains pending;
 the frozen evaluation baseline is unchanged.
+
+
+### Cross-function options inputs and forwarding (2026-12-16)
+
+Supported source helper calls now carry Node scrypt options objects and Python
+hashlib KDF dictionaries into named parameters, through simple aliases and onward
+helper calls. Helpers can use the captured mapping directly or copy it with the
+supported spread/unpacking forms. Python explicit named helper arguments are also
+supported. Mapping values retain bounded scalar evidence from construction/capture;
+call chains connect caller configuration with the KDF site. No target code runs.
+
+Static reference checks reject mapping mutation, property writes, unknown calls,
+unsafe aliases and other escapes, including a mutation/escape after the KDF call.
+The existing helper signature/control-flow/recursion guards still apply. An
+unresolved actual caller or disagreeing modeled callers leaves aggregate
+parameters unknown. Context-free body inventories and helper expansions rooted in
+unbound parameters do not override evidence from modeled source callers. Internal
+context state is removed from the public Python worker result.
+
+This increment covers helper **inputs and forwarding**. Factory-returned objects
+and dictionaries remain unknown: safe return summaries need additional escape and
+lifetime analysis. General container reads/writes, destructuring, dynamic dispatch,
+unmodeled signatures and general cross-module mutable object flow are not covered.
+Python name/reference checks are file-wide and can conservatively lose evidence
+when separate scopes reuse names. Existing call budgets (JS depth 8 / Python depth
+4), alias/object limits and overall work limits remain active. Unknown is never a
+runtime default, purpose inference or protection credit.
+
+Analyzer identities: `typescript-kdf-helper-options-13` and
+`python-kdf-helper-dictionaries-19`; parameter schema unchanged. Regression tests
+cover direct inputs, forwarding, keyword arguments, aliases/copies, conflicting and
+unknown callers, mutation/escapes, caller provenance and unsupported factory
+returns. Both authored development scrypt fixtures now forward options into a
+helper and contain a source-only caller that scanner tests never execute.
+The frozen baseline stays unchanged, the 40-project holdout remains unopened,
+and independent review remains pending.

@@ -13,8 +13,8 @@ type Trace = { line: number; kind: string; path?: string };
 type Fn = ts.FunctionDeclaration | ts.FunctionExpression | ts.ArrowFunction;
 type Edge = { line: number; functionLine: number; path?: string; functionPath?: string };
 type Frame = { fn: Fn; env: Map<ts.Symbol, Value | undefined>; chain: Edge[]; history: Edge[][];
-  parent?: Frame; invalid: boolean; conditional: boolean };
-type Value = { kind: "integer" | "promisifier" | "namespace" | "callee" | "literal" | "function" | "module"; text: string; evidence: Trace[];
+  parent?: Frame; rooted:boolean; invalid: boolean; conditional: boolean };
+type Value = { options?: Map<string,(Value|undefined)[]>; kind: "kdf-options" | "integer" | "promisifier" | "namespace" | "callee" | "literal" | "function" | "module"; text: string; evidence: Trace[];
   fn?: Fn; closure?: Frame; chains?: Edge[][]; conditional?: boolean };
 const APIS = new Set(["pbkdf2","pbkdf2Sync","scrypt","scryptSync","hkdf","hkdfSync","createHash", "createHmac", "hash","generateKeyPair","generateKeyPairSync",
   "createCipheriv","createDecipheriv","createSign","createVerify","sign","verify"]);
@@ -121,22 +121,61 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     return false;
   };
   // KDF-only object resolution: never model arbitrary mutable JavaScript objects.
-  type KdfProperty=ts.PropertyAssignment|ts.ShorthandPropertyAssignment;
-  const kdfObject = (expression: ts.Expression, call: ts.CallExpression, seen=new Set<ts.Symbol>(), allowed=new Set<ts.Node>(), depth=0): Map<string,KdfProperty[]> | undefined => {
+  const safeKdfBinding=(binding:ts.Symbol,seen=new Set<ts.Symbol>()):boolean=>{
+    if(seen.has(binding)||seen.size>=20||writes.has(binding))return false;
+    const next=new Set(seen);next.add(binding);
+    for(const ref of nodes){
+      if(++resolutions>100000*scale){summary.limitReached=true;return false;}
+      if(!ts.isIdentifier(ref)||symbol(ref)!==binding)continue;
+      const parent=ref.parent;
+      if((ts.isParameter(parent)||ts.isVariableDeclaration(parent))&&parent.name===ref)continue;
+      let use:ts.Node=ref;
+      while(use.parent&&(ts.isParenthesizedExpression(use.parent)||ts.isAsExpression(use.parent)||ts.isSatisfiesExpression(use.parent)||ts.isNonNullExpression(use.parent)))use=use.parent;
+      const owner=use.parent;
+      if(ts.isVariableDeclaration(owner)&&owner.initializer===use&&ts.isIdentifier(owner.name)&&
+        ts.isVariableDeclarationList(owner.parent)&&(owner.parent.flags&ts.NodeFlags.Const)&&!conditionalDeclaration(owner)&&
+        !(ts.isVariableStatement(owner.parent.parent)&&owner.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))){
+        const alias=symbol(owner.name);if(alias&&safeKdfBinding(alias,next))continue;
+      }
+      if(ts.isSpreadAssignment(owner)){
+        let object:ts.Node=owner.parent;
+        while(object.parent&&ts.isSpreadAssignment(object.parent))object=object.parent.parent;
+        if(ts.isVariableDeclaration(object.parent)&&object.parent.initializer===object&&ts.isIdentifier(object.parent.name)){
+          const alias=symbol(object.parent.name);if(alias&&safeKdfBinding(alias,next))continue;
+        }
+        if(ts.isCallExpression(object.parent)&&object.parent.arguments[3]===object){
+          const target=resolve(object.parent.expression);if(target?.kind==="callee"&&target.text.startsWith("scrypt"))continue;
+        }
+      }
+      if(ts.isCallExpression(owner)){
+        const index=owner.arguments.findIndex(arg=>arg===use);
+        const target=resolve(owner.expression);
+        if(index===3&&target?.kind==="callee"&&target.text.startsWith("scrypt"))continue;
+        const parameter=target?.kind==="function"?target.fn?.parameters[index]:undefined;
+        if(index>=0&&parameter&&ts.isIdentifier(parameter.name)&&!parameter.dotDotDotToken){
+          const param=symbol(parameter.name);if(param&&safeKdfBinding(param,next))continue;
+        }
+      }
+      return false;
+    }
+    return true;
+  };
+  const kdfObject = (expression: ts.Expression, call: ts.CallExpression, seen=new Set<ts.Symbol>(), allowed=new Set<ts.Node>(), depth=0, frame?:Frame): Map<string,(Value|undefined)[]> | undefined => {
     if(depth>20){skip("kdf-object-depth");return;}
     const node=unwrap(expression);
     if(ts.isObjectLiteralExpression(node)){
       if(node.properties.length>64)return;
-      const fields=new Map<string,KdfProperty[]>(),own=new Set<string>();
+      const fields=new Map<string,(Value|undefined)[]>(),own=new Set<string>();
       for(const property of node.properties){
         if(ts.isSpreadAssignment(property)){
           const uses=new Set(allowed);uses.add(property.expression);
-          const spread=kdfObject(property.expression,call,seen,uses,depth+1);if(!spread)return;
+          const spread=kdfObject(property.expression,call,seen,uses,depth+1,frame);if(!spread)return;
           for(const [key,values] of spread)fields.set(key,values);
         }else if((ts.isPropertyAssignment(property)||ts.isShorthandPropertyAssignment(property))&&
           (ts.isIdentifier(property.name)||ts.isStringLiteral(property.name))&&property.name.text!=="__proto__"){
           const key=property.name.text;
-          fields.set(key,own.has(key)?[...(fields.get(key)||[]),property]:[property]);own.add(key);
+          const captured=resolve(ts.isPropertyAssignment(property)?property.initializer:property.name,0,frame);
+          fields.set(key,own.has(key)?[...(fields.get(key)||[]),captured]:[captured]);own.add(key);
         }else return;
         if(fields.size>64)return;
       }
@@ -144,6 +183,10 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     }
     if(!ts.isIdentifier(node)||seen.size>=20) return;
     const binding=symbol(node);if(!binding||seen.has(binding)||writes.has(binding)||binding.declarations?.length!==1)return;
+    for(let context=frame;context;context=context.parent)if(context.env.has(binding)){
+      const captured=context.env.get(binding);
+      return captured?.kind==="kdf-options"&&safeKdfBinding(binding)?captured.options:undefined;
+    }
     const declaration=binding.declarations[0];
     if(!ts.isVariableDeclaration(declaration)||!declaration.initializer||!ts.isVariableDeclarationList(declaration.parent)||
       !(declaration.parent.flags&ts.NodeFlags.Const)||conditionalDeclaration(declaration)||declaration.getSourceFile()!==call.getSourceFile()||declaration.getStart()>=node.getStart())return;
@@ -151,6 +194,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     for(const ref of nodes){if(++resolutions>100000*scale){summary.limitReached=true;return;}if(!ts.isIdentifier(ref)||symbol(ref)!==binding||ref===declaration.name)continue;
       let use:ts.Node=ref;while(use.parent&&(ts.isParenthesizedExpression(use.parent)||ts.isAsExpression(use.parent)||ts.isSatisfiesExpression(use.parent)||ts.isNonNullExpression(use.parent)))use=use.parent;
       if(use===call.arguments[3]||allowed.has(use))continue;
+      if(ts.isCallExpression(use.parent)&&safeKdfBinding(binding))continue;
       if(ts.isVariableDeclaration(use.parent)&&use.parent.initializer===use&&ts.isIdentifier(use.parent.name)){
         if(!seen.has(symbol(use.parent.name)!))return;
         continue;
@@ -158,7 +202,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       return;
     }
     const next=new Set(seen);next.add(binding);
-    return kdfObject(declaration.initializer,call,next,allowed,depth+1);
+    return kdfObject(declaration.initializer,call,next,allowed,depth+1,frame);
   };
   let flowEnabled = false, promisifyUnsafe = false;
   const resolvingInitializers=new Set<ts.VariableDeclaration>();
@@ -364,8 +408,15 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     };
     if (!bodyCalls.has(fn)) { walk(fn.body); if (!unsafe) bodyCalls.set(fn, own); }
     if (unsafe) { skip('receiver-or-runtime-dependent-helper'); return; }
-    const args = node.arguments.map(argument => resolve(argument, 0, caller));
-    const context: Frame = { fn, env: new Map(), parent: value.closure, invalid: false,
+    const args = node.arguments.map(argument => {
+      const ordinary=resolve(argument,0,caller);if(ordinary)return ordinary;
+      const options=kdfObject(argument,node,new Set(),new Set([argument]),0,caller);
+      return options?{kind:"kdf-options" as const,text:"options",options,evidence:[trace(argument,"kdf-options-argument")]}:undefined;
+    });
+    let unboundParameter=false;
+    const checkArgument=(part:ts.Node)=>{if(ts.isIdentifier(part)&&symbol(part)?.declarations?.some(ts.isParameter))unboundParameter=true;ts.forEachChild(part,checkArgument);};
+    if(!caller)node.arguments.forEach(checkArgument);
+    const context: Frame = { fn, env: new Map(), parent: value.closure, rooted:caller?caller.rooted:!unboundParameter, invalid: false,
       conditional: Boolean(caller?.conditional || value.conditional || conditionalCall(node)),
       history: chains([...(caller?.history || []), ...(value.chains || [])]),
       chain: [...(caller?.chain || []), { line: trace(node, 'call').line, functionLine: trace(fn, 'function').line,
@@ -427,10 +478,10 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         const salt=node.arguments[hk?2:1],saltValue=salt&&resolve(salt,0,frame);if(saltValue?.kind==="literal"){input.saltLiteral=true;input.saltBytes=Buffer.byteLength(saltValue.text,"utf8");kdfEvidence.push(...saltValue.evidence);}
         const digest=node.arguments[pb?4:0],digestValue=digest&&resolve(digest,0,frame);if((pb||hk)&&digestValue?.kind==="literal"){input.digest=digestValue.text;kdfEvidence.push(...digestValue.evidence);}
         if(pb)input.iterations=numeric(node.arguments[2]);input.outputBytes=numeric(node.arguments[pb?3:hk?4:2]);
-        if(!pb&&!hk){const options=node.arguments[3]&&kdfObject(node.arguments[3],node);if(options){
+        if(!pb&&!hk){const options=node.arguments[3]&&kdfObject(node.arguments[3],node,new Set(),new Set(),0,frame);if(options){
           for(const key of ["N","r","p"] as const){const aliases=key==="N"?["N","cost"]:key==="r"?["r","blockSize"]:["p","parallelization"];
             const props=aliases.flatMap(alias=>options.get(alias)||[]);
-            if(props.length===1){const prop=props[0];if(ts.isPropertyAssignment(prop))input[key]=numeric(prop.initializer);else if(ts.isShorthandPropertyAssignment(prop))input[key]=numeric(prop.name);}
+            if(props.length===1&&props[0]?.kind==="integer"){input[key]=Number(props[0].text);kdfEvidence.push(...props[0].evidence);}
             if(input[key]!==undefined)kdfEvidence.push(trace(node.arguments[3],"kdf-options-object"));
           }
         }}
@@ -456,7 +507,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     }
     const operationSource = node.getSourceFile();
     const kdfSite=operationSource.fileName+":"+node.pos+":"+rule.name;
-    const currentKdfCaller=Boolean(frame?.chain.length);
+    const currentKdfCaller=Boolean(frame?.chain.length&&frame.rooted);
     const existing = result.find(f => f.file === operationSource.fileName && f.rule.name === rule.name &&
       !["comment","import"].includes(f.sourceContext?.kind||"") &&
       operationSource.getPositionOfLineAndCharacter(f.line - 1, (f.column || 1) - 1) >= node.getStart() &&
