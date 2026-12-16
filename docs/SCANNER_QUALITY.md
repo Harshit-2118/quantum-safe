@@ -303,3 +303,11 @@ worksheet and a separate implementer-proposed discussion key. Integrity/schema/s
 tests and syntax parsing use development material only. No reviewer has completed
 the exercise; independent review stays pending and the 40-project holdout remains
 unopened. This exercise is not an independent accuracy result or opening approval.
+
+## Calibration outreach drafts prepared
+
+[Outreach templates](REVIEWER_OUTREACH.md) cover direct contact, community posting,
+academic/practitioner introduction and an optional follow-up. They request a bounded
+voluntary development exercise, disclose the public proposed key and pending
+evaluation, and exclude holdout access. No messages were sent and no reviewer is
+assigned. Independent review remains pending; the holdout remains unopened.

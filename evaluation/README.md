@@ -42,3 +42,7 @@ prepared packet without fetching source. Nothing is assigned or sent by these to
 A [development-only calibration exercise](calibration/README.md) lets a future
 reviewer practice labeling before any holdout access. Its answer key is proposed
 by the implementation team; no session or independent result has been recorded.
+
+[Reviewer outreach drafts](../docs/REVIEWER_OUTREACH.md) introduce the project and
+bounded development calibration scope. They are prepared text only: no recipient
+has been contacted, assigned or represented as an independent reviewer.
