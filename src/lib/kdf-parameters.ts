@@ -21,6 +21,6 @@ export function analyzeKdf(rule:string,input:KdfInput){
   if(parameters.outputBytes!==undefined&&parameters.outputBytes<0)warnings.push({code:"negative-output-length",message:"Negative literal output length requires API parameter validation."});
   if(parameters.N!==undefined&&(parameters.N<=1||(BigInt(parameters.N)&(BigInt(parameters.N)-BigInt(1)))!==BigInt(0)))warnings.push({code:"invalid-scrypt-N",message:"The literal scrypt N is not a power of two greater than one; validate API parameters."});
   for(const key of ["r","p"] as const)if(parameters[key]!==undefined&&(parameters[key] as number)<=0)warnings.push({code:"nonpositive-scrypt-"+key,message:"Nonpositive literal scrypt "+key+" requires API validation."});
-  return {analysisVersion:"kdf-literals-1",policyReference:"https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",policyCheckedOn:"2026-12-16",purpose:hkdf?"key-expansion":"password-based-derivation",passwordStorage:"unknown",parameterEvidence:"direct-literals-only",parameters,unknownParameters:needed.filter(key=>!(key in parameters)),warnings};
+  return {analysisVersion:"kdf-constants-2",policyReference:"https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",policyCheckedOn:"2026-12-16",purpose:hkdf?"key-expansion":"password-based-derivation",passwordStorage:"unknown",parameterEvidence:"bounded-constants-and-arithmetic",parameters,unknownParameters:needed.filter(key=>!(key in parameters)),warnings};
 }
 export type KdfAnalysis=ReturnType<typeof analyzeKdf>;

@@ -326,3 +326,11 @@ now cover supported Node/Python KDF calls. They preserve unknown password-storag
 purpose, do not grant protection credit, and do not certify parameter strength.
 Regression and pinned development-source checks cover extraction and warnings.
 Independent review remains pending; the holdout is unopened and the freeze is preserved.
+
+## Development KDF constants and arithmetic
+
+[KDF parameter evidence](KDF_INVENTORY.md) now supports bounded constants and safe
+integer arithmetic, with unknowns for ambiguity and unsupported expressions.
+Regressions cover mutation, branches, caller conflicts, overflow and division.
+Original development fixtures exercise five propagated configurations; the pinned
+API check stays 35/35. Independent review is pending and the holdout remains unopened.

@@ -37,6 +37,7 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
+    "tests/kdf-development",
     "evaluation/calibration/cases",
     "tests/real-sources",
     "tests/api-sources",

@@ -8,7 +8,7 @@
   },
   "implementation": {
     "status": "available",
-    "commit": "afe0ed0514286d180b9c8b0f78960b563fe8bea6",
+    "commit": "0dd520af2660e423f84d1ef4e91c123a4f2f25c0",
     "dirty": true
   },
   "rulesSha256": "5a9f7108d1f7ccdb2b77ff1981bc22a377bfd9224d53437815f593302c3d9359",
@@ -170,7 +170,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "import",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -190,7 +190,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -210,7 +210,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -230,7 +230,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -250,7 +250,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -291,7 +291,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -311,7 +311,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -331,7 +331,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -351,7 +351,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -371,7 +371,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -391,7 +391,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -533,7 +533,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -584,7 +584,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -727,7 +727,7 @@
       "parserStatus": "parsed",
       "flow": {
         "resolvedCalls": 15,
-        "unresolvedCalls": 131,
+        "unresolvedCalls": 160,
         "interproceduralCalls": 12,
         "skippedCalls": {
           "unsupported-helper-signature": 5,
@@ -777,7 +777,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -797,7 +797,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -817,7 +817,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -872,7 +872,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -922,7 +922,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -942,7 +942,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -992,7 +992,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1012,7 +1012,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1032,7 +1032,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1052,7 +1052,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1072,7 +1072,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1092,7 +1092,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1112,7 +1112,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1162,7 +1162,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1212,7 +1212,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1262,7 +1262,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1282,7 +1282,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1332,7 +1332,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1352,7 +1352,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1372,7 +1372,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1422,7 +1422,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1442,7 +1442,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1492,7 +1492,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1512,7 +1512,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1532,7 +1532,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1578,7 +1578,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1624,18 +1624,18 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
             "resolvedCallee": "node:crypto.pbkdf2",
             "kdf": {
-              "analysisVersion": "kdf-literals-1",
+              "analysisVersion": "kdf-constants-2",
               "policyReference": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
               "policyCheckedOn": "2026-12-16",
               "purpose": "password-based-derivation",
               "passwordStorage": "unknown",
-              "parameterEvidence": "direct-literals-only",
+              "parameterEvidence": "bounded-constants-and-arithmetic",
               "parameters": {
                 "iterations": 1000,
                 "outputBytes": 64,
@@ -1671,6 +1671,18 @@
               },
               {
                 "line": 226,
+                "kind": "literal"
+              },
+              {
+                "line": 226,
+                "kind": "bounded-integer"
+              },
+              {
+                "line": 226,
+                "kind": "bounded-integer"
+              },
+              {
+                "line": 226,
                 "kind": "call"
               }
             ],
@@ -1696,7 +1708,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1716,18 +1728,18 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
             "resolvedCallee": "node:crypto.scrypt",
             "kdf": {
-              "analysisVersion": "kdf-literals-1",
+              "analysisVersion": "kdf-constants-2",
               "policyReference": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
               "policyCheckedOn": "2026-12-16",
               "purpose": "password-based-derivation",
               "passwordStorage": "unknown",
-              "parameterEvidence": "direct-literals-only",
+              "parameterEvidence": "bounded-constants-and-arithmetic",
               "parameters": {
                 "outputBytes": 64,
                 "N": 1024,
@@ -1763,6 +1775,22 @@
                 "kind": "member"
               },
               {
+                "line": 239,
+                "kind": "bounded-integer"
+              },
+              {
+                "line": 240,
+                "kind": "bounded-integer"
+              },
+              {
+                "line": 240,
+                "kind": "bounded-integer"
+              },
+              {
+                "line": 240,
+                "kind": "bounded-integer"
+              },
+              {
                 "line": 236,
                 "kind": "call"
               }
@@ -1789,18 +1817,18 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
             "resolvedCallee": "node:crypto.hkdf",
             "kdf": {
-              "analysisVersion": "kdf-literals-1",
+              "analysisVersion": "kdf-constants-2",
               "policyReference": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
               "policyCheckedOn": "2026-12-16",
               "purpose": "key-expansion",
               "passwordStorage": "unknown",
-              "parameterEvidence": "direct-literals-only",
+              "parameterEvidence": "bounded-constants-and-arithmetic",
               "parameters": {
                 "outputBytes": 32,
                 "digest": "sha256"
@@ -1835,6 +1863,14 @@
               },
               {
                 "line": 262,
+                "kind": "literal"
+              },
+              {
+                "line": 262,
+                "kind": "bounded-integer"
+              },
+              {
+                "line": 262,
                 "kind": "call"
               }
             ],
@@ -1860,7 +1896,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1880,7 +1916,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1900,7 +1936,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1920,7 +1956,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1940,7 +1976,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1960,7 +1996,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -2007,7 +2043,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -2027,7 +2063,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -2540,12 +2576,12 @@
           "evidence": {
             "resolvedCallee": "node:crypto.pbkdf2",
             "kdf": {
-              "analysisVersion": "kdf-literals-1",
+              "analysisVersion": "kdf-constants-2",
               "policyReference": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
               "policyCheckedOn": "2026-12-16",
               "purpose": "password-based-derivation",
               "passwordStorage": "unknown",
-              "parameterEvidence": "direct-literals-only",
+              "parameterEvidence": "bounded-constants-and-arithmetic",
               "parameters": {
                 "iterations": 1000,
                 "outputBytes": 64,
@@ -2578,6 +2614,18 @@
               {
                 "line": 226,
                 "kind": "member"
+              },
+              {
+                "line": 226,
+                "kind": "literal"
+              },
+              {
+                "line": 226,
+                "kind": "bounded-integer"
+              },
+              {
+                "line": 226,
+                "kind": "bounded-integer"
               },
               {
                 "line": 226,
@@ -2614,12 +2662,12 @@
           "evidence": {
             "resolvedCallee": "node:crypto.scrypt",
             "kdf": {
-              "analysisVersion": "kdf-literals-1",
+              "analysisVersion": "kdf-constants-2",
               "policyReference": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
               "policyCheckedOn": "2026-12-16",
               "purpose": "password-based-derivation",
               "passwordStorage": "unknown",
-              "parameterEvidence": "direct-literals-only",
+              "parameterEvidence": "bounded-constants-and-arithmetic",
               "parameters": {
                 "outputBytes": 64,
                 "N": 1024,
@@ -2655,6 +2703,22 @@
                 "kind": "member"
               },
               {
+                "line": 239,
+                "kind": "bounded-integer"
+              },
+              {
+                "line": 240,
+                "kind": "bounded-integer"
+              },
+              {
+                "line": 240,
+                "kind": "bounded-integer"
+              },
+              {
+                "line": 240,
+                "kind": "bounded-integer"
+              },
+              {
                 "line": 236,
                 "kind": "call"
               }
@@ -2685,12 +2749,12 @@
           "evidence": {
             "resolvedCallee": "node:crypto.hkdf",
             "kdf": {
-              "analysisVersion": "kdf-literals-1",
+              "analysisVersion": "kdf-constants-2",
               "policyReference": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
               "policyCheckedOn": "2026-12-16",
               "purpose": "key-expansion",
               "passwordStorage": "unknown",
-              "parameterEvidence": "direct-literals-only",
+              "parameterEvidence": "bounded-constants-and-arithmetic",
               "parameters": {
                 "outputBytes": 32,
                 "digest": "sha256"
@@ -2722,6 +2786,14 @@
               {
                 "line": 262,
                 "kind": "literal"
+              },
+              {
+                "line": 262,
+                "kind": "literal"
+              },
+              {
+                "line": 262,
+                "kind": "bounded-integer"
               },
               {
                 "line": 262,
@@ -2984,7 +3056,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3044,7 +3116,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3085,7 +3157,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3131,7 +3203,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3177,7 +3249,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3223,7 +3295,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3269,7 +3341,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3315,7 +3387,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3361,7 +3433,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3407,7 +3479,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3453,7 +3525,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3499,7 +3571,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3545,7 +3617,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3591,7 +3663,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3637,7 +3709,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3683,7 +3755,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3729,7 +3801,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3775,7 +3847,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3821,7 +3893,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3867,7 +3939,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3913,7 +3985,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3959,7 +4031,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4005,7 +4077,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4051,7 +4123,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4097,7 +4169,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4143,7 +4215,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4189,7 +4261,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4235,7 +4307,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4281,7 +4353,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4327,7 +4399,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4373,7 +4445,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4419,7 +4491,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4465,7 +4537,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4511,7 +4583,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4557,7 +4629,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4603,7 +4675,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4649,7 +4721,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4695,7 +4767,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4741,7 +4813,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4787,7 +4859,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4833,7 +4905,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4879,7 +4951,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4925,7 +4997,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4971,7 +5043,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5017,7 +5089,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5063,7 +5135,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5109,7 +5181,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5155,7 +5227,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5201,7 +5273,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5247,7 +5319,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5293,7 +5365,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5339,7 +5411,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5385,7 +5457,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5431,7 +5503,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5477,7 +5549,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5523,7 +5595,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5569,7 +5641,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5615,7 +5687,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5661,7 +5733,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5707,7 +5779,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5753,7 +5825,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5799,7 +5871,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5845,7 +5917,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5891,7 +5963,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -5911,7 +5983,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6584,7 +6656,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -6647,7 +6719,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -6710,7 +6782,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -6768,7 +6840,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6788,7 +6860,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6808,7 +6880,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6828,7 +6900,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6848,7 +6920,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6868,7 +6940,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6888,7 +6960,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6908,7 +6980,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7091,7 +7163,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7111,7 +7183,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "code",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7131,7 +7203,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "code",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7151,7 +7223,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "code",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7171,7 +7243,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "code",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7191,7 +7263,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7211,7 +7283,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7231,7 +7303,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7251,7 +7323,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7271,7 +7343,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7291,7 +7363,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7311,7 +7383,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -7498,7 +7570,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7518,7 +7590,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7572,7 +7644,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7626,7 +7698,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7680,7 +7752,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7700,7 +7772,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7754,7 +7826,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7808,7 +7880,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7828,7 +7900,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7882,7 +7954,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7902,7 +7974,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7956,7 +8028,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7976,7 +8048,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -8030,7 +8102,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8050,7 +8122,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8070,7 +8142,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8090,7 +8162,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8110,7 +8182,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8130,7 +8202,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8150,7 +8222,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -8204,7 +8276,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8224,7 +8296,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -8278,7 +8350,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8298,7 +8370,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -8352,7 +8424,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8372,7 +8444,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-parameters-9",
+            "analyzerVersion": "typescript-kdf-constants-10",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8852,7 +8924,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "import",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8872,7 +8944,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8892,7 +8964,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -8933,7 +9005,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8953,7 +9025,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8973,7 +9045,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -9019,7 +9091,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -9065,7 +9137,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -9111,7 +9183,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -9157,7 +9229,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -9203,7 +9275,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9223,7 +9295,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9243,7 +9315,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9263,7 +9335,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -9304,7 +9376,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9324,7 +9396,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9344,7 +9416,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9364,7 +9436,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9384,7 +9456,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9404,7 +9476,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9424,7 +9496,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9444,7 +9516,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9464,7 +9536,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9484,7 +9556,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9504,7 +9576,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9524,7 +9596,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-kdf-parameters-14",
+            "analyzerVersion": "python-kdf-constants-15",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,

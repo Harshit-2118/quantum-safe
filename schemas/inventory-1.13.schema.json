@@ -1572,7 +1572,7 @@
                           "const": "2026-12-16"
                         },
                         "analysisVersion": {
-                          "const": "kdf-literals-1"
+                          "const": "kdf-constants-2"
                         },
                         "purpose": {
                           "enum": [
@@ -1584,7 +1584,7 @@
                           "const": "unknown"
                         },
                         "parameterEvidence": {
-                          "const": "direct-literals-only"
+                          "const": "bounded-constants-and-arithmetic"
                         },
                         "parameters": {
                           "type": "object",

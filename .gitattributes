@@ -8,3 +8,5 @@ tests/api-sources/*/source.* -whitespace
 tests/api-sources/*/LICENSE -whitespace
 
 evaluation/calibration/cases/** text eol=lf
+
+tests/kdf-development/** text eol=lf

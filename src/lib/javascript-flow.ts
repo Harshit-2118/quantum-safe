@@ -14,7 +14,7 @@ type Fn = ts.FunctionDeclaration | ts.FunctionExpression | ts.ArrowFunction;
 type Edge = { line: number; functionLine: number; path?: string; functionPath?: string };
 type Frame = { fn: Fn; env: Map<ts.Symbol, Value | undefined>; chain: Edge[]; history: Edge[][];
   parent?: Frame; invalid: boolean; conditional: boolean };
-type Value = { kind: "promisifier" | "namespace" | "callee" | "literal" | "function" | "module"; text: string; evidence: Trace[];
+type Value = { kind: "integer" | "promisifier" | "namespace" | "callee" | "literal" | "function" | "module"; text: string; evidence: Trace[];
   fn?: Fn; closure?: Frame; chains?: Edge[][]; conditional?: boolean };
 const APIS = new Set(["pbkdf2","pbkdf2Sync","scrypt","scryptSync","hkdf","hkdfSync","createHash", "createHmac", "hash","generateKeyPair","generateKeyPairSync",
   "createCipheriv","createDecipheriv","createSign","createVerify","sign","verify"]);
@@ -121,6 +121,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     return false;
   };
   let flowEnabled = false, promisifyUnsafe = false;
+  const resolvingInitializers=new Set<ts.VariableDeclaration>();
   const resolveTarget = (target: ExportTarget | undefined, depth=0): Value | undefined => {
     if(!target || moduleObjectsUnsafe) return;
     if(++resolutions > 100000*scale || depth>20) {summary.limitReached=true;return;}
@@ -140,6 +141,21 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
   const resolve = (expression: ts.Expression, depth = 0, frame?: Frame): Value | undefined => {
     if (++resolutions > 100000 * scale || depth > 20) { summary.limitReached = true; return; }
     const node = unwrap(expression);
+    const integer=(n:bigint,parts:Value[]=[]) => n>=BigInt(Number.MIN_SAFE_INTEGER)&&n<=BigInt(Number.MAX_SAFE_INTEGER)?{kind:"integer" as const,text:String(n),evidence:[...parts.flatMap(p=>p.evidence),trace(node,"bounded-integer")].slice(-12),conditional:parts.some(p=>p.conditional)}:undefined;
+    if(ts.isNumericLiteral(node)){const n=Number(node.text);return Number.isSafeInteger(n)?integer(BigInt(n)):undefined;}
+    if(ts.isPrefixUnaryExpression(node)&&[ts.SyntaxKind.PlusToken,ts.SyntaxKind.MinusToken].includes(node.operator)){
+      const operand=resolve(node.operand,depth+1,frame);if(operand?.kind==="integer")return integer((node.operator===ts.SyntaxKind.MinusToken?-BigInt(1):BigInt(1))*BigInt(operand.text),[operand]);
+    }
+    if(ts.isBinaryExpression(node)&&[ts.SyntaxKind.PlusToken,ts.SyntaxKind.MinusToken,ts.SyntaxKind.AsteriskToken,ts.SyntaxKind.SlashToken,ts.SyntaxKind.PercentToken,ts.SyntaxKind.AsteriskAsteriskToken].includes(node.operatorToken.kind)){
+      const a=resolve(node.left,depth+1,frame),b=resolve(node.right,depth+1,frame);
+      if(node.operatorToken.kind===ts.SyntaxKind.PlusToken&&a?.kind==="literal"&&b?.kind==="literal"&&a.text.length+b.text.length<=256)
+        return {kind:"literal",text:a.text+b.text,evidence:[...a.evidence,...b.evidence,trace(node,"concatenation")].slice(-12),chains:[...(a.chains||[]),...(b.chains||[])],conditional:Boolean(a.conditional||b.conditional)};
+      if(a?.kind==="integer"&&b?.kind==="integer"){
+        const x=BigInt(a.text),y=BigInt(b.text);let n:bigint|undefined;
+        switch(node.operatorToken.kind){case ts.SyntaxKind.PlusToken:n=x+y;break;case ts.SyntaxKind.MinusToken:n=x-y;break;case ts.SyntaxKind.AsteriskToken:n=x*y;break;case ts.SyntaxKind.SlashToken:if(y!==BigInt(0)&&x%y===BigInt(0))n=x/y;break;case ts.SyntaxKind.PercentToken:if(y!==BigInt(0))n=x%y;break;case ts.SyntaxKind.AsteriskAsteriskToken:if(y>=BigInt(0)&&y<=BigInt(53))n=x**y;break;}
+        return n===undefined?undefined:integer(n,[a,b]);
+      }
+    }
     if (ts.isStringLiteralLike(node)) return node.text.length <= 256
       ? { kind: "literal", text: node.text, evidence: [trace(node, "literal")] } : undefined;
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "require" &&
@@ -170,12 +186,6 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         if(value) return {...value,evidence:[...value.evidence,...base.evidence,trace(node,"module-member")].slice(-16)};
       }
     }
-    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
-      const left = resolve(node.left, depth + 1, frame), right = resolve(node.right, depth + 1, frame);
-      if (left?.kind === "literal" && right?.kind === "literal" && left.text.length + right.text.length <= 256)
-        return { kind: "literal", text: left.text + right.text, evidence: [...left.evidence, ...right.evidence, trace(node, "concatenation")].slice(-12),
-          chains: [...(left.chains || []), ...(right.chains || [])], conditional: Boolean(left.conditional || right.conditional) };
-    }
     if (!ts.isIdentifier(node)) return;
     const binding = symbol(node);
     if (!binding || writes.has(binding)) return;
@@ -190,8 +200,11 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         return { kind: "function", text: "local-function", fn: declaration, closure: frame, evidence: [trace(declaration, "function")] };
       if (conditionalDeclaration(declaration) || (declaration.getSourceFile() === node.getSourceFile() && declaration.getStart() >= node.getStart())) continue;
       let value: Value | undefined;
-      if (ts.isVariableDeclaration(declaration) && declaration.initializer)
-        value = resolve(declaration.initializer, depth + 1, frame);
+      if (ts.isVariableDeclaration(declaration) && declaration.initializer){
+        if(resolvingInitializers.has(declaration)){skip("cyclic-initializer");continue;}
+        resolvingInitializers.add(declaration);
+        try{value=resolve(declaration.initializer,depth+1,frame);}finally{resolvingInitializers.delete(declaration);}
+      }
       if (ts.isBindingElement(declaration) && !declaration.initializer && !declaration.dotDotDotToken &&
         ts.isObjectBindingPattern(declaration.parent) && ts.isVariableDeclaration(declaration.parent.parent)) {
         const variable = declaration.parent.parent;
@@ -272,6 +285,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
   const result = findings.map(finding => ({ ...finding }));
   const active: Frame[] = [];
   const resolvedSites = new Set<string>();
+  const kdfCallerContexts=new Map<string,boolean>();
   const bodyCalls = new Map<Fn, ts.CallExpression[]>();
   let expansions = 0;
   const chains = (items: Edge[][]) => [...new Map(items.filter(chain => chain.length)
@@ -364,14 +378,14 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       "SHA-256": "SHA-256", "SHA-512": "SHA-512" } as Record<string, string>)[digest || ""] : digest;
     const rule = DETECTION_RULES.find(rule => rule.name === (observation?.rule||algorithm));
     if (!rule) { count("unresolvedCalls",node); skip(argument?.kind === "literal" ? "unsupported-algorithm" : "unknown-algorithm"); return; }
-    let kdf;
+    let kdf;const kdfEvidence:Trace[]=[];
     if(observation?.operation==="key-derivation") {
       const input:KdfInput={};
-      const numeric=(arg:ts.Expression|undefined)=>{if(!arg)return;const n=ts.isNumericLiteral(arg)?Number(arg.text):ts.isPrefixUnaryExpression(arg)&&arg.operator===ts.SyntaxKind.MinusToken&&ts.isNumericLiteral(arg.operand)?-Number(arg.operand.text):undefined;return Number.isSafeInteger(n)?n:undefined;};
+      const numeric=(arg:ts.Expression|undefined)=>{const v=arg&&resolve(arg,0,frame);if(v?.kind==="integer"){kdfEvidence.push(...v.evidence);return Number(v.text);}return undefined;};
       if(!node.arguments.some(ts.isSpreadElement)){
         const pb=callee.text.startsWith("pbkdf2"),hk=callee.text.startsWith("hkdf");
-        const salt=node.arguments[hk?2:1];if(salt&&ts.isStringLiteralLike(salt)){input.saltLiteral=true;input.saltBytes=Buffer.byteLength(salt.text,"utf8");}
-        const digest=node.arguments[pb?4:0];if((pb||hk)&&digest&&ts.isStringLiteralLike(digest))input.digest=digest.text;
+        const salt=node.arguments[hk?2:1],saltValue=salt&&resolve(salt,0,frame);if(saltValue?.kind==="literal"){input.saltLiteral=true;input.saltBytes=Buffer.byteLength(saltValue.text,"utf8");kdfEvidence.push(...saltValue.evidence);}
+        const digest=node.arguments[pb?4:0],digestValue=digest&&resolve(digest,0,frame);if((pb||hk)&&digestValue?.kind==="literal"){input.digest=digestValue.text;kdfEvidence.push(...digestValue.evidence);}
         if(pb)input.iterations=numeric(node.arguments[2]);input.outputBytes=numeric(node.arguments[pb?3:hk?4:2]);
         if(!pb&&!hk){const options=node.arguments[3];if(options&&ts.isObjectLiteralExpression(options)&&options.properties.every(p=>ts.isPropertyAssignment(p)&&!ts.isComputedPropertyName(p.name))){
           for(const key of ["N","r","p"] as const){const aliases=key==="N"?["N","cost"]:key==="r"?["r","blockSize"]:["p","parallelization"];
@@ -384,7 +398,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     }
     const position = node.getSourceFile().getLineAndCharacterOfPosition(node.getStart());
     const dataFlow: NonNullable<Finding["dataFlow"]> = { resolvedCallee: "node:crypto." + callee.text, ...(kdf?{kdf}:{}),
-      algorithm: rule.name, evidence: [...callee.evidence, ...(argument?.evidence||[]),
+      algorithm: rule.name, evidence: [...callee.evidence, ...(argument?.evidence||[]),...kdfEvidence,
         ...(observation?.keySizeStatus==="literal-configuration"&&size?[trace(size.node,"key-size-literal")]:[]),trace(node, "call")].slice(-16),
       ...(observation?{operation:observation.operation,algorithmStatus:observation.algorithmStatus,
         keySizeStatus:observation.keySizeStatus,...(observation.keySizeBits!==undefined?{keySizeBits:observation.keySizeBits}:{})}:{}),
@@ -400,6 +414,8 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         dataFlow.method='bounded-javascript-cross-module-flow';
     }
     const operationSource = node.getSourceFile();
+    const kdfSite=operationSource.fileName+":"+node.pos+":"+rule.name;
+    const currentKdfCaller=Boolean(frame?.chain.length);
     const existing = result.find(f => f.file === operationSource.fileName && f.rule.name === rule.name &&
       !["comment","import"].includes(f.sourceContext?.kind||"") &&
       operationSource.getPositionOfLineAndCharacter(f.line - 1, (f.column || 1) - 1) >= node.getStart() &&
@@ -408,6 +424,14 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       const previous = existing.dataFlow;
       const merged = chains([...(previous?.callChains || []), ...(dataFlow.callChains || [])]);
       if (merged.length > 32) { summary.limitReached = true; skip('call-chain-limit'); return; }
+      if(previous?.kdf&&dataFlow.kdf){
+        const oldContext=kdfCallerContexts.get(kdfSite)||false,newContext=currentKdfCaller;
+        if(oldContext&&!newContext)dataFlow.kdf=previous.kdf;
+        else if(oldContext===newContext){
+          const common=Object.fromEntries(Object.entries(previous.kdf.parameters).filter(([key,value])=>value===(dataFlow.kdf!.parameters as Record<string,unknown>)[key])) as KdfInput;
+          dataFlow.kdf=analyzeKdf(rule.name,common);
+        }
+      }
       existing.dataFlow = { ...dataFlow, conditional: Boolean(previous?.conditional || dataFlow.conditional),
         evidence: [...new Map([...(previous?.evidence || []), ...dataFlow.evidence].map(step => [JSON.stringify(step), step])).values()].slice(-32),
         ...(merged.length ? { callChains: merged, method: previous?.method === 'bounded-javascript-cross-module-flow' || dataFlow.method === 'bounded-javascript-cross-module-flow' ? 'bounded-javascript-cross-module-flow' : 'bounded-javascript-interprocedural-flow' } : {}) };
@@ -419,6 +443,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       assessment: isInventoryRule(rule.name) ? "inventory-only" : "needs-review",
       assessmentReason: observation?API_REVIEW_REASON:"Static bindings identify a digest call. Review purpose and runtime provider identity; no code was executed.",
       explanation: "Bounded source bindings resolve this call to " + dataFlow.resolvedCallee + "." });
+    if(dataFlow.kdf)kdfCallerContexts.set(kdfSite,Boolean(kdfCallerContexts.get(kdfSite)||currentKdfCaller));
     if(observation?.operation==="aead-configuration") for(const finding of result) {
       if(finding.file===operationSource.fileName&&["AES-128","AES-192"].includes(finding.rule.name)&&
         operationSource.getPositionOfLineAndCharacter(finding.line-1,(finding.column||1)-1)>=node.getStart()&&

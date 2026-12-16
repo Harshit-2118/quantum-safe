@@ -86,3 +86,42 @@ warning presence. The workload is not treated as deployed password storage.
 Development discovery remains 35/35 selected sites with 17 passing negative spans;
 independent accuracy and recommendation metrics remain null. No holdout source
 was opened, and the frozen detector/handoff identities remain unchanged.
+
+## Bounded constant propagation and arithmetic
+
+The development version now carries safe integer values and bounded string
+constants through existing bindings and supported helper call contexts. It also
+tracks Python byte-salt constants up to 256 bytes. Salt contents remain absent
+from parameter metadata. The two original files in `tests/kdf-development` check
+five propagated API configurations; the separate pinned development corpus remains
+35/35 selected API matches with 17 passing negative spans. These are development
+checks, not independent accuracy measurements.
+
+Versions: `typescript-kdf-constants-10`, `python-kdf-constants-15`, and parameter
+analysis `kdf-constants-2`. The optional schema object's evidence tag is now
+`bounded-constants-and-arithmetic`. Earlier direct-literal-only limitations in this
+document describe the prior increment. The CLI prints extracted parameter values,
+unknowns and conditional policy notes; source excerpts may still contain literals.
+
+Supported integer operations are addition, subtraction, multiplication, remainder,
+unary signs and nonnegative exponentiation up to exponent 53. Every intermediate
+must fit the signed JavaScript safe-integer range. JS division must have zero
+remainder; Python integer division uses `//` with Python semantics. Python `/`,
+floats, bitwise operations, arbitrary function evaluation, object aliases, spreads
+and inferred runtime defaults are unsupported. Existing recursion and work budgets
+apply; limited/ambiguous analysis is not safety evidence.
+
+JavaScript writes invalidate affected compiler bindings. Python KDF analysis
+conservatively excludes names written repeatedly anywhere in the captured file,
+global/nonlocal-mutated names and dependencies traced through those assignments.
+This can lose evidence for otherwise unrelated scopes; it does not implement
+complete Python control-flow or mutation analysis. Runtime or branch-dependent
+values remain unknown. A stable alias or digest string can be propagated; an
+unknown parameter is never replaced with a guessed default.
+
+Caller-specific source evidence is preserved when a context-free pass has unknown
+parameters. Conflicting modeled callers produce unknown aggregate parameters;
+no single caller is silently chosen as representative. Original source/caller
+traces remain available. This is source interpretation, not proof that a helper
+executes or that password storage is the application's purpose. The policy checks,
+readiness-credit behavior, frozen baseline and unopened holdout are unchanged.

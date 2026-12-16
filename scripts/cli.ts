@@ -366,7 +366,7 @@ async function main() {
       ...item.locations.map(location => "  " + location.id + " review " + location.review.status + " " + (location.review.record?.decision ?? "unreviewed")),
       ...item.locations.filter(location => location.sourceContext).map(location => "  Source context " + location.sourceContext!.kind + " at " + location.path + ":" + location.line + ":" + location.column),
       ...item.locations.filter(location => location.dataFlow).map(location => "  Static flow " + location.dataFlow!.resolvedCallee + " -> " + location.dataFlow!.algorithm + " at " + location.path + ":" + location.line),
-      ...item.locations.flatMap(location => location.dataFlow?.kdf ? ["  KDF purpose: " + location.dataFlow.kdf.purpose + "; password storage: " + location.dataFlow.kdf.passwordStorage + "; unknown parameters: " + location.dataFlow.kdf.unknownParameters.join(", "), ...location.dataFlow.kdf.warnings.map(warning => "  KDF warning [" + warning.code + "] at " + location.path + ":" + location.line + ": " + warning.message)] : []),
+      ...item.locations.flatMap(location => location.dataFlow?.kdf ? ["  KDF configured parameters: " + JSON.stringify(location.dataFlow.kdf.parameters), "  KDF purpose: " + location.dataFlow.kdf.purpose + "; password storage: " + location.dataFlow.kdf.passwordStorage + "; unknown parameters: " + location.dataFlow.kdf.unknownParameters.join(", "), ...location.dataFlow.kdf.warnings.map(warning => "  KDF warning [" + warning.code + "] at " + location.path + ":" + location.line + ": " + warning.message)] : []),
       ...item.locations.map(location => "  " + location.path + ":" + location.line + " — " + location.assessmentReason), "",
     ]),
     "Migration actions (declarations are not runtime verification):",

@@ -127,13 +127,35 @@ def analyze_flow(tree, text, filename="", project=None):
             else:
                 pending.extend(classes.get(key, {}).get("attrs", {}).values())
 
-    def resolve(node, env):
+    integer_writes = {}
+    for item in ast.walk(tree):
+        if isinstance(item, ast.Name) and isinstance(item.ctx, (ast.Store, ast.Del)):
+            integer_writes[item.id] = integer_writes.get(item.id, 0) + 1
+        if isinstance(item, (ast.Global, ast.Nonlocal)):
+            for name in item.names:
+                integer_writes[name] = 100000
+    unstable_integer_names = {name for name, count in integer_writes.items() if count > 1}
+
+    unstable_assignment_lines = {item.lineno for item in ast.walk(tree) if isinstance(item, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and any(isinstance(child, ast.Name) and isinstance(child.ctx, ast.Store) and child.id in unstable_integer_names for child in ast.walk(item))}
+
+    def kdf_resolve(node, env):
+        if node is None or any(isinstance(child, ast.Name) and child.id in unstable_integer_names for child in ast.walk(node)):
+            return None
+        found = resolve(node, env)
+        if found and any(step.get("path", filename) == filename and step.get("line") in unstable_assignment_lines for step in found["trace"]):
+            return None
+        return found
+
+    def resolve(node, env, depth=0):
+        if depth > 20:
+            return None
         if isinstance(node, ast.Call):
             return call_values.get((id(env), id(node)))
         if isinstance(node, ast.Name):
-            return env.get(node.id)
+            found = env.get(node.id)
+            return None if found and found["kind"] == "integer" and node.id in unstable_integer_names else found
         if isinstance(node, ast.Attribute):
-            base = resolve(node.value, env)
+            base = resolve(node.value, env, depth + 1)
             if base and base["kind"] in ("class", "instance", "super"):
                 return member(base, node.attr, node)
             if base and base["kind"] == "module" and project:
@@ -142,14 +164,29 @@ def analyze_flow(tree, text, filename="", project=None):
                     return value(item["kind"], item["value"], base["trace"] + item["trace"])
             if base and base["kind"] == "symbol":
                 return value("symbol", base["value"] + "." + node.attr, base["trace"])
+        if isinstance(node, ast.Constant) and isinstance(node.value, bytes) and len(node.value) <= 256:
+            return value("byte-literal", node.value.hex(), [evidence(node, "bounded-bytes")])
+        if isinstance(node, ast.Constant) and type(node.value) is int and abs(node.value) <= 9007199254740991:
+            return value("integer", node.value, [evidence(node, "bounded-integer")])
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
+            operand = resolve(node.operand, env, depth + 1)
+            if operand and operand["kind"] == "integer":
+                return value("integer", -operand["value"] if isinstance(node.op, ast.USub) else operand["value"], operand["trace"] + [evidence(node, "bounded-integer")])
+        if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.FloorDiv, ast.Mod, ast.Pow)):
+            left, right = resolve(node.left, env, depth + 1), resolve(node.right, env, depth + 1)
+            if isinstance(node.op, ast.Add) and left and right and left["kind"] == right["kind"] == "literal":
+                combined = left["value"] + right["value"]
+                return value("literal", combined, left["trace"] + right["trace"]) if len(combined) <= 128 else None
+            if left and right and left["kind"] == right["kind"] == "integer":
+                a, b = left["value"], right["value"]
+                if isinstance(node.op, (ast.FloorDiv, ast.Mod)) and b == 0 or isinstance(node.op, ast.Pow) and not 0 <= b <= 53:
+                    return None
+                result = a+b if isinstance(node.op, ast.Add) else a-b if isinstance(node.op, ast.Sub) else a*b if isinstance(node.op, ast.Mult) else a//b if isinstance(node.op, ast.FloorDiv) else a%b if isinstance(node.op, ast.Mod) else a**b
+                if abs(result) <= 9007199254740991:
+                    return value("integer", result, left["trace"] + right["trace"] + [evidence(node, "bounded-integer")])
+                return None
         if isinstance(node, ast.Constant) and isinstance(node.value, str) and len(node.value) <= 128:
             return value("literal", node.value, [evidence(node, "literal")])
-        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
-            left, right = resolve(node.left, env), resolve(node.right, env)
-            if left and right and left["kind"] == right["kind"] == "literal":
-                combined = left["value"] + right["value"]
-                if len(combined) <= 128:
-                    return value("literal", combined, left["trace"] + right["trace"])
         return None
 
     def class_record(node, spec, attribute, receiver, status, reason="", origin=None, column=None, defined_by=None):
@@ -519,6 +556,7 @@ def analyze_flow(tree, text, filename="", project=None):
         argument = None
         algorithm = None
         api = {}
+        kdf_trace = []
         if callee in CRYPTO_APIS:
             algorithm, operation = CRYPTO_APIS[callee]
             api = dict(operation=operation, algorithmStatus="known-family", keySizeStatus="unverified")
@@ -533,13 +571,27 @@ def analyze_flow(tree, text, filename="", project=None):
                     pb = callee == "hashlib.pbkdf2_hmac"
                     for field, name, index in (("iterations", "iterations", 3), ("outputBytes", "dklen", 4)) if pb else (("outputBytes", "dklen", None), ("N", "n", None), ("r", "r", None), ("p", "p", None)):
                         value_node = selected(name, index)
-                        number = value_node.value if isinstance(value_node, ast.Constant) else -value_node.operand.value if isinstance(value_node, ast.UnaryOp) and isinstance(value_node.op, ast.USub) and isinstance(value_node.operand, ast.Constant) and type(value_node.operand.value) is int else None
-                        if type(number) is int and abs(number) <= 9007199254740991:
-                            parameters[field] = number
+                        observed = kdf_resolve(value_node, env)
+                        if observed and observed["kind"] == "integer":
+                            parameters[field] = observed["value"]
+                            kdf_trace.extend(observed["trace"])
                     digest_node = selected("hash_name", 0) if pb else None
-                    if isinstance(digest_node, ast.Constant) and isinstance(digest_node.value, str):
-                        parameters["digest"] = digest_node.value
+                    digest_value = kdf_resolve(digest_node, env)
+                    if digest_value and digest_value["kind"] == "literal":
+                        parameters["digest"] = digest_value["value"]
+                        kdf_trace.extend(digest_value["trace"])
                     salt_node = selected("salt", 2 if pb else None)
+                    salt_value = kdf_resolve(salt_node, env)
+                    if salt_value and salt_value["kind"] == "byte-literal":
+                        parameters.update(saltLiteral=True, saltBytes=len(salt_value["value"]) // 2)
+                        kdf_trace.extend(salt_value["trace"])
+                    if salt_value and salt_value["kind"] == "literal":
+                        parameters["saltLiteral"] = True
+                        kdf_trace.extend(salt_value["trace"])
+                        try:
+                            parameters["saltBytes"] = len(salt_value["value"].encode("utf-8"))
+                        except UnicodeEncodeError:
+                            pass
                     if isinstance(salt_node, ast.Constant) and isinstance(salt_node.value, (str, bytes)):
                         parameters["saltLiteral"] = True
                         try:
@@ -574,7 +626,7 @@ def analyze_flow(tree, text, filename="", project=None):
             unresolved.add((filename, node.lineno, node.col_offset))
             return
         context = [step for trace in runtime.get("contextTraces", []) for step in trace]
-        trace = binding["trace"] + context + (argument["trace"] if argument else []) + [evidence(node, "call")]
+        trace = binding["trace"] + context + (argument["trace"] if argument else []) + kdf_trace + [evidence(node, "call")]
         trace = value("evidence", None, trace)["trace"]
         calls.append({
             "path": filename,
@@ -1153,6 +1205,13 @@ def flow_result(runtime):
         if key not in unique:
             unique[key] = call
         else:
+            if "kdfParameters" in call:
+                previous = unique[key]
+                old_context, new_context = bool(previous["callChains"]), bool(call["callChains"])
+                if not old_context and new_context:
+                    previous["kdfParameters"] = dict(call["kdfParameters"])
+                elif old_context == new_context:
+                    previous["kdfParameters"] = {name: value for name, value in previous.get("kdfParameters", {}).items() if name in call["kdfParameters"] and call["kdfParameters"][name] == value}
             for chain in call["callChains"]:
                 if chain not in unique[key]["callChains"]:
                     unique[key]["callChains"].append(chain)

@@ -113,8 +113,8 @@ async function main() {
   assert(wide.flowSummary!.skippedCalls["call-chain-limit"] > 0);
   assert(wide.findings.every(f => !f.dataFlow), "Discard partial evidence when caller contexts exceed the bound");
   const cyclicArgument = analyze('function identity(value){return value}\nconst value=identity(value);\nhash(value);');
-  assert(cyclicArgument.flowSummary?.limitReached);
-  assert(cyclicArgument.flowSummary!.skippedCalls["call-evaluation-limit"] > 0);
+  assert(!cyclicArgument.flowSummary?.limitReached,"Recognized initializer cycles should stop before exhausting the budget");
+  assert(cyclicArgument.flowSummary!.skippedCalls["cyclic-initializer"] > 0);
   assert(cyclicArgument.findings.every(f => !f.dataFlow));
   const fixture = mkdtempSync(path.join(tmpdir(), "qs-js-functions-"));
   assert(path.resolve(fixture).startsWith(path.resolve(tmpdir()) + path.sep));
