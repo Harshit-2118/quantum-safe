@@ -138,6 +138,50 @@ def analyze_flow(tree, text, filename="", project=None):
 
     unstable_assignment_lines = {item.lineno for item in ast.walk(tree) if isinstance(item, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and any(isinstance(child, ast.Name) and isinstance(child.ctx, ast.Store) and child.id in unstable_integer_names for child in ast.walk(item))}
 
+    parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
+    dictionary_assignments = {}
+    for item in ast.walk(tree):
+        if isinstance(item, ast.Assign) and len(item.targets) == 1 and isinstance(item.targets[0], ast.Name):
+            dictionary_assignments[item.targets[0].id] = item
+
+    def kdf_dictionary(node, call, seen=None):
+        seen = set() if seen is None else seen
+        if isinstance(node, ast.Dict):
+            if len(node.keys) > 64 or any(not isinstance(key, ast.Constant) or type(key.value) is not str for key in node.keys):
+                return None
+            keys = [key.value for key in node.keys]
+            if len(set(keys)) != len(keys):
+                return None
+            # Snapshot only expression-local constants; named values may change scope or time.
+            if any(isinstance(child, (ast.Name, ast.Call, ast.Attribute, ast.Subscript, ast.NamedExpr)) for item in node.values for child in ast.walk(item)):
+                return None
+            return dict(zip(keys, node.values))
+        if not isinstance(node, ast.Name) or node.id in seen or len(seen) >= 20 or integer_writes.get(node.id) != 1:
+            return None
+        declaration = dictionary_assignments.get(node.id)
+        if declaration is None or declaration.lineno >= call.lineno:
+            return None
+        # Same statement list only: conditional definitions, closures and cross-module objects stay unknown.
+        statement = call
+        while statement in parents and not isinstance(parents[statement], (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef)):
+            statement = parents[statement]
+        if parents.get(declaration) is not parents.get(statement):
+            return None
+        for ref in ast.walk(tree):
+            runtime["steps"] += 1
+            if runtime["steps"] > 20000:
+                runtime["limitReached"] = True
+                return None
+            if not isinstance(ref, ast.Name) or ref.id != node.id or ref is declaration.targets[0]:
+                continue
+            parent = parents.get(ref)
+            if isinstance(parent, ast.keyword) and parent.arg is None and parents.get(parent) is call:
+                continue
+            if isinstance(parent, ast.Assign) and parent.value is ref and len(parent.targets) == 1 and isinstance(parent.targets[0], ast.Name) and parent.targets[0].id in seen:
+                continue
+            return None
+        return kdf_dictionary(declaration.value, call, seen | {node.id})
+
     def kdf_resolve(node, env):
         if node is None or any(isinstance(child, ast.Name) and child.id in unstable_integer_names for child in ast.walk(node)):
             return None
@@ -562,9 +606,21 @@ def analyze_flow(tree, text, filename="", project=None):
             api = dict(operation=operation, algorithmStatus="known-family", keySizeStatus="unverified")
             if operation == "key-derivation":
                 parameters = {}
-                if not any(isinstance(a, ast.Starred) for a in node.args) and not any(k.arg is None for k in node.keywords):
+                expanded = []
+                dictionaries_known = True
+                for keyword in node.keywords:
+                    if keyword.arg is not None:
+                        expanded.append((keyword.arg, keyword.value))
+                    else:
+                        entries = kdf_dictionary(keyword.value, node)
+                        if entries is None:
+                            dictionaries_known = False
+                        else:
+                            expanded.extend(entries.items())
+                            kdf_trace.append(evidence(keyword.value, "kdf-options-dictionary"))
+                if not any(isinstance(a, ast.Starred) for a in node.args) and dictionaries_known and len({name for name, _ in expanded}) == len(expanded):
                     def selected(name, index=None):
-                        found = [k.value for k in node.keywords if k.arg == name]
+                        found = [value_node for key, value_node in expanded if key == name]
                         if index is not None and len(node.args) > index:
                             found.append(node.args[index])
                         return found[0] if len(found) == 1 else None

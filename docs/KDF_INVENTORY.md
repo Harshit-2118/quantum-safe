@@ -107,7 +107,7 @@ Supported integer operations are addition, subtraction, multiplication, remainde
 unary signs and nonnegative exponentiation up to exponent 53. Every intermediate
 must fit the signed JavaScript safe-integer range. JS division must have zero
 remainder; Python integer division uses `//` with Python semantics. Python `/`,
-floats, bitwise operations, arbitrary function evaluation, object aliases, spreads
+floats, bitwise operations, arbitrary function evaluation, general object flow, spreads
 and inferred runtime defaults are unsupported. Existing recursion and work budgets
 apply; limited/ambiguous analysis is not safety evidence.
 
@@ -125,3 +125,29 @@ no single caller is silently chosen as representative. Original source/caller
 traces remain available. This is source interpretation, not proof that a helper
 executes or that password storage is the application's purpose. The policy checks,
 readiness-credit behavior, frozen baseline and unopened holdout are unchanged.
+
+
+### Bounded options objects and dictionaries (2026-12-16)
+
+Node scrypt options now support private single-assignment `const` objects, simple
+alias chains and shorthand fields (`{N,r,p}`). Numeric fields retain bounded
+constant/arithmetic analysis. Python supports direct or single-assignment same-scope
+dictionaries unpacked with `**` into hashlib KDF calls, including simple aliases.
+Dictionary values must be expression-local constants/arithmetic; named values inside
+dictionaries remain unknown because their binding can differ at construction time.
+Explicit Python arguments continue to support the existing constant analysis.
+
+Objects must be referenced only by their private alias chain and the one analyzed
+call. Mutation, other calls, returns, exports, reassignment and branching are
+conservatively unsupported. Cross-module objects, helper object arguments, getters,
+computed JS keys, nested spreads and Python dictionary expansion stay unknown.
+Duplicate Python keys/keywords invalidate dictionary extraction; duplicate Node
+fields or conflicting option aliases leave that parameter unknown. No runtime
+defaults are inferred. Evidence adds `kdf-options-object` or
+`kdf-options-dictionary`; analyzer identities are `typescript-kdf-options-11` and
+`python-kdf-dictionaries-16`. The parameter schema and readiness behavior are unchanged.
+
+Development fixtures exercise both alias forms. Regression coverage includes
+mutation through aliases, escapes, getters, spreads, duplicates and reassignment.
+These are authored development cases, not independent accuracy measurements.
+The 40-project holdout remains unopened and independent review remains pending.

@@ -334,3 +334,20 @@ integer arithmetic, with unknowns for ambiguity and unsupported expressions.
 Regressions cover mutation, branches, caller conflicts, overflow and division.
 Original development fixtures exercise five propagated configurations; the pinned
 API check stays 35/35. Independent review is pending and the holdout remains unopened.
+
+
+### Development checkpoint: KDF options resolution (2026-12-16)
+
+Added bounded Node scrypt options-object aliases/shorthand and Python hashlib
+`**` dictionary aliases, with source evidence and conservative mutation/escape
+rejection. Regression tests and the authored KDF development fixtures cover known
+and unknown configurations. See [KDF inventory](KDF_INVENTORY.md) for exact limits.
+This expands supported source forms without granting protection credit or claiming
+independent accuracy. Frozen evaluation identities stay unchanged; the 40 reserved
+repositories remain unopened and independent review remains pending.
+
+Validation: KDF regressions and CLI development scan (five KDF locations),
+Python/JS binding, cross-function and cross-module suites, type checking and
+targeted lint passed. Pinned development API evaluation remains 35/35 selected
+sites with 0/17 negative-span failures (191 total candidates, independently
+reviewed accuracy unknown). Freeze/handoff checks passed without opening source.

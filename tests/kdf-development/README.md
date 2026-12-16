@@ -10,3 +10,19 @@ unknown. Fixtures are development material, not independent accuracy evidence.
 `test:kdf` checks the extracted values and provenance. The separate pinned Node
 workload in `tests/api-sources` continues to check existing real-source behavior.
 No held-out source was used to create these files.
+
+The scrypt fixtures also exercise private options-object/dictionary alias chains.
+Python dictionary values use expression-local constants; target code is never executed.
+
+
+Verified with the CLI on 2026-12-16:
+
+```powershell
+node_modules/.bin/tsx.cmd scripts/cli.ts tests/kdf-development --python-syntax "C:/Program Files/Python311/python.exe" --format json
+```
+
+The scan emitted five KDF locations: Node PBKDF2/scrypt/HKDF and Python
+PBKDF2/scrypt. Both scrypt alias chains resolved `N=16384, r=8, p=5` and
+`outputBytes=32`. Both PBKDF2 sites resolved 10000 iterations, SHA-256 and 32
+output bytes. HKDF resolved SHA-256 and 32 output bytes. Password-storage purpose
+remained unknown at every site. No fixture code was executed.
