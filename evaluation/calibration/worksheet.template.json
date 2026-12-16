@@ -1,0 +1,57 @@
+{
+  "status": "unstarted",
+  "reviewer": null,
+  "priorAnswerKeyAccess": null,
+  "startedAt": null,
+  "submittedAt": null,
+  "cases": [
+    {
+      "caseId": "p01",
+      "labels": [],
+      "questions": [],
+      "confidence": null
+    },
+    {
+      "caseId": "p02",
+      "labels": [],
+      "questions": [],
+      "confidence": null
+    },
+    {
+      "caseId": "p03",
+      "labels": [],
+      "questions": [],
+      "confidence": null
+    },
+    {
+      "caseId": "p04",
+      "labels": [],
+      "questions": [],
+      "confidence": null
+    },
+    {
+      "caseId": "j01",
+      "labels": [],
+      "questions": [],
+      "confidence": null
+    },
+    {
+      "caseId": "j02",
+      "labels": [],
+      "questions": [],
+      "confidence": null
+    },
+    {
+      "caseId": "t01",
+      "labels": [],
+      "questions": [],
+      "confidence": null
+    },
+    {
+      "caseId": "t02",
+      "labels": [],
+      "questions": [],
+      "confidence": null
+    }
+  ]
+}

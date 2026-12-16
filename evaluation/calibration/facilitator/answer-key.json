@@ -1,0 +1,230 @@
+{
+  "status": "implementer-proposed-discussion-key",
+  "independent": false,
+  "independentReview": "pending",
+  "limitations": "Proposed labels are discussion aids, not independent ground truth. Accept reasoned disagreements; never grade to force agreement.",
+  "cases": [
+    {
+      "caseId": "p01",
+      "labels": [
+        {
+          "id": "p01-1",
+          "repository": "synthetic/calibration",
+          "path": "cases/p01.py",
+          "sourceSha256": "8c2e53a50e84999b8fa04d166bc4b88b56a7ab0b12fbb787f6fb70d312f196dd",
+          "start": 156,
+          "end": 159,
+          "language": "Python",
+          "family": "MD5",
+          "kind": "reference",
+          "expectedAction": "inventory",
+          "purpose": "Historical comment",
+          "rationale": "Historical comment"
+        },
+        {
+          "id": "p01-2",
+          "repository": "synthetic/calibration",
+          "path": "cases/p01.py",
+          "sourceSha256": "8c2e53a50e84999b8fa04d166bc4b88b56a7ab0b12fbb787f6fb70d312f196dd",
+          "start": 220,
+          "end": 234,
+          "language": "Python",
+          "family": "SHA-256",
+          "kind": "operation",
+          "expectedAction": "inventory",
+          "purpose": "Cache fingerprint intent; no runtime protection proof",
+          "rationale": "Cache fingerprint intent; no runtime protection proof"
+        }
+      ]
+    },
+    {
+      "caseId": "p02",
+      "labels": [
+        {
+          "id": "p02-1",
+          "repository": "synthetic/calibration",
+          "path": "cases/p02.py",
+          "sourceSha256": "50a93e4b7ba6e66f9173eb4b024f8bd4076e011dcaf602e6716f4bfbe1dbf299",
+          "start": 177,
+          "end": 201,
+          "language": "Python",
+          "family": "RSA",
+          "kind": "operation",
+          "expectedAction": "review",
+          "purpose": "Short-key test fixture; review purpose, do not infer production deployment or forced replacement",
+          "rationale": "Short-key test fixture; review purpose, do not infer production deployment or forced replacement"
+        }
+      ]
+    },
+    {
+      "caseId": "p03",
+      "labels": [
+        {
+          "id": "p03-1",
+          "repository": "synthetic/calibration",
+          "path": "cases/p03.py",
+          "sourceSha256": "71fa6b5d9a9fa4a2efb1bb8c501ea4363f7b42147be91dfb89b8a371186b08d3",
+          "start": 234,
+          "end": 240,
+          "language": "Python",
+          "family": "AES-GCM",
+          "kind": "operation",
+          "expectedAction": "inventory",
+          "purpose": "Declared decorated body and invalid-length key attempt; no execution or successful AEAD established",
+          "rationale": "Declared decorated body and invalid-length key attempt; no execution or successful AEAD established"
+        }
+      ]
+    },
+    {
+      "caseId": "p04",
+      "labels": [
+        {
+          "id": "p04-1",
+          "repository": "synthetic/calibration",
+          "path": "cases/p04.py",
+          "sourceSha256": "231703e576babe2a9d408ec5d2d68b69a357bab4f335c4fff9fcab7283d87652",
+          "start": 94,
+          "end": 114,
+          "language": "Python",
+          "family": "X448",
+          "kind": "reference",
+          "expectedAction": "inventory",
+          "purpose": "Vector filename",
+          "rationale": "Vector filename"
+        },
+        {
+          "id": "p04-2",
+          "repository": "synthetic/calibration",
+          "path": "cases/p04.py",
+          "sourceSha256": "231703e576babe2a9d408ec5d2d68b69a357bab4f335c4fff9fcab7283d87652",
+          "start": 124,
+          "end": 131,
+          "language": "Python",
+          "family": "RSA",
+          "kind": "reference",
+          "expectedAction": "inventory",
+          "purpose": "Key-format metadata does not establish SHA-1 signing",
+          "rationale": "Key-format metadata does not establish SHA-1 signing"
+        }
+      ]
+    },
+    {
+      "caseId": "j01",
+      "labels": [
+        {
+          "id": "j01-1",
+          "repository": "synthetic/calibration",
+          "path": "cases/j01.js",
+          "sourceSha256": "09174765d3d4b5611a805a324b18b30edeca03958a0b2d47941f63b994ae462d",
+          "start": 138,
+          "end": 141,
+          "language": "JavaScript",
+          "family": "MD5",
+          "kind": "reference",
+          "expectedAction": "inventory",
+          "purpose": "Comment only",
+          "rationale": "Comment only"
+        },
+        {
+          "id": "j01-2",
+          "repository": "synthetic/calibration",
+          "path": "cases/j01.js",
+          "sourceSha256": "09174765d3d4b5611a805a324b18b30edeca03958a0b2d47941f63b994ae462d",
+          "start": 225,
+          "end": 231,
+          "language": "JavaScript",
+          "family": "SHA-256",
+          "kind": "operation",
+          "expectedAction": "unknown",
+          "purpose": "Bound family and alias; application security purpose unverified",
+          "rationale": "Bound family and alias; application security purpose unverified"
+        }
+      ]
+    },
+    {
+      "caseId": "j02",
+      "labels": [
+        {
+          "id": "j02-1",
+          "repository": "synthetic/calibration",
+          "path": "cases/j02.js",
+          "sourceSha256": "d8b74de76381ff1d38bb295525b50cf8bb31c010174c438df45a3214536e56f8",
+          "start": 310,
+          "end": 318,
+          "language": "JavaScript",
+          "family": "RSA",
+          "kind": "operation",
+          "expectedAction": "review",
+          "purpose": "Conditional promisified generation; runtime success and key size unknown",
+          "rationale": "Conditional promisified generation; runtime success and key size unknown"
+        }
+      ]
+    },
+    {
+      "caseId": "t01",
+      "labels": [
+        {
+          "id": "t01-1",
+          "repository": "synthetic/calibration",
+          "path": "cases/t01.ts",
+          "sourceSha256": "322dca27690ff234cbec812cc9ba037bfd99badb9f3b2f0ce3931b7dc4cb6019",
+          "start": 123,
+          "end": 136,
+          "language": "TypeScript",
+          "family": "other-symmetric",
+          "kind": "reference",
+          "expectedAction": "inventory",
+          "purpose": "Composite encryption identifier, not JWT HS256",
+          "rationale": "Composite encryption identifier, not JWT HS256"
+        },
+        {
+          "id": "t01-2",
+          "repository": "synthetic/calibration",
+          "path": "cases/t01.ts",
+          "sourceSha256": "322dca27690ff234cbec812cc9ba037bfd99badb9f3b2f0ce3931b7dc4cb6019",
+          "start": 161,
+          "end": 165,
+          "language": "TypeScript",
+          "family": "X448",
+          "kind": "reference",
+          "expectedAction": "inventory",
+          "purpose": "Diagnostic only",
+          "rationale": "Diagnostic only"
+        }
+      ]
+    },
+    {
+      "caseId": "t02",
+      "labels": [
+        {
+          "id": "t02-1",
+          "repository": "synthetic/calibration",
+          "path": "cases/t02.ts",
+          "sourceSha256": "6681035252eed8e260741514a1cb37b3b6b0f202290575a5426512c47168a517",
+          "start": 212,
+          "end": 229,
+          "language": "TypeScript",
+          "family": "unknown",
+          "kind": "operation",
+          "expectedAction": "unknown",
+          "purpose": "Crypto-like call through an unknown parameter provider; MD5 argument does not verify provider identity. A reference/unknown interpretation may be adjudicated with rationale.",
+          "rationale": "Crypto-like call through an unknown parameter provider; MD5 argument does not verify provider identity. A reference/unknown interpretation may be adjudicated with rationale."
+        },
+        {
+          "id": "t02-2",
+          "repository": "synthetic/calibration",
+          "path": "cases/t02.ts",
+          "sourceSha256": "6681035252eed8e260741514a1cb37b3b6b0f202290575a5426512c47168a517",
+          "start": 299,
+          "end": 313,
+          "language": "TypeScript",
+          "family": "AES-GCM",
+          "kind": "operation",
+          "expectedAction": "inventory",
+          "purpose": "Configuration attempt; nonce handling, parameter validity and execution unverified",
+          "rationale": "Configuration attempt; nonce handling, parameter validity and execution unverified"
+        }
+      ]
+    }
+  ]
+}

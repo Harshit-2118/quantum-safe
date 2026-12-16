@@ -6,3 +6,5 @@ tests/real-sources/oauth-sign/oauth-sign.js -whitespace
 tests/api-sources/** text eol=lf
 tests/api-sources/*/source.* -whitespace
 tests/api-sources/*/LICENSE -whitespace
+
+evaluation/calibration/cases/** text eol=lf

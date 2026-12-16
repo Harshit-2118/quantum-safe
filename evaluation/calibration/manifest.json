@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "status": "development-calibration-prepared",
+  "independentReview": "pending",
+  "holdoutAccess": "none",
+  "scope": "Eight original synthetic development cases; not an independent evaluation or accuracy benchmark.",
+  "cases": [
+    {
+      "id": "p01",
+      "language": "Python",
+      "file": "cases/p01.py",
+      "sourceSha256": "8c2e53a50e84999b8fa04d166bc4b88b56a7ab0b12fbb787f6fb70d312f196dd",
+      "bytes": 250,
+      "provenance": "Original synthetic development fixture; no holdout source used"
+    },
+    {
+      "id": "p02",
+      "language": "Python",
+      "file": "cases/p02.py",
+      "sourceSha256": "50a93e4b7ba6e66f9173eb4b024f8bd4076e011dcaf602e6716f4bfbe1dbf299",
+      "bytes": 215,
+      "provenance": "Original synthetic development fixture; no holdout source used"
+    },
+    {
+      "id": "p03",
+      "language": "Python",
+      "file": "cases/p03.py",
+      "sourceSha256": "71fa6b5d9a9fa4a2efb1bb8c501ea4363f7b42147be91dfb89b8a371186b08d3",
+      "bytes": 252,
+      "provenance": "Original synthetic development fixture; no holdout source used"
+    },
+    {
+      "id": "p04",
+      "language": "Python",
+      "file": "cases/p04.py",
+      "sourceSha256": "231703e576babe2a9d408ec5d2d68b69a357bab4f335c4fff9fcab7283d87652",
+      "bytes": 133,
+      "provenance": "Original synthetic development fixture; no holdout source used"
+    },
+    {
+      "id": "j01",
+      "language": "JavaScript",
+      "file": "cases/j01.js",
+      "sourceSha256": "09174765d3d4b5611a805a324b18b30edeca03958a0b2d47941f63b994ae462d",
+      "bytes": 266,
+      "provenance": "Original synthetic development fixture; no holdout source used"
+    },
+    {
+      "id": "j02",
+      "language": "JavaScript",
+      "file": "cases/j02.js",
+      "sourceSha256": "d8b74de76381ff1d38bb295525b50cf8bb31c010174c438df45a3214536e56f8",
+      "bytes": 339,
+      "provenance": "Original synthetic development fixture; no holdout source used"
+    },
+    {
+      "id": "t01",
+      "language": "TypeScript",
+      "file": "cases/t01.ts",
+      "sourceSha256": "322dca27690ff234cbec812cc9ba037bfd99badb9f3b2f0ce3931b7dc4cb6019",
+      "bytes": 177,
+      "provenance": "Original synthetic development fixture; no holdout source used"
+    },
+    {
+      "id": "t02",
+      "language": "TypeScript",
+      "file": "cases/t02.ts",
+      "sourceSha256": "6681035252eed8e260741514a1cb37b3b6b0f202290575a5426512c47168a517",
+      "bytes": 344,
+      "provenance": "Original synthetic development fixture; no holdout source used"
+    }
+  ]
+}

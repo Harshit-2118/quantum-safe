@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "test:calibration": "tsx scripts/test-calibration.ts",
     "evaluation:reconcile": "tsx scripts/reconcile-labels.ts",
     "test:reconciliation": "tsx scripts/test-reconciliation.ts",
     "evaluation:handoff": "tsx scripts/reviewer-handoff.ts",

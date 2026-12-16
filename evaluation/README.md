@@ -38,3 +38,7 @@ The [independent reviewer handoff](reviewer-handoff/README.md) covers all 40 pin
 with blank templates and an opening/blind-labeling/reconciliation workflow. Run
 `npm run evaluation:handoff -- --check` and `npm run test:handoff` to validate the
 prepared packet without fetching source. Nothing is assigned or sent by these tools.
+
+A [development-only calibration exercise](calibration/README.md) lets a future
+reviewer practice labeling before any holdout access. Its answer key is proposed
+by the implementation team; no session or independent result has been recorded.

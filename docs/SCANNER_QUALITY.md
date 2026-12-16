@@ -294,3 +294,12 @@ unreviewed files and open disputes remain explicit blockers; possible misses are
 retained. Structural reconciliation never completes independent review or issues
 metrics. Synthetic regressions exercise the contract and CLI. The holdout remains
 unopened; its labels/results and independent review remain pending.
+
+## Development-only reviewer calibration prepared
+
+An [eight-case calibration exercise](../evaluation/calibration/README.md) adds
+four Python, two JavaScript and two TypeScript original synthetic snippets, a blank
+worksheet and a separate implementer-proposed discussion key. Integrity/schema/span
+tests and syntax parsing use development material only. No reviewer has completed
+the exercise; independent review stays pending and the 40-project holdout remains
+unopened. This exercise is not an independent accuracy result or opening approval.
