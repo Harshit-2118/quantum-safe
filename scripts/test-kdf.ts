@@ -35,10 +35,13 @@ async function main(){
  assert(!scanText('// PBKDF2 API scrypt API HKDF API',"notes.js").some(f=>f.rule.name.endsWith(" API")));
  const directory=mkdtempSync(path.join(tmpdir(),"qs-kdf-"));assert(path.resolve(directory).startsWith(path.resolve(tmpdir())+path.sep));
  try{
-  writeFileSync(path.join(directory,"app.js"),'import {scryptSync} from "node:crypto";scryptSync(password,salt,length)');
+  writeFileSync(path.join(directory,"app.js"),'import {scryptSync} from "node:crypto";scryptSync(password,"salt",32,{N:1024,r:8,p:1})');
   const child=spawnSync(process.execPath,[path.resolve("node_modules/tsx/dist/cli.mjs"),"scripts/cli.ts",directory,"--format","json"],{encoding:"utf8",timeout:30000});
   assert.equal(child.status,0,child.stderr);const report=JSON.parse(child.stdout);assertContract("inventory",report);
   assert(report.inventory.some((item:any)=>item.algorithm==="scrypt API"&&item.locations.some((l:any)=>l.dataFlow?.operation==="key-derivation")));
+  const location=report.inventory.flatMap((i:any)=>i.locations).find((l:any)=>l.dataFlow?.kdf);assert(location.dataFlow.kdf.warnings.some((w:any)=>w.code==="conditional-scrypt-work-factor"));
+  const invalid=structuredClone(report);invalid.inventory.flatMap((i:any)=>i.locations).find((l:any)=>l.dataFlow?.kdf).dataFlow.kdf.passwordStorage="verified";assert.throws(()=>assertContract("inventory",invalid));
+  const text=spawnSync(process.execPath,[path.resolve("node_modules/tsx/dist/cli.mjs"),"scripts/cli.ts",directory],{encoding:"utf8",timeout:30000});assert.equal(text.status,0,text.stderr);assert(text.stdout.includes("conditional-scrypt-work-factor"));
  }finally{rmSync(directory,{recursive:true,force:true});}
  console.log("KDF regressions passed: Node/Python APIs, aliases/helpers, provider shadowing/mutation, references and no readiness credit.");
 }

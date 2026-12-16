@@ -318,3 +318,11 @@ Reviewer outreach is deferred. The development branch adds [bounded KDF inventor
 for Node crypto and Python hashlib, with regressions and development-source checks.
 Parameter strength and unsupported providers remain unknown. Independent review and
 holdout opening stay pending; the frozen baseline is preserved.
+
+## KDF parameter analysis on the development branch
+
+[Literal parameter evidence and conditional purpose-aware notes](KDF_INVENTORY.md)
+now cover supported Node/Python KDF calls. They preserve unknown password-storage
+purpose, do not grant protection credit, and do not certify parameter strength.
+Regression and pinned development-source checks cover extraction and warnings.
+Independent review remains pending; the holdout is unopened and the freeze is preserved.

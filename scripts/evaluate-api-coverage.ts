@@ -28,6 +28,11 @@ async function main(){
     const operations=entry.operations.map(expected=>{
       const candidate=result.findings.find(f=>f.line===expected.line&&f.rule.name===expected.rule&&
         (f.dataFlow as {operation?:string}|undefined)?.operation===expected.operation);
+      if("expectedKdf" in expected && process.argv.includes("--check")) {
+        assert.equal(candidate?.dataFlow?.kdf?.passwordStorage,"unknown");
+        for(const [key,value] of Object.entries(expected.expectedKdf!)) assert.equal((candidate?.dataFlow?.kdf?.parameters as Record<string,unknown>|undefined)?.[key],value,"Real-source KDF parameter mismatch");
+        assert(candidate?.dataFlow?.kdf?.warnings.some(w=>w.code===expected.expectedKdfWarning),"Missing real-source purpose-aware warning");
+      }
       if(entry.id==="jose-keygen" && process.argv.includes("--check")) {
         assert(candidate?.dataFlow?.conditional,"jose switch calls must remain conditional");
         assert(candidate.dataFlow.evidence.some(e=>e.kind==="node-util-promisify"));

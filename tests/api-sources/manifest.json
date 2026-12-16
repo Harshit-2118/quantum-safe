@@ -193,7 +193,13 @@
           "operation": "key-derivation",
           "assessment": "inventory-only",
           "keySize": "unverified",
-          "rationale": "Workload KDF attempt; purpose, password/salt/work factors and runtime behavior require review. No protection credit."
+          "rationale": "Workload KDF attempt; purpose, password/salt/work factors and runtime behavior require review. No protection credit.",
+          "expectedKdf": {
+            "iterations": 1000,
+            "outputBytes": 64,
+            "digest": "sha512"
+          },
+          "expectedKdfWarning": "conditional-password-work-factor"
         },
         {
           "line": 236,
@@ -201,7 +207,14 @@
           "operation": "key-derivation",
           "assessment": "inventory-only",
           "keySize": "unverified",
-          "rationale": "Workload KDF attempt; purpose, password/salt/work factors and runtime behavior require review. No protection credit."
+          "rationale": "Workload KDF attempt; purpose, password/salt/work factors and runtime behavior require review. No protection credit.",
+          "expectedKdf": {
+            "N": 1024,
+            "r": 8,
+            "p": 1,
+            "outputBytes": 64
+          },
+          "expectedKdfWarning": "conditional-scrypt-work-factor"
         },
         {
           "line": 262,
@@ -209,7 +222,12 @@
           "operation": "key-derivation",
           "assessment": "inventory-only",
           "keySize": "unverified",
-          "rationale": "Workload KDF attempt; purpose, password/salt/work factors and runtime behavior require review. No protection credit."
+          "rationale": "Workload KDF attempt; purpose, password/salt/work factors and runtime behavior require review. No protection credit.",
+          "expectedKdf": {
+            "digest": "sha256",
+            "outputBytes": 32
+          },
+          "expectedKdfWarning": "purpose-unverified"
         }
       ],
       "negativeSites": [

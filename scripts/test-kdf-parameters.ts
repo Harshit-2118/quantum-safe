@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import {annotateSource} from "../src/lib/source-context";
+import {annotatePython} from "../src/lib/python-source-context";
+import {scanText} from "../src/lib/scanner";
+import {analyzeKdf} from "../src/lib/kdf-parameters";
+const js=(code:string)=>annotateSource('import * as c from "node:crypto";\n'+code,"kdf.ts",[]).findings.find(f=>f.dataFlow?.kdf)?.dataFlow?.kdf;
+async function main(){
+ const low=js('c.pbkdf2Sync(password,"do-not-export-this",1000,32,"sha256")')!;
+ assert.equal(low.parameters.iterations,1000);assert.equal(low.parameters.outputBytes,32);assert.equal(low.parameters.saltBytes,18);assert.equal(low.passwordStorage,"unknown");
+ assert(low.warnings.some(w=>w.code==="conditional-password-work-factor"));assert(!JSON.stringify(low).includes("do-not-export-this"));
+ assert(!js('c.pbkdf2Sync(p,s,600000,32,"sha256")')!.warnings.some(w=>w.code==="conditional-password-work-factor"));
+ const unknown=js('const rounds=1000;c.pbkdf2Sync(p,s,rounds,size,digest)')!;assert.equal(unknown.parameters.iterations,undefined);assert(unknown.unknownParameters.includes("iterations"));
+ assert.equal(js('c.pbkdf2Sync(...args,1000)')!.parameters.iterations,undefined);
+ const cost=js('c.scryptSync(p,s,32,{N:1024,r:8,p:1})')!;assert(cost.warnings.some(w=>w.code==="conditional-scrypt-work-factor"));
+ for(const [N,p] of [[131072,1],[65536,2],[32768,3],[16384,5],[8192,10]])assert(!js(`c.scryptSync(p,s,32,{N:${N},r:8,p:${p}})`)!.warnings.some(w=>w.code==="conditional-scrypt-work-factor"));
+ assert(js('c.scryptSync(p,s,32,{cost:1000,blockSize:8,parallelization:1})')!.warnings.some(w=>w.code==="invalid-scrypt-N"));
+ for(const opts of ['{N:1024,...runtime}','{N:1024,cost:2048}','{N:1024,N:2048}','{get N(){return 1024}}'])assert.equal(js(`c.scryptSync(p,s,32,${opts})`)!.parameters.N,undefined);
+ const hk=js('c.hkdfSync("sha256",key,"",info,32)')!;assert.equal(hk.purpose,"key-expansion");assert(!hk.warnings.some(w=>w.code==="literal-salt"||w.code.includes("work-factor")));
+ assert.equal(js('c.pbkdf2Sync(p,s,-1,32,"sha256")')!.parameters.iterations,-1);
+ assert(!analyzeKdf("PBKDF2 API",{digest:"secret-value"}).parameters.digest);
+ const python=process.env.QS_TEST_PYTHON||"python";
+ const py=async(source:string)=>(await annotatePython(source,python,scanText(source,"kdf.py"),"kdf.py")).findings.find(f=>f.dataFlow?.kdf)?.dataFlow?.kdf;
+ const pb=await py('import hashlib\nhashlib.pbkdf2_hmac("sha256",password,b"salt",iterations=1000,dklen=32)');assert(pb);assert.equal(pb.parameters.iterations,1000);assert.equal(pb.parameters.saltBytes,4);assert(pb.warnings.some(w=>w.code==="conditional-password-work-factor"));
+ const sc=await py('from hashlib import scrypt as derive\nderive(password,salt=b"fixed",n=1024,r=8,p=1,dklen=64)');assert.equal(sc?.parameters.N,1024);assert(sc?.warnings.some(w=>w.code==="conditional-scrypt-work-factor"));
+ assert.equal((await py('import hashlib\nhashlib.scrypt(password,**options)'))?.parameters.N,undefined);
+ assert.equal((await py('import hashlib\nrounds=1000\nhashlib.pbkdf2_hmac("sha256",p,s,rounds)'))?.parameters.iterations,undefined);
+ assert.equal((await py('import hashlib\nhashlib.pbkdf2_hmac("sha256",p,s,True)'))?.parameters.iterations,undefined);
+ const surrogate=await py('import hashlib\nhashlib.pbkdf2_hmac("sha256",p,"\\ud800",1000)');assert.equal(surrogate?.parameters.saltLiteral,true);assert.equal(surrogate?.parameters.saltBytes,undefined);
+ console.log("KDF parameter regressions passed: literal extraction, unknowns, redacted salt, conditional purpose, policy alternatives and ambiguous parameters.");
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});

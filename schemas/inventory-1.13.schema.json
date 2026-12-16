@@ -1562,6 +1562,124 @@
                       "type": "string",
                       "pattern": "\\S"
                     },
+                    "kdf": {
+                      "type": "object",
+                      "properties": {
+                        "policyReference": {
+                          "const": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"
+                        },
+                        "policyCheckedOn": {
+                          "const": "2026-12-16"
+                        },
+                        "analysisVersion": {
+                          "const": "kdf-literals-1"
+                        },
+                        "purpose": {
+                          "enum": [
+                            "key-expansion",
+                            "password-based-derivation"
+                          ]
+                        },
+                        "passwordStorage": {
+                          "const": "unknown"
+                        },
+                        "parameterEvidence": {
+                          "const": "direct-literals-only"
+                        },
+                        "parameters": {
+                          "type": "object",
+                          "properties": {
+                            "digest": {
+                              "enum": [
+                                "sha1",
+                                "sha224",
+                                "sha256",
+                                "sha384",
+                                "sha512",
+                                "sha3224",
+                                "sha3256",
+                                "sha3384",
+                                "sha3512",
+                                "md5"
+                              ]
+                            },
+                            "iterations": {
+                              "type": "integer"
+                            },
+                            "outputBytes": {
+                              "type": "integer"
+                            },
+                            "N": {
+                              "type": "integer"
+                            },
+                            "r": {
+                              "type": "integer"
+                            },
+                            "p": {
+                              "type": "integer"
+                            },
+                            "saltLiteral": {
+                              "type": "boolean"
+                            },
+                            "saltBytes": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [],
+                          "additionalProperties": false
+                        },
+                        "unknownParameters": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "digest",
+                              "iterations",
+                              "outputBytes",
+                              "N",
+                              "r",
+                              "p",
+                              "saltLiteral"
+                            ]
+                          },
+                          "minItems": 0
+                        },
+                        "warnings": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "message": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 0
+                        }
+                      },
+                      "required": [
+                        "policyReference",
+                        "policyCheckedOn",
+                        "analysisVersion",
+                        "purpose",
+                        "passwordStorage",
+                        "parameterEvidence",
+                        "parameters",
+                        "unknownParameters",
+                        "warnings"
+                      ],
+                      "additionalProperties": false
+                    },
                     "operation": {
                       "enum": [
                         "key-generation",

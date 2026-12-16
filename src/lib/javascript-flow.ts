@@ -1,6 +1,7 @@
 // Copyright (c) 2026 QuantumSafe Scanner Contributors
 // SPDX-License-Identifier: MIT
 import ts from "typescript";
+import {analyzeKdf,type KdfInput} from "./kdf-parameters";
 import type { JavaScriptGraph, ExportTarget, ModuleIssue } from "./javascript-project-graph";
 import { DETECTION_RULES, type Finding } from "./crypto-rules";
 import { classifyNodeApi, isInventoryRule, API_REVIEW_REASON } from "./crypto-api";
@@ -363,8 +364,26 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       "SHA-256": "SHA-256", "SHA-512": "SHA-512" } as Record<string, string>)[digest || ""] : digest;
     const rule = DETECTION_RULES.find(rule => rule.name === (observation?.rule||algorithm));
     if (!rule) { count("unresolvedCalls",node); skip(argument?.kind === "literal" ? "unsupported-algorithm" : "unknown-algorithm"); return; }
+    let kdf;
+    if(observation?.operation==="key-derivation") {
+      const input:KdfInput={};
+      const numeric=(arg:ts.Expression|undefined)=>{if(!arg)return;const n=ts.isNumericLiteral(arg)?Number(arg.text):ts.isPrefixUnaryExpression(arg)&&arg.operator===ts.SyntaxKind.MinusToken&&ts.isNumericLiteral(arg.operand)?-Number(arg.operand.text):undefined;return Number.isSafeInteger(n)?n:undefined;};
+      if(!node.arguments.some(ts.isSpreadElement)){
+        const pb=callee.text.startsWith("pbkdf2"),hk=callee.text.startsWith("hkdf");
+        const salt=node.arguments[hk?2:1];if(salt&&ts.isStringLiteralLike(salt)){input.saltLiteral=true;input.saltBytes=Buffer.byteLength(salt.text,"utf8");}
+        const digest=node.arguments[pb?4:0];if((pb||hk)&&digest&&ts.isStringLiteralLike(digest))input.digest=digest.text;
+        if(pb)input.iterations=numeric(node.arguments[2]);input.outputBytes=numeric(node.arguments[pb?3:hk?4:2]);
+        if(!pb&&!hk){const options=node.arguments[3];if(options&&ts.isObjectLiteralExpression(options)&&options.properties.every(p=>ts.isPropertyAssignment(p)&&!ts.isComputedPropertyName(p.name))){
+          for(const key of ["N","r","p"] as const){const aliases=key==="N"?["N","cost"]:key==="r"?["r","blockSize"]:["p","parallelization"];
+            const props=options.properties.filter(p=>ts.isPropertyAssignment(p)&&(ts.isIdentifier(p.name)||ts.isStringLiteral(p.name))&&aliases.includes(p.name.text));
+            if(props.length===1&&ts.isPropertyAssignment(props[0]))input[key]=numeric(props[0].initializer);
+          }
+        }}
+      }
+      kdf=analyzeKdf(rule.name,input);
+    }
     const position = node.getSourceFile().getLineAndCharacterOfPosition(node.getStart());
-    const dataFlow: NonNullable<Finding["dataFlow"]> = { resolvedCallee: "node:crypto." + callee.text,
+    const dataFlow: NonNullable<Finding["dataFlow"]> = { resolvedCallee: "node:crypto." + callee.text, ...(kdf?{kdf}:{}),
       algorithm: rule.name, evidence: [...callee.evidence, ...(argument?.evidence||[]),
         ...(observation?.keySizeStatus==="literal-configuration"&&size?[trace(size.node,"key-size-literal")]:[]),trace(node, "call")].slice(-16),
       ...(observation?{operation:observation.operation,algorithmStatus:observation.algorithmStatus,

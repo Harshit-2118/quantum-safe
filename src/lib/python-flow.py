@@ -522,6 +522,31 @@ def analyze_flow(tree, text, filename="", project=None):
         if callee in CRYPTO_APIS:
             algorithm, operation = CRYPTO_APIS[callee]
             api = dict(operation=operation, algorithmStatus="known-family", keySizeStatus="unverified")
+            if operation == "key-derivation":
+                parameters = {}
+                if not any(isinstance(a, ast.Starred) for a in node.args) and not any(k.arg is None for k in node.keywords):
+                    def selected(name, index=None):
+                        found = [k.value for k in node.keywords if k.arg == name]
+                        if index is not None and len(node.args) > index:
+                            found.append(node.args[index])
+                        return found[0] if len(found) == 1 else None
+                    pb = callee == "hashlib.pbkdf2_hmac"
+                    for field, name, index in (("iterations", "iterations", 3), ("outputBytes", "dklen", 4)) if pb else (("outputBytes", "dklen", None), ("N", "n", None), ("r", "r", None), ("p", "p", None)):
+                        value_node = selected(name, index)
+                        number = value_node.value if isinstance(value_node, ast.Constant) else -value_node.operand.value if isinstance(value_node, ast.UnaryOp) and isinstance(value_node.op, ast.USub) and isinstance(value_node.operand, ast.Constant) and type(value_node.operand.value) is int else None
+                        if type(number) is int and abs(number) <= 9007199254740991:
+                            parameters[field] = number
+                    digest_node = selected("hash_name", 0) if pb else None
+                    if isinstance(digest_node, ast.Constant) and isinstance(digest_node.value, str):
+                        parameters["digest"] = digest_node.value
+                    salt_node = selected("salt", 2 if pb else None)
+                    if isinstance(salt_node, ast.Constant) and isinstance(salt_node.value, (str, bytes)):
+                        parameters["saltLiteral"] = True
+                        try:
+                            parameters["saltBytes"] = len(salt_node.value.encode("utf-8") if isinstance(salt_node.value, str) else salt_node.value)
+                        except UnicodeEncodeError:
+                            pass
+                api["kdfParameters"] = parameters
             if algorithm == "RSA key generation" and not any(isinstance(arg, ast.Starred) for arg in node.args) and not any(kw.arg is None for kw in node.keywords):
                 sizes = [kw.value for kw in node.keywords if kw.arg == "key_size"] + ([node.args[1]] if len(node.args) > 1 else [])
                 if len(sizes) == 1 and isinstance(sizes[0], ast.Constant) and type(sizes[0].value) is int and 512 <= sizes[0].value <= 65536:
