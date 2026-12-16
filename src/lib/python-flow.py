@@ -147,6 +147,62 @@ def analyze_flow(tree, text, filename="", project=None):
     dictionary_snapshots = {}
     dictionary_values = runtime.setdefault("kdfDictionaries", {})
 
+    def kdf_entry_value(binding, extra):
+        if binding is None:
+            return None
+        trace = binding["trace"] + extra
+        markers = {step["kind"]: step for step in trace if step["kind"] in ("kdf-dictionary-constant", "kdf-factory-return")}
+        trace = [step for step in trace if step["kind"] not in markers] + list(markers.values())
+        return value(binding["kind"], binding["value"], trace)
+
+    checking_kdf_factories = set()
+
+    def safe_kdf_use(node, env):
+        parent = parents.get(node)
+        if isinstance(parent, ast.Assign) and parent.value is node and len(parent.targets) == 1 and isinstance(parent.targets[0], ast.Name):
+            return safe_kdf_name(parent.targets[0].id, env)
+        if isinstance(parent, ast.Dict) and any(key is None and item is node for key, item in zip(parent.keys, parent.values)):
+            return safe_kdf_use(parent, env)
+        if isinstance(parent, ast.Return):
+            function = parent
+            while function in parents and not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                function = parents[function]
+            return isinstance(function, ast.FunctionDef) and safe_kdf_factory(function, env)
+        if isinstance(parent, ast.Expr):
+            return True
+        call = parent if isinstance(parent, ast.Call) else parents.get(parent) if isinstance(parent, ast.keyword) else None
+        target = resolve(call.func, env) if isinstance(call, ast.Call) else None
+        if isinstance(parent, ast.keyword) and parent.arg is None and target and target["kind"] == "symbol" and target["value"] in ("hashlib.scrypt", "hashlib.pbkdf2_hmac"):
+            return True
+        if target and target["kind"] == "function" and target["value"][0] == filename:
+            function = definitions.get(target["value"][1])
+            if function:
+                positional = function.args.posonlyargs + function.args.args
+                parameter = positional[call.args.index(node)].arg if node in call.args and call.args.index(node) < len(positional) else parent.arg if isinstance(parent, ast.keyword) else None
+                return bool(parameter and safe_kdf_name(parameter, env))
+        return False
+
+    def safe_kdf_factory(function, env):
+        if function.lineno in checking_kdf_factories or len(checking_kdf_factories) >= 4:
+            return False
+        if not isinstance(parents.get(function), ast.Module) or integer_writes.get(function.name, 0) or function.decorator_list or isinstance(function, ast.AsyncFunctionDef):
+            return False
+        checking_kdf_factories.add(function.lineno)
+        try:
+            for ref in ast.walk(tree):
+                runtime["steps"] += 1
+                if runtime["steps"] > 20000:
+                    runtime["limitReached"] = True
+                    return False
+                if not isinstance(ref, ast.Name) or ref.id != function.name:
+                    continue
+                call = parents.get(ref)
+                if not isinstance(call, ast.Call) or call.func is not ref or not safe_kdf_use(call, env):
+                    return False
+            return True
+        finally:
+            checking_kdf_factories.remove(function.lineno)
+
     def safe_kdf_name(name, env, seen=None):
         seen = set() if seen is None else seen
         if name in seen or len(seen) >= 20 or name in unstable_integer_names:
@@ -169,6 +225,8 @@ def analyze_flow(tree, text, filename="", project=None):
             if isinstance(parent, ast.Assign) and parent.value is ref and len(parent.targets) == 1 and isinstance(parent.targets[0], ast.Name):
                 if safe_kdf_name(parent.targets[0].id, env, next_seen):
                     continue
+            if isinstance(parent, ast.Return) and safe_kdf_use(ref, env):
+                continue
             if isinstance(parent, ast.keyword) and parent.arg is None:
                 call = parents.get(parent)
                 target = resolve(call.func, env) if isinstance(call, ast.Call) else None
@@ -200,6 +258,12 @@ def analyze_flow(tree, text, filename="", project=None):
             captured = dictionary_snapshots.get((id(env), id(node)))
             # Keep the environment alive in the cache: Python may otherwise reuse its id.
             return captured[1] if captured is not None and captured[0] is env else None
+        if isinstance(node, ast.Call):
+            captured = resolve(node, env)
+            if captured and captured["kind"] == "kdf-dictionary" and captured["value"][0] == filename:
+                return {key: (item, kdf_entry_value(binding, captured["trace"]))
+                        for key, (item, binding) in dictionary_values.get(captured["value"], {}).items()}
+            return None
         if isinstance(node, ast.Name):
             captured = env.get(node.id)
             if captured and captured["kind"] == "kdf-dictionary":
@@ -208,7 +272,8 @@ def analyze_flow(tree, text, filename="", project=None):
                     return None
                 if captured["value"][0] != filename or not safe_kdf_name(node.id, env):
                     return None
-                return dictionary_values.get(captured["value"])
+                return {key: (item, kdf_entry_value(binding, captured["trace"]))
+                        for key, (item, binding) in dictionary_values.get(captured["value"], {}).items()}
         if not isinstance(node, ast.Name) or node.id in seen or len(seen) >= 20 or integer_writes.get(node.id) != 1:
             return None
         declaration = dictionary_assignments.get(node.id)
@@ -751,9 +816,9 @@ def analyze_flow(tree, text, filename="", project=None):
             unresolved.add((filename, node.lineno, node.col_offset))
             return
         # Preserve the construction marker when several fields share long constant traces.
-        dictionary_steps = [step for step in kdf_trace if step["kind"] == "kdf-dictionary-constant"]
+        dictionary_steps = [step for step in kdf_trace if step["kind"] in ("kdf-dictionary-constant", "kdf-factory-return")]
         if dictionary_steps:
-            kdf_trace = [step for step in kdf_trace if step["kind"] != "kdf-dictionary-constant"] + dictionary_steps[-1:]
+            kdf_trace = [step for step in kdf_trace if step["kind"] not in ("kdf-dictionary-constant", "kdf-factory-return")] + list({step["kind"]: step for step in dictionary_steps}.values())
         context = [step for trace in runtime.get("contextTraces", []) for step in trace]
         trace = binding["trace"] + context + (argument["trace"] if argument else []) + kdf_trace + [evidence(node, "call")]
         trace = value("evidence", None, trace)["trace"]
@@ -1068,7 +1133,11 @@ def analyze_flow(tree, text, filename="", project=None):
             rooted_calls.pop()
             context_traces.pop()
             frames.pop()
-        if returned and result and result["kind"] != "kdf-dictionary":
+        if returned and result:
+            if result["kind"] == "kdf-dictionary":
+                if not safe_kdf_factory(function, env):
+                    return None
+                return value(result["kind"], result["value"], binding["trace"] + result["trace"] + [evidence(node, "kdf-factory-return", call_file)])
             return value(result["kind"], result["value"], binding["trace"] + result["trace"] + [evidence(node, "return-call", call_file)])
         return None
 

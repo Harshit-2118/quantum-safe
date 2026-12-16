@@ -35,3 +35,8 @@ The scrypt fixtures now pass their aliased copies into a named helper. Source-on
 caller statements exercise that path; tests parse them and never execute them.
 Expected KDF counts and numeric parameters remain unchanged. Literal fixture salts
 can now be traced through the callers; password-storage purpose remains unknown.
+
+Both scrypt fixtures now obtain their mapping from a named factory with constant
+arguments, then pass the result through an alias into a helper. Factory-return
+provenance is asserted in regression tests. Counts and numeric expectations stay
+unchanged; target code is never executed.

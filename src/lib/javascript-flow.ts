@@ -121,11 +121,56 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     return false;
   };
   // KDF-only object resolution: never model arbitrary mutable JavaScript objects.
+  const checkingKdfFactories=new Set<Fn>();
+  const safeKdfUse=(expression:ts.Node):boolean=>{
+    let use=expression;
+    while(use.parent&&(ts.isParenthesizedExpression(use.parent)||ts.isAsExpression(use.parent)||ts.isSatisfiesExpression(use.parent)||ts.isNonNullExpression(use.parent)))use=use.parent;
+    const owner=use.parent;
+    if(ts.isVariableDeclaration(owner)&&owner.initializer===use&&ts.isIdentifier(owner.name)&&
+      ts.isVariableDeclarationList(owner.parent)&&(owner.parent.flags&ts.NodeFlags.Const)&&!conditionalDeclaration(owner)&&
+      !(ts.isVariableStatement(owner.parent.parent)&&owner.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))){
+      const binding=symbol(owner.name);return Boolean(binding&&safeKdfBinding(binding));
+    }
+    if(ts.isSpreadAssignment(owner))return safeKdfUse(owner.parent);
+    if(ts.isReturnStatement(owner)||ts.isArrowFunction(owner)){
+      let parent:ts.Node|undefined=owner;
+      while(parent&&!ts.isFunctionDeclaration(parent)&&!ts.isFunctionExpression(parent)&&!ts.isArrowFunction(parent))parent=parent.parent;
+      return Boolean(parent&&safeKdfFactory(parent as Fn));
+    }
+    if(ts.isExpressionStatement(owner))return true;
+    if(ts.isCallExpression(owner)){
+      const index=owner.arguments.findIndex(arg=>arg===use),target=resolve(owner.expression);
+      if(index===3&&target?.kind==="callee"&&target.text.startsWith("scrypt"))return true;
+      const parameter=target?.kind==="function"?target.fn?.parameters[index]:undefined;
+      const binding=parameter&&ts.isIdentifier(parameter.name)&&!parameter.dotDotDotToken?symbol(parameter.name):undefined;
+      return Boolean(index>=0&&binding&&safeKdfBinding(binding));
+    }
+    return false;
+  };
+  const safeKdfFactory=(fn:Fn):boolean=>{
+    if(checkingKdfFactories.has(fn)||checkingKdfFactories.size>=8)return false;
+    const declaration=ts.isFunctionDeclaration(fn)?fn:ts.isVariableDeclaration(fn.parent)?fn.parent:undefined;
+    if(!declaration?.name||!ts.isIdentifier(declaration.name))return false;
+    if(ts.isFunctionDeclaration(declaration)&&declaration.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))return false;
+    if(ts.isVariableDeclaration(declaration)&&ts.isVariableStatement(declaration.parent.parent)&&declaration.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))return false;
+    const binding=symbol(declaration.name);if(!binding||writes.has(binding))return false;
+    checkingKdfFactories.add(fn);
+    try{
+      for(const ref of nodes){
+        if(++resolutions>100000*scale){summary.limitReached=true;return false;}
+        if(ts.isExportSpecifier(ref)&&checker.getExportSpecifierLocalTargetSymbol(ref)===binding)return false;
+        if(!ts.isIdentifier(ref)||symbol(ref)!==binding||ref===declaration.name)continue;
+        if(!ts.isCallExpression(ref.parent)||ref.parent.expression!==ref||!safeKdfUse(ref.parent))return false;
+      }
+      return true;
+    }finally{checkingKdfFactories.delete(fn);}
+  };
   const safeKdfBinding=(binding:ts.Symbol,seen=new Set<ts.Symbol>()):boolean=>{
     if(seen.has(binding)||seen.size>=20||writes.has(binding))return false;
     const next=new Set(seen);next.add(binding);
     for(const ref of nodes){
       if(++resolutions>100000*scale){summary.limitReached=true;return false;}
+      if(ts.isExportSpecifier(ref)&&checker.getExportSpecifierLocalTargetSymbol(ref)===binding)return false;
       if(!ts.isIdentifier(ref)||symbol(ref)!==binding)continue;
       const parent=ref.parent;
       if((ts.isParameter(parent)||ts.isVariableDeclaration(parent))&&parent.name===ref)continue;
@@ -147,6 +192,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
           const target=resolve(object.parent.expression);if(target?.kind==="callee"&&target.text.startsWith("scrypt"))continue;
         }
       }
+      if(ts.isReturnStatement(owner)&&safeKdfUse(use))continue;
       if(ts.isCallExpression(owner)){
         const index=owner.arguments.findIndex(arg=>arg===use);
         const target=resolve(owner.expression);
@@ -181,6 +227,12 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       }
       return fields;
     }
+    if(ts.isCallExpression(node)){
+      const captured=resolve(node,depth+1,frame);
+      if(captured?.kind!=="kdf-options"||!captured.options)return;
+      return new Map([...captured.options].map(([key,values])=>[key,values.map(value=>value?{...value,
+        evidence:[...value.evidence,...captured.evidence].slice(-16),chains:captured.chains}:undefined)]));
+    }
     if(!ts.isIdentifier(node)||seen.size>=20) return;
     const binding=symbol(node);if(!binding||seen.has(binding)||writes.has(binding)||binding.declarations?.length!==1)return;
     for(let context=frame;context;context=context.parent)if(context.env.has(binding)){
@@ -194,7 +246,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     for(const ref of nodes){if(++resolutions>100000*scale){summary.limitReached=true;return;}if(!ts.isIdentifier(ref)||symbol(ref)!==binding||ref===declaration.name)continue;
       let use:ts.Node=ref;while(use.parent&&(ts.isParenthesizedExpression(use.parent)||ts.isAsExpression(use.parent)||ts.isSatisfiesExpression(use.parent)||ts.isNonNullExpression(use.parent)))use=use.parent;
       if(use===call.arguments[3]||allowed.has(use))continue;
-      if(ts.isCallExpression(use.parent)&&safeKdfBinding(binding))continue;
+      if((ts.isCallExpression(use.parent)||ts.isReturnStatement(use.parent))&&safeKdfBinding(binding))continue;
       if(ts.isVariableDeclaration(use.parent)&&use.parent.initializer===use&&ts.isIdentifier(use.parent.name)){
         if(!seen.has(symbol(use.parent.name)!))return;
         continue;
@@ -435,7 +487,17 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       const returned = ts.isBlock(fn.body) ? fn.body.statements.find(ts.isReturnStatement) : undefined;
       for (const call of calls) if (!returned || call.getStart() < returned.end) evaluateCall(call, context);
       const expression = ts.isBlock(fn.body) ? returned?.expression : fn.body;
-      const result = expression && resolve(expression, 0, context);
+      let result = expression && resolve(expression, 0, context);
+      if(!result&&expression&&safeKdfFactory(fn)){
+        const options=kdfObject(expression,node,new Set(),new Set([expression]),0,context);
+        if(options)result={kind:"kdf-options",text:"factory-options",options,evidence:[trace(expression,"kdf-factory-return")]};
+      }
+      if(result?.kind==="kdf-options"){
+        if(!safeKdfFactory(fn))return;
+        result={...result,options:new Map([...(result.options||[])].map(([key,values])=>[key,values.map(value=>value?{...value,
+          evidence:[...value.evidence,trace(expression!,"kdf-factory-return"),trace(node,"helper-call")].slice(-16),
+          chains:chains([...(value.chains||[]),context.chain])}:undefined)]))};
+      }
       return result && !context.invalid ? { ...result, chains: chains([...(result.chains || []), context.chain]),
         conditional: Boolean(result.conditional || context.conditional),
         evidence: [...result.evidence, trace(fn, 'return-value'), trace(node, 'helper-call')].slice(-16) } : undefined;
@@ -469,7 +531,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       "SHA-256": "SHA-256", "SHA-512": "SHA-512" } as Record<string, string>)[digest || ""] : digest;
     const rule = DETECTION_RULES.find(rule => rule.name === (observation?.rule||algorithm));
     if (!rule) { count("unresolvedCalls",node); skip(argument?.kind === "literal" ? "unsupported-algorithm" : "unknown-algorithm"); return; }
-    let kdf;const kdfEvidence:Trace[]=[];
+    let kdf;const kdfEvidence:Trace[]=[];const kdfChains:Edge[][]=[];
     if(observation?.operation==="key-derivation") {
       const input:KdfInput={};
       const numeric=(arg:ts.Expression|undefined)=>{const v=arg&&resolve(arg,0,frame);if(v?.kind==="integer"){kdfEvidence.push(...v.evidence);return Number(v.text);}return undefined;};
@@ -481,7 +543,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         if(!pb&&!hk){const options=node.arguments[3]&&kdfObject(node.arguments[3],node,new Set(),new Set(),0,frame);if(options){
           for(const key of ["N","r","p"] as const){const aliases=key==="N"?["N","cost"]:key==="r"?["r","blockSize"]:["p","parallelization"];
             const props=aliases.flatMap(alias=>options.get(alias)||[]);
-            if(props.length===1&&props[0]?.kind==="integer"){input[key]=Number(props[0].text);kdfEvidence.push(...props[0].evidence);}
+            if(props.length===1&&props[0]?.kind==="integer"){input[key]=Number(props[0].text);kdfEvidence.push(...props[0].evidence);kdfChains.push(...(props[0].chains||[]));}
             if(input[key]!==undefined)kdfEvidence.push(trace(node.arguments[3],"kdf-options-object"));
           }
         }}
@@ -497,7 +559,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       conditional: Boolean(frame?.conditional || callee.conditional || argument?.conditional || conditionalCall(node)),
       method: "bounded-javascript-static-bindings" };
     const callChains = chains([...(frame?.chain.length ? [frame.chain] : []), ...(frame?.history || []),
-      ...(callee.chains || []), ...(argument?.chains || [])]);
+      ...(callee.chains || []), ...(argument?.chains || []),...kdfChains]);
     if (callChains.length > 32) { summary.limitReached = true; skip("call-chain-limit"); return; }
     if (callChains.length) { dataFlow.callChains = callChains; dataFlow.method = 'bounded-javascript-interprocedural-flow'; }
     if(project) {

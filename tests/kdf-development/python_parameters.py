@@ -12,9 +12,13 @@ def password_attempt(password, salt):
 def derive_scrypt(password, salt, settings):
     return hashlib.scrypt(password, salt=salt, **settings)
 
+def make_scrypt_options(n, length):
+    base = {"n": n, "r": 4 + 4}
+    configuration = {**base, "p": 3 + 2, "dklen": length}
+    return configuration
+
 def scrypt_attempt(password, salt):
-    base = {"n": N, "r": 4 + 4}
-    options = {**base, "p": 3 + 2, "dklen": LENGTH}
+    options = make_scrypt_options(N, LENGTH)
     alias = options
     return derive_scrypt(password, salt, alias)
 

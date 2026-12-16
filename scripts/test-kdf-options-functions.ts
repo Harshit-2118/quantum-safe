@@ -20,7 +20,6 @@ async function main(){
  'function derive(options){scryptSync(password,salt,32,options);unknown(options)}derive({N:16384})',
  'function derive(options){scryptSync(password,salt,32,options)}const config={N:16384};unknown(config);derive(config)',
  'function derive(options){scryptSync(password,salt,32,options)}derive(runtime)',
- 'function make(){return {N:16384}}scryptSync(password,salt,32,make())',
  'function derive(options){scryptSync(password,salt,32,options)}derive({N:16384});derive(runtime)',
  ])assert.equal(js(body)?.kdf?.parameters.N,undefined,body);
  const pythonKnown=await py('def derive(options):\n hashlib.scrypt(password,salt=salt,**options)\nN=2**14\nconfig={"n":N,"r":8,"p":5,"dklen":32}\nderive(config)');
@@ -38,11 +37,10 @@ async function main(){
  'def derive(options):\n hashlib.scrypt(password,salt=salt,**options)\n unknown(options)\nderive({"n":16384})',
  'def derive(options):\n hashlib.scrypt(password,salt=salt,**options)\nconfig={"n":16384}\nunknown(config)\nderive(config)',
  'def derive(options):\n hashlib.scrypt(password,salt=salt,**options)\nderive(runtime)',
- 'def make():\n return {"n":16384}\nhashlib.scrypt(password,salt=salt,**make())',
  'def derive(options):\n hashlib.scrypt(password,salt=salt,**options)\nderive({"n":16384})\nderive(runtime)',
  ])assert.equal((await py(body)).kdf!.parameters.N,undefined,body);
  const nodeDev=annotateSource(readFileSync("tests/kdf-development/node-parameters.ts","utf8"),"node-parameters.ts",[]).findings.find(f=>f.rule.name==="scrypt API");assert.equal(nodeDev?.dataFlow?.kdf?.parameters.N,16384);
  const pyDev=await annotatePython(readFileSync("tests/kdf-development/python_parameters.py","utf8"),python,[],"python_parameters.py");assert.equal(pyDev.findings.find(f=>f.rule.name==="scrypt API")?.dataFlow?.kdf?.parameters.N,16384);
- console.log("Cross-function KDF options passed: inputs, forwarding, copies, caller conflicts, mutation/escape guards, unsupported returns and development source.");
+ console.log("Cross-function KDF options passed: inputs, forwarding, copies, caller conflicts, mutation/escape guards, development source.");
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

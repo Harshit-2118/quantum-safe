@@ -255,3 +255,39 @@ returns. Both authored development scrypt fixtures now forward options into a
 helper and contain a source-only caller that scanner tests never execute.
 The frozen baseline stays unchanged, the 40-project holdout remains unopened,
 and independent review remains pending.
+
+
+### Factory-returned KDF mappings (2026-12-16)
+
+Supported local factories can now return Node scrypt options objects or Python
+hashlib KDF dictionaries. Literal returns, simple local mapping returns, captured
+constant arguments, aliases, nested factory wrappers and spread/unpacking copies
+are resolved within the existing helper model. Factories can feed KDF calls
+directly or feed the helper-input/forwarding path. The earlier factory-return
+limitation above describes the prior checkpoint.
+
+Return summaries require supported uses of the factory and its call results.
+Static checks reject unknown consumers, callable aliases, mutation of returned
+values or aliases, escapes inside the factory, recursion and unsupported return
+control flow. This is deliberately conservative: one unsupported consumer can
+make every source use of that factory unknown. JavaScript exported factories are
+excluded. Python factory summaries are restricted to direct calls of undecorated,
+synchronous module-level functions; method factories and nested definitions stay
+unknown. General runtime reflection, external callers and mutable cross-module
+object lifetimes are not verified by this analysis.
+
+Construction-time scalar evidence and `kdf-factory-return` connect returned values
+to factory callers. JS retains bounded factory call chains; Python retains bounded
+return-call/source evidence. Evidence limits preserve dictionary construction and
+factory-return markers where these are combined. Conflicting/unknown caller
+configurations remain unknown; no default, purpose or protection credit is inferred.
+The existing safe-integer, 64-key mapping, alias, recursion and work budgets apply.
+Analyzer identities: `typescript-kdf-factories-14` / `python-kdf-factories-20`.
+The report schema and policy thresholds are unchanged.
+
+Both authored development scrypt fixtures now use factory → alias → helper paths.
+Regression tests include return forms, constant inputs, copies, wrappers, caller
+conflicts, mutations/escapes, getters, decorators, callable aliases, unknown inputs
+and recursion. Scanner tests parse these files and never execute target code.
+The frozen baseline stays unchanged, the 40-project holdout remains unopened,
+and independent review remains pending.

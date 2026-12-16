@@ -409,3 +409,24 @@ output, with caller traces and purpose unknown. Pinned API evaluation remains
 35/35 selected sites, 0/17 negative-span failures and 191 total candidates;
 independent accuracy remains unknown. Freeze/handoff checks passed without
 accessing holdout source.
+
+
+### Development checkpoint: factory-returned KDF mappings (2026-12-16)
+
+Added bounded JS/TS options-object and Python dictionary return summaries for
+supported local factories, with caller constants, aliases, copies, wrappers and
+helper forwarding. Static consumer/mutation/escape checks preserve unknowns for
+unsafe lifetimes and unsupported callable uses. See [KDF inventory](KDF_INVENTORY.md)
+for the precise language limits. New regressions and authored development source
+cover both languages without executing targets. No protection credit or
+independent accuracy claim is added. The frozen baseline and unopened 40-project
+holdout remain unchanged; independent review remains pending.
+
+Validation: KDF regression suite, Python binding/cross-function/module/class/
+inheritance suites, JS binding/cross-function/module suites, CLI integration,
+types and targeted lint passed. CLI development scan: five KDF locations, both
+scrypt factory paths resolving `N=16384, r=8, p=5, outputBytes=32` with factory
+return evidence and purpose unknown. Pinned API evaluation remains 35/35 selected
+sites, 0/17 negative-span failures and 191 candidates; independent accuracy is
+unknown. Frozen manifest and reviewer-handoff checks passed without accessing
+holdout source.

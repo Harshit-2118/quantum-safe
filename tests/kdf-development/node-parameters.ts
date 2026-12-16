@@ -11,9 +11,13 @@ export function passwordAttempt(password: string, salt: string){
 function deriveScrypt(password: string,salt: string,length: number,settings: {N:number,r:number,p:number}){
   return scryptSync(password,salt,length,settings);
 }
-export function scryptAttempt(password: string,salt: string){
-  const base={N,r:4+4};
+function makeScryptOptions(n: number){
+  const base={N:n,r:4+4};
   const options={...base,p:3+2};
+  return options;
+}
+export function scryptAttempt(password: string,salt: string){
+  const options=makeScryptOptions(N);
   const alias=options;
   return deriveScrypt(password,salt,LENGTH,alias);
 }
