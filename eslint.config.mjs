@@ -44,7 +44,7 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "no-useless-escape": "off",
   },
 }, {
-  ignores: ["tests/kdf-development/**", "evaluation/calibration/cases/**", "node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "tests/real-sources/**", "tests/api-sources/**", "skills"]
+  ignores: ["tests/kdf-development/**", "tests/kdf-module-development/**", "evaluation/calibration/cases/**", "node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "examples/**", "tests/real-sources/**", "tests/api-sources/**", "skills"]
 }];
 
 export default eslintConfig;

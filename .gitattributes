@@ -10,3 +10,4 @@ tests/api-sources/*/LICENSE -whitespace
 evaluation/calibration/cases/** text eol=lf
 
 tests/kdf-development/** text eol=lf
+tests/kdf-module-development/** text eol=lf

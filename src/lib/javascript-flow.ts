@@ -121,6 +121,11 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     return false;
   };
   // KDF-only object resolution: never model arbitrary mutable JavaScript objects.
+  const kdfCanonical=(binding:ts.Symbol|undefined):ts.Symbol|undefined=>{
+    if(!binding||!project||!(binding.flags&ts.SymbolFlags.Alias))return binding;
+    try{return checker.getAliasedSymbol(binding);}catch{return binding;}
+  };
+  const kdfWritten=(binding:ts.Symbol)=>[...writes].some(item=>kdfCanonical(item)===kdfCanonical(binding));
   const checkingKdfFactories=new Set<Fn>();
   const safeKdfUse=(expression:ts.Node):boolean=>{
     let use=expression;
@@ -128,7 +133,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     const owner=use.parent;
     if(ts.isVariableDeclaration(owner)&&owner.initializer===use&&ts.isIdentifier(owner.name)&&
       ts.isVariableDeclarationList(owner.parent)&&(owner.parent.flags&ts.NodeFlags.Const)&&!conditionalDeclaration(owner)&&
-      !(ts.isVariableStatement(owner.parent.parent)&&owner.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))){
+      (Boolean(project)||!(ts.isVariableStatement(owner.parent.parent)&&owner.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)))){
       const binding=symbol(owner.name);return Boolean(binding&&safeKdfBinding(binding));
     }
     if(ts.isSpreadAssignment(owner))return safeKdfUse(owner.parent);
@@ -151,40 +156,62 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if(checkingKdfFactories.has(fn)||checkingKdfFactories.size>=8)return false;
     const declaration=ts.isFunctionDeclaration(fn)?fn:ts.isVariableDeclaration(fn.parent)?fn.parent:undefined;
     if(!declaration?.name||!ts.isIdentifier(declaration.name))return false;
-    if(ts.isFunctionDeclaration(declaration)&&declaration.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))return false;
-    if(ts.isVariableDeclaration(declaration)&&ts.isVariableStatement(declaration.parent.parent)&&declaration.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))return false;
-    const binding=symbol(declaration.name);if(!binding||writes.has(binding))return false;
+    if(ts.isFunctionDeclaration(declaration)&&!project&&declaration.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))return false;
+    if(ts.isVariableDeclaration(declaration)&&ts.isVariableStatement(declaration.parent.parent)&&!project&&declaration.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))return false;
+    const binding=symbol(declaration.name);if(!binding||kdfWritten(binding))return false;
     checkingKdfFactories.add(fn);
     try{
       for(const ref of nodes){
         if(++resolutions>100000*scale){summary.limitReached=true;return false;}
-        if(ts.isExportSpecifier(ref)&&checker.getExportSpecifierLocalTargetSymbol(ref)===binding)return false;
-        if(!ts.isIdentifier(ref)||symbol(ref)!==binding||ref===declaration.name)continue;
-        if(!ts.isCallExpression(ref.parent)||ref.parent.expression!==ref||!safeKdfUse(ref.parent))return false;
+        if(ts.isExportSpecifier(ref)&&kdfCanonical(checker.getExportSpecifierLocalTargetSymbol(ref))===kdfCanonical(binding)){if(project)continue;return false;}
+        if(project&&ts.isElementAccessExpression(ref)){
+          const base=resolve(ref.expression);
+          if(base?.kind==="module"){
+            if(!ref.argumentExpression||!ts.isStringLiteralLike(ref.argumentExpression))return false;
+            const target=project.exported(base.text,ref.argumentExpression.text);
+            if(kdfCanonical(target?.binding)===kdfCanonical(binding)&&
+              (!ts.isCallExpression(ref.parent)||ref.parent.expression!==ref||!safeKdfUse(ref.parent)))return false;
+          }
+        }
+        if(!ts.isIdentifier(ref)||kdfCanonical(symbol(ref))!==kdfCanonical(binding)||ref===declaration.name)continue;
+        if(ts.isImportSpecifier(ref.parent)||ts.isImportClause(ref.parent)||project&&ts.isExportSpecifier(ref.parent))continue;
+        const use=ts.isPropertyAccessExpression(ref.parent)&&ref.parent.name===ref?ref.parent:ref;
+        if(!ts.isCallExpression(use.parent)||use.parent.expression!==use||!safeKdfUse(use.parent))return false;
       }
       return true;
     }finally{checkingKdfFactories.delete(fn);}
   };
   const safeKdfBinding=(binding:ts.Symbol,seen=new Set<ts.Symbol>()):boolean=>{
-    if(seen.has(binding)||seen.size>=20||writes.has(binding))return false;
+    binding=kdfCanonical(binding)!;
+    if(seen.has(binding)||seen.size>=20||kdfWritten(binding))return false;
     const next=new Set(seen);next.add(binding);
     for(const ref of nodes){
       if(++resolutions>100000*scale){summary.limitReached=true;return false;}
-      if(ts.isExportSpecifier(ref)&&checker.getExportSpecifierLocalTargetSymbol(ref)===binding)return false;
-      if(!ts.isIdentifier(ref)||symbol(ref)!==binding)continue;
+      if(ts.isExportSpecifier(ref)&&kdfCanonical(checker.getExportSpecifierLocalTargetSymbol(ref))===kdfCanonical(binding)){if(project)continue;return false;}
+      if(project&&ts.isElementAccessExpression(ref)){
+        const base=resolve(ref.expression);
+        if(base?.kind==="module"){
+          if(!ref.argumentExpression||!ts.isStringLiteralLike(ref.argumentExpression))return false;
+          const target=project.exported(base.text,ref.argumentExpression.text);
+          if(kdfCanonical(target?.binding)===binding&&!safeKdfUse(ref))return false;
+        }
+      }
+      if(!ts.isIdentifier(ref)||kdfCanonical(symbol(ref))!==binding)continue;
       const parent=ref.parent;
+      if(ts.isImportSpecifier(parent)||ts.isImportClause(parent)||project&&ts.isExportSpecifier(parent))continue;
       if((ts.isParameter(parent)||ts.isVariableDeclaration(parent))&&parent.name===ref)continue;
-      let use:ts.Node=ref;
+      let use:ts.Node=ts.isPropertyAccessExpression(parent)&&parent.name===ref?parent:ref;
       while(use.parent&&(ts.isParenthesizedExpression(use.parent)||ts.isAsExpression(use.parent)||ts.isSatisfiesExpression(use.parent)||ts.isNonNullExpression(use.parent)))use=use.parent;
       const owner=use.parent;
       if(ts.isVariableDeclaration(owner)&&owner.initializer===use&&ts.isIdentifier(owner.name)&&
         ts.isVariableDeclarationList(owner.parent)&&(owner.parent.flags&ts.NodeFlags.Const)&&!conditionalDeclaration(owner)&&
-        !(ts.isVariableStatement(owner.parent.parent)&&owner.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))){
+        (Boolean(project)||!(ts.isVariableStatement(owner.parent.parent)&&owner.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)))){
         const alias=symbol(owner.name);if(alias&&safeKdfBinding(alias,next))continue;
       }
       if(ts.isSpreadAssignment(owner)){
         let object:ts.Node=owner.parent;
         while(object.parent&&ts.isSpreadAssignment(object.parent))object=object.parent.parent;
+        if(safeKdfUse(object))continue;
         if(ts.isVariableDeclaration(object.parent)&&object.parent.initializer===object&&ts.isIdentifier(object.parent.name)){
           const alias=symbol(object.parent.name);if(alias&&safeKdfBinding(alias,next))continue;
         }
@@ -233,6 +260,30 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       return new Map([...captured.options].map(([key,values])=>[key,values.map(value=>value?{...value,
         evidence:[...value.evidence,...captured.evidence].slice(-16),chains:captured.chains}:undefined)]));
     }
+    if(project&&(ts.isIdentifier(node)||ts.isPropertyAccessExpression(node))){
+      let target:ExportTarget|undefined;
+      const declaration=ts.isIdentifier(node)?symbol(node)?.declarations?.[0]:undefined;
+      if(declaration&&(ts.isImportSpecifier(declaration)||ts.isImportClause(declaration))){
+        const clause=ts.isImportSpecifier(declaration)?declaration.parent.parent:declaration;
+        if(clause.isTypeOnly||ts.isImportSpecifier(declaration)&&declaration.isTypeOnly)return;
+        const specifier=clause.parent.moduleSpecifier;
+        const file=ts.isStringLiteral(specifier)&&project.resolve(node.getSourceFile().fileName,specifier.text);
+        target=file?project.exported(file,ts.isImportSpecifier(declaration)?(declaration.propertyName||declaration.name).text:"default"):undefined;
+        if(!target)return;
+      }else if(ts.isPropertyAccessExpression(node)){
+        const base=resolve(node.expression,depth+1,frame);
+        target=base?.kind==="module"?project.exported(base.text,node.name.text):undefined;
+        if(!target)return;
+      }
+      if(target){
+        const binding=target.binding||(target.node&&ts.isIdentifier(target.node)?symbol(target.node):undefined);
+        const decl=binding?.declarations?.[0];
+        if(!binding||!decl||!ts.isVariableDeclaration(decl)||!decl.initializer||!ts.isVariableDeclarationList(decl.parent)||
+          !(decl.parent.flags&ts.NodeFlags.Const)||conditionalDeclaration(decl)||!safeKdfBinding(binding))return;
+        const fields=kdfObject(decl.initializer,call,new Set(seen).add(binding),allowed,depth+1,frame);
+        return fields&&new Map([...fields].map(([key,values])=>[key,values.map(value=>value?{...value,evidence:[...value.evidence,trace(node,"kdf-module-options")].slice(-16)}:undefined)]));
+      }
+    }
     if(!ts.isIdentifier(node)||seen.size>=20) return;
     const binding=symbol(node);if(!binding||seen.has(binding)||writes.has(binding)||binding.declarations?.length!==1)return;
     for(let context=frame;context;context=context.parent)if(context.env.has(binding)){
@@ -241,18 +292,9 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     }
     const declaration=binding.declarations[0];
     if(!ts.isVariableDeclaration(declaration)||!declaration.initializer||!ts.isVariableDeclarationList(declaration.parent)||
-      !(declaration.parent.flags&ts.NodeFlags.Const)||conditionalDeclaration(declaration)||declaration.getSourceFile()!==call.getSourceFile()||declaration.getStart()>=node.getStart())return;
-    if(ts.isVariableStatement(declaration.parent.parent)&&declaration.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))return;
-    for(const ref of nodes){if(++resolutions>100000*scale){summary.limitReached=true;return;}if(!ts.isIdentifier(ref)||symbol(ref)!==binding||ref===declaration.name)continue;
-      let use:ts.Node=ref;while(use.parent&&(ts.isParenthesizedExpression(use.parent)||ts.isAsExpression(use.parent)||ts.isSatisfiesExpression(use.parent)||ts.isNonNullExpression(use.parent)))use=use.parent;
-      if(use===call.arguments[3]||allowed.has(use))continue;
-      if((ts.isCallExpression(use.parent)||ts.isReturnStatement(use.parent))&&safeKdfBinding(binding))continue;
-      if(ts.isVariableDeclaration(use.parent)&&use.parent.initializer===use&&ts.isIdentifier(use.parent.name)){
-        if(!seen.has(symbol(use.parent.name)!))return;
-        continue;
-      }
-      return;
-    }
+      !(declaration.parent.flags&ts.NodeFlags.Const)||conditionalDeclaration(declaration)||(!project&&declaration.getSourceFile()!==call.getSourceFile())||(declaration.getSourceFile()===node.getSourceFile()&&declaration.getStart()>=node.getStart()))return;
+    if(ts.isVariableStatement(declaration.parent.parent)&&!project&&declaration.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))return;
+    if(!safeKdfBinding(binding))return;
     const next=new Set(seen);next.add(binding);
     return kdfObject(declaration.initializer,call,next,allowed,depth+1,frame);
   };

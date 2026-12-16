@@ -593,3 +593,23 @@ return evidence and purpose unknown. Pinned API evaluation remains 35/35 selecte
 sites, 0/17 negative-span failures and 191 candidates; independent accuracy is
 unknown. Frozen manifest and reviewer-handoff checks passed without accessing
 holdout source.
+
+
+### Development checkpoint: cross-module KDF mappings (2026-12-16)
+
+Added bounded JS/TS options-object and Python dictionary linking across captured
+local modules, including imports, aliases/re-exports, factories and helper inputs.
+Provenance follows source and consumer files. Unsafe mapping uses in another
+importer preserve unknowns, including late-discovered Python mutations/escapes.
+See [KDF inventory](KDF_INVENTORY.md) for exact graph and language limits.
+New regressions and original multi-file development fixtures parse source only.
+No protection credit or independent accuracy claim is added. The frozen baseline
+and unopened 40-project holdout stay unchanged; independent review remains pending.
+
+Validation: full KDF suite, Python binding/cross-function/module/class/inheritance
+suites, JS binding/cross-function/module suites, CLI integration, types and lint
+passed. Multi-file development CLI scan emitted two scrypt locations (one per
+language), each `N=16384, r=8, p=5, outputBytes=32`, with config/caller/helper
+provenance and purpose unknown. Pinned API evaluation remains 35/35 selected
+sites, 0/17 negative-span failures and 191 candidates; independent accuracy stays
+unknown. Freeze and handoff checks passed without opening holdout source.

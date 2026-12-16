@@ -146,6 +146,10 @@ def analyze_flow(tree, text, filename="", project=None):
 
     dictionary_snapshots = {}
     dictionary_values = runtime.setdefault("kdfDictionaries", {})
+    dictionary_dependencies = runtime.setdefault("kdfDictionaryDependencies", {})
+    invalid_dictionaries = runtime.setdefault("kdfInvalidDictionaries", set())
+    unsafe_factories = runtime.setdefault("kdfUnsafeFactories", set())
+    dictionary_factories = runtime.setdefault("kdfDictionaryFactories", {})
 
     def kdf_entry_value(binding, extra):
         if binding is None:
@@ -174,12 +178,13 @@ def analyze_flow(tree, text, filename="", project=None):
         target = resolve(call.func, env) if isinstance(call, ast.Call) else None
         if isinstance(parent, ast.keyword) and parent.arg is None and target and target["kind"] == "symbol" and target["value"] in ("hashlib.scrypt", "hashlib.pbkdf2_hmac"):
             return True
-        if target and target["kind"] == "function" and target["value"][0] == filename:
-            function = definitions.get(target["value"][1])
+        if target and target["kind"] == "function":
+            state = project.load(target["value"][0]) if project and target["value"][0] != filename else None
+            function = state["functionInfo"](target["value"][1])[0] if state else definitions.get(target["value"][1])
             if function:
                 positional = function.args.posonlyargs + function.args.args
                 parameter = positional[call.args.index(node)].arg if node in call.args and call.args.index(node) < len(positional) else parent.arg if isinstance(parent, ast.keyword) else None
-                return bool(parameter and safe_kdf_name(parameter, env))
+                return bool(parameter and (state["kdfNameSafe"](parameter) if state else safe_kdf_name(parameter, env)))
         return False
 
     def safe_kdf_factory(function, env):
@@ -234,20 +239,21 @@ def analyze_flow(tree, text, filename="", project=None):
                     continue
             call = parent if isinstance(parent, ast.Call) else parents.get(parent) if isinstance(parent, ast.keyword) else None
             target = resolve(call.func, env) if isinstance(call, ast.Call) else None
-            if target and target["kind"] == "function" and target["value"][0] == filename:
-                function = definitions.get(target["value"][1])
+            if target and target["kind"] == "function":
+                state = project.load(target["value"][0]) if project and target["value"][0] != filename else None
+                function = state["functionInfo"](target["value"][1])[0] if state else definitions.get(target["value"][1])
                 positional = function.args.posonlyargs + function.args.args if function else []
                 parameter = None
                 if ref in call.args and call.args.index(ref) < len(positional):
                     parameter = positional[call.args.index(ref)].arg
                 elif isinstance(parent, ast.keyword) and parent.arg in {arg.arg for arg in positional + function.args.kwonlyargs}:
                     parameter = parent.arg
-                if parameter and safe_kdf_name(parameter, env, next_seen):
+                if parameter and (state["kdfNameSafe"](parameter) if state else safe_kdf_name(parameter, env, next_seen)):
                     continue
             return False
         return True
 
-    def kdf_dictionary(node, call, env, seen=None):
+    def kdf_dictionary(node, call, env, seen=None, dependencies=None):
         seen = set() if seen is None else seen
         if isinstance(node, ast.Dict):
             if len(node.keys) > 64 or any(key is not None and (not isinstance(key, ast.Constant) or type(key.value) is not str) for key in node.keys):
@@ -257,10 +263,16 @@ def analyze_flow(tree, text, filename="", project=None):
                 return None
             captured = dictionary_snapshots.get((id(env), id(node)))
             # Keep the environment alive in the cache: Python may otherwise reuse its id.
-            return captured[1] if captured is not None and captured[0] is env else None
-        if isinstance(node, ast.Call):
+            if captured is not None and captured[0] is env:
+                if dependencies is not None:
+                    dependencies.update(dictionary_dependencies.get(captured[2], {captured[2]}))
+                return captured[1]
+            return None
+        if isinstance(node, (ast.Call, ast.Attribute)):
             captured = resolve(node, env)
-            if captured and captured["kind"] == "kdf-dictionary" and captured["value"][0] == filename:
+            if captured and captured["kind"] == "kdf-dictionary":
+                if dependencies is not None:
+                    dependencies.update(dictionary_dependencies.get(captured["value"], {captured["value"]}))
                 return {key: (item, kdf_entry_value(binding, captured["trace"]))
                         for key, (item, binding) in dictionary_values.get(captured["value"], {}).items()}
             return None
@@ -270,8 +282,11 @@ def analyze_flow(tree, text, filename="", project=None):
                 declaration = dictionary_assignments.get(node.id)
                 if declaration is not None and declaration.lineno >= node.lineno:
                     return None
-                if captured["value"][0] != filename or not safe_kdf_name(node.id, env):
+                if not safe_kdf_name(node.id, env):
+                    invalid_dictionaries.add(captured["value"])
                     return None
+                if dependencies is not None:
+                    dependencies.update(dictionary_dependencies.get(captured["value"], {captured["value"]}))
                 return {key: (item, kdf_entry_value(binding, captured["trace"]))
                         for key, (item, binding) in dictionary_values.get(captured["value"], {}).items()}
         if not isinstance(node, ast.Name) or node.id in seen or len(seen) >= 20 or integer_writes.get(node.id) != 1:
@@ -300,7 +315,7 @@ def analyze_flow(tree, text, filename="", project=None):
             if isinstance(parent, ast.Assign) and parent.value is ref and len(parent.targets) == 1 and isinstance(parent.targets[0], ast.Name) and parent.targets[0].id in seen:
                 continue
             return None
-        return kdf_dictionary(declaration.value, call, env, seen | {node.id})
+        return kdf_dictionary(declaration.value, call, env, seen | {node.id}, dependencies)
 
     def kdf_resolve(node, env):
         if node is None or any(isinstance(child, ast.Name) and child.id in unstable_integer_names for child in ast.walk(node)):
@@ -322,7 +337,18 @@ def analyze_flow(tree, text, filename="", project=None):
             return call_values.get((id(env), id(node)))
         if isinstance(node, ast.Name):
             found = env.get(node.id)
+            if project and found and found["kind"] == "function" and found["value"][0] != filename:
+                for ref in ast.walk(tree):
+                    runtime["steps"] += 1
+                    if runtime["steps"] > 20000:
+                        runtime["limitReached"] = True
+                        return None
+                    if isinstance(ref, ast.Name) and isinstance(ref.ctx, ast.Load) and ref.id == node.id:
+                        parent = parents.get(ref)
+                        if not isinstance(parent, ast.Call) or parent.func is not ref:
+                            unsafe_factories.add(found["value"])
             if found and found["kind"] == "kdf-dictionary" and not safe_kdf_name(node.id, env):
+                invalid_dictionaries.add(found["value"])
                 return None
             return None if found and found["kind"] == "integer" and node.id in unstable_integer_names else found
         if isinstance(node, ast.Attribute):
@@ -332,6 +358,20 @@ def analyze_flow(tree, text, filename="", project=None):
             if base and base["kind"] == "module" and project:
                 item = project.export(base["value"], node.attr)
                 if item:
+                    if item["kind"] in ("kdf-dictionary", "function"):
+                        root = node.value
+                        while isinstance(root, ast.Attribute):
+                            root = root.value
+                        unsafe_namespace = not isinstance(root, ast.Name)
+                        if isinstance(root, ast.Name):
+                            unsafe_namespace = any(isinstance(ref, ast.Name) and ref.id == root.id and isinstance(ref.ctx, ast.Load) and
+                                (not isinstance(parents.get(ref), ast.Attribute) or parents[ref].value is not ref)
+                                for ref in ast.walk(tree))
+                        if item["kind"] == "kdf-dictionary" and (unsafe_namespace or not safe_kdf_use(node, env)):
+                            invalid_dictionaries.add(item["value"])
+                            return None
+                        if item["kind"] == "function" and (unsafe_namespace or not isinstance(parents.get(node), ast.Call) or parents[node].func is not node):
+                            unsafe_factories.add(item["value"])
                     return value(item["kind"], item["value"], base["trace"] + item["trace"])
             if base and base["kind"] == "symbol":
                 return value("symbol", base["value"] + "." + node.attr, base["trace"])
@@ -736,11 +776,12 @@ def analyze_flow(tree, text, filename="", project=None):
                 expanded = []
                 dictionaries_known = True
                 dictionary_bindings = {}
+                kdf_dependencies = set()
                 for keyword in node.keywords:
                     if keyword.arg is not None:
                         expanded.append((keyword.arg, keyword.value))
                     else:
-                        entries = kdf_dictionary(keyword.value, node, env)
+                        entries = kdf_dictionary(keyword.value, node, env, dependencies=kdf_dependencies)
                         if entries is None:
                             dictionaries_known = False
                         else:
@@ -789,6 +830,7 @@ def analyze_flow(tree, text, filename="", project=None):
                         except UnicodeEncodeError:
                             pass
                 api["kdfParameters"] = parameters
+                api["kdfDependencies"] = list(kdf_dependencies)
             if algorithm == "RSA key generation" and not any(isinstance(arg, ast.Starred) for arg in node.args) and not any(kw.arg is None for kw in node.keywords):
                 sizes = [kw.value for kw in node.keywords if kw.arg == "key_size"] + ([node.args[1]] if len(node.args) > 1 else [])
                 if len(sizes) == 1 and isinstance(sizes[0], ast.Constant) and type(sizes[0].value) is int and 512 <= sizes[0].value <= 65536:
@@ -1005,8 +1047,12 @@ def analyze_flow(tree, text, filename="", project=None):
             if not state:
                 skip("unavailable-module")
                 return None
-            return state["invoke"](node, binding, env,
-                                   arguments, keywords, call_file, call_column)
+            result = state["invoke"](node, binding, env, arguments, keywords, call_file, call_column)
+            if result and result["kind"] == "kdf-dictionary" and not safe_kdf_use(node, env):
+                invalid_dictionaries.add(result["value"])
+                unsafe_factories.add(binding["value"])
+                return None
+            return result
         if binding["kind"] == "class":
             return construct(node, binding, env, arguments, keywords, call_file, call_column)
         if binding["kind"] == "bound-method":
@@ -1137,6 +1183,7 @@ def analyze_flow(tree, text, filename="", project=None):
             if result["kind"] == "kdf-dictionary":
                 if not safe_kdf_factory(function, env):
                     return None
+                dictionary_factories.setdefault(result["value"], set()).add((filename, function.lineno))
                 return value(result["kind"], result["value"], binding["trace"] + result["trace"] + [evidence(node, "kdf-factory-return", call_file)])
             return value(result["kind"], result["value"], binding["trace"] + result["trace"] + [evidence(node, "return-call", call_file)])
         return None
@@ -1178,11 +1225,12 @@ def analyze_flow(tree, text, filename="", project=None):
         if isinstance(node, ast.Dict):
             entries = {}
             unpacking_known = True
+            dependencies = set()
             for key, item in zip(node.keys, node.values):
                 expression(key, env, conditional)
                 expression(item, env, conditional)
                 if key is None:
-                    spread = kdf_dictionary(item, node, env)
+                    spread = kdf_dictionary(item, node, env, dependencies=dependencies)
                     if spread is None:
                         unpacking_known = False
                     else:
@@ -1202,6 +1250,7 @@ def analyze_flow(tree, text, filename="", project=None):
             identity_key = (filename, len(dictionary_values))
             if known:
                 dictionary_values[identity_key] = entries
+                dictionary_dependencies[identity_key] = dependencies | {identity_key}
             dictionary_snapshots[(id(env), id(node))] = (env, entries if known else None, identity_key)
             return
         if isinstance(node, ast.Attribute):
@@ -1425,7 +1474,8 @@ def analyze_flow(tree, text, filename="", project=None):
         for name in IMPLICIT_BUILTINS - explicitly_bound:
             exports.pop(name, None)
         return {"exports": exports, "invoke": invoke, "baseline": lambda: baseline(functions, stable),
-                "functionInfo": lambda line: (definitions[line], defaults.get(line, {}))}
+                "functionInfo": lambda line: (definitions[line], defaults.get(line, {})),
+                "kdfNameSafe": lambda name: safe_kdf_name(name, stable)}
 
     baseline(functions, stable)
     return flow_result(runtime)
@@ -1440,6 +1490,7 @@ def flow_result(runtime):
         else:
             if "kdfParameters" in call:
                 previous = unique[key]
+                previous["kdfDependencies"] = list(set(previous.get("kdfDependencies", [])) | set(call.get("kdfDependencies", [])))
                 old_context, new_context = previous.get("kdfContext", bool(previous["callChains"])), call.get("kdfContext", bool(call["callChains"]))
                 if not old_context and new_context:
                     previous["kdfParameters"] = dict(call["kdfParameters"])
@@ -1449,7 +1500,16 @@ def flow_result(runtime):
             for chain in call["callChains"]:
                 if chain not in unique[key]["callChains"]:
                     unique[key]["callChains"].append(chain)
-    emitted_calls = [{key: item for key, item in call.items() if key != "kdfContext"} for call in unique.values()]
+    invalid_ids = runtime.setdefault("kdfInvalidDictionaries", set())
+    for identity_key, factories in runtime.get("kdfDictionaryFactories", {}).items():
+        if factories.intersection(runtime.get("kdfUnsafeFactories", set())):
+            invalid_ids.add(identity_key)
+    emitted_calls = []
+    for call in unique.values():
+        emitted = {key: item for key, item in call.items() if key not in ("kdfContext", "kdfDependencies")}
+        if set(call.get("kdfDependencies", [])).intersection(runtime.get("kdfInvalidDictionaries", set())) or call.get("kdfDependencies") and runtime.get("kdfProjectIncomplete"):
+            emitted["kdfParameters"] = {}
+        emitted_calls.append(emitted)
     return {"calls": emitted_calls, "unresolvedCalls": len(runtime["unresolved"]),
             "interproceduralCalls": runtime["invocations"], "skippedCalls": runtime["skipped"],
             "limitReached": runtime["limitReached"],
@@ -1544,6 +1604,9 @@ class ProjectFlow:
             self.issue(candidates[0], "ambiguous-export", child)
             return None
         if item:
+            if item["kind"] == "kdf-dictionary" and not state["kdfNameSafe"](name):
+                self.runtime.setdefault("kdfInvalidDictionaries", set()).add(item["value"])
+                return None
             return item
         if child in self.index:
             return self.module(child, candidates[0] if candidates else module)
@@ -1594,6 +1657,7 @@ class ProjectFlow:
             state = self.states[filename]
             if state:
                 state["baseline"]()
+        self.runtime["kdfProjectIncomplete"] = bool(self.issues) or self.invalidated
         result = flow_result(self.runtime)
         result["modules"] = len(self.states)
         result["imports"] = [dict(path=path, module=module) for path, module in sorted(self.edges)]

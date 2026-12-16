@@ -38,6 +38,7 @@
   ],
   "exclude": [
     "tests/kdf-development",
+    "tests/kdf-module-development",
     "evaluation/calibration/cases",
     "tests/real-sources",
     "tests/api-sources",

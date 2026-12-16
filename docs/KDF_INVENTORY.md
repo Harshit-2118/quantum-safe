@@ -291,3 +291,47 @@ conflicts, mutations/escapes, getters, decorators, callable aliases, unknown inp
 and recursion. Scanner tests parse these files and never execute target code.
 The frozen baseline stays unchanged, the 40-project holdout remains unopened,
 and independent review remains pending.
+
+
+### Cross-module KDF mappings (2026-12-16)
+
+The existing captured local-module graphs now carry supported Node scrypt options
+objects and Python hashlib dictionaries across files. This includes named imports,
+renamed imports, namespace member access, supported re-exports, imported helper
+inputs and factory-returned mappings. Source constants, aliases, spread/unpacking
+and caller reconciliation retain their existing bounds. Authored six-file
+fixtures in `tests/kdf-module-development` exercise mapping and factory → caller →
+helper paths in both languages. No target modules are imported or executed.
+
+JS validates source bindings and captured importer aliases together, including
+namespace members and named re-exports. Writes, unknown consumers and escaping
+aliases in another captured file invalidate mapping evidence. Exported mappings
+and named factories can now participate in a resolved project graph; single-file
+export restrictions remain conservative. Computed/dynamic namespace paths and
+unsupported module forms can lose evidence rather than guess a target.
+
+Python uses project-shared mapping identities, copy dependencies and factory
+origins. An unsafe importer discovered after an earlier call invalidates the
+relevant mapping-derived parameters in final reporting. Source export references
+and destination helper parameters are checked in their owning modules. Internal
+identity/dependency fields are removed from emitted worker results. Namespace
+escapes, mutated exports and unsupported factory consumers remain unknown.
+If the captured Python graph has import issues or module invalidation, mapping-
+derived KDF parameters are conservatively discarded; explicit fields at that call
+may also become unknown. Independently resolved positional-only KDF calls are not
+reclassified by this mapping gate.
+
+Scope remains supplied source, not arbitrary external/runtime consumers.
+CommonJS module boundaries, unsupported path aliases/dynamic imports, missing or
+excluded dependencies, ambiguous exports and cycles do not gain trusted mapping
+summaries. Python methods/decorators and general mutable object lifetimes remain
+outside this factory model. Existing graph-size, recursion, alias, safe-integer,
+64-key mapping and work limits apply. Unknowns never grant protection credit or
+supply runtime defaults/purpose. Analyzer identities: `typescript-kdf-modules-15`
+and `python-kdf-modules-21`; report schema and policy thresholds unchanged.
+
+Regressions cover both source languages, namespace and named imports, aliases,
+re-exports/packages, factories, helper forwarding, provenance, late mutation and
+escape in another importer, graph ambiguity, missing modules, type-only imports
+and cycles. The frozen baseline stays unchanged, the 40-project holdout remains
+unopened and independent review remains pending.
