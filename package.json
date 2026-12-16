@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "test:kdf": "tsx scripts/test-kdf.ts && tsx scripts/test-kdf-parameters.ts && tsx scripts/test-kdf-constants.ts",
+    "test:kdf": "tsx scripts/test-kdf.ts && tsx scripts/test-kdf-parameters.ts && tsx scripts/test-kdf-constants.ts && tsx scripts/test-kdf-dictionary-constants.ts",
     "test:calibration": "tsx scripts/test-calibration.ts",
     "evaluation:reconcile": "tsx scripts/reconcile-labels.ts",
     "test:reconciliation": "tsx scripts/test-reconciliation.ts",

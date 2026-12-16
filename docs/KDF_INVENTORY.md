@@ -133,8 +133,8 @@ Node scrypt options now support private single-assignment `const` objects, simpl
 alias chains and shorthand fields (`{N,r,p}`). Numeric fields retain bounded
 constant/arithmetic analysis. Python supports direct or single-assignment same-scope
 dictionaries unpacked with `**` into hashlib KDF calls, including simple aliases.
-Dictionary values must be expression-local constants/arithmetic; named values inside
-dictionaries remain unknown because their binding can differ at construction time.
+In this initial increment, dictionary values were limited to expression-local
+constants/arithmetic. The next checkpoint below adds captured named constants.
 Explicit Python arguments continue to support the existing constant analysis.
 
 Objects must be referenced only by their private alias chain and the one analyzed
@@ -151,3 +151,35 @@ Development fixtures exercise both alias forms. Regression coverage includes
 mutation through aliases, escapes, getters, spreads, duplicates and reassignment.
 These are authored development cases, not independent accuracy measurements.
 The 40-project holdout remains unopened and independent review remains pending.
+
+
+### Python dictionary constant capture (2026-12-16)
+
+Python hashlib KDF dictionaries now resolve stable integer, digest-string and
+byte/string salt constants, aliases and the existing bounded arithmetic operations.
+Values are captured while traversing each dictionary entry at construction time;
+they are never looked up again in the environment at the later KDF call. Numeric
+and string origins plus `kdf-dictionary-constant` remain in bounded source evidence.
+Only salt length/literal status is reported, never salt or password contents in
+KDF metadata. General source excerpts retain their existing behavior.
+
+Each unknown or unsupported dictionary value leaves its own parameter unknown;
+other known fields remain available. Whole-object safeguards still reject
+mutation/escape, duplicate keys, spreads and conflicting keywords. Named object
+aliases must be defined before use and share the supported statement scope.
+Repeated writes anywhere in the file, global/nonlocal writes and unresolved
+shadowed names remain conservative unknowns, even when a runtime snapshot might
+be safe. Calls, property/subscript reads and assignment expressions inside values
+are unsupported. Snapshots are isolated by analysis environment; helper caller
+contexts merge conservatively and disagreeing values remain unknown. Environment
+copies without a captured snapshot may lose evidence rather than guess a value.
+Existing depth, safe-integer, 64-entry dictionary and work limits still apply.
+
+Analyzer identity: `python-kdf-dictionary-constants-17`. Parameter schema, policy
+thresholds and readiness credit are unchanged. Regression tests cover creation
+order, later bindings, scope shadowing, branches, reassignment, helper contexts,
+redaction, invalid types, overflow and mutation. The development Python scrypt
+fixture now uses named `N` and `LENGTH` inside an aliased dictionary; a CLI module
+fixture exercises a captured imported constant. No target source is executed.
+The frozen baseline stays unchanged, the 40-project holdout remains unopened,
+and independent review remains pending.

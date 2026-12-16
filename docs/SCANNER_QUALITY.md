@@ -351,3 +351,22 @@ Python/JS binding, cross-function and cross-module suites, type checking and
 targeted lint passed. Pinned development API evaluation remains 35/35 selected
 sites with 0/17 negative-span failures (191 total candidates, independently
 reviewed accuracy unknown). Freeze/handoff checks passed without opening source.
+
+
+### Development checkpoint: Python KDF dictionary constants (2026-12-16)
+
+Capture supported constant bindings/arithmetic at dictionary construction, with
+bounded provenance and per-field unknowns. Later bindings, shadowing, mutations,
+escapes and conflicting helper contexts cannot supply guessed parameters.
+See [KDF inventory](KDF_INVENTORY.md) for limits and the construction-time model.
+Development regressions and CLI fixtures cover named dictionary values, including
+an imported constant. No readiness credit is added. The frozen baseline and
+40-project unopened holdout remain unchanged; independent review remains pending.
+
+Validation: KDF and CLI regressions, Python binding/cross-function/module/class/
+inheritance suites, types and targeted lint passed. The development CLI scan
+returned five KDF locations; Python scrypt resolved `N=16384, r=8, p=5` and
+`outputBytes=32` through named dictionary constants, with purpose unknown.
+Pinned API evaluation remains 35/35 selected sites and 0/17 negative-span failures;
+191 candidates are not an independently reviewed accuracy result. Freeze and
+reviewer-handoff checks passed without accessing holdout source.

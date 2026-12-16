@@ -57,7 +57,7 @@ async function main(){
   writeFileSync(path.join(directory,"parameters.js"),'export const COUNT=1000*600;');
   writeFileSync(path.join(directory,"app.js"),'import {COUNT} from "./parameters.js";import {pbkdf2Sync} from "node:crypto";pbkdf2Sync(p,s,COUNT,32,"sha256");');
   writeFileSync(path.join(directory,"parameters.py"),'COUNT=1000*600\n');
-  writeFileSync(path.join(directory,"app.py"),'from parameters import COUNT\nimport hashlib\nhashlib.pbkdf2_hmac("sha256",p,s,COUNT)\n');
+  writeFileSync(path.join(directory,"app.py"),'from parameters import COUNT\nimport hashlib\noptions={"iterations":COUNT}\nhashlib.pbkdf2_hmac("sha256",p,s,**options)\n');
   const child=spawnSync(process.execPath,[path.resolve("node_modules/tsx/dist/cli.mjs"),"scripts/cli.ts",directory,"--python-syntax",python,"--format","json"],{encoding:"utf8",timeout:60000});
   assert.equal(child.status,0,child.stderr);const report=JSON.parse(child.stdout);
   const locations=report.inventory.flatMap((i:any)=>i.locations).filter((l:any)=>l.dataFlow?.kdf);

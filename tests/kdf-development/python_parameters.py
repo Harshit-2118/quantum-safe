@@ -10,6 +10,6 @@ def password_attempt(password, salt):
     return hashlib.pbkdf2_hmac(DIGEST, password, salt, ROUNDS, dklen=LENGTH)
 
 def scrypt_attempt(password, salt):
-    options = {"n": 2 ** 14, "r": 4 + 4, "p": 3 + 2}
+    options = {"n": N, "r": 4 + 4, "p": 3 + 2, "dklen": LENGTH}
     alias = options
-    return hashlib.scrypt(password, salt=salt, dklen=LENGTH, **alias)
+    return hashlib.scrypt(password, salt=salt, **alias)

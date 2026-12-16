@@ -12,7 +12,8 @@ workload in `tests/api-sources` continues to check existing real-source behavior
 No held-out source was used to create these files.
 
 The scrypt fixtures also exercise private options-object/dictionary alias chains.
-Python dictionary values use expression-local constants; target code is never executed.
+Python dictionaries now capture named constants (`N`, `LENGTH`) alongside arithmetic;
+target code is never executed.
 
 
 Verified with the CLI on 2026-12-16:
