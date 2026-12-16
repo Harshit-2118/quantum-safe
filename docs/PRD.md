@@ -456,3 +456,12 @@ and candidate mapping instructions. Metadata-only generation and synthetic tests
 check the packet against the existing freeze without changing that experiment.
 No reviewer is assigned or contacted; no access/independence/completion attestation
 is prefilled. The holdout remains unopened and independent review remains pending.
+
+## Label validation and reconciliation tooling
+
+[JSON-only reconciliation](LABEL_RECONCILIATION.md) validates supplied inventories,
+blind-label/candidate hashes, byte spans, exclusions and mappings. Missing mappings,
+unreviewed files and open disputes remain explicit blockers; possible misses are
+retained. Structural reconciliation never completes independent review or issues
+metrics. Synthetic regressions exercise the contract and CLI. The holdout remains
+unopened; its labels/results and independent review remain pending.

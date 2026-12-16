@@ -33,6 +33,7 @@ jobs:
           npm run lint
           npx tsc --noEmit --incremental false
           npm test
+          npm run test:reconciliation
           npm run test:handoff
           npm run test:evaluation
           npm run schemas:check
@@ -102,6 +103,8 @@ jobs:
           npm.cmd run test:cli
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm.cmd run test:quality
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run test:reconciliation
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm.cmd run test:handoff
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
