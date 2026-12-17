@@ -344,9 +344,23 @@ module.exports.name assignment. Direct use, const bindings, named members and
 renamed destructuring are supported. The kdf-commonjs-import trace connects
 the call to the defining file. Scans never execute the module.
 
-This support is limited to static configuration. Dynamic loaders, factory
-modules, mixed ESM consumers, ambiguous resolution and unsafe uses can leave
+This support is limited to static configuration. Dynamic loaders, mixed ESM consumers, ambiguous resolution and unsafe uses can leave
 parameters unknown. Use explicit .cjs extensions. Only captured consumers are
 checked. No readiness credit is added. The development fixture includes a
 CommonJS pair alongside the Python and TypeScript examples. Independent review
 remains pending and the reserved holdout remains unopened.
+
+### CommonJS scrypt factories (2026-12-17)
+
+Local literal require calls can now link a direct or named factory export to
+a synchronous function or arrow. Supported factories return a fresh object
+literal directly or via local const bindings. The scanner follows scalar
+arguments and bounded arithmetic and records the return site and caller.
+Named destructuring with renaming and passing the result to a supported helper
+are covered. Analysis uses captured source only.
+
+The module must have a single final export assignment. Shared returns,
+conditional returns, async factories, calls inside the factory, getters,
+mutation and unknown consumers can leave configuration unknown. An unsupported
+use in another captured importer can suppress the entire module summary.
+No readiness credit is added. Independent review remains pending.

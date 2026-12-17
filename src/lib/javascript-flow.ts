@@ -152,7 +152,10 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     }
     return false;
   };
+  const commonCalls=new Map<ts.CallExpression,Fn>();
+  const commonFactories=new Set<Fn>();
   const safeKdfFactory=(fn:Fn):boolean=>{
+    if(commonFactories.has(fn))return true;
     if(checkingKdfFactories.has(fn)||checkingKdfFactories.size>=8)return false;
     const declaration=ts.isFunctionDeclaration(fn)?fn:ts.isVariableDeclaration(fn.parent)?fn.parent:undefined;
     if(!declaration?.name||!ts.isIdentifier(declaration.name))return false;
@@ -258,53 +261,94 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       if(!match)continue;
       const named=match[1]||match[2];
       const constants=new Map<string,ts.Expression>();
+      const functions=new Map<string,ts.FunctionDeclaration>();
       let valid=true;
       for(const statement of statements){
+        if(ts.isFunctionDeclaration(statement)&&statement.name&&statement.body){
+          const name=statement.name.text;
+          if(["module","exports","require"].includes(name)||functions.has(name)||constants.has(name))valid=false;
+          functions.set(name,statement);
+          continue;
+        }
         if(!ts.isVariableStatement(statement)||statement.modifiers?.length||!(statement.declarationList.flags&ts.NodeFlags.Const)){valid=false;break;}
         for(const decl of statement.declarationList.declarations){
-          if(!ts.isIdentifier(decl.name)||!decl.initializer||["module","exports","require"].includes(decl.name.text)||constants.has(decl.name.text)){valid=false;break;}
+          if(!ts.isIdentifier(decl.name)||!decl.initializer||["module","exports","require"].includes(decl.name.text)||functions.has(decl.name.text)||constants.has(decl.name.text)){valid=false;break;}
           constants.set(decl.name.text,decl.initializer);
         }
       }
       const pure=(n:ts.Node):boolean=>{
         if(++resolutions>100000*scale){summary.limitReached=true;return false;}
-        if(ts.isCallExpression(n)||ts.isNewExpression(n)||ts.isFunctionLike(n)||ts.isComputedPropertyName(n)||
+        if(ts.isFunctionDeclaration(n)||ts.isFunctionExpression(n)||ts.isArrowFunction(n)){
+          if(!n.body||n.asteriskToken||n.modifiers?.length||n.parameters.some(p=>!ts.isIdentifier(p.name)||p.dotDotDotToken||p.initializer&&!pure(p.initializer)))return false;
+          if(!ts.isBlock(n.body))return ts.isObjectLiteralExpression(unwrap(n.body))&&pure(n.body);
+          const body=[...n.body.statements],ret=body.pop();
+          if(!ret||!ts.isReturnStatement(ret)||!ret.expression)return false;
+          const locals=new Map<string,ts.Expression>();
+          for(const stmt of body){
+            if(!ts.isVariableStatement(stmt)||!(stmt.declarationList.flags&ts.NodeFlags.Const)||!pure(stmt))return false;
+            for(const d of stmt.declarationList.declarations){
+              if(!ts.isIdentifier(d.name)||!d.initializer)return false;
+              locals.set(d.name.text,d.initializer);
+            }
+          }
+          let result=unwrap(ret.expression);
+          for(let i=0;i<20&&ts.isIdentifier(result);i++){
+            const init=locals.get(result.text);
+            if(!init||init.pos>=result.pos)return false;
+            result=unwrap(init);
+          }
+          return ts.isObjectLiteralExpression(result)&&pure(result);
+        }
+        if(ts.isDeleteExpression(n)||ts.isCallExpression(n)||ts.isNewExpression(n)||ts.isFunctionLike(n)||ts.isComputedPropertyName(n)||
           ts.isPropertyAccessExpression(n)||ts.isElementAccessExpression(n)||ts.isPostfixUnaryExpression(n)||
           ts.isPrefixUnaryExpression(n)&&![ts.SyntaxKind.PlusToken,ts.SyntaxKind.MinusToken].includes(n.operator)||
           ts.isBinaryExpression(n)&&n.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&n.operatorToken.kind<=ts.SyntaxKind.LastAssignment)return false;
         return !ts.forEachChild(n,child=>!pure(child)||undefined);
       };
-      if(!valid||![...constants.values(),right].every(pure))continue;
+      if(!valid||![...functions.values(),...constants.values(),right].every(pure))continue;
       if(nodes.some(n=>(ts.isImportDeclaration(n)||ts.isExportDeclaration(n))&&n.moduleSpecifier&&
         ts.isStringLiteral(n.moduleSpecifier)&&project.resolve(n.getSourceFile().fileName,n.moduleSpecifier.text)===file))continue;
       const literal=(expr:ts.Expression)=>{
         let value=unwrap(expr);
         for(let i=0;i<20&&ts.isIdentifier(value);i++){
+          const fn=functions.get(value.text);if(fn)return fn;
           const init=constants.get(value.text);
           if(!init||init.pos>=value.pos)return;
           value=unwrap(init);
         }
-        return ts.isObjectLiteralExpression(value)?value:undefined;
+        return ts.isObjectLiteralExpression(value)||ts.isArrowFunction(value)||ts.isFunctionExpression(value)?value:undefined;
       };
       const object=literal(right);
-      if(!object||object.properties.length>64)continue;
+      if(!object||ts.isObjectLiteralExpression(object)&&object.properties.length>64)continue;
       const member=(name:string)=>{
         if(named)return named===name?object:undefined;
+        if(!ts.isObjectLiteralExpression(object))return;
         const props=object.properties.filter(p=>p.name&&(ts.isIdentifier(p.name)||ts.isStringLiteral(p.name))&&p.name.text===name);
         const prop=props[0];
         if(props.length!==1||object.properties.some(ts.isSpreadAssignment))return;
         return ts.isPropertyAssignment(prop)?literal(prop.initializer):ts.isShorthandPropertyAssignment(prop)?literal(prop.name):undefined;
       };
       const links=new Map<ts.Node,ts.Expression>();
+      const calls=new Map<ts.CallExpression,Fn>();
+      const connect=(use:ts.Expression,target:Fn|ts.ObjectLiteralExpression)=>{
+        if(ts.isObjectLiteralExpression(target)){
+          if(!safeKdfUse(use))return false;
+          links.set(use,target);
+        }else{
+          const call=use.parent;
+          if(!ts.isCallExpression(call)||call.expression!==use||call.questionDotToken||
+            call.arguments.some(ts.isSpreadElement)||!safeKdfUse(call))return false;
+          calls.set(call,target);
+        }
+        return true;
+      };
       const consume=(use:ts.Expression):boolean=>{
         const owner=use.parent;
         if(ts.isPropertyAccessExpression(owner)&&owner.expression===use){
           const field=member(owner.name.text);
-          if(!field||!safeKdfUse(owner))return false;
-          links.set(owner,field);return true;
+          return !!field&&connect(owner,field);
         }
-        if(named||!safeKdfUse(use))return false;
-        links.set(use,object);return true;
+        return !named&&connect(use,object);
       };
       for(const request of requests){
         if(file.endsWith(".cjs")&&!(request.arguments[0] as ts.StringLiteral).text.endsWith(".cjs")||request.arguments.length!==1||request.questionDotToken||/\.(mjs|mts)$/.test(request.getSourceFile().fileName)){valid=false;break;}
@@ -320,8 +364,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
             for(const ref of nodes){
               if(++resolutions>100000*scale){summary.limitReached=true;return;}
               if(ts.isIdentifier(ref)&&ref!==part.name&&symbol(ref)===binding){
-                if(ref.pos<decl.end||!safeKdfUse(ref))valid=false;
-                links.set(ref,field);
+                if(ref.pos<decl.end||!connect(ref,field))valid=false;
               }
             }
           }
@@ -335,7 +378,11 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
           }
         }else valid=false;
       }
-      if(valid&&links.size){
+      if(valid&&(links.size||calls.size)){
+        for(const [call,fn] of calls){
+          commonCalls.set(call,fn);
+          commonFactories.add(fn);
+        }
         for(const [use,expr] of links)commonOptions.set(use,expr);
         for(const request of requests){
           const index=project.issues.findIndex(issue=>issue.path===request.getSourceFile().fileName&&issue.reason==="unsupported-commonjs-module"&&issue.module===(request.arguments[0] as ts.StringLiteral).text);
@@ -653,7 +700,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       if(result?.kind==="kdf-options"){
         if(!safeKdfFactory(fn))return;
         result={...result,options:new Map([...(result.options||[])].map(([key,values])=>[key,values.map(value=>value?{...value,
-          evidence:[...value.evidence,trace(expression!,"kdf-factory-return"),trace(node,"helper-call")].slice(-16),
+          evidence:[...value.evidence,trace(expression!,"kdf-factory-return"),trace(node,commonCalls.has(node)?"kdf-commonjs-factory":"helper-call")].slice(-16),
           chains:chains([...(value.chains||[]),context.chain])}:undefined)]))};
       }
       return result && !context.invalid ? { ...result, chains: chains([...(result.chains || []), context.chain]),
@@ -671,6 +718,8 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     finally { evaluationDepth--;accountingFile=previousFile; }
   };
   const evaluateCallBody = (node: ts.CallExpression, frame?: Frame): Value | undefined => {
+    const factory=commonCalls.get(node);
+    if(factory)return invoke(node,{kind:"function",fn:factory,text:"commonjs-factory",evidence:[]},frame);
     const callee = resolve(node.expression, 0, frame);
     if (callee?.kind === 'function') return invoke(node, callee, frame);
     if (callee?.kind !== 'callee') { count("unresolvedCalls",node); return; }

@@ -8,7 +8,7 @@
   },
   "implementation": {
     "status": "available",
-    "commit": "925858f017d038b00050c3c7b4411f817a1ada39",
+    "commit": "c4d961f6bd2f1831fc611594cb4223a74622c99a",
     "dirty": true
   },
   "rulesSha256": "5a9f7108d1f7ccdb2b77ff1981bc22a377bfd9224d53437815f593302c3d9359",
@@ -533,7 +533,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -584,7 +584,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -777,7 +777,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -797,7 +797,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -817,7 +817,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -872,7 +872,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -922,7 +922,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -942,7 +942,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -992,7 +992,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1012,7 +1012,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1032,7 +1032,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1052,7 +1052,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1072,7 +1072,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1092,7 +1092,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1112,7 +1112,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1162,7 +1162,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1212,7 +1212,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1262,7 +1262,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1282,7 +1282,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1332,7 +1332,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1352,7 +1352,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1372,7 +1372,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1422,7 +1422,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1442,7 +1442,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1492,7 +1492,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1512,7 +1512,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1532,7 +1532,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1578,7 +1578,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1624,7 +1624,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1708,7 +1708,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1728,7 +1728,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1829,7 +1829,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -1908,7 +1908,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1928,7 +1928,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1948,7 +1948,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1968,7 +1968,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -1988,7 +1988,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -2008,7 +2008,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -2055,7 +2055,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -2075,7 +2075,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6680,7 +6680,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -6743,7 +6743,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -6806,7 +6806,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -6864,7 +6864,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6884,7 +6884,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6904,7 +6904,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6924,7 +6924,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6944,7 +6944,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6964,7 +6964,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -6984,7 +6984,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7004,7 +7004,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7594,7 +7594,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7614,7 +7614,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7668,7 +7668,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7722,7 +7722,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7776,7 +7776,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "string",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7796,7 +7796,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7850,7 +7850,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7904,7 +7904,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7924,7 +7924,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -7978,7 +7978,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -7998,7 +7998,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -8052,7 +8052,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8072,7 +8072,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -8126,7 +8126,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8146,7 +8146,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8166,7 +8166,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8186,7 +8186,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8206,7 +8206,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8226,7 +8226,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8246,7 +8246,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -8300,7 +8300,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8320,7 +8320,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -8374,7 +8374,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8394,7 +8394,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": {
@@ -8448,7 +8448,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,
@@ -8468,7 +8468,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "typescript-kdf-commonjs-16",
+            "analyzerVersion": "typescript-kdf-commonjs-factories-17",
             "parserVersion": "5.9.3"
           },
           "dataFlow": null,

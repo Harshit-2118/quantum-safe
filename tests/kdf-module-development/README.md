@@ -4,7 +4,7 @@ Original MIT-licensed fixtures authored for scanner development. They are not
 independently labeled ground truth and contain no holdout source. Never import or
 execute these files as tests; scan their source only.
 
-Each language has config â†’ app â†’ helper paths for an exported mapping and a
+Each language has config Ã¢â€ â€™ app Ã¢â€ â€™ helper paths for an exported mapping and a
 factory-returned copy. Expected scan: two scrypt KDF locations (one per language),
 `N=16384, r=8, p=5, outputBytes=32`, unknown password-storage purpose, and provenance
 across config, app and helper. These are source configuration values, not proof of
@@ -23,3 +23,7 @@ match the expectations above.
 The CommonJS pair adds a third scrypt site in consumer.cjs. Its local
 settings.cjs supplies N=16384, r=8 and p=5. Output length is 32 bytes.
 The two original helper paths remain covered separately.
+
+The factory.cjs example adds a fourth scrypt location. consumer.cjs calls
+the renamed factory with exponent 14. The CLI resolved N=16384, r=8, p=5
+and 32 output bytes with evidence from both files on 2026-12-17.
