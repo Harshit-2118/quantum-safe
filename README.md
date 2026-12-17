@@ -562,10 +562,10 @@ for supported versions, scope, commands, and acceptance gates.
 
 | Feature | Description |
 |---|---|
-| **136 catalog entries** | 127 pattern rules plus nine semantic-only API rules; see [coverage and limits](docs/CRYPTO_API_COVERAGE.md) |
+| **141 catalog entries** | 127 pattern rules plus 14 semantic-only API rules; see [coverage and limits](docs/CRYPTO_API_COVERAGE.md) |
 | **Quantum Readiness Score v2.1** | 5-factor heuristic (see below) with grade A–F, factor breakdown, HNDL exposure and deadline urgency; unverified PQC text earns no credit |
 | **Migration Guide** | Per-finding modal with Overview / Fix / Threat Intel / Compliance tabs: original review guidance, evidence limits, technical references, and policy applicability |
-| **Knowledge Base** | Browse all 136 catalog entries with live search, category & severity filters |
+| **Knowledge Base** | Browse all 141 catalog entries with live search, category & severity filters |
 | **Language coverage** | Python has bounded digest and selected cryptography API flow; JS/TS have Node digest/API flow and bounded CLI relative ESM analysis; Java, Go, C#, PHP, Ruby, Rust and C/C++ have literal pattern coverage. See [coverage limits](docs/SCANNER_QUALITY.md) |
 | **Exports** | JSON, CSV, SARIF, CycloneDX CBOM, and printable reports |
 | **Finding triage** | Built-in offline analysis, with opt-in sharing to a configured model endpoint |
@@ -664,11 +664,11 @@ Run `npm run test:scoring` for the direct, web API and CLI regression checks;
 │   │   ├── globals.css             # Tailwind 4 theme
 │   │   └── api/route.ts            # POST /api — scan endpoint (multipart: files[] / text)
 │   ├── components/
-│   │   ├── knowledge-base.tsx      # 136-entry browser (search/filter)
+│   │   ├── knowledge-base.tsx      # 141-entry browser (search/filter)
 │   │   ├── migration-guide-dialog.tsx
 │   │   └── ui/                     # shadcn/ui primitives
 │   └── lib/
-│       ├── crypto-rules.ts         # 136 catalog entries + types
+│       ├── crypto-rules.ts         # 141 catalog entries + types
 │       ├── scanner.ts              # Regex engine (pre-compiled, line-level)
 │       └── quantum-score.ts        # Score v2 engine
 ├── scripts/

@@ -678,5 +678,30 @@
     "HKDF API",
     "Hash",
     "Medium"
+  ],
+  [
+    "PyNaCl Box API",
+    "Asymmetric",
+    "Medium"
+  ],
+  [
+    "PyNaCl SecretBox API",
+    "Symmetric",
+    "Medium"
+  ],
+  [
+    "PyJWT API",
+    "Protocol",
+    "Medium"
+  ],
+  [
+    "bcrypt API",
+    "Hash",
+    "Medium"
+  ],
+  [
+    "Argon2 API",
+    "Hash",
+    "Medium"
   ]
 ]

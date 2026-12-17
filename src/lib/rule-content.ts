@@ -76,7 +76,16 @@ const references: Record<string, string[]> = {
   Protocol: ["https://www.rfc-editor.org/rfc/rfc9325.html"],
   "Key Exchange": ["https://csrc.nist.gov/projects/post-quantum-cryptography", "https://docs.openssl.org/3.5/man3/SSL_CTX_set1_curves/"],
 };
+const providerAdvice = new Map<string, [string, string]>([
+  ["PyNaCl Box API", ["https://pynacl.readthedocs.io/en/latest/public/", "Review recipient keys, peer authentication and key establishment before planning migration."]],
+  ["PyNaCl SecretBox API", ["https://pynacl.readthedocs.io/en/latest/secret/", "Review secret key distribution and nonce uniqueness for each key."]],
+  ["PyJWT API", ["https://pyjwt.readthedocs.io/en/stable/api.html", "Confirm the jwt package, allowed algorithms, key selection and claim checks. Decoding alone does not establish signature verification."]],
+  ["bcrypt API", ["https://pypi.org/project/bcrypt/", "Review password input handling, salt generation, cost and rehash policy."]],
+  ["Argon2 API", ["https://argon2-cffi.readthedocs.io/en/stable/api.html", "Review variant, salt, memory, time cost, parallelism and rehash policy."]],
+]);
+
 export function authoredAdvice(name: string, category: string) {
+  const provider = providerAdvice.get(name);
   const kdf=["PBKDF2 API","scrypt API","HKDF API"].includes(name);
   const api=(API_RULE_NAMES as readonly string[]).includes(name);
   const sourceReferences = name === "SHA-512"
@@ -99,14 +108,15 @@ export function authoredAdvice(name: string, category: string) {
     communityConsensus: "Technical reference scope requires review for the specific algorithm and application. " + sourceReferences.join(" "),
     businessRisk: "Impact depends on the protected data, trust boundaries, and active use of the matched construct.",
     detectionConfidence: "Pattern evidence; human review required",
-    sourceReferences:kdf?["https://nodejs.org/docs/latest-v24.x/api/crypto.html","https://docs.python.org/3/library/hashlib.html#key-derivation"]:api?["https://nodejs.org/docs/latest-v24.x/api/crypto.html","https://cryptography.io/en/stable/hazmat/primitives/asymmetric/rsa/","https://cryptography.io/en/stable/hazmat/primitives/aead/"]:sourceReferences,
-    contentProvenance: { version: kdf?"authored-2026-12-16":api||name === "SHA-512" ? "authored-2026-12-10" : "authored-2026-12-04", license: "MIT", method: api?"Original bounded API classification and purpose-aware guidance; semantic-only rule.":"Independent patterns and original guidance; factual algorithm/API identifiers retained." },
+    sourceReferences:provider?[provider[0]]:kdf?["https://nodejs.org/docs/latest-v24.x/api/crypto.html","https://docs.python.org/3/library/hashlib.html#key-derivation"]:api?["https://nodejs.org/docs/latest-v24.x/api/crypto.html","https://cryptography.io/en/stable/hazmat/primitives/asymmetric/rsa/","https://cryptography.io/en/stable/hazmat/primitives/aead/"]:sourceReferences,
+    contentProvenance: { version: provider?"authored-2026-12-17":kdf?"authored-2026-12-16":api||name === "SHA-512" ? "authored-2026-12-10" : "authored-2026-12-04", license: "MIT", method: api?"Original bounded API classification and purpose-aware guidance; semantic-only rule.":"Independent patterns and original guidance; factual algorithm/API identifiers retained." },
     ...(api?{
       recommendation:INVENTORY_API_RULES.has(name)?"Inventory this API use. Determine key type/size, nonce and tag handling, test purpose and runtime support before proposing a change. This observation does not prescribe PQ replacement.":"Identify whether this generated key is a test fixture or protects production data, then establish signing/key-establishment purpose, key size and consumers before choosing and verifying a migration.",
       explanation:name+" identified through a supported bound API call, not a text keyword. Execution, valid parameters and runtime protection are unverified.",
       fixedExample:"Record the actual operation and consumers; retain unknowns until reviewed. Validate any justified change with compatibility and rollback evidence.",
       detectionConfidence:"Bound source API evidence; parameter validity, runtime use and security purpose require review"
     }:{}),
+    ...(provider ? {recommendation: provider[1], communityConsensus: "Review provider semantics at " + provider[0]} : {}),
     ...(kdf?{recommendation:"Inventory this key-derivation call. Review application purpose, password entropy, salt, digest, work/memory factors, output length and runtime support. Source recognition does not prove safe parameters, execution or PQ protection.",communityConsensus:"Review the actual API and application context: https://nodejs.org/docs/latest-v24.x/api/crypto.html https://docs.python.org/3/library/hashlib.html#key-derivation"}:{})
   };
 }

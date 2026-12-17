@@ -462,7 +462,7 @@ unresolved by this API classifier.
 
 PyNaCl coverage includes SigningKey.generate and PrivateKey.generate, plus
 SigningKey and VerifyKey construction. Constructors indicate configuration.
-Instance sign/verify calls, Box and SecretBox remain outside this increment.
+The next increment extends this to bound methods.
 Import paths provide source evidence only. The Crypto namespace alone cannot
 distinguish PyCryptodome from another package using the same namespace.
 
@@ -471,3 +471,23 @@ npm run test:api covers both namespaces, aliases, shadowing, provider mutation,
 mode discrimination and KDF argument extraction. The separate pinned evaluation
 still resolves 35/35 selected sites with zero failures in 17 negative spans.
 Independent review remains pending and the reserved holdout remains unopened.
+
+### Python provider methods and password APIs
+
+With Python syntax enabled, the scanner tracks PyNaCl SigningKey.sign,
+VerifyKey.verify (including signing_key.verify_key), and encrypt/decrypt on
+Box, SealedBox and SecretBox. It follows direct aliases and drops receiver
+evidence after observed mutation or escape to an unknown function. A method
+name alone is insufficient. Unbound methods and arbitrary wrappers can be missed.
+
+The jwt module and PyJWT instances support encode, decode and decode_complete.
+The import path cannot prove package identity. Token decoding leaves the key
+type unresolved even when the source disables signature verification.
+bcrypt gensalt, hashpw and checkpw and argon2 PasswordHasher hash, verify,
+check_needs_rehash and low_level hash_secret, hash_secret_raw and verify_secret
+are inventory observations. Work factors and runtime verification are unassessed.
+
+Run npm run test:api for regression checks. The source-only development fixture
+tests/kdf-development/instances.py covers 18 calls. The separate pinned
+development evaluation does not measure independent accuracy for these APIs.
+Independent review is pending and the holdout remains unopened.

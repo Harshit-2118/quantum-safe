@@ -2,7 +2,7 @@
  * QuantumSafe Scanner — Comprehensive Test Suite v2
  * =================================================
  * Sections:
- *   1.  Rule integrity (136 rules, unique names, valid metadata, compilable regexes)
+ *   1.  Rule integrity (141 rules, unique names, valid metadata, compilable regexes)
  *   2.  Detection correctness across 9 languages
  *   3.  Configuration files (nginx / SSH / OpenSSL / Apache)
  *   4.  Protocols & cipher suites
@@ -85,7 +85,7 @@ console.log(`\n═══ QuantumSafe Scanner Test Suite v2 — ${DETECTION_RULES
 // =====================================================================
 console.log("── 1. Rule integrity ──");
 
-ok("Rule count is 136", DETECTION_RULES.length === 136, `got ${DETECTION_RULES.length}`);
+ok("Rule count is 141", DETECTION_RULES.length === 141, `got ${DETECTION_RULES.length}`);
 
 const ruleNames = DETECTION_RULES.map((r) => r.name);
 ok("All rule names unique", new Set(ruleNames).size === ruleNames.length,
@@ -94,7 +94,8 @@ ok("All rule names unique", new Set(ruleNames).size === ruleNames.length,
 ok("Every authored rule has reference and content provenance", DETECTION_RULES.every(rule =>
   rule.sourceReferences?.length && rule.sourceReferences.every(url => url.startsWith("https://")) &&
   rule.contentProvenance?.license === "MIT" && rule.contentProvenance.version ===
-    (["PBKDF2 API","scrypt API","HKDF API"].includes(rule.name)?"authored-2026-12-16":rule.name === "SHA-512" || ["RSA key generation","EC key generation","AES-GCM","ChaCha20-Poly1305","Signature API","Key generation API"].includes(rule.name) ? "authored-2026-12-10" : "authored-2026-12-04")));
+    (["PyNaCl Box API","PyNaCl SecretBox API","PyJWT API","bcrypt API","Argon2 API"].includes(rule.name) ? "authored-2026-12-17" :
+      ["PBKDF2 API","scrypt API","HKDF API"].includes(rule.name)?"authored-2026-12-16":rule.name === "SHA-512" || ["RSA key generation","EC key generation","AES-GCM","ChaCha20-Poly1305","Signature API","Key generation API"].includes(rule.name) ? "authored-2026-12-10" : "authored-2026-12-04")));
 ok("Rules contain no inherited community quotes or incident claims", DETECTION_RULES.every(rule =>
   !/r\/crypto|r\/netsec|StackOverflow|Flame malware|CVE-/.test(JSON.stringify(rule))));
 ok("Deterministic seed variables are not cipher or random-call findings", scanText("SEED = 42\nrng = random.Random(SEED)\nVOCABULARY_SHA256 = digest", "generator.py").length === 0);
@@ -120,7 +121,7 @@ const enhanced = DETECTION_RULES.map((rule) => {
   return missingField;
 });
 ok("All rules compile as regexes", compileFails.length === 0, compileFails.join(", "));
-ok("All 136 rules have all 12 advisor fields populated", brokenRules === 0, `${brokenRules} rules incomplete`);
+ok("All 141 rules have all 12 advisor fields populated", brokenRules === 0, `${brokenRules} rules incomplete`);
 
 const validSeverity = DETECTION_RULES.every((r) => ["Critical", "High", "Medium"].includes(r.severity));
 const validCategory = DETECTION_RULES.every((r) =>

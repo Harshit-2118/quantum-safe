@@ -88,6 +88,45 @@ CRYPTO_APIS["nacl.signing.SigningKey"] = ("Ed25519", "signature-configuration")
 CRYPTO_APIS["nacl.signing.VerifyKey"] = ("Ed25519", "verification-configuration")
 
 
+# Only methods reached via a supported constructor are bound operations.
+MODULE_ATTRIBUTES["nacl"].add("secret")
+MODULE_ATTRIBUTES["nacl.public"].update(("Box", "SealedBox"))
+MODULE_ATTRIBUTES.update({
+    "nacl.secret": {"SecretBox"},
+    "jwt": {"encode", "decode", "decode_complete", "PyJWT"},
+    "bcrypt": {"gensalt", "hashpw", "checkpw"},
+    "argon2": {"PasswordHasher", "low_level"},
+    "argon2.low_level": {"hash_secret", "hash_secret_raw", "verify_secret"},
+})
+CRYPTOGRAPHY_MODULES.update(("nacl.secret", "jwt", "bcrypt", "argon2", "argon2.low_level"))
+CRYPTO_APIS.update({
+    "jwt.encode": ("PyJWT API", "token-encoding"),
+    "jwt.decode": ("PyJWT API", "token-decoding"),
+    "jwt.decode_complete": ("PyJWT API", "token-decoding"),
+    "bcrypt.gensalt": ("bcrypt API", "salt-generation"),
+    "bcrypt.hashpw": ("bcrypt API", "password-hashing"),
+    "bcrypt.checkpw": ("bcrypt API", "password-verification"),
+    "argon2.low_level.hash_secret": ("Argon2 API", "password-hashing"),
+    "argon2.low_level.hash_secret_raw": ("Argon2 API", "password-hashing"),
+    "argon2.low_level.verify_secret": ("Argon2 API", "password-verification"),
+})
+PROVIDER_METHODS = {
+    "nacl.signing.SigningKey.sign": ("Ed25519", "signing"),
+    "nacl.signing.VerifyKey.verify": ("Ed25519", "verification"),
+    "argon2.PasswordHasher.hash": ("Argon2 API", "password-hashing"),
+    "argon2.PasswordHasher.verify": ("Argon2 API", "password-verification"),
+    "argon2.PasswordHasher.check_needs_rehash": ("Argon2 API", "rehash-check"),
+}
+for method in ("encode", "decode", "decode_complete"):
+    PROVIDER_METHODS["jwt.PyJWT." + method] = CRYPTO_APIS["jwt." + method]
+for box in ("nacl.public.Box", "nacl.public.SealedBox", "nacl.secret.SecretBox"):
+    rule = "PyNaCl SecretBox API" if box.startswith("nacl.secret.") else "PyNaCl Box API"
+    PROVIDER_METHODS[box + ".encrypt"] = (rule, "encryption")
+    PROVIDER_METHODS[box + ".decrypt"] = (rule, "decryption")
+PROVIDER_FACTORIES = {path.rsplit(".", 1)[0]: path.rsplit(".", 1)[0] for path in PROVIDER_METHODS}
+PROVIDER_FACTORIES["nacl.signing.SigningKey.generate"] = "nacl.signing.SigningKey"
+
+
 def external_provider(module, project=None):
     if module not in CRYPTOGRAPHY_MODULES and module not in ("hashlib", "hmac", "importlib", "builtins"):
         return False
@@ -143,6 +182,9 @@ def analyze_flow(tree, text, filename="", project=None):
             if not item:
                 continue
             kind, key = item["kind"], item["value"]
+            if kind in ("provider-instance", "provider-method"):
+                runtime.setdefault("invalidProviders", set()).add(key[1])
+                continue
             if kind == "bound-method":
                 kind, key = key[2:]
             elif kind == "super":
@@ -384,6 +426,16 @@ def analyze_flow(tree, text, filename="", project=None):
             return None if found and found["kind"] == "integer" and node.id in unstable_integer_names else found
         if isinstance(node, ast.Attribute):
             base = resolve(node.value, env, depth + 1)
+            if base and base["kind"] == "provider-instance":
+                provider, identity = base["value"]
+                if identity in runtime.get("invalidProviders", ()):
+                    return None
+                if provider == "nacl.signing.SigningKey" and node.attr == "verify_key":
+                    return value("provider-instance", ("nacl.signing.VerifyKey", identity), base["trace"])
+                method = provider + "." + node.attr
+                if method in PROVIDER_METHODS:
+                    return value("provider-method", (method, identity), base["trace"])
+                return None
             if base and base["kind"] in ("class", "instance", "super"):
                 return member(base, node.attr, node)
             if base and base["kind"] == "module" and project:
@@ -787,10 +839,17 @@ def analyze_flow(tree, text, filename="", project=None):
 
     def inspect_call(node, env, conditional):
         binding = resolve(node.func, env)
-        if not binding or binding["kind"] != "symbol":
+        if not binding or binding["kind"] not in ("symbol", "provider-method"):
             return
-        callee = binding["value"]
-        if not (callee.startswith("hashlib.") or callee == "hmac.new" or callee in CRYPTO_APIS):
+        if binding["kind"] == "provider-method":
+            callee, identity = binding["value"]
+            if identity in runtime.get("invalidProviders", ()):
+                return
+            operations = PROVIDER_METHODS
+        else:
+            callee = binding["value"]
+            operations = CRYPTO_APIS
+        if not (callee.startswith("hashlib.") or callee == "hmac.new" or callee in operations):
             return
         if callee.split(".")[0] in runtime.get("mutatedRoots", set()):
             unresolved.add((filename, node.lineno, node.col_offset))
@@ -799,8 +858,8 @@ def analyze_flow(tree, text, filename="", project=None):
         algorithm = None
         api = {}
         kdf_trace = []
-        if callee in CRYPTO_APIS:
-            algorithm, operation = CRYPTO_APIS[callee]
+        if callee in operations:
+            algorithm, operation = operations[callee]
             pycrypto = callee.startswith(("Crypto.", "Cryptodome."))
             if callee.endswith(".Cipher.AES.new"):
                 modes = [kw.value for kw in node.keywords if kw.arg == "mode"] + node.args[1:2]
@@ -811,6 +870,8 @@ def analyze_flow(tree, text, filename="", project=None):
                     return
                 argument = mode
             api = dict(operation=operation, algorithmStatus="known-family", keySizeStatus="unverified")
+            if algorithm == "PyJWT API":
+                api["algorithmStatus"] = "unresolved-key-type"
             if operation == "key-derivation":
                 parameters = {}
                 expanded = []
@@ -1246,7 +1307,7 @@ def analyze_flow(tree, text, filename="", project=None):
             while isinstance(base, (ast.Attribute, ast.Subscript)):
                 base = base.value
             binding = resolve(base, env)
-            if binding and binding["kind"] in ("class", "instance", "super", "bound-method"):
+            if binding and binding["kind"] in ("class", "instance", "super", "bound-method", "provider-instance", "provider-method"):
                 invalidate_receivers([binding])
                 return
             if binding and binding["kind"] == "module" and project:
@@ -1330,11 +1391,15 @@ def analyze_flow(tree, text, filename="", project=None):
             dispatched = getattr_dispatch(node, binding, env)
             proxy = super_resolution(node, binding, env)
             call_values[(id(env), id(node))] = imported if imported is not None else dispatched if dispatched is not None else proxy if proxy is not None else invoke(node, binding, env)
+            if binding and binding["kind"] == "symbol" and binding["value"] in PROVIDER_FACTORIES:
+                provider = PROVIDER_FACTORIES[binding["value"]]
+                call_values[(id(env), id(node))] = value("provider-instance", (provider, object()),
+                                                         binding["trace"] + [evidence(node, "provider-construction")])
             guard_type = resolve(node.args[1], env) if len(node.args) == 2 and not node.keywords else None
             pure_type_guard = (binding and binding["kind"] == "symbol" and
                                binding["value"] in ("builtins.isinstance", "builtins.issubclass") and guard_type and
                                guard_type["kind"] == "class" and classes[guard_type["value"]]["supported"])
-            known_handler = binding and (binding["kind"] in ("function", "class", "bound-method", "object-init") or
+            known_handler = binding and (binding["kind"] in ("provider-method", "function", "class", "bound-method", "object-init") or
                                          (binding["kind"] == "symbol" and binding["value"] in
                                           ("builtins.getattr", "builtins.setattr", "builtins.delattr", "builtins.super")))
             if not pure_type_guard and not known_handler:

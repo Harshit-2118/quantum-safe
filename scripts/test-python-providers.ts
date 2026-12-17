@@ -10,6 +10,26 @@ async function scan(source:string) {
 }
 
 async function main() {
+  const instances = await scan(readFileSync("tests/kdf-development/instances.py", "utf8"));
+  assert.deepEqual(instances.map(c => [c.algorithm, c.operation]), [
+    ["Ed25519","key-generation"], ["Ed25519","signing"], ["Ed25519","verification"],
+    ["PyNaCl Box API","encryption"], ["PyNaCl Box API","decryption"], ["PyNaCl Box API","encryption"],
+    ["PyNaCl SecretBox API","encryption"], ["PyNaCl SecretBox API","decryption"],
+    ["PyJWT API","token-encoding"], ["PyJWT API","token-decoding"], ["PyJWT API","token-decoding"],
+    ["bcrypt API","salt-generation"], ["bcrypt API","password-hashing"], ["bcrypt API","password-verification"],
+    ["Argon2 API","password-hashing"], ["Argon2 API","password-verification"], ["Argon2 API","rehash-check"],
+    ["Argon2 API","password-hashing"],
+  ]);
+  for (const call of instances.filter(c => c.algorithm === "PyJWT API"))
+    assert.equal(call.algorithmStatus, "unresolved-key-type");
+  for (const source of [
+    "from nacl.public import Box\nBox.encrypt(message)",
+    "from nacl.secret import SecretBox\nb=SecretBox(k)\na=b\na.encrypt=custom\nb.encrypt(m)",
+    "from argon2 import PasswordHasher\nh=PasswordHasher()\nf=h.verify\nunknown(h)\nf(d,p)",
+    "import jwt\njwt=custom\njwt.decode(token)",
+    "import bcrypt\nbcrypt.hashpw=other\nbcrypt.hashpw(p,s)",
+    "obj.verify(m)\nobj.sign(m)\nobj.hash(p)\nobj.decrypt(m)",
+  ]) assert.deepEqual(await scan(source), [], source);
   const fixture = readFileSync("tests/kdf-development/providers.py", "utf8");
   for (const root of ["Crypto", "Cryptodome"]) {
     const calls = await scan(fixture.replaceAll("from Crypto.", "from "+root+"."));
@@ -47,12 +67,15 @@ async function main() {
     "from other import PrivateKey\nPrivateKey.generate()",
     "from nacl.public import PrivateKey\n# PrivateKey.generate()",
   ]) assert.equal((await scan(source)).length,0,source);
+  const low = await scan("import argon2.low_level as ll\nll.hash_secret(p,s,t,m,n,l,v)\nll.verify_secret(d,p,v)");
+  assert.deepEqual(low.map(c => c.operation), ["password-hashing","password-verification"]);
   const project = await annotatePythonProject([
     {path:"nacl/signing.py",source:"class SigningKey: pass",findings:[]},
-    {path:"app.py",source:"from nacl.signing import SigningKey\nSigningKey.generate()",findings:[]}
+    {path:"jwt.py",source:"def decode(token): pass",findings:[]},
+    {path:"app.py",source:"import jwt\njwt.decode(token)\nfrom nacl.signing import SigningKey\nSigningKey.generate()",findings:[]}
   ],python);
   assert.equal(project.summary.status,"parsed");
   assert(!project.files.some(file=>file.findings.some(f=>f.dataFlow)));
-  console.log("Python provider checks passed for PyCryptodome, Cryptodome and PyNaCl");
+  console.log("Python provider checks passed for PyCryptodome, Cryptodome, PyNaCl, PyJWT, bcrypt and Argon2");
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

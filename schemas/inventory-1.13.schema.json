@@ -1689,7 +1689,15 @@
                         "verification-configuration",
                         "signing",
                         "verification",
-                        "key-derivation"
+                        "key-derivation",
+                        "encryption",
+                        "decryption",
+                        "token-encoding",
+                        "token-decoding",
+                        "password-hashing",
+                        "password-verification",
+                        "salt-generation",
+                        "rehash-check"
                       ]
                     },
                     "algorithmStatus": {

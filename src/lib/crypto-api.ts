@@ -2,10 +2,14 @@
 // SPDX-License-Identifier: MIT
 /** API observations are source evidence, never verified runtime protection. */
 export const CRYPTO_OPERATIONS = ["key-generation","symmetric-key-generation","aead-configuration",
-  "signature-configuration","verification-configuration","signing","verification","key-derivation"] as const;
+  "signature-configuration","verification-configuration","signing","verification","key-derivation",
+  "encryption","decryption","token-encoding","token-decoding","password-hashing",
+  "password-verification","salt-generation","rehash-check"] as const;
 export type CryptoOperation = typeof CRYPTO_OPERATIONS[number];
-export const API_RULE_NAMES = ["PBKDF2 API","scrypt API","HKDF API","RSA key generation","EC key generation","AES-GCM","ChaCha20-Poly1305","Signature API","Key generation API"] as const;
-export const INVENTORY_API_RULES = new Set(["PBKDF2 API","scrypt API","HKDF API","AES-GCM","ChaCha20-Poly1305","Signature API","Key generation API"]);
+export const API_RULE_NAMES = ["PBKDF2 API","scrypt API","HKDF API","RSA key generation","EC key generation","AES-GCM","ChaCha20-Poly1305","Signature API","Key generation API",
+  "PyNaCl Box API", "PyNaCl SecretBox API", "PyJWT API", "bcrypt API", "Argon2 API"] as const;
+export const INVENTORY_API_RULES = new Set(["PBKDF2 API","scrypt API","HKDF API","AES-GCM","ChaCha20-Poly1305","Signature API","Key generation API",
+  "PyNaCl Box API", "PyNaCl SecretBox API", "PyJWT API", "bcrypt API", "Argon2 API"]);
 export const isInventoryRule = (name:string) => ["SHA-256","SHA-512"].includes(name)||INVENTORY_API_RULES.has(name);
 export type ApiObservation = {rule:string;operation:CryptoOperation;algorithmStatus:"known-family"|"unresolved-key-type";
   keySizeStatus:"unverified"|"literal-configuration";keySizeBits?:number};
