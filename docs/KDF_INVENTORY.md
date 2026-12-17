@@ -335,3 +335,18 @@ re-exports/packages, factories, helper forwarding, provenance, late mutation and
 escape in another importer, graph ambiguity, missing modules, type-only imports
 and cycles. The frozen baseline stays unchanged, the 40-project holdout remains
 unopened and independent review remains pending.
+
+### CommonJS KDF options (2026-12-17)
+
+Project scans follow literal relative require calls to local data modules with
+optional const declarations and a single final module.exports, exports.name or
+module.exports.name assignment. Direct use, const bindings, named members and
+renamed destructuring are supported. The kdf-commonjs-import trace connects
+the call to the defining file. Scans never execute the module.
+
+This support is limited to static configuration. Dynamic loaders, factory
+modules, mixed ESM consumers, ambiguous resolution and unsafe uses can leave
+parameters unknown. Use explicit .cjs extensions. Only captured consumers are
+checked. No readiness credit is added. The development fixture includes a
+CommonJS pair alongside the Python and TypeScript examples. Independent review
+remains pending and the reserved holdout remains unopened.

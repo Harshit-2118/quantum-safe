@@ -59,7 +59,10 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string): Ja
       statement.moduleSpecifier && ts.isStringLiteral(statement.moduleSpecifier) && !typeOnly(statement)) resolve(source.fileName,statement.moduleSpecifier.text);
     const visit = (node: ts.Node) => {
       if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "require" &&
-        node.arguments[0] && ts.isStringLiteral(node.arguments[0]) && node.arguments[0].text.startsWith(".")) issue(source.fileName,node.arguments[0].text,"unsupported-commonjs-module");
+        node.arguments[0] && ts.isStringLiteral(node.arguments[0]) && node.arguments[0].text.startsWith(".")) {
+        resolve(source.fileName,node.arguments[0].text);
+        issue(source.fileName,node.arguments[0].text,"unsupported-commonjs-module");
+      }
       if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) issue(source.fileName,"<dynamic>","unsupported-dynamic-import");
       ts.forEachChild(node,visit);
     };

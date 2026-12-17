@@ -233,8 +233,124 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     }
     return true;
   };
+  // Only static data modules. Validate every captured consumer before linking any use.
+  const commonOptions=new Map<ts.Node,ts.Expression>();
+  const linkCommonOptions=()=>{
+    if(!project||requireWritten)return;
+    const groups=new Map<string,ts.CallExpression[]>();
+    for(const part of nodes){
+      if(!ts.isCallExpression(part)||!ts.isIdentifier(part.expression)||part.expression.text!=="require")continue;
+      const spec=part.arguments[0];
+      if(!spec||!ts.isStringLiteral(spec))return;
+      if(!spec.text.startsWith(".")||symbol(part.expression)?.declarations?.length)continue;
+      const file=project.resolve(part.getSourceFile().fileName,spec.text);
+      if(file)groups.set(file,[...(groups.get(file)||[]),part]);
+    }
+    for(const [file,requests] of groups){
+      const unit=project.sources.find(f=>f.fileName===file);
+      if(!unit||!/\.(?:js|cjs|ts)$/.test(file))continue;
+      const statements=unit.statements.filter(s=>!(ts.isExpressionStatement(s)&&ts.isStringLiteral(s.expression)));
+      const last=statements.pop();
+      if(!last||!ts.isExpressionStatement(last)||!ts.isBinaryExpression(last.expression)||
+        last.expression.operatorToken.kind!==ts.SyntaxKind.EqualsToken)continue;
+      const {left,right}=last.expression;
+      const match=/^(?:module\.exports(?:\.([$\w]+))?|exports\.([$\w]+))$/.exec(left.getText());
+      if(!match)continue;
+      const named=match[1]||match[2];
+      const constants=new Map<string,ts.Expression>();
+      let valid=true;
+      for(const statement of statements){
+        if(!ts.isVariableStatement(statement)||statement.modifiers?.length||!(statement.declarationList.flags&ts.NodeFlags.Const)){valid=false;break;}
+        for(const decl of statement.declarationList.declarations){
+          if(!ts.isIdentifier(decl.name)||!decl.initializer||["module","exports","require"].includes(decl.name.text)||constants.has(decl.name.text)){valid=false;break;}
+          constants.set(decl.name.text,decl.initializer);
+        }
+      }
+      const pure=(n:ts.Node):boolean=>{
+        if(++resolutions>100000*scale){summary.limitReached=true;return false;}
+        if(ts.isCallExpression(n)||ts.isNewExpression(n)||ts.isFunctionLike(n)||ts.isComputedPropertyName(n)||
+          ts.isPropertyAccessExpression(n)||ts.isElementAccessExpression(n)||ts.isPostfixUnaryExpression(n)||
+          ts.isPrefixUnaryExpression(n)&&![ts.SyntaxKind.PlusToken,ts.SyntaxKind.MinusToken].includes(n.operator)||
+          ts.isBinaryExpression(n)&&n.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&n.operatorToken.kind<=ts.SyntaxKind.LastAssignment)return false;
+        return !ts.forEachChild(n,child=>!pure(child)||undefined);
+      };
+      if(!valid||![...constants.values(),right].every(pure))continue;
+      if(nodes.some(n=>(ts.isImportDeclaration(n)||ts.isExportDeclaration(n))&&n.moduleSpecifier&&
+        ts.isStringLiteral(n.moduleSpecifier)&&project.resolve(n.getSourceFile().fileName,n.moduleSpecifier.text)===file))continue;
+      const literal=(expr:ts.Expression)=>{
+        let value=unwrap(expr);
+        for(let i=0;i<20&&ts.isIdentifier(value);i++){
+          const init=constants.get(value.text);
+          if(!init||init.pos>=value.pos)return;
+          value=unwrap(init);
+        }
+        return ts.isObjectLiteralExpression(value)?value:undefined;
+      };
+      const object=literal(right);
+      if(!object||object.properties.length>64)continue;
+      const member=(name:string)=>{
+        if(named)return named===name?object:undefined;
+        const props=object.properties.filter(p=>p.name&&(ts.isIdentifier(p.name)||ts.isStringLiteral(p.name))&&p.name.text===name);
+        const prop=props[0];
+        if(props.length!==1||object.properties.some(ts.isSpreadAssignment))return;
+        return ts.isPropertyAssignment(prop)?literal(prop.initializer):ts.isShorthandPropertyAssignment(prop)?literal(prop.name):undefined;
+      };
+      const links=new Map<ts.Node,ts.Expression>();
+      const consume=(use:ts.Expression):boolean=>{
+        const owner=use.parent;
+        if(ts.isPropertyAccessExpression(owner)&&owner.expression===use){
+          const field=member(owner.name.text);
+          if(!field||!safeKdfUse(owner))return false;
+          links.set(owner,field);return true;
+        }
+        if(named||!safeKdfUse(use))return false;
+        links.set(use,object);return true;
+      };
+      for(const request of requests){
+        if(file.endsWith(".cjs")&&!(request.arguments[0] as ts.StringLiteral).text.endsWith(".cjs")||request.arguments.length!==1||request.questionDotToken||/\.(mjs|mts)$/.test(request.getSourceFile().fileName)){valid=false;break;}
+        const decl=request.parent;
+        if(!ts.isVariableDeclaration(decl)){if(!consume(request))valid=false;continue;}
+        if(!ts.isVariableDeclarationList(decl.parent)||!(decl.parent.flags&ts.NodeFlags.Const)||conditionalDeclaration(decl)||
+          ts.isVariableStatement(decl.parent.parent)&&decl.parent.parent.modifiers?.length){valid=false;break;}
+        if(ts.isObjectBindingPattern(decl.name)){
+          for(const part of decl.name.elements){
+            const field=member((part.propertyName||part.name).getText());
+            const binding=symbol(part.name);
+            if(!field||part.initializer||part.dotDotDotToken||!ts.isIdentifier(part.name)||!binding||writes.has(binding)){valid=false;break;}
+            for(const ref of nodes){
+              if(++resolutions>100000*scale){summary.limitReached=true;return;}
+              if(ts.isIdentifier(ref)&&ref!==part.name&&symbol(ref)===binding){
+                if(ref.pos<decl.end||!safeKdfUse(ref))valid=false;
+                links.set(ref,field);
+              }
+            }
+          }
+        }else if(ts.isIdentifier(decl.name)){
+          const binding=symbol(decl.name);
+          if(!binding||writes.has(binding)){valid=false;break;}
+          for(const ref of nodes){
+            if(++resolutions>100000*scale){summary.limitReached=true;return;}
+            if(ts.isExportSpecifier(ref)&&checker.getExportSpecifierLocalTargetSymbol(ref)===binding)valid=false;
+            if(ts.isIdentifier(ref)&&ref!==decl.name&&symbol(ref)===binding&&(ref.pos<decl.end||!consume(ref)))valid=false;
+          }
+        }else valid=false;
+      }
+      if(valid&&links.size){
+        for(const [use,expr] of links)commonOptions.set(use,expr);
+        for(const request of requests){
+          const index=project.issues.findIndex(issue=>issue.path===request.getSourceFile().fileName&&issue.reason==="unsupported-commonjs-module"&&issue.module===(request.arguments[0] as ts.StringLiteral).text);
+          if(index>=0)project.issues.splice(index,1);
+        }
+      }
+    }
+  };
   const kdfObject = (expression: ts.Expression, call: ts.CallExpression, seen=new Set<ts.Symbol>(), allowed=new Set<ts.Node>(), depth=0, frame?:Frame): Map<string,(Value|undefined)[]> | undefined => {
     if(depth>20){skip("kdf-object-depth");return;}
+    const imported=commonOptions.get(expression);
+    if(imported){
+      const fields=kdfObject(imported,call,seen,allowed,depth+1);
+      return fields&&new Map([...fields].map(([key,values])=>[key,values.map(v=>v?{...v,evidence:[...v.evidence,trace(expression,"kdf-commonjs-import")].slice(-16)}:undefined)]));
+    }
     const node=unwrap(expression);
     if(ts.isObjectLiteralExpression(node)){
       if(node.properties.length>64)return;
@@ -653,6 +769,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     summary.resolvedCalls = resolvedSites.size;
     return;
   };
+  linkCommonOptions();
   flowEnabled = true;
   let calls = 0;
   for (const node of nodes) {

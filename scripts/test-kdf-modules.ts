@@ -9,6 +9,31 @@ async function py(sources:Record<string,string>){const result=await annotatePyth
 const nodeApp='import {scryptSync} from "node:crypto";import {options} from "./config";scryptSync(password,salt,32,options)';
 const pyApp='import hashlib\nfrom config import options\nhashlib.scrypt(password,salt=salt,**options)';
 async function main(){
+ const common=(source:string,body:string,other="")=>{
+  const result=js({"settings.cjs":source,"consumer.js":'const {scryptSync}=require("node:crypto");'+body,"other.js":other});
+  assert(result?.kdf,body);
+  return result;
+ };
+ const literal='const N=2**14;module.exports={N,r:8,p:5}';
+ const use='const opts=require("./settings.cjs");scryptSync(p,s,32,opts)';
+ for(const [source,body] of [
+  [literal,use],[literal,'scryptSync(p,s,32,require("./settings.cjs"))'],
+  ['exports.settings={N:16384}', 'const {settings:opts}=require("./settings.cjs");scryptSync(p,s,32,opts)'],
+  ['module.exports.settings={N:16384}', 'const cfg=require("./settings.cjs");scryptSync(p,s,32,cfg.settings)'],
+  ['const settings={N:16384};module.exports={settings}', 'scryptSync(p,s,32,require("./settings.cjs").settings)']
+ ]){
+  const flow=common(source,body);
+  assert.equal(flow.kdf!.parameters.N,16384,body);
+  assert(flow.evidence.some(e=>e.path==="settings.cjs"));
+  assert(flow.evidence.some(e=>e.kind==="kdf-commonjs-import"));
+ }
+ for(const other of ['const o=require("./settings.cjs");o.N=2','unknown(require("./settings.cjs"))']){
+  assert.equal(common(literal,use,other).kdf!.parameters.N,undefined);
+ }
+ for(const source of ['module.exports={get N(){return 16384}}','module.exports={N:16384};module.exports.N=2','const module={};module.exports={N:16384}','module.exports=runtime()']){
+  assert.equal(common(source,use).kdf!.parameters.N,undefined);
+ }
+ assert.equal(js({"settings.js":literal,"consumer.ts":use.replace("./settings.cjs","./settings").replace("scryptSync(","require(\"crypto\").scryptSync(")})?.kdf?.parameters.N,16384);
  const known=js({"config.ts":'export const N=2**14;export const options={N,r:8,p:5};',"app.ts":nodeApp});
  assert.equal(known?.kdf?.parameters.N,16384);assert(known.evidence.some(e=>e.path==="config.ts"));assert(known.evidence.some(e=>e.path==="app.ts"));
  for(const app of [nodeApp.replace('{options}','{options as settings}').replace(',options)',',settings)'),nodeApp.replace('{options}','* as config').replace(',options)',',config.options)')])assert.equal(js({"config.ts":'export const options={N:16384,r:8,p:5};',"app.ts":app})?.kdf?.parameters.N,16384,app);
