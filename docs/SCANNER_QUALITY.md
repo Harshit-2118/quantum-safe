@@ -491,3 +491,12 @@ Run npm run test:api for regression checks. The source-only development fixture
 tests/kdf-development/instances.py covers 18 calls. The separate pinned
 development evaluation does not measure independent accuracy for these APIs.
 Independent review is pending and the holdout remains unopened.
+
+### PyJWT configuration
+
+[PyJWT call-site analysis](PYJWT.md) adds algorithm, signature and claim
+settings to the Python CLI inventory. The development fixture jwt_settings.py
+has seven call sites. The CLI emits five warnings across four calls in that
+fixture. Separate regressions cover mutation, dynamic arguments, omitted
+settings and shadowed modules. The pinned API benchmark still measures call
+resolution separately. The 40-project holdout remains unopened.

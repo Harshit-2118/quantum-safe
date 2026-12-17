@@ -45,11 +45,25 @@ Object.assign(action, { allOf: [{ if: { properties: { state: { const: "verified-
 const git = object({ status: { enum: ["available", "unknown"] }, commit: nullable({ type: "string", pattern: "^(?:[a-f0-9]{40}|[a-f0-9]{64})$" }), dirty: nullable({ type: "boolean" }) });
 const evidenceStep = object({ line, kind: nonempty, path: text }, ["line", "kind"]);
 const edge = object({ line, functionLine: line, path: text, functionPath: text }, ["line", "functionLine"]);
+const jwtFlag = {enum:["enabled","disabled","unknown","omitted"]};
+const jwtSelection = {enum:["explicit","unknown","omitted"]};
+const jwtClaims = ["exp","nbf","iat","aud","iss","sub","jti"];
+const jwtTarget = {enum:["supplied","null","unknown","omitted"]};
+const jwt = object({
+  algorithmSelection:jwtSelection,
+  algorithms:array({enum:["none","HS256","HS384","HS512","RS256","RS384","RS512","ES256","ES256K","ES384","ES512","PS256","PS384","PS512","EdDSA"]}),
+  warnings:array({enum:["unsigned-algorithm-selected","signature-verification-disabled",...jwtClaims.map(c=>"claim-check-disabled-"+c)]}),
+  verifySignature:jwtFlag, strictAudience:jwtFlag,
+  claimChecks:object(Object.fromEntries(jwtClaims.map(c=>[c,jwtFlag]))),
+  requiredClaims:array({enum:jwtClaims}), requiredClaimsStatus:jwtSelection,
+  claimArguments:object({issuer:jwtTarget,audience:jwtTarget,subject:jwtTarget}),
+}, ["algorithmSelection","algorithms","warnings"]);
 const location = object({ id: { type: "string", pattern: "^qs1-[a-f0-9]{64}$" }, evidenceHash: hash,
   review: object({ status: { enum: ["unreviewed", "current", "stale"] }, record: nullable(reviewRecord) }), path: text, line,
   column: line, matchedText: text, assessment: { enum: ["inventory-only", "needs-review"] }, assessmentReason: text,
   sourceContext: object({ kind: nonempty, analyzerVersion: nonempty, parserVersion: nonempty }),
   dataFlow: object({ resolvedCallee: nonempty, algorithm: nonempty, evidence: array(evidenceStep), conditional: { type: "boolean" }, method: nonempty,
+    jwt,
     kdf:object({policyReference:{const:"https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"},policyCheckedOn:{const:"2026-12-16"},analysisVersion:{const:"kdf-constants-2"},purpose:{enum:["key-expansion","password-based-derivation"]},passwordStorage:{const:"unknown"},parameterEvidence:{const:"bounded-constants-and-arithmetic"},
       parameters:object({digest:{enum:["sha1","sha224","sha256","sha384","sha512","sha3224","sha3256","sha3384","sha3512","md5"]},iterations:{type:"integer"},outputBytes:{type:"integer"},N:{type:"integer"},r:{type:"integer"},p:{type:"integer"},saltLiteral:{type:"boolean"},saltBytes:{type:"integer",minimum:0}},[]),
       unknownParameters:array({enum:["digest","iterations","outputBytes","N","r","p","saltLiteral"]}),warnings:array(object({code:nonempty,message:nonempty}))}),

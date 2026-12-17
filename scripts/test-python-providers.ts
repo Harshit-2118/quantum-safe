@@ -10,6 +10,38 @@ async function scan(source:string) {
 }
 
 async function main() {
+  const jwt = (await scan(readFileSync("tests/kdf-development/jwt_settings.py", "utf8"))).map(c => c.jwt!);
+  assert.equal(jwt.length, 7);
+  assert.deepEqual(jwt[0].algorithms, ["HS256"]);
+  assert.deepEqual(jwt[1].algorithms, ["ES256"]);
+  assert.equal(jwt[1].verifySignature, undefined);
+  assert.deepEqual(jwt[2].algorithms, ["RS256","PS256"]);
+  assert.equal(jwt[2].verifySignature, "enabled");
+  assert.equal(jwt[2].claimChecks?.exp, "enabled");
+  assert.equal(jwt[2].strictAudience, "enabled");
+  assert.deepEqual(jwt[2].requiredClaims, ["exp","iss"]);
+  assert.deepEqual(jwt[2].claimArguments, {audience:"supplied",issuer:"supplied",subject:"omitted"});
+  assert.deepEqual(jwt[2].warnings, ["claim-check-disabled-aud"]);
+  assert.deepEqual(jwt[3].warnings, ["unsigned-algorithm-selected","signature-verification-disabled"]);
+  assert.equal(jwt[3].claimChecks?.exp, "omitted");
+  assert.equal(jwt[4].algorithmSelection, "unknown");
+  assert.equal(jwt[4].claimChecks?.exp, "unknown");
+  assert.deepEqual(jwt[4].warnings, []);
+  assert.equal(jwt[5].claimChecks?.iss, "enabled");
+  assert.deepEqual(jwt[5].warnings, ["claim-check-disabled-exp"]);
+  assert.equal(jwt[6].requiredClaimsStatus, "unknown");
+  assert.deepEqual(jwt[6].requiredClaims, ["sub"]);
+  assert(!JSON.stringify(jwt).includes("private-"));
+  for (const source of [
+    "opts={'verify_signature':False}\nopts.update(runtime)\njwt.decode(t,options=opts)",
+    "jwt.decode(t,**dynamic)", "jwt.decode(t,options={'verify_signature':flag})",
+  ]) {
+    const [call] = await scan("import jwt\n"+source);
+    assert.equal(call.jwt?.verifySignature,"unknown");
+    assert.deepEqual(call.jwt?.warnings,[]);
+  }
+  const [omitted] = await scan("import jwt\njwt.decode(t,verify=False)");
+  assert.equal(omitted.jwt?.verifySignature,"omitted");
   const instances = await scan(readFileSync("tests/kdf-development/instances.py", "utf8"));
   assert.deepEqual(instances.map(c => [c.algorithm, c.operation]), [
     ["Ed25519","key-generation"], ["Ed25519","signing"], ["Ed25519","verification"],

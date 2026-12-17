@@ -11,6 +11,22 @@ Built with **Next.js 16 · TypeScript · Tailwind CSS 4 · shadcn/ui · Recharts
 
 [Platform validation results](docs/VALIDATION.md)
 
+### Development branch
+
+The latest Python provider and KDF work is on
+[development/kdf-inventory](https://github.com/Harshit-2118/quantum-safe/tree/development/kdf-inventory).
+GitHub opens main by default. To try this branch after installation, run
+
+~~~sh
+git switch development/kdf-inventory
+npm run scan -- tests/kdf-development --python-syntax python
+~~~
+
+The CLI tracks supported PyCryptodome and PyNaCl calls, bcrypt and Argon2
+password operations, and [PyJWT configuration](docs/PYJWT.md). The
+[KDF inventory](docs/KDF_INVENTORY.md) covers selected Python and Node APIs.
+These are static observations. Independent accuracy review remains pending.
+
 Current priority: [scanner quality and language coverage](docs/SCANNER_QUALITY.md),
 starting with Python and JavaScript/TypeScript. See the
 [two-minute walkthrough](docs/SCANNER_DEMO.md) and reproducible pinned-source benchmark.
@@ -697,6 +713,4 @@ The scanner flags **known weak / quantum-vulnerable** cryptography based on NIST
 
 MIT — see [LICENSE](./LICENSE).
 
-Development branch: [bounded key-derivation inventory](docs/KDF_INVENTORY.md) adds
-Node PBKDF2/scrypt/HKDF and Python hashlib PBKDF2/scrypt attempts. The independent
-evaluation detector stays frozen at `53c9027`.
+The independent evaluation detector stays frozen at `53c9027`.

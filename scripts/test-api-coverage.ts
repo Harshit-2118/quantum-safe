@@ -126,9 +126,12 @@ class C:
   const fixture=mkdtempSync(path.join(tmpdir(),"qs-apis-"));assert(path.resolve(fixture).startsWith(path.resolve(tmpdir())+path.sep));
   try{
     writeFileSync(path.join(fixture,"app.js"),prefix+nodeCases[0][0]);writeFileSync(path.join(fixture,"app.py"),pythonCases.find(c=>c[2]==="aead-configuration")![0]);
+    writeFileSync(path.join(fixture,"tokens.py"),'import jwt\njwt.decode(token, algorithms=["RS256"], options={"verify_signature":False})');
     const child=spawnSync(process.execPath,[path.resolve("node_modules/tsx/dist/cli.mjs"),"scripts/cli.ts",fixture,"--python-syntax",python,"--format","json"],{encoding:"utf8",timeout:30000});
     assert.equal(child.status,0,child.stderr);const report=JSON.parse(child.stdout);
-    assertContract("inventory",report);assert(report.inventory.some((i:any)=>i.locations.some((l:any)=>l.dataFlow?.operation==="aead-configuration")));
+    assertContract("inventory",report);
+    assert(JSON.stringify(report).includes("signature-verification-disabled"));
+    assert(report.inventory.some((i:any)=>i.locations.some((l:any)=>l.dataFlow?.operation==="aead-configuration")));
     const bad=structuredClone(report);const target=bad.inventory.flatMap((i:any)=>i.locations).find((l:any)=>l.dataFlow?.keySizeBits);target.dataFlow.keySizeStatus="literal-configuration";delete target.dataFlow.keySizeBits;
     assert.throws(()=>assertContract("inventory",bad),"A configured key size requires its value");
   }finally{rmSync(fixture,{recursive:true,force:true});}

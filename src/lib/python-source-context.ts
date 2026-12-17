@@ -7,7 +7,7 @@ import { DETECTION_RULES, type Finding } from "./crypto-rules";
 import {analyzeKdf,type KdfInput} from "./kdf-parameters";
 import { isInventoryRule, API_REVIEW_REASON } from "./crypto-api";
 
-export const PYTHON_CONTEXT_VERSION = "python-crypto-providers-23";
+export const PYTHON_CONTEXT_VERSION = "python-crypto-providers-24";
 export type PythonDynamicImport = { path: string; line: number; column: number; importer: string;
   module: string; status: "resolved" | "unresolved"; reason: string };
 export type PythonDynamicDispatch = { path: string; line: number; column: number; dispatcher: string;
@@ -24,7 +24,7 @@ export type PythonFlowSummary = { resolvedCalls: number; unresolvedCalls: number
   interproceduralCalls: number; skippedCalls: Record<string, number>; limitReached: boolean;
   dynamicImports: PythonDynamicImport[]; dynamicDispatch: PythonDynamicDispatch[];
   classDefinitions: PythonClassDefinition[]; methodResolution: PythonMethodResolution[]; superResolution: PythonSuperResolution[] };
-type ResolvedCall = { kdfParameters?:KdfInput; path?: string; algorithm: string; resolvedCallee: string; matchedText: string;
+type ResolvedCall = { jwt?:NonNullable<Finding["dataFlow"]>["jwt"]; kdfParameters?:KdfInput; path?: string; algorithm: string; resolvedCallee: string; matchedText: string;
   operation?:NonNullable<Finding["dataFlow"]>["operation"];algorithmStatus?:"known-family"|"unresolved-key-type";
   keySizeStatus?:"unverified"|"literal-configuration";keySizeBits?:number;
   start: { line: number; column: number }; end: { line: number; column: number };
@@ -139,7 +139,7 @@ export async function annotatePython(source: string, executable: string, finding
     const rule = DETECTION_RULES.find(item => item.name === call.algorithm);
     if (!rule || typeof call.matchedText !== "string") continue;
     const declaredBody = call.evidence.some(step => step.kind === "declared-body-only");
-    const dataFlow = { ...(call.operation==="key-derivation"?{kdf:analyzeKdf(call.algorithm,call.kdfParameters||{})}:{}),resolvedCallee: call.resolvedCallee, algorithm: call.algorithm, evidence: call.evidence,
+    const dataFlow = { ...(call.jwt ? {jwt:call.jwt} : {}), ...(call.operation==="key-derivation"?{kdf:analyzeKdf(call.algorithm,call.kdfParameters||{})}:{}),resolvedCallee: call.resolvedCallee, algorithm: call.algorithm, evidence: call.evidence,
       ...(call.operation?{operation:call.operation,algorithmStatus:call.algorithmStatus,keySizeStatus:call.keySizeStatus,
         ...(call.keySizeBits!==undefined?{keySizeBits:call.keySizeBits}:{})}:{}),
       conditional: call.conditional, callChains: call.callChains, projectHash: project?.hash, method: declaredBody ? "python-declared-body-inventory" : "bounded-python-static-flow" };

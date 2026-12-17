@@ -127,6 +127,95 @@ PROVIDER_FACTORIES = {path.rsplit(".", 1)[0]: path.rsplit(".", 1)[0] for path in
 PROVIDER_FACTORIES["nacl.signing.SigningKey.generate"] = "nacl.signing.SigningKey"
 
 
+JWT_ALGORITHMS = {"none", "HS256", "HS384", "HS512", "RS256", "RS384", "RS512",
+                  "ES256", "ES256K", "ES384", "ES512", "PS256", "PS384", "PS512", "EdDSA"}
+JWT_CLAIMS = ("exp", "nbf", "iat", "aud", "iss", "sub", "jti")
+
+
+def jwt_configuration(node, encoding, literal):
+    """Report explicit call-site settings only. Never export user-controlled strings."""
+    unknown = object()
+    args = {item.arg: item.value for item in node.keywords}
+
+    def argument(name, index=None):
+        if index is not None and len(node.args) > index:
+            if name in args or any(isinstance(arg, ast.Starred) for arg in node.args[:index+1]):
+                return unknown
+            return literal(node.args[index])
+        if name in args:
+            return literal(args[name])
+        if None in args or (index is not None and any(isinstance(arg, ast.Starred) for arg in node.args)):
+            return unknown
+        return None
+
+    def setting(mapping, name):
+        if mapping is None or (isinstance(mapping, ast.Constant) and mapping.value is None):
+            return None
+        if not isinstance(mapping, ast.Dict) or len(mapping.keys) > 64:
+            return unknown
+        result = None
+        for key, item in zip(mapping.keys, mapping.values):
+            if not isinstance(key, ast.Constant):
+                result = unknown
+            elif key.value == name:
+                result = item
+        return result
+
+    def names(expr, allowed, single=False):
+        if expr is None:
+            return "omitted", []
+        if single or isinstance(expr, ast.Constant):
+            items = [expr]
+        elif isinstance(expr, (ast.List, ast.Tuple)) and len(expr.elts) <= 32:
+            items = expr.elts
+        else:
+            return "unknown", []
+        known = [item.value for item in items if isinstance(item, ast.Constant)
+                 and isinstance(item.value, str) and item.value in allowed]
+        return ("explicit" if len(known) == len(items) else "unknown"), known
+
+    def flag(expr):
+        if expr is None:
+            return "omitted"
+        if isinstance(expr, ast.Constant) and type(expr.value) is bool:
+            return "enabled" if expr.value else "disabled"
+        return "unknown"
+
+    algorithm = argument("algorithm" if encoding else "algorithms", 2)
+    if encoding:
+        header = setting(argument("headers", 3), "alg")
+        if header is not None:
+            algorithm = header
+    status, algorithms = names(algorithm, JWT_ALGORITHMS, encoding)
+    warnings = []
+    if "none" in algorithms:
+        warnings.append("unsigned-algorithm-selected")
+    result = dict(algorithmSelection=status, algorithms=algorithms, warnings=warnings)
+    if encoding:
+        return result
+
+    options = argument("options", 3)
+    signature = flag(setting(options, "verify_signature"))
+    if signature == "disabled":
+        warnings.append("signature-verification-disabled")
+    checks = {claim: flag(setting(options, "verify_" + claim)) for claim in JWT_CLAIMS}
+    for claim, state in checks.items():
+        if state == "disabled":
+            warnings.append("claim-check-disabled-" + claim)
+    required_status, required = names(setting(options, "require"), JWT_CLAIMS)
+    targets = {}
+    for name in ("audience", "issuer", "subject"):
+        target = argument(name)
+        if target is None and (len(node.args) > 4 or any(isinstance(a, ast.Starred) for a in node.args)):
+            target = unknown  # Later positional parameters differ by provider version.
+        targets[name] = ("omitted" if target is None else "unknown" if target is unknown else
+                         "null" if isinstance(target, ast.Constant) and target.value is None else "supplied")
+    result.update(verifySignature=signature, claimChecks=checks, requiredClaims=required,
+                  requiredClaimsStatus=required_status, claimArguments=targets,
+                  strictAudience=flag(setting(options, "strict_aud")))
+    return result
+
+
 def external_provider(module, project=None):
     if module not in CRYPTOGRAPHY_MODULES and module not in ("hashlib", "hmac", "importlib", "builtins"):
         return False
@@ -213,7 +302,10 @@ def analyze_flow(tree, text, filename="", project=None):
 
     parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
     dictionary_assignments = {}
+    name_reads = {}
     for item in ast.walk(tree):
+        if isinstance(item, ast.Name) and isinstance(item.ctx, ast.Load):
+            name_reads[item.id] = name_reads.get(item.id, 0) + 1
         if isinstance(item, ast.Assign) and len(item.targets) == 1 and isinstance(item.targets[0], ast.Name):
             dictionary_assignments[item.targets[0].id] = item
 
@@ -837,6 +929,32 @@ def analyze_flow(tree, text, filename="", project=None):
         prefix = lines[line - 1].encode("utf-8")[:byte].decode("utf-8")
         return {"line": line, "column": len(prefix.encode("utf-16-le")) // 2 + 1}
 
+    def jwt_literal(expr):
+        # Only single-use, same-block declarations. Any other read may escape or mutate.
+        if not isinstance(expr, ast.Name) or name_reads.get(expr.id) != 1 or integer_writes.get(expr.id) != 1:
+            return expr
+        declaration = dictionary_assignments.get(expr.id)
+        if not declaration or declaration.lineno >= expr.lineno:
+            return expr
+        statement = expr
+        while statement in parents and not isinstance(statement, ast.stmt):
+            if isinstance(statement, (ast.Lambda, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+                return expr
+            statement = parents[statement]
+        scope = parents.get(declaration)
+        if not isinstance(scope, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef)) or parents.get(statement) is not scope:
+            return expr
+        if not isinstance(statement, (ast.Expr, ast.Return, ast.Assign, ast.AnnAssign)):
+            return expr
+        for item in scope.body:
+            runtime["steps"] += 1
+            if runtime["steps"] > 20000:
+                runtime["limitReached"] = True
+                return expr
+            if declaration.lineno < item.lineno < statement.lineno and not isinstance(item, ast.Assign):
+                return expr
+        return declaration.value
+
     def inspect_call(node, env, conditional):
         binding = resolve(node.func, env)
         if not binding or binding["kind"] not in ("symbol", "provider-method"):
@@ -872,6 +990,7 @@ def analyze_flow(tree, text, filename="", project=None):
             api = dict(operation=operation, algorithmStatus="known-family", keySizeStatus="unverified")
             if algorithm == "PyJWT API":
                 api["algorithmStatus"] = "unresolved-key-type"
+                api["jwt"] = jwt_configuration(node, operation == "token-encoding", jwt_literal)
             if operation == "key-derivation":
                 parameters = {}
                 expanded = []

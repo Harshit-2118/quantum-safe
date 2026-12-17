@@ -1562,6 +1562,208 @@
                       "type": "string",
                       "pattern": "\\S"
                     },
+                    "jwt": {
+                      "type": "object",
+                      "properties": {
+                        "algorithmSelection": {
+                          "enum": [
+                            "explicit",
+                            "unknown",
+                            "omitted"
+                          ]
+                        },
+                        "algorithms": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "none",
+                              "HS256",
+                              "HS384",
+                              "HS512",
+                              "RS256",
+                              "RS384",
+                              "RS512",
+                              "ES256",
+                              "ES256K",
+                              "ES384",
+                              "ES512",
+                              "PS256",
+                              "PS384",
+                              "PS512",
+                              "EdDSA"
+                            ]
+                          },
+                          "minItems": 0
+                        },
+                        "warnings": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "unsigned-algorithm-selected",
+                              "signature-verification-disabled",
+                              "claim-check-disabled-exp",
+                              "claim-check-disabled-nbf",
+                              "claim-check-disabled-iat",
+                              "claim-check-disabled-aud",
+                              "claim-check-disabled-iss",
+                              "claim-check-disabled-sub",
+                              "claim-check-disabled-jti"
+                            ]
+                          },
+                          "minItems": 0
+                        },
+                        "verifySignature": {
+                          "enum": [
+                            "enabled",
+                            "disabled",
+                            "unknown",
+                            "omitted"
+                          ]
+                        },
+                        "strictAudience": {
+                          "enum": [
+                            "enabled",
+                            "disabled",
+                            "unknown",
+                            "omitted"
+                          ]
+                        },
+                        "claimChecks": {
+                          "type": "object",
+                          "properties": {
+                            "exp": {
+                              "enum": [
+                                "enabled",
+                                "disabled",
+                                "unknown",
+                                "omitted"
+                              ]
+                            },
+                            "nbf": {
+                              "enum": [
+                                "enabled",
+                                "disabled",
+                                "unknown",
+                                "omitted"
+                              ]
+                            },
+                            "iat": {
+                              "enum": [
+                                "enabled",
+                                "disabled",
+                                "unknown",
+                                "omitted"
+                              ]
+                            },
+                            "aud": {
+                              "enum": [
+                                "enabled",
+                                "disabled",
+                                "unknown",
+                                "omitted"
+                              ]
+                            },
+                            "iss": {
+                              "enum": [
+                                "enabled",
+                                "disabled",
+                                "unknown",
+                                "omitted"
+                              ]
+                            },
+                            "sub": {
+                              "enum": [
+                                "enabled",
+                                "disabled",
+                                "unknown",
+                                "omitted"
+                              ]
+                            },
+                            "jti": {
+                              "enum": [
+                                "enabled",
+                                "disabled",
+                                "unknown",
+                                "omitted"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "exp",
+                            "nbf",
+                            "iat",
+                            "aud",
+                            "iss",
+                            "sub",
+                            "jti"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "requiredClaims": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "exp",
+                              "nbf",
+                              "iat",
+                              "aud",
+                              "iss",
+                              "sub",
+                              "jti"
+                            ]
+                          },
+                          "minItems": 0
+                        },
+                        "requiredClaimsStatus": {
+                          "enum": [
+                            "explicit",
+                            "unknown",
+                            "omitted"
+                          ]
+                        },
+                        "claimArguments": {
+                          "type": "object",
+                          "properties": {
+                            "issuer": {
+                              "enum": [
+                                "supplied",
+                                "null",
+                                "unknown",
+                                "omitted"
+                              ]
+                            },
+                            "audience": {
+                              "enum": [
+                                "supplied",
+                                "null",
+                                "unknown",
+                                "omitted"
+                              ]
+                            },
+                            "subject": {
+                              "enum": [
+                                "supplied",
+                                "null",
+                                "unknown",
+                                "omitted"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "issuer",
+                            "audience",
+                            "subject"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "algorithmSelection",
+                        "algorithms",
+                        "warnings"
+                      ],
+                      "additionalProperties": false
+                    },
                     "kdf": {
                       "type": "object",
                       "properties": {

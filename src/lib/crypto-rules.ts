@@ -23,11 +23,21 @@ export interface DetectionRule {
   contentProvenance?: { version: string; license: string; method: string };
 }
 
+type JwtSetting = "enabled" | "disabled" | "unknown" | "omitted";
+type JwtSelection = "explicit" | "unknown" | "omitted";
+export type JwtAnalysis = {
+  algorithmSelection: JwtSelection; algorithms: string[]; warnings: string[];
+  verifySignature?: JwtSetting; strictAudience?: JwtSetting;
+  claimChecks?: Record<"exp"|"nbf"|"iat"|"aud"|"iss"|"sub"|"jti", JwtSetting>;
+  requiredClaims?: string[]; requiredClaimsStatus?: JwtSelection;
+  claimArguments?: Record<"issuer"|"audience"|"subject", "supplied"|"null"|"unknown"|"omitted">;
+};
+
 export interface Finding {
   column?: number;
   sourceContext?: { kind: string; analyzerVersion: string; parserVersion: string };
   dataFlow?: { resolvedCallee: string; algorithm: string; evidence: { path?: string; line: number; kind: string }[];
-    kdf?:KdfAnalysis;operation?:CryptoOperation;algorithmStatus?:"known-family"|"unresolved-key-type";
+    jwt?:JwtAnalysis;kdf?:KdfAnalysis;operation?:CryptoOperation;algorithmStatus?:"known-family"|"unresolved-key-type";
     keySizeStatus?:"unverified"|"literal-configuration";keySizeBits?:number;
     projectHash?: string;
     callChains?: { path?: string; functionPath?: string; line: number; functionLine: number }[][];
