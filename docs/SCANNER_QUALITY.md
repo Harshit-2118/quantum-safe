@@ -450,3 +450,24 @@ language), each `N=16384, r=8, p=5, outputBytes=32`, with config/caller/helper
 provenance and purpose unknown. Pinned API evaluation remains 35/35 selected
 sites, 0/17 negative-span failures and 191 candidates; independent accuracy stays
 unknown. Freeze and handoff checks passed without opening holdout source.
+
+### Python provider coverage, December 17, 2026
+
+The python-crypto-providers-22 analyzer follows imported Crypto and Cryptodome
+names for RSA.generate, ECC.generate, AES.new with resolved AES.MODE_GCM,
+ChaCha20_Poly1305.new, PBKDF2 and scrypt. RSA uses the bits argument.
+KDF extraction uses provider-specific parameter names and positions. The
+PBKDF2 digest and omitted defaults remain unknown. Other AES modes are
+unresolved by this API classifier.
+
+PyNaCl coverage includes SigningKey.generate and PrivateKey.generate, plus
+SigningKey and VerifyKey construction. Constructors indicate configuration.
+Instance sign/verify calls, Box and SecretBox remain outside this increment.
+Import paths provide source evidence only. The Crypto namespace alone cannot
+distinguish PyCryptodome from another package using the same namespace.
+
+The authored providers.py CLI fixture yielded all ten expected calls.
+npm run test:api covers both namespaces, aliases, shadowing, provider mutation,
+mode discrimination and KDF argument extraction. The separate pinned evaluation
+still resolves 35/35 selected sites with zero failures in 17 negative spans.
+Independent review remains pending and the reserved holdout remains unopened.

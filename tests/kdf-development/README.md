@@ -40,3 +40,8 @@ Both scrypt fixtures now obtain their mapping from a named factory with constant
 arguments, then pass the result through an alias into a helper. Factory-return
 provenance is asserted in regression tests. Counts and numeric expectations stay
 unchanged; target code is never executed.
+
+The December 17 providers.py fixture adds ten Python API calls, including two
+KDF sites, to the original five KDF sites. Run npm run test:api for the
+provider assertions. The fixture is parsed as source and needs no installed
+crypto packages.

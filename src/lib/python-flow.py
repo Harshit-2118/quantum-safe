@@ -57,6 +57,37 @@ CRYPTO_APIS = {
 }
 
 
+# Bound source operations only. Keep module imports separate from class members.
+for provider in ("Crypto", "Cryptodome"):
+    for suffix, rule, operation in (
+        ("PublicKey.RSA.generate", "RSA key generation", "key-generation"),
+        ("PublicKey.ECC.generate", "EC key generation", "key-generation"),
+        ("Cipher.AES.new", "AES-GCM", "aead-configuration"),
+        ("Cipher.ChaCha20_Poly1305.new", "ChaCha20-Poly1305", "aead-configuration"),
+        ("Protocol.KDF.PBKDF2", "PBKDF2 API", "key-derivation"),
+        ("Protocol.KDF.scrypt", "scrypt API", "key-derivation"),
+    ):
+        path = provider + "." + suffix
+        CRYPTO_APIS[path] = (rule, operation)
+        parts = path.split(".")
+        for index in range(1, len(parts)):
+            module = ".".join(parts[:index])
+            CRYPTOGRAPHY_MODULES.add(module)
+            MODULE_ATTRIBUTES.setdefault(module, set()).add(parts[index])
+    MODULE_ATTRIBUTES[provider + ".Cipher.AES"].add("MODE_GCM")
+
+CRYPTOGRAPHY_MODULES.update(("nacl", "nacl.public", "nacl.signing"))
+MODULE_ATTRIBUTES["nacl"] = {"public", "signing"}
+for module, key_class, family in (("nacl.public", "PrivateKey", "X25519"),
+                                  ("nacl.signing", "SigningKey", "Ed25519")):
+    MODULE_ATTRIBUTES.setdefault(module, set()).add(key_class)
+    MODULE_ATTRIBUTES[module + "." + key_class] = {"generate"}
+    CRYPTO_APIS[module + "." + key_class + ".generate"] = (family, "key-generation")
+MODULE_ATTRIBUTES["nacl.signing"].add("VerifyKey")
+CRYPTO_APIS["nacl.signing.SigningKey"] = ("Ed25519", "signature-configuration")
+CRYPTO_APIS["nacl.signing.VerifyKey"] = ("Ed25519", "verification-configuration")
+
+
 def external_provider(module, project=None):
     if module not in CRYPTOGRAPHY_MODULES and module not in ("hashlib", "hmac", "importlib", "builtins"):
         return False
@@ -176,7 +207,7 @@ def analyze_flow(tree, text, filename="", project=None):
             return True
         call = parent if isinstance(parent, ast.Call) else parents.get(parent) if isinstance(parent, ast.keyword) else None
         target = resolve(call.func, env) if isinstance(call, ast.Call) else None
-        if isinstance(parent, ast.keyword) and parent.arg is None and target and target["kind"] == "symbol" and target["value"] in ("hashlib.scrypt", "hashlib.pbkdf2_hmac"):
+        if isinstance(parent, ast.keyword) and parent.arg is None and target and target["kind"] == "symbol" and CRYPTO_APIS.get(target["value"], (None, None))[1] == "key-derivation":
             return True
         if target and target["kind"] == "function":
             state = project.load(target["value"][0]) if project and target["value"][0] != filename else None
@@ -235,7 +266,7 @@ def analyze_flow(tree, text, filename="", project=None):
             if isinstance(parent, ast.keyword) and parent.arg is None:
                 call = parents.get(parent)
                 target = resolve(call.func, env) if isinstance(call, ast.Call) else None
-                if target and target["kind"] == "symbol" and target["value"] in ("hashlib.scrypt", "hashlib.pbkdf2_hmac"):
+                if target and target["kind"] == "symbol" and CRYPTO_APIS.get(target["value"], (None, None))[1] == "key-derivation":
                     continue
             call = parent if isinstance(parent, ast.Call) else parents.get(parent) if isinstance(parent, ast.keyword) else None
             target = resolve(call.func, env) if isinstance(call, ast.Call) else None
@@ -770,6 +801,15 @@ def analyze_flow(tree, text, filename="", project=None):
         kdf_trace = []
         if callee in CRYPTO_APIS:
             algorithm, operation = CRYPTO_APIS[callee]
+            pycrypto = callee.startswith(("Crypto.", "Cryptodome."))
+            if callee.endswith(".Cipher.AES.new"):
+                modes = [kw.value for kw in node.keywords if kw.arg == "mode"] + node.args[1:2]
+                mode = resolve(modes[0], env) if len(modes) == 1 else None
+                if (not mode or mode["kind"] != "symbol" or mode["value"] != callee[:-3] + "MODE_GCM"
+                        or any(isinstance(arg, ast.Starred) for arg in node.args) or any(kw.arg is None for kw in node.keywords)):
+                    unresolved.add((filename, node.lineno, node.col_offset))
+                    return
+                argument = mode
             api = dict(operation=operation, algorithmStatus="known-family", keySizeStatus="unverified")
             if operation == "key-derivation":
                 parameters = {}
@@ -799,19 +839,25 @@ def analyze_flow(tree, text, filename="", project=None):
                         if id(value_node) in dictionary_bindings:
                             return dictionary_bindings[id(value_node)]
                         return kdf_resolve(value_node, env)
-                    pb = callee == "hashlib.pbkdf2_hmac"
-                    for field, name, index in (("iterations", "iterations", 3), ("outputBytes", "dklen", 4)) if pb else (("outputBytes", "dklen", None), ("N", "n", None), ("r", "r", None), ("p", "p", None)):
+                    pb = algorithm == "PBKDF2 API"
+                    if pycrypto:
+                        fields = (("iterations", "count", 3), ("outputBytes", "dkLen", 2)) if pb else (
+                            ("outputBytes", "key_len", 2), ("N", "N", 3), ("r", "r", 4), ("p", "p", 5))
+                    else:
+                        fields = (("iterations", "iterations", 3), ("outputBytes", "dklen", 4)) if pb else (
+                            ("outputBytes", "dklen", None), ("N", "n", None), ("r", "r", None), ("p", "p", None))
+                    for field, name, index in fields:
                         value_node = selected(name, index)
                         observed = parameter_value(value_node)
                         if observed and observed["kind"] == "integer":
                             parameters[field] = observed["value"]
                             kdf_trace.extend(observed["trace"])
-                    digest_node = selected("hash_name", 0) if pb else None
+                    digest_node = selected("hash_name", 0) if pb and not pycrypto else None
                     digest_value = parameter_value(digest_node)
                     if digest_value and digest_value["kind"] == "literal":
                         parameters["digest"] = digest_value["value"]
                         kdf_trace.extend(digest_value["trace"])
-                    salt_node = selected("salt", 2 if pb else None)
+                    salt_node = selected("salt", 1 if pycrypto else 2 if pb else None)
                     salt_value = parameter_value(salt_node)
                     if salt_value and salt_value["kind"] == "byte-literal":
                         parameters.update(saltLiteral=True, saltBytes=len(salt_value["value"]) // 2)
@@ -832,7 +878,8 @@ def analyze_flow(tree, text, filename="", project=None):
                 api["kdfParameters"] = parameters
                 api["kdfDependencies"] = list(kdf_dependencies)
             if algorithm == "RSA key generation" and not any(isinstance(arg, ast.Starred) for arg in node.args) and not any(kw.arg is None for kw in node.keywords):
-                sizes = [kw.value for kw in node.keywords if kw.arg == "key_size"] + ([node.args[1]] if len(node.args) > 1 else [])
+                size_name, index = ("bits", 0) if pycrypto else ("key_size", 1)
+                sizes = [kw.value for kw in node.keywords if kw.arg == size_name] + node.args[index:index + 1]
                 if len(sizes) == 1 and isinstance(sizes[0], ast.Constant) and type(sizes[0].value) is int and 512 <= sizes[0].value <= 65536:
                     bits = sizes[0].value
                     api.update(keySizeBits=bits, keySizeStatus="literal-configuration")
