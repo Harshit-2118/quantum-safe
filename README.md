@@ -1,8 +1,8 @@
 # QuantumSafe Scanner 🔬
 
-**Post-Quantum Cryptography (PQC) Risk Scanner & Migration Advisor**
+Inventory cryptographic operations in a codebase and plan a migration to post-quantum cryptography. The local CLI traces supported Python and JavaScript/TypeScript calls across files without executing the scanned project. It reports skipped inputs and can [export a restricted JSON report](docs/REPORTS_AND_ACTIONS.md#restricted-sharing) that omits source code and paths.
 
-Scan source code and configuration files for weak, quantum-vulnerable cryptographic algorithms and get actionable, NIST-aligned migration guidance — including a multi-factor **Quantum Readiness Score**.
+**What changed in the analyzer?** It now traces arguments through JavaScript helpers, identifying two previously missed algorithm choices at a shared call. The scanner now finds 14 of 14 labeled operations, up from 12, across [five pinned development files](docs/SCANNER_QUALITY.md). Independent review is pending. These results do not measure precision on new projects. A high readiness score cannot establish that a deployment is protected.
 
 Built with **Next.js 16 · TypeScript · Tailwind CSS 4 · shadcn/ui · Recharts**.
 
@@ -11,18 +11,7 @@ Built with **Next.js 16 · TypeScript · Tailwind CSS 4 · shadcn/ui · Recharts
 
 [Platform validation results](docs/VALIDATION.md)
 
-Current priority: [scanner quality and language coverage](docs/SCANNER_QUALITY.md),
-starting with Python and JavaScript/TypeScript. See the
-[two-minute walkthrough](docs/SCANNER_DEMO.md) and reproducible pinned-source benchmark.
-Other languages currently have pattern coverage, not equivalent semantic support.
-The earlier [MVP acceptance ledger](docs/MVP_ACCEPTANCE.md) remains historical evidence. CLI inventory
-schema 1.13 adds [migration action records, contract validation and restricted
-redacted exports](docs/REPORTS_AND_ACTIONS.md). Independent reproduction and a
-real deployed PQ migration remain explicit gates. The
-[live pilot checkpoint](docs/PILOT_ACCEPTANCE.md) records deployed logging and
-[verified live URL/no-store fixes](docs/LIVE_PRIVACY_ACCEPTANCE.md), with observed
-runtime and scoped Chrome/API compatibility. The Render HTTP ingress and final
-application-image digest remain blocked; full client/retention acceptance is open.
+Start with the [two-minute walkthrough](docs/SCANNER_DEMO.md). Python syntax analysis requires the CLI opt-in. Other languages beyond Python and JavaScript/TypeScript currently rely on patterns. The [pilot checkpoint](docs/PILOT_ACCEPTANCE.md) and [privacy checks](docs/LIVE_PRIVACY_ACCEPTANCE.md) document deployment limits, including HTTP ingress and application image identity. Independent reproduction and a deployed post-quantum migration remain open. See also the [earlier MVP record](docs/MVP_ACCEPTANCE.md).
 
 ---
 
