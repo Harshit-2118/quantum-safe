@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Bounded source-only import and value flow for supported digest calls."""
 import ast
+import re
 
 HASHES = {
     "md4": "MD4", "md5": "MD5", "sha1": "SHA-1", "sha224": "SHA-224",
@@ -96,7 +97,7 @@ MODULE_ATTRIBUTES.update({
     "jwt": {"encode", "decode", "decode_complete", "PyJWT"},
     "bcrypt": {"gensalt", "hashpw", "checkpw"},
     "argon2": {"PasswordHasher", "low_level"},
-    "argon2.low_level": {"hash_secret", "hash_secret_raw", "verify_secret"},
+    "argon2.low_level": {"Type", "hash_secret", "hash_secret_raw", "verify_secret"},
 })
 CRYPTOGRAPHY_MODULES.update(("nacl.secret", "jwt", "bcrypt", "argon2", "argon2.low_level"))
 CRYPTO_APIS.update({
@@ -955,6 +956,59 @@ def analyze_flow(tree, text, filename="", project=None):
                 return expr
         return declaration.value
 
+    def password_parameters(node, env, callee, receiver=None):
+        # Never serialize a password, encoded digest or salt.
+        def argument(name, index=None):
+            supplied = [kw.value for kw in node.keywords if kw.arg == name]
+            if index is not None and len(node.args) > index:
+                if any(isinstance(arg, ast.Starred) for arg in node.args[:index + 1]):
+                    return None
+                supplied.append(node.args[index])
+            return supplied[0] if len(supplied) == 1 else None
+
+        def number(name, index):
+            found = kdf_resolve(argument(name, index), env)
+            return found["value"] if found and found["kind"] == "integer" else None
+
+        if callee.endswith((".checkpw", ".verify", ".verify_secret")):
+            return {"saltSource": "encoded-hash"}
+        if callee == "bcrypt.gensalt":
+            return {"rounds": number("rounds", 0), "saltSource": "generated"}
+        constructor = callee == "argon2.PasswordHasher"
+        if constructor or callee.startswith("argon2.low_level."):
+            offset = 0 if constructor else 2
+            variant = kdf_resolve(argument("type", 6), env)
+            types = {"argon2.low_level.Type." + name: "Argon2" + name.lower() for name in ("I", "D", "ID")}
+            params = {"timeCost": number("time_cost", offset), "memoryKiB": number("memory_cost", offset + 1),
+                      "parallelism": number("parallelism", offset + 2), "outputBytes": number("hash_len", offset + 3),
+                      "variant": types.get(variant["value"]) if variant and variant["kind"] == "symbol" else None}
+            if constructor:
+                params["saltBytes"] = number("salt_len", 4)
+                return params
+        else:
+            params = dict(runtime.get("argonSettings", {}).get(receiver, {}))
+        if callee.endswith(".check_needs_rehash"):
+            return dict(params, saltSource="rehash-target")
+        high_level = callee == "argon2.PasswordHasher.hash"
+        salt = argument("salt", None if high_level else 1)
+        if high_level and ((salt is None and not any(k.arg is None for k in node.keywords))
+                           or (isinstance(salt, ast.Constant) and salt.value is None)):
+            return dict(params, saltSource="provider-managed")
+        params.pop("saltBytes", None)
+        source = kdf_resolve(salt, env)
+        if source and source["kind"] == "bcrypt-salt" and callee == "bcrypt.hashpw":
+            return dict(rounds=source["value"], saltSource="generated")
+        if source and source["kind"] == "byte-literal":
+            raw = bytes.fromhex(source["value"])
+            if callee == "bcrypt.hashpw":
+                match = re.fullmatch(rb"\$2[aby]\$(\d\d)\$[./A-Za-z0-9]{22}(?:[./A-Za-z0-9]{31})?", raw)
+                if match:
+                    params["rounds"] = int(match.group(1))
+            else:
+                params["saltBytes"] = len(raw)
+            return dict(params, saltSource="literal")
+        return dict(params, saltSource="unknown")
+
     def inspect_call(node, env, conditional):
         binding = resolve(node.func, env)
         if not binding or binding["kind"] not in ("symbol", "provider-method"):
@@ -988,6 +1042,9 @@ def analyze_flow(tree, text, filename="", project=None):
                     return
                 argument = mode
             api = dict(operation=operation, algorithmStatus="known-family", keySizeStatus="unverified")
+            if algorithm in ("bcrypt API", "Argon2 API"):
+                settings = password_parameters(node, env, callee, binding["value"][1] if binding["kind"] == "provider-method" else None)
+                api["passwordParameters"] = {k: v for k, v in settings.items() if v is not None}
             if algorithm == "PyJWT API":
                 api["algorithmStatus"] = "unresolved-key-type"
                 api["jwt"] = jwt_configuration(node, operation == "token-encoding", jwt_literal)
@@ -1512,8 +1569,15 @@ def analyze_flow(tree, text, filename="", project=None):
             call_values[(id(env), id(node))] = imported if imported is not None else dispatched if dispatched is not None else proxy if proxy is not None else invoke(node, binding, env)
             if binding and binding["kind"] == "symbol" and binding["value"] in PROVIDER_FACTORIES:
                 provider = PROVIDER_FACTORIES[binding["value"]]
-                call_values[(id(env), id(node))] = value("provider-instance", (provider, object()),
+                identity = object()
+                if provider == "argon2.PasswordHasher":
+                    runtime.setdefault("argonSettings", {})[identity] = password_parameters(node, env, provider)
+                call_values[(id(env), id(node))] = value("provider-instance", (provider, identity),
                                                          binding["trace"] + [evidence(node, "provider-construction")])
+            if (binding and binding["kind"] == "symbol" and binding["value"] == "bcrypt.gensalt"
+                    and "bcrypt" not in runtime.get("mutatedRoots", set())):
+                rounds = password_parameters(node, env, "bcrypt.gensalt")["rounds"]
+                call_values[(id(env), id(node))] = value("bcrypt-salt", rounds, binding["trace"] + [evidence(node, "salt-generation")])
             guard_type = resolve(node.args[1], env) if len(node.args) == 2 and not node.keywords else None
             pure_type_guard = (binding and binding["kind"] == "symbol" and
                                binding["value"] in ("builtins.isinstance", "builtins.issubclass") and guard_type and
@@ -1719,6 +1783,12 @@ def flow_result(runtime):
         if key not in unique:
             unique[key] = call
         else:
+            if "passwordParameters" in call:
+                previous = unique[key]["passwordParameters"]
+                current = call["passwordParameters"]
+                shared = {k: v for k, v in previous.items() if current.get(k) == v}
+                shared.setdefault("saltSource", "unknown")
+                unique[key]["passwordParameters"] = shared
             if "kdfParameters" in call:
                 previous = unique[key]
                 previous["kdfDependencies"] = list(set(previous.get("kdfDependencies", [])) | set(call.get("kdfDependencies", [])))

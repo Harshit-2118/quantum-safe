@@ -485,7 +485,7 @@ The import path cannot prove package identity. Token decoding leaves the key
 type unresolved even when the source disables signature verification.
 bcrypt gensalt, hashpw and checkpw and argon2 PasswordHasher hash, verify,
 check_needs_rehash and low_level hash_secret, hash_secret_raw and verify_secret
-are inventory observations. Work factors and runtime verification are unassessed.
+are inventory observations. The parameter checks below extend this inventory. Runtime verification remains unassessed.
 
 Run npm run test:api for regression checks. The source-only development fixture
 tests/kdf-development/instances.py covers 18 calls. The separate pinned
@@ -500,3 +500,46 @@ has seven call sites. The CLI emits five warnings across four calls in that
 fixture. Separate regressions cover mutation, dynamic arguments, omitted
 settings and shadowed modules. The pinned API benchmark still measures call
 resolution separately. The 40-project holdout remains unopened.
+
+### Password hashing parameters
+
+Run the following with Python syntax enabled. Inspect dataFlow.password on each
+inventory location, or omit the JSON option to read inline warnings.
+
+~~~sh
+npm run --silent scan -- tests/kdf-development --python-syntax python --format json
+~~~
+
+The password_settings.py development fixture has 14 calls. The CLI separates
+nested salt generation from hashing, so one configuration may appear at both
+sites. Warnings are review prompts and carry no quantum readiness credit.
+
+| Operation | Evidence and limits |
+| --- | --- |
+| bcrypt.gensalt and hashpw | Explicit rounds follow generated salts through simple aliases. Recognized literal bcrypt salts yield a cost. Costs below 10 prompt review for password storage. |
+| PasswordHasher.hash | Explicit constructor settings follow the receiver. Memory is in KiB. A supplied salt replaces the configured generation length. |
+| check_needs_rehash | Parameters describe the target policy. |
+| checkpw, verify and verify_secret | The encoded hash controls verification. The scanner leaves its work factors unknown. |
+| hash_secret and hash_secret_raw | Reports supported explicit variant, time, memory, parallelism, output and salt lengths. Raw derivation skips storage profile recommendations. |
+
+Literal salts trigger a reuse review. Their presence alone cannot prove reuse.
+The new fields omit salt contents, passwords and encoded hashes. Omitted
+parameters, unsupported expressions and dynamic spreads can leave values
+unresolved. No provider defaults are assumed. The scanner cannot determine
+whether a call protects production passwords or benchmark a deployment.
+
+The [OWASP password storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+informs the bcrypt threshold and five alternative Argon2id memory/time profiles.
+Profile comparison requires explicit single-lane settings and known time and
+memory. For an unresolved variant the warning is conditional on Argon2id.
+Other lane counts still receive basic validity checks. See
+[RFC 9106](https://www.rfc-editor.org/rfc/rfc9106.html#section-3.1),
+[libargon2 limits](https://github.com/P-H-C/phc-winner-argon2/blob/master/include/argon2.h),
+[bcrypt](https://pypi.org/project/bcrypt/) and
+[argon2-cffi](https://argon2-cffi.readthedocs.io/en/stable/api.html).
+
+Run npm run test:api for regressions. The separate development benchmark
+retained 35/35 selected calls and zero failures across 17 negative spans.
+Separating nested calls also surfaced a ChaCha20Poly1305.generate_key site
+in the pinned cryptography sample, bringing review candidates to 192.
+Independent review remains pending. The reserved holdout remains unopened.

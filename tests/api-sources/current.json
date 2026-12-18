@@ -8,7 +8,7 @@
   },
   "implementation": {
     "status": "available",
-    "commit": "e4607c74428f55223befb6baa4ff104f035d82a3",
+    "commit": "73fe17cb5b13fba4f6eb1e6fe2ff0f19d167260b",
     "dirty": true
   },
   "rulesSha256": "1001790afae5857c437221352bcfd92ed99d042166f019088252d0852eea5d5b",
@@ -18,7 +18,7 @@
   "metrics": {
     "negativeSites": 17,
     "negativeSiteFailures": 0,
-    "reviewCandidates": 191,
+    "reviewCandidates": 192,
     "files": 8,
     "labeledApiSites": 35,
     "resolvedExpectedApiSites": 35,
@@ -170,7 +170,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "import",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -190,7 +190,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -210,7 +210,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -230,7 +230,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -250,7 +250,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -291,7 +291,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -311,7 +311,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -331,7 +331,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -351,7 +351,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -371,7 +371,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -391,7 +391,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -3080,7 +3080,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3131,16 +3131,16 @@
           "rationale": null
         },
         {
-          "candidateId": "9cc58c94f212146e50e046dabfe668192041fc2a97f392e6eda519149c5ae3a9",
+          "candidateId": "8342ac0162862173d1dde916269657914429c68d699f67c3d1320510edeaeb5b",
           "sourceUrl": "https://github.com/pyca/cryptography/blob/94852e345776d257539b88f8b0c81db9162198c3/tests/hazmat/primitives/test_aead.py#L54",
           "sourceBlob": "dbac0b21cab0ebda558376a8cf751a36d4284576",
           "line": 54,
-          "column": 26,
+          "column": 9,
           "rule": "ChaCha20-Poly1305",
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3172,6 +3172,47 @@
           "rationale": null
         },
         {
+          "candidateId": "9cc58c94f212146e50e046dabfe668192041fc2a97f392e6eda519149c5ae3a9",
+          "sourceUrl": "https://github.com/pyca/cryptography/blob/94852e345776d257539b88f8b0c81db9162198c3/tests/hazmat/primitives/test_aead.py#L54",
+          "sourceBlob": "dbac0b21cab0ebda558376a8cf751a36d4284576",
+          "line": 54,
+          "column": 26,
+          "rule": "ChaCha20-Poly1305",
+          "proposedAssessment": "inventory-only",
+          "sourceContext": {
+            "kind": "resolved-call",
+            "analyzerVersion": "python-crypto-providers-25",
+            "parserVersion": "3.11.9"
+          },
+          "dataFlow": {
+            "resolvedCallee": "cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305.generate_key",
+            "algorithm": "ChaCha20-Poly1305",
+            "evidence": [
+              {
+                "line": 16,
+                "kind": "import",
+                "path": "pyca-aead/source.py"
+              },
+              {
+                "line": 54,
+                "kind": "call",
+                "path": "pyca-aead/source.py"
+              }
+            ],
+            "operation": "symmetric-key-generation",
+            "algorithmStatus": "known-family",
+            "keySizeStatus": "unverified",
+            "conditional": true,
+            "callChains": [],
+            "method": "bounded-python-static-flow"
+          },
+          "reviewer": null,
+          "decision": null,
+          "purpose": null,
+          "recommendedAction": null,
+          "rationale": null
+        },
+        {
           "candidateId": "f45cf2e8f6026ae4f304e5802e331e547d9cc617b83ca23f55e027642284efb3",
           "sourceUrl": "https://github.com/pyca/cryptography/blob/94852e345776d257539b88f8b0c81db9162198c3/tests/hazmat/primitives/test_aead.py#L67",
           "sourceBlob": "dbac0b21cab0ebda558376a8cf751a36d4284576",
@@ -3181,7 +3222,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3227,7 +3268,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3273,7 +3314,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3319,7 +3360,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3365,7 +3406,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3411,7 +3452,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3457,7 +3498,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3503,7 +3544,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3549,7 +3590,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3595,7 +3636,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3641,7 +3682,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3687,7 +3728,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3733,7 +3774,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3779,7 +3820,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3825,7 +3866,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3871,7 +3912,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3917,7 +3958,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -3963,7 +4004,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4009,7 +4050,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4055,7 +4096,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4101,7 +4142,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4147,7 +4188,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4193,7 +4234,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4239,7 +4280,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4285,7 +4326,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4331,7 +4372,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4377,7 +4418,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4423,7 +4464,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4469,7 +4510,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4515,7 +4556,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4561,7 +4602,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4607,7 +4648,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4653,7 +4694,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4699,7 +4740,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4745,7 +4786,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4791,7 +4832,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4837,7 +4878,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4883,7 +4924,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4929,7 +4970,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -4975,7 +5016,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5021,7 +5062,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5067,7 +5108,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5113,7 +5154,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5159,7 +5200,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5205,7 +5246,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5251,7 +5292,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5297,7 +5338,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5343,7 +5384,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5389,7 +5430,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5435,7 +5476,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5481,7 +5522,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5527,7 +5568,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5573,7 +5614,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5619,7 +5660,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5665,7 +5706,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5711,7 +5752,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5757,7 +5798,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5803,7 +5844,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5849,7 +5890,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5895,7 +5936,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5941,7 +5982,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -5987,7 +6028,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -6007,7 +6048,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7187,7 +7228,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7207,7 +7248,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "code",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7227,7 +7268,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "code",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7247,7 +7288,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "code",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7267,7 +7308,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "code",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7287,7 +7328,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7307,7 +7348,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7327,7 +7368,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7347,7 +7388,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "comment",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7367,7 +7408,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7387,7 +7428,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -7407,7 +7448,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -8948,7 +8989,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "import",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8968,7 +9009,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -8988,7 +9029,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -9029,7 +9070,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9049,7 +9090,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9069,7 +9110,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -9115,7 +9156,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -9161,7 +9202,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -9207,7 +9248,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -9253,7 +9294,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -9299,7 +9340,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9319,7 +9360,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9339,7 +9380,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9359,7 +9400,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "resolved-call",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": {
@@ -9400,7 +9441,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9420,7 +9461,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9440,7 +9481,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9460,7 +9501,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9480,7 +9521,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9500,7 +9541,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9520,7 +9561,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9540,7 +9581,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9560,7 +9601,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9580,7 +9621,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9600,7 +9641,7 @@
           "proposedAssessment": "needs-review",
           "sourceContext": {
             "kind": "call-argument",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,
@@ -9620,7 +9661,7 @@
           "proposedAssessment": "inventory-only",
           "sourceContext": {
             "kind": "reference",
-            "analyzerVersion": "python-crypto-providers-24",
+            "analyzerVersion": "python-crypto-providers-25",
             "parserVersion": "3.11.9"
           },
           "dataFlow": null,

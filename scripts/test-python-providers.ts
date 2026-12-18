@@ -10,6 +10,40 @@ async function scan(source:string) {
 }
 
 async function main() {
+  const passwordCalls = await scan(readFileSync("tests/kdf-development/password_settings.py", "utf8"));
+  const settings = passwordCalls.map(c => c.password!);
+  assert.equal(settings.length,14);
+  assert(settings.every(s => s.passwordStorage === "unknown"));
+  const codes = (index:number) => settings[index].warnings.map(w => w.code);
+  assert.deepEqual(settings[0].parameters,{rounds:8,saltSource:"generated"});
+  assert.deepEqual(settings[1].parameters,settings[0].parameters);
+  assert.deepEqual(codes(1),["bcrypt-low-cost"]);
+  assert.deepEqual(settings[2].parameters,{saltSource:"encoded-hash"});
+  assert.deepEqual(passwordCalls.slice(3,5).map(c=>c.resolvedCallee),["bcrypt.hashpw","bcrypt.gensalt"]);
+  assert.equal(settings[3].parameters.rounds,10);
+  assert.deepEqual(codes(3),[]);
+  assert.equal(settings[5].parameters.rounds,9);
+  assert.deepEqual(codes(5),["literal-salt","bcrypt-low-cost"]);
+  assert(!JSON.stringify(settings).includes("$2b$"));
+  assert.deepEqual(settings[6].parameters,{timeCost:1,memoryKiB:8192,parallelism:1,variant:"Argon2id",
+    outputBytes:32,saltBytes:16,saltSource:"provider-managed"});
+  assert.deepEqual(codes(6),["argon2id-profile-review"]);
+  assert.deepEqual(settings[7].parameters,{saltSource:"encoded-hash"});
+  assert.deepEqual(codes(7),[]);
+  assert.equal(settings[8].purpose,"rehash-policy");
+  assert.equal(settings[8].parameters.saltSource,"rehash-target");
+  assert.equal(settings[9].parameters.saltBytes,4);
+  assert(codes(9).includes("short-salt"));
+  assert(!JSON.stringify(settings).includes("weak"));
+  assert.deepEqual(codes(10),[]);
+  assert.equal(settings[11].purpose,"raw-derivation");
+  assert.deepEqual(codes(11),[]);
+  assert.deepEqual(codes(12),["invalid-memory"]);
+  assert.deepEqual(settings[13].parameters,{saltSource:"unknown"});
+  const uncertain = await scan("import bcrypt\nbcrypt.gensalt()\nbcrypt.hashpw(p, external)\nbcrypt.gensalt(rounds=variable)");
+  assert(uncertain.every(c => c.password && c.password.parameters.rounds === undefined && !c.password.warnings.length));
+  const [other] = await scan("from argon2.low_level import Type, hash_secret\nhash_secret(p,s,0,512,0,16,Type.I)");
+  assert.deepEqual(other.password?.warnings.map(w=>w.code),["invalid-parallelism","invalid-time-cost","review-variant"]);
   const jwt = (await scan(readFileSync("tests/kdf-development/jwt_settings.py", "utf8"))).map(c => c.jwt!);
   assert.equal(jwt.length, 7);
   assert.deepEqual(jwt[0].algorithms, ["HS256"]);

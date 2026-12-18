@@ -1764,6 +1764,96 @@
                       ],
                       "additionalProperties": false
                     },
+                    "password": {
+                      "type": "object",
+                      "properties": {
+                        "purpose": {
+                          "enum": [
+                            "salt-generation",
+                            "hashing",
+                            "verification",
+                            "rehash-policy",
+                            "raw-derivation"
+                          ]
+                        },
+                        "passwordStorage": {
+                          "const": "unknown"
+                        },
+                        "parameters": {
+                          "type": "object",
+                          "properties": {
+                            "saltSource": {
+                              "enum": [
+                                "generated",
+                                "provider-managed",
+                                "literal",
+                                "unknown",
+                                "encoded-hash",
+                                "rehash-target"
+                              ]
+                            },
+                            "variant": {
+                              "enum": [
+                                "Argon2id",
+                                "Argon2i",
+                                "Argon2d"
+                              ]
+                            },
+                            "rounds": {
+                              "type": "integer"
+                            },
+                            "timeCost": {
+                              "type": "integer"
+                            },
+                            "memoryKiB": {
+                              "type": "integer"
+                            },
+                            "parallelism": {
+                              "type": "integer"
+                            },
+                            "outputBytes": {
+                              "type": "integer"
+                            },
+                            "saltBytes": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "saltSource"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "warnings": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "message": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 0
+                        }
+                      },
+                      "required": [
+                        "purpose",
+                        "passwordStorage",
+                        "parameters",
+                        "warnings"
+                      ],
+                      "additionalProperties": false
+                    },
                     "kdf": {
                       "type": "object",
                       "properties": {

@@ -1,4 +1,5 @@
 import type { QuantumScoreReport } from "./quantum-score";
+import type {PasswordAnalysis} from "./password-parameters";
 import type {KdfAnalysis} from "./kdf-parameters";
 import type { CryptoOperation } from "./crypto-api";
 
@@ -37,7 +38,7 @@ export interface Finding {
   column?: number;
   sourceContext?: { kind: string; analyzerVersion: string; parserVersion: string };
   dataFlow?: { resolvedCallee: string; algorithm: string; evidence: { path?: string; line: number; kind: string }[];
-    jwt?:JwtAnalysis;kdf?:KdfAnalysis;operation?:CryptoOperation;algorithmStatus?:"known-family"|"unresolved-key-type";
+    password?:PasswordAnalysis;jwt?:JwtAnalysis;kdf?:KdfAnalysis;operation?:CryptoOperation;algorithmStatus?:"known-family"|"unresolved-key-type";
     keySizeStatus?:"unverified"|"literal-configuration";keySizeBits?:number;
     projectHash?: string;
     callChains?: { path?: string; functionPath?: string; line: number; functionLine: number }[][];

@@ -367,6 +367,12 @@ async function main() {
       ...item.locations.filter(location => location.sourceContext).map(location => "  Source context " + location.sourceContext!.kind + " at " + location.path + ":" + location.line + ":" + location.column),
       ...item.locations.filter(location => location.dataFlow).map(location => "  Static flow " + location.dataFlow!.resolvedCallee + " -> " + location.dataFlow!.algorithm + " at " + location.path + ":" + location.line),
       ...item.locations.flatMap(location => {
+        const password = location.dataFlow?.password;
+        if (password) {
+          const site = location.path + ":" + location.line;
+          return ["  Password API " + password.purpose + " at " + site + " " + JSON.stringify(password.parameters),
+            ...password.warnings.map(w => "  Password warning [" + w.code + "] at " + site + " " + w.message)];
+        }
         const jwt = location.dataFlow?.jwt;
         if (!jwt) return [];
         const {warnings, ...configuration} = jwt;

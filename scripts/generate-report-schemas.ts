@@ -1,3 +1,4 @@
+import {saltSources} from "../src/lib/password-parameters";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { CRYPTO_OPERATIONS } from "../src/lib/crypto-api";
@@ -45,6 +46,16 @@ Object.assign(action, { allOf: [{ if: { properties: { state: { const: "verified-
 const git = object({ status: { enum: ["available", "unknown"] }, commit: nullable({ type: "string", pattern: "^(?:[a-f0-9]{40}|[a-f0-9]{64})$" }), dirty: nullable({ type: "boolean" }) });
 const evidenceStep = object({ line, kind: nonempty, path: text }, ["line", "kind"]);
 const edge = object({ line, functionLine: line, path: text, functionPath: text }, ["line", "functionLine"]);
+const integer = {type:"integer"};
+const password = object({
+  purpose:{enum:["salt-generation","hashing","verification","rehash-policy","raw-derivation"]},
+  passwordStorage:{const:"unknown"},
+  parameters:object({
+    saltSource:{enum:[...saltSources]}, variant:{enum:["Argon2id","Argon2i","Argon2d"]},
+    rounds:integer, timeCost:integer, memoryKiB:integer, parallelism:integer, outputBytes:integer, saltBytes:integer,
+  }, ["saltSource"]),
+  warnings:array(object({code:nonempty,message:nonempty})),
+});
 const jwtFlag = {enum:["enabled","disabled","unknown","omitted"]};
 const jwtSelection = {enum:["explicit","unknown","omitted"]};
 const jwtClaims = ["exp","nbf","iat","aud","iss","sub","jti"];
@@ -63,7 +74,7 @@ const location = object({ id: { type: "string", pattern: "^qs1-[a-f0-9]{64}$" },
   column: line, matchedText: text, assessment: { enum: ["inventory-only", "needs-review"] }, assessmentReason: text,
   sourceContext: object({ kind: nonempty, analyzerVersion: nonempty, parserVersion: nonempty }),
   dataFlow: object({ resolvedCallee: nonempty, algorithm: nonempty, evidence: array(evidenceStep), conditional: { type: "boolean" }, method: nonempty,
-    jwt,
+    jwt, password,
     kdf:object({policyReference:{const:"https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"},policyCheckedOn:{const:"2026-12-16"},analysisVersion:{const:"kdf-constants-2"},purpose:{enum:["key-expansion","password-based-derivation"]},passwordStorage:{const:"unknown"},parameterEvidence:{const:"bounded-constants-and-arithmetic"},
       parameters:object({digest:{enum:["sha1","sha224","sha256","sha384","sha512","sha3224","sha3256","sha3384","sha3512","md5"]},iterations:{type:"integer"},outputBytes:{type:"integer"},N:{type:"integer"},r:{type:"integer"},p:{type:"integer"},saltLiteral:{type:"boolean"},saltBytes:{type:"integer",minimum:0}},[]),
       unknownParameters:array({enum:["digest","iterations","outputBytes","N","r","p","saltLiteral"]}),warnings:array(object({code:nonempty,message:nonempty}))}),
