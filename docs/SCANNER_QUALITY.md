@@ -543,3 +543,34 @@ retained 35/35 selected calls and zero failures across 17 negative spans.
 Separating nested calls also surfaced a ChaCha20Poly1305.generate_key site
 in the pinned cryptography sample, bringing review candidates to 192.
 Independent review remains pending. The reserved holdout remains unopened.
+
+### PyNaCl key and nonce sources
+
+Run npm run scan -- tests/kdf-development --python-syntax python --format json
+and inspect dataFlow.nacl on the inventory locations for nacl_settings.py.
+The development fixture covers 16 operations and three possible reuse sites.
+Run npm run test:api for the regression suite.
+
+| Warning | What to review |
+| --- | --- |
+| hardcoded-key | A bounded byte constant reaches a secret key, private key or signing seed. Check whether it belongs to a test fixture. |
+| review-key-generator | A deterministic or general-purpose generator supplied key material. Review seed management and provider choice. |
+| predictable-nonce-source | An explicit encryption nonce came from literal bytes, random.randbytes or nacl.utils.randombytes_deterministic. Review uniqueness for the key. Predictability alone does not establish reuse. |
+| possible-nonce-reuse | A second encryption site uses the same tracked nonce and receiver or key identity. Confirm that both calls can run with the same key. |
+
+The scanner follows simple aliases and recognizes os.urandom, secrets.token_bytes
+and nacl.utils.random. Separate draws get distinct identities. Reusing an
+assigned random nonce can still trigger a warning. Key and nonce values stay
+out of the provenance fields. PublicKey construction alone does not imply a
+hardcoded secret. Signing has no caller nonce in this analysis.
+
+[SecretBox](https://pynacl.readthedocs.io/en/latest/secret/) and
+[Box](https://pynacl.readthedocs.io/en/latest/public/) use provider-managed
+nonces when omitted on encryption. Decryption never counts as another
+encryption. SealedBox handles its nonce internally.
+
+The analysis compares distinct source locations, without proving execution
+order or branch feasibility. It can miss repeated execution of one site,
+reconstructed keys, custom generators and dynamic arguments. A missing warning
+does not establish nonce uniqueness or key security. Independent review remains
+pending and the reserved holdout remains unopened.

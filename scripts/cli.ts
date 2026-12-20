@@ -367,6 +367,12 @@ async function main() {
       ...item.locations.filter(location => location.sourceContext).map(location => "  Source context " + location.sourceContext!.kind + " at " + location.path + ":" + location.line + ":" + location.column),
       ...item.locations.filter(location => location.dataFlow).map(location => "  Static flow " + location.dataFlow!.resolvedCallee + " -> " + location.dataFlow!.algorithm + " at " + location.path + ":" + location.line),
       ...item.locations.flatMap(location => {
+        const nacl = location.dataFlow?.nacl;
+        if (nacl) {
+          const site = location.path + ":" + location.line + ":" + location.column;
+          return ["  PyNaCl at " + site + " key source " + nacl.keySource + ", nonce source " + nacl.nonceSource,
+            ...nacl.warnings.map(code => "  PyNaCl warning [" + code + "] at " + site)];
+        }
         const password = location.dataFlow?.password;
         if (password) {
           const site = location.path + ":" + location.line;

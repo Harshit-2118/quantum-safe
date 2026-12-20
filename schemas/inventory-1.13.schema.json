@@ -1854,6 +1854,54 @@
                       ],
                       "additionalProperties": false
                     },
+                    "nacl": {
+                      "type": "object",
+                      "properties": {
+                        "keySource": {
+                          "enum": [
+                            "unknown",
+                            "literal",
+                            "random",
+                            "non-crypto-random",
+                            "deterministic",
+                            "generated",
+                            "public-key"
+                          ]
+                        },
+                        "nonceSource": {
+                          "enum": [
+                            "unknown",
+                            "literal",
+                            "random",
+                            "non-crypto-random",
+                            "deterministic",
+                            "generated",
+                            "public-key",
+                            "provider-managed",
+                            "embedded",
+                            "not-applicable"
+                          ]
+                        },
+                        "warnings": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "hardcoded-key",
+                              "review-key-generator",
+                              "predictable-nonce-source",
+                              "possible-nonce-reuse"
+                            ]
+                          },
+                          "minItems": 0
+                        }
+                      },
+                      "required": [
+                        "keySource",
+                        "nonceSource",
+                        "warnings"
+                      ],
+                      "additionalProperties": false
+                    },
                     "kdf": {
                       "type": "object",
                       "properties": {

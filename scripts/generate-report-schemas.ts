@@ -1,3 +1,4 @@
+import {naclSources, naclWarnings} from "../src/lib/crypto-rules";
 import {saltSources} from "../src/lib/password-parameters";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -75,6 +76,8 @@ const location = object({ id: { type: "string", pattern: "^qs1-[a-f0-9]{64}$" },
   sourceContext: object({ kind: nonempty, analyzerVersion: nonempty, parserVersion: nonempty }),
   dataFlow: object({ resolvedCallee: nonempty, algorithm: nonempty, evidence: array(evidenceStep), conditional: { type: "boolean" }, method: nonempty,
     jwt, password,
+    nacl:object({keySource:{enum:[...naclSources]},nonceSource:{enum:[...naclSources,"provider-managed","embedded","not-applicable"]},
+      warnings:array({enum:[...naclWarnings]})}),
     kdf:object({policyReference:{const:"https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"},policyCheckedOn:{const:"2026-12-16"},analysisVersion:{const:"kdf-constants-2"},purpose:{enum:["key-expansion","password-based-derivation"]},passwordStorage:{const:"unknown"},parameterEvidence:{const:"bounded-constants-and-arithmetic"},
       parameters:object({digest:{enum:["sha1","sha224","sha256","sha384","sha512","sha3224","sha3256","sha3384","sha3512","md5"]},iterations:{type:"integer"},outputBytes:{type:"integer"},N:{type:"integer"},r:{type:"integer"},p:{type:"integer"},saltLiteral:{type:"boolean"},saltBytes:{type:"integer",minimum:0}},[]),
       unknownParameters:array({enum:["digest","iterations","outputBytes","N","r","p","saltLiteral"]}),warnings:array(object({code:nonempty,message:nonempty}))}),

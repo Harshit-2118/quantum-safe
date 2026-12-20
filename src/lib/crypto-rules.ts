@@ -24,6 +24,14 @@ export interface DetectionRule {
   contentProvenance?: { version: string; license: string; method: string };
 }
 
+export const naclSources = ["unknown","literal","random","non-crypto-random","deterministic","generated","public-key"] as const;
+export const naclWarnings = ["hardcoded-key","review-key-generator","predictable-nonce-source","possible-nonce-reuse"] as const;
+type NaclAnalysis = {
+  keySource: typeof naclSources[number];
+  nonceSource: typeof naclSources[number] | "provider-managed" | "embedded" | "not-applicable";
+  warnings: (typeof naclWarnings[number])[];
+};
+
 type JwtSetting = "enabled" | "disabled" | "unknown" | "omitted";
 type JwtSelection = "explicit" | "unknown" | "omitted";
 export type JwtAnalysis = {
@@ -38,7 +46,7 @@ export interface Finding {
   column?: number;
   sourceContext?: { kind: string; analyzerVersion: string; parserVersion: string };
   dataFlow?: { resolvedCallee: string; algorithm: string; evidence: { path?: string; line: number; kind: string }[];
-    password?:PasswordAnalysis;jwt?:JwtAnalysis;kdf?:KdfAnalysis;operation?:CryptoOperation;algorithmStatus?:"known-family"|"unresolved-key-type";
+    nacl?:NaclAnalysis;password?:PasswordAnalysis;jwt?:JwtAnalysis;kdf?:KdfAnalysis;operation?:CryptoOperation;algorithmStatus?:"known-family"|"unresolved-key-type";
     keySizeStatus?:"unverified"|"literal-configuration";keySizeBits?:number;
     projectHash?: string;
     callChains?: { path?: string; functionPath?: string; line: number; functionLine: number }[][];

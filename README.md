@@ -22,7 +22,7 @@ git switch development/kdf-inventory
 npm run scan -- tests/kdf-development --python-syntax python
 ~~~
 
-The CLI tracks supported PyCryptodome and PyNaCl calls, [bcrypt and Argon2
+The CLI tracks supported PyCryptodome calls, [PyNaCl key and nonce sources](docs/SCANNER_QUALITY.md#pynacl-key-and-nonce-sources), [bcrypt and Argon2
 parameters](docs/SCANNER_QUALITY.md#password-hashing-parameters), and [PyJWT configuration](docs/PYJWT.md). The
 [KDF inventory](docs/KDF_INVENTORY.md) covers selected Python and Node APIs.
 These are static observations. Independent accuracy review remains pending.

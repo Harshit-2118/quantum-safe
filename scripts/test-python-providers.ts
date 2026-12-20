@@ -10,6 +10,34 @@ async function scan(source:string) {
 }
 
 async function main() {
+  const boxes = (await scan(readFileSync("tests/kdf-development/nacl_settings.py","utf8"))).map(c=>c.nacl!);
+  assert.equal(boxes.length,16);
+  const reuse = "possible-nonce-reuse";
+  assert.deepEqual(boxes.flatMap((b,i)=>b.warnings.includes(reuse)?[i]:[]),[1,6,12]);
+  assert.deepEqual(boxes[0],{keySource:"literal",nonceSource:"random",warnings:["hardcoded-key"]});
+  assert.deepEqual(boxes[2].warnings,["hardcoded-key"]);
+  assert.equal(boxes[3].nonceSource,"provider-managed");
+  assert.equal(boxes[4].nonceSource,"embedded");
+  assert.deepEqual(boxes[7].warnings,["predictable-nonce-source"]);
+  assert.equal(boxes[7].keySource,"random");
+  assert.deepEqual(boxes[8].warnings,[]);
+  assert.deepEqual(boxes[9].warnings,[]);
+  assert.deepEqual(boxes[10].warnings,["predictable-nonce-source"]);
+  assert.equal(boxes[11].keySource,"literal");
+  assert.deepEqual(boxes[13],{keySource:"public-key",nonceSource:"provider-managed",warnings:[]});
+  assert.deepEqual(boxes[14].warnings,["hardcoded-key"]);
+  assert.deepEqual(boxes[15],{keySource:"unknown",nonceSource:"unknown",warnings:[]});
+  const [seed,sign] = await scan("from nacl.signing import SigningKey\ns=SigningKey(b'private-material'*2)\ns.sign(m)");
+  assert.deepEqual(seed.nacl?.warnings,["hardcoded-key"]);
+  assert.equal(sign.nacl?.keySource,"literal");
+  assert(!JSON.stringify([seed,sign]).includes("private-material"));
+  const [zeros,shadow] = await scan("from nacl.secret import SecretBox\nb=SecretBox(key)\nb.encrypt(m,bytes(24))\nbytes=custom\nb.encrypt(m,bytes(24))");
+  assert.equal(zeros.nacl?.nonceSource,"literal");
+  assert.equal(shadow.nacl?.nonceSource,"unknown");
+  const [generated,deterministic] = await scan("import random\nfrom nacl.secret import SecretBox\nfrom nacl.utils import randombytes_deterministic as draw\nb=SecretBox(random.randbytes(32))\nb.encrypt(m)\nb.encrypt(n, draw(24,seed))");
+  assert.deepEqual(generated.nacl?.warnings,["review-key-generator"]);
+  assert.equal(deterministic.nacl?.nonceSource,"deterministic");
+  assert(deterministic.nacl?.warnings.includes("predictable-nonce-source"));
   const passwordCalls = await scan(readFileSync("tests/kdf-development/password_settings.py", "utf8"));
   const settings = passwordCalls.map(c => c.password!);
   assert.equal(settings.length,14);

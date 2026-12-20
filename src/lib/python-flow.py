@@ -14,9 +14,9 @@ MODULE_ATTRIBUTES = {
                 "sha3_224", "sha3_256", "sha3_384", "sha3_512", "shake_128", "shake_256", "blake2b", "blake2s"},
     "hmac": {"new"},
     "importlib": {"import_module"},
-    "builtins": {"__import__", "getattr", "setattr", "delattr", "staticmethod", "classmethod", "property", "object", "isinstance", "issubclass", "super"},
+    "builtins": {"bytes", "__import__", "getattr", "setattr", "delattr", "staticmethod", "classmethod", "property", "object", "isinstance", "issubclass", "super"},
 }
-IMPLICIT_BUILTINS = {"__import__", "getattr", "setattr", "delattr", "staticmethod", "classmethod", "property", "object", "isinstance", "issubclass", "super"}
+IMPLICIT_BUILTINS = {"bytes", "__import__", "getattr", "setattr", "delattr", "staticmethod", "classmethod", "property", "object", "isinstance", "issubclass", "super"}
 OBJECT_KEY = ("<builtins.object>", 0)
 CRYPTOGRAPHY_MODULES = {
     "cryptography", "cryptography.hazmat", "cryptography.hazmat.primitives",
@@ -126,6 +126,15 @@ for box in ("nacl.public.Box", "nacl.public.SealedBox", "nacl.secret.SecretBox")
     PROVIDER_METHODS[box + ".decrypt"] = (rule, "decryption")
 PROVIDER_FACTORIES = {path.rsplit(".", 1)[0]: path.rsplit(".", 1)[0] for path in PROVIDER_METHODS}
 PROVIDER_FACTORIES["nacl.signing.SigningKey.generate"] = "nacl.signing.SigningKey"
+
+
+CRYPTOGRAPHY_MODULES.update(("nacl.utils", "os", "secrets", "random"))
+MODULE_ATTRIBUTES["nacl"].add("utils")
+MODULE_ATTRIBUTES["nacl.public"].add("PublicKey")
+MODULE_ATTRIBUTES.update({"nacl.utils": {"random", "randombytes_deterministic"},
+                          "os": {"urandom"}, "secrets": {"token_bytes"}, "random": {"randbytes"}})
+BYTE_GENERATORS = {"os.urandom": "random", "secrets.token_bytes": "random", "nacl.utils.random": "random",
+                   "random.randbytes": "non-crypto-random", "nacl.utils.randombytes_deterministic": "deterministic"}
 
 
 JWT_ALGORITHMS = {"none", "HS256", "HS384", "HS512", "RS256", "RS384", "RS512",
@@ -561,6 +570,11 @@ def analyze_flow(tree, text, filename="", project=None):
                 return value("integer", -operand["value"] if isinstance(node.op, ast.USub) else operand["value"], operand["trace"] + [evidence(node, "bounded-integer")])
         if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.FloorDiv, ast.Mod, ast.Pow)):
             left, right = resolve(node.left, env, depth + 1), resolve(node.right, env, depth + 1)
+            if isinstance(node.op, ast.Mult) and left and right:
+                data, count = (left, right) if left["kind"] == "byte-literal" else (right, left)
+                if data["kind"] == "byte-literal" and count["kind"] == "integer" and 0 <= count["value"] <= 256:
+                    if len(data["value"]) * count["value"] <= 512:
+                        return value("byte-literal", data["value"] * count["value"], data["trace"] + count["trace"])
             if isinstance(node.op, ast.Add) and left and right and left["kind"] == right["kind"] == "literal":
                 combined = left["value"] + right["value"]
                 return value("literal", combined, left["trace"] + right["trace"]) if len(combined) <= 128 else None
@@ -1009,6 +1023,67 @@ def analyze_flow(tree, text, filename="", project=None):
             return dict(params, saltSource="literal")
         return dict(params, saltSource="unknown")
 
+    def nacl_argument(node, name, index=0):
+        matches = [kw.value for kw in node.keywords if kw.arg == name]
+        if len(node.args) > index and not any(isinstance(arg, ast.Starred) for arg in node.args[:index + 1]):
+            matches.append(node.args[index])
+        return matches[0] if len(matches) == 1 else None
+
+    def material(expr, env):
+        # The second tuple member is internal only, never included in a report.
+        found = resolve(expr, env)
+        if found and found["kind"] == "byte-literal":
+            return "literal", ("bytes", found["value"])
+        if found and found["kind"] == "nacl-material":
+            return found["value"]
+        return "unknown", None
+
+    def box_key(node, env, provider, receiver):
+        if provider == "nacl.secret.SecretBox":
+            source, key = material(nacl_argument(node, "key"), env)
+            # Different encoders can interpret identical source bytes differently.
+            if len(node.args) > 1 or any(k.arg in ("encoder", None) for k in node.keywords):
+                key = None
+            return source, key or receiver
+        if provider == "nacl.public.Box":
+            source, private = material(nacl_argument(node, "private_key"), env)
+            _, public = material(nacl_argument(node, "public_key", 1), env)
+            return source, (private, public) if private and public else receiver
+        if provider == "nacl.public.SealedBox":
+            source, _ = material(nacl_argument(node, "receiver_key"), env)
+            return source, receiver
+        return "unknown", receiver
+
+    def key_warnings(source):
+        if source == "literal":
+            return ["hardcoded-key"]
+        if source in ("non-crypto-random", "deterministic"):
+            return ["review-key-generator"]
+        return []
+
+    def box_settings(node, env, callee, receiver, operation):
+        source, key = runtime["boxKeys"][receiver]
+        encrypt = operation == "encryption"
+        nonce_id = None
+        if callee.startswith("nacl.public.SealedBox."):
+            nonce = "provider-managed"
+        else:
+            arg = nacl_argument(node, "nonce", 1)
+            dynamic = any(isinstance(a, ast.Starred) for a in node.args) or any(k.arg is None for k in node.keywords)
+            if (arg is None and not dynamic) or (isinstance(arg, ast.Constant) and arg.value is None):
+                nonce = "provider-managed" if encrypt else "embedded"
+            else:
+                nonce, nonce_id = material(arg, env)
+        warnings = key_warnings(source)
+        if encrypt and nonce in ("literal", "deterministic", "non-crypto-random"):
+            warnings.append("predictable-nonce-source")
+        if encrypt and nonce_id is not None:
+            site = (filename, node.lineno, node.col_offset)
+            first = runtime.setdefault("nonceSites", {}).setdefault((key, nonce_id), site)
+            if first != site:
+                warnings.append("possible-nonce-reuse")
+        return dict(keySource=source, nonceSource=nonce, warnings=warnings)
+
     def inspect_call(node, env, conditional):
         binding = resolve(node.func, env)
         if not binding or binding["kind"] not in ("symbol", "provider-method"):
@@ -1042,6 +1117,16 @@ def analyze_flow(tree, text, filename="", project=None):
                     return
                 argument = mode
             api = dict(operation=operation, algorithmStatus="known-family", keySizeStatus="unverified")
+            if callee.startswith("nacl.signing.SigningKey"):
+                if operation == "signing":
+                    source = runtime["signingKeys"][identity]
+                elif operation == "key-generation":
+                    source = "generated"
+                else:
+                    source, _ = material(nacl_argument(node, "seed"), env)
+                api["nacl"] = dict(keySource=source, nonceSource="not-applicable", warnings=key_warnings(source))
+            if algorithm in ("PyNaCl Box API", "PyNaCl SecretBox API"):
+                api["nacl"] = box_settings(node, env, callee, identity, operation)
             if algorithm in ("bcrypt API", "Argon2 API"):
                 settings = password_parameters(node, env, callee, binding["value"][1] if binding["kind"] == "provider-method" else None)
                 api["passwordParameters"] = {k: v for k, v in settings.items() if v is not None}
@@ -1570,10 +1655,31 @@ def analyze_flow(tree, text, filename="", project=None):
             if binding and binding["kind"] == "symbol" and binding["value"] in PROVIDER_FACTORIES:
                 provider = PROVIDER_FACTORIES[binding["value"]]
                 identity = object()
+                if provider == "nacl.signing.SigningKey":
+                    source = "generated" if binding["value"].endswith(".generate") else material(nacl_argument(node, "seed"), env)[0]
+                    runtime.setdefault("signingKeys", {})[identity] = source
+                if provider in ("nacl.public.Box", "nacl.public.SealedBox", "nacl.secret.SecretBox"):
+                    runtime.setdefault("boxKeys", {})[identity] = box_key(node, env, provider, identity)
                 if provider == "argon2.PasswordHasher":
                     runtime.setdefault("argonSettings", {})[identity] = password_parameters(node, env, provider)
                 call_values[(id(env), id(node))] = value("provider-instance", (provider, identity),
                                                          binding["trace"] + [evidence(node, "provider-construction")])
+            if binding and binding["kind"] == "symbol" and binding["value"].split(".")[0] not in runtime.get("mutatedRoots", set()):
+                target = binding["value"]
+                origin = BYTE_GENERATORS.get(target)
+                if target == "builtins.bytes" and len(node.args) == 1 and not node.keywords:
+                    length = resolve(node.args[0], env)
+                    if length and length["kind"] == "integer" and 0 <= length["value"] <= 256:
+                        call_values[(id(env), id(node))] = value("byte-literal", "00" * length["value"], length["trace"])
+                if target == "nacl.public.PrivateKey.generate":
+                    origin = "generated"
+                elif target == "nacl.public.PublicKey":
+                    origin = "public-key"
+                if origin:
+                    call_values[(id(env), id(node))] = value("nacl-material", (origin, object()), binding["trace"])
+                elif target == "nacl.public.PrivateKey":
+                    source, _ = material(nacl_argument(node, "private_key"), env)
+                    call_values[(id(env), id(node))] = value("nacl-material", (source, object()), binding["trace"])
             if (binding and binding["kind"] == "symbol" and binding["value"] == "bcrypt.gensalt"
                     and "bcrypt" not in runtime.get("mutatedRoots", set())):
                 rounds = password_parameters(node, env, "bcrypt.gensalt")["rounds"]
@@ -1783,6 +1889,12 @@ def flow_result(runtime):
         if key not in unique:
             unique[key] = call
         else:
+            if "nacl" in call:
+                previous = unique[key]["nacl"]
+                for field in ("nonceSource", "keySource"):
+                    if previous[field] != call["nacl"][field]:
+                        previous[field] = "unknown"
+                previous["warnings"] = sorted(set(previous["warnings"] + call["nacl"]["warnings"]))
             if "passwordParameters" in call:
                 previous = unique[key]["passwordParameters"]
                 current = call["passwordParameters"]
