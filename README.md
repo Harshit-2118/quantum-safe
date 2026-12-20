@@ -685,3 +685,5 @@ The scanner flags **known weak / quantum-vulnerable** cryptography based on NIST
 ## 📄 License
 
 MIT — see [LICENSE](./LICENSE).
+
+[View this project in Harshit Upadhyay’s portfolio](https://harshit-2118.github.io/#quantum-safe)
