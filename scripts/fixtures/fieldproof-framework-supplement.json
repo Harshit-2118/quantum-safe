@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "scope": "source-only supplementary expectations; separate from sealed main 36 transitions",
+  "expressMountOrder": {"state": "FP06-EX1-A", "targets": ["factory", "router"], "activation": "unknown"},
+  "nextBuildContext": {"stateKnown": "FP06-NX2-A", "stateUnknown": "FP06-NX2-C", "known": "literal-build-declaration", "unknown": "unknown", "runtime": "unknown"},
+  "tlsFiles": [
+    {"path": "shared.js", "source": "import https from 'node:https';\nconst shared=new https.Agent({rejectUnauthorized:true});\nexport function send(){return https.request({agent:shared});}\n", "expectedTrust": "enabled"},
+    {"path": "app.js", "source": "import express from 'express';\nimport https from 'node:https';\nexport function factory(){const app=express();const local=new https.Agent({rejectUnauthorized:false});app.get('/a',()=>https.request({agent:local}));return app;}\n", "expectedTrust": "disabled"},
+    {"path": "fake.js", "source": "const https={Agent:function(){}};\nnew https.Agent({rejectUnauthorized:false});\n", "expectedTrust": "absent"}
+  ],
+  "redaction": {"first": "SECRET_KEY='FP06-CANARY-ONE'\nDEBUG=True\n", "second": "SECRET_KEY='FP06-CANARY-TWO'\nDEBUG=True\n", "expected": "byte-identical redacted outputs; secret presence only"}
+}

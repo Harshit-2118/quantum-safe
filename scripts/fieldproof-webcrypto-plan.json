@@ -1,0 +1,232 @@
+{
+  "cases": [
+    {
+      "expect": [
+        {
+          "anchor": [
+            2,
+            7
+          ],
+          "callee": "webcrypto.subtle.digest",
+          "role": "digest",
+          "rule": "SHA-256"
+        }
+      ],
+      "id": "FP04-WEB-DIGEST",
+      "source": "const s=globalThis.crypto.subtle;\nawait s.digest(\"SHA-256\",data);"
+    },
+    {
+      "expect": [
+        {
+          "anchor": [
+            2,
+            7
+          ],
+          "callee": "webcrypto.subtle.digest",
+          "role": "digest",
+          "rule": "SHA-512"
+        }
+      ],
+      "id": "FP04-WEB-DIGEST-NODE",
+      "source": "import {webcrypto as w} from \"node:crypto\";\nawait w.subtle.digest({name:\"SHA-512\"},data);"
+    },
+    {
+      "expect": [],
+      "id": "FP04-WEB-DIGEST-SHADOW",
+      "source": "function f(globalThis){return globalThis.crypto.subtle.digest(\"SHA-256\",data)}"
+    },
+    {
+      "expect": [],
+      "id": "FP04-WEB-DIGEST-DYNAMIC",
+      "source": "const s=globalThis.crypto.subtle;\nawait s.digest(runtime,data);"
+    },
+    {
+      "expect": [],
+      "id": "FP04-WEB-DIGEST-MUTATE",
+      "source": "const s=globalThis.crypto.subtle;\ns.digest=custom;await s.digest(\"SHA-256\",data);"
+    },
+    {
+      "expect": [
+        {
+          "anchor": [
+            2,
+            15
+          ],
+          "callee": "webcrypto.subtle.generateKey",
+          "role": "symmetric-key-generation",
+          "rule": "SHA-256"
+        }
+      ],
+      "id": "FP04-WEB-HMAC-KEYGEN",
+      "source": "const s=globalThis.crypto.subtle;\nconst k=await s.generateKey({name:\"HMAC\",hash:\"SHA-256\"},false,[\"sign\",\"verify\"]);\n"
+    },
+    {
+      "expect": [
+        {
+          "anchor": [
+            2,
+            15
+          ],
+          "callee": "webcrypto.subtle.generateKey",
+          "role": "symmetric-key-generation",
+          "rule": "SHA-256"
+        },
+        {
+          "anchor": [
+            3,
+            7
+          ],
+          "callee": "webcrypto.subtle.sign",
+          "role": "signing",
+          "rule": "SHA-256"
+        },
+        {
+          "anchor": [
+            4,
+            7
+          ],
+          "callee": "webcrypto.subtle.verify",
+          "role": "verification",
+          "rule": "SHA-256"
+        }
+      ],
+      "id": "FP04-WEB-HMAC-SIGN-VERIFY",
+      "source": "const s=globalThis.crypto.subtle;\nconst k=await s.generateKey({name:\"HMAC\",hash:\"SHA-256\"},false,[\"sign\",\"verify\"]);\nawait s.sign(\"HMAC\",k,data);\nawait s.verify(\"HMAC\",k,sig,data);"
+    },
+    {
+      "expect": [
+        {
+          "anchor": [
+            2,
+            15
+          ],
+          "callee": "webcrypto.subtle.generateKey",
+          "role": "symmetric-key-generation",
+          "rule": "SHA-256"
+        },
+        {
+          "anchor": [
+            3,
+            21
+          ],
+          "callee": "webcrypto.subtle.sign",
+          "role": "signing",
+          "rule": "SHA-256"
+        }
+      ],
+      "id": "FP04-WEB-HMAC-ALIAS",
+      "source": "const s=globalThis.crypto.subtle;\nconst k=await s.generateKey({name:\"HMAC\",hash:\"SHA-256\"},false,[\"sign\",\"verify\"]);\nconst alias=k;await s.sign({name:\"HMAC\"},alias,data);"
+    },
+    {
+      "expect": [],
+      "id": "FP04-WEB-HMAC-UNKNOWN-KEY",
+      "source": "const s=globalThis.crypto.subtle;\nawait s.sign(\"HMAC\",key,data);"
+    },
+    {
+      "expect": [],
+      "id": "FP04-WEB-HMAC-UNKNOWN-HASH",
+      "source": "const s=globalThis.crypto.subtle;\nconst k=await s.generateKey({name:\"HMAC\",hash:runtime},false,[\"sign\"]);\nawait s.sign(\"HMAC\",k,data);"
+    },
+    {
+      "expect": [
+        {
+          "anchor": [
+            2,
+            15
+          ],
+          "callee": "webcrypto.subtle.generateKey",
+          "role": "symmetric-key-generation",
+          "rule": "SHA-256"
+        }
+      ],
+      "id": "FP04-WEB-HMAC-ESCAPED-KEY",
+      "source": "const s=globalThis.crypto.subtle;\nconst k=await s.generateKey({name:\"HMAC\",hash:\"SHA-256\"},false,[\"sign\",\"verify\"]);\nexpose(k);await s.sign(\"HMAC\",k,data);"
+    },
+    {
+      "expect": [
+        {
+          "anchor": [
+            2,
+            13
+          ],
+          "callee": "webcrypto.subtle.generateKey",
+          "role": "symmetric-key-generation",
+          "rule": "SHA-256"
+        }
+      ],
+      "id": "FP04-WEB-HMAC-WRITTEN-KEY",
+      "source": "const s=globalThis.crypto.subtle;\nlet k=await s.generateKey({name:\"HMAC\",hash:\"SHA-256\"},false,[\"sign\"]);k=unknown;\nawait s.sign(\"HMAC\",k,data);"
+    },
+    {
+      "expect": [
+        {
+          "anchor": [
+            3,
+            15
+          ],
+          "callee": "webcrypto.subtle.generateKey",
+          "role": "symmetric-key-generation",
+          "rule": "SHA-256"
+        }
+      ],
+      "id": "FP04-WEB-HMAC-FOREIGN-KEY",
+      "source": "const s=globalThis.crypto.subtle;\nimport {webcrypto as w} from \"node:crypto\";\nconst k=await s.generateKey({name:\"HMAC\",hash:\"SHA-256\"},false,[\"sign\",\"verify\"]);\nawait w.subtle.sign(\"HMAC\",k,data);"
+    },
+    {
+      "expect": [
+        {
+          "anchor": [
+            2,
+            15
+          ],
+          "callee": "webcrypto.subtle.generateKey",
+          "role": "symmetric-key-generation",
+          "rule": "SHA-256"
+        }
+      ],
+      "id": "FP04-WEB-HMAC-SHADOW",
+      "source": "const s=globalThis.crypto.subtle;\nconst k=await s.generateKey({name:\"HMAC\",hash:\"SHA-256\"},false,[\"sign\",\"verify\"]);\nfunction f(s){return s.sign(\"HMAC\",k,data)}"
+    },
+    {
+      "expect": [
+        {
+          "anchor": [
+            2,
+            15
+          ],
+          "callee": "webcrypto.subtle.generateKey",
+          "role": "symmetric-key-generation",
+          "rule": "SHA-256"
+        }
+      ],
+      "id": "FP04-WEB-HMAC-ALGORITHM-OTHER",
+      "source": "const s=globalThis.crypto.subtle;\nconst k=await s.generateKey({name:\"HMAC\",hash:\"SHA-256\"},false,[\"sign\",\"verify\"]);\nawait s.sign(\"RSA-PSS\",k,data);"
+    },
+    {
+      "expect": [],
+      "id": "FP04-WEB-HMAC-PROVIDER-MUTATION",
+      "source": "const s=globalThis.crypto.subtle;\nconst k=await s.generateKey({name:\"HMAC\",hash:\"SHA-256\"},false,[\"sign\",\"verify\"]);\ns.sign=custom;await s.sign(\"HMAC\",k,data);"
+    },
+    {
+      "expect": [],
+      "id": "FP04-WEB-HMAC-OPTIONS-OVERRIDE",
+      "source": "const s=globalThis.crypto.subtle;\nconst k=await s.generateKey({name:\"HMAC\",hash:\"SHA-256\",...unknown},false,[\"sign\"]);\nawait s.sign(\"HMAC\",k,data);"
+    },
+    {
+      "expect": [
+        {
+          "anchor": [
+            2,
+            9
+          ],
+          "callee": "webcrypto.subtle.generateKey",
+          "role": "symmetric-key-generation",
+          "rule": "SHA-256"
+        }
+      ],
+      "id": "FP04-WEB-HMAC-UNAWAITED",
+      "source": "const s=globalThis.crypto.subtle;\nconst k=s.generateKey({name:\"HMAC\",hash:\"SHA-256\"},false,[\"sign\"]);\nawait s.sign(\"HMAC\",k,data);"
+    }
+  ],
+  "version": "fieldproof04-webcrypto-source-first-v1"
+}

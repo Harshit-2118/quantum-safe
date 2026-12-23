@@ -1,0 +1,287 @@
+{
+  "cases": [
+    {
+      "expect": {
+        "anchorSites": [
+          [
+            "main.ts",
+            2,
+            31
+          ],
+          [
+            "main.ts",
+            2,
+            31
+          ]
+        ],
+        "callerColumns": {
+          "SHA-256": [
+            1
+          ],
+          "SHA-512": [
+            15
+          ]
+        },
+        "chains": true,
+        "conditional": true,
+        "rules": [
+          "SHA-256",
+          "SHA-512"
+        ]
+      },
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nfunction run(a:string){return c.createHash(a);}\nrun(\"sha256\");run(\"sha512\");\n"
+      },
+      "id": "CLOSURE-XW-JS-19",
+      "kind": "general-parser",
+      "oldId": "FIELD-JS-19",
+      "reason": "caller-qualified alternatives; old zero cardinality flawed and product conditional labeling insufficient"
+    },
+    {
+      "expect": {
+        "algorithmStatus": "unresolved-key-type",
+        "anchorSites": [
+          [
+            "main.ts",
+            2,
+            1
+          ]
+        ],
+        "operation": "signing",
+        "rules": [
+          "Signature API"
+        ]
+      },
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nc.sign(null,message,handle);\n"
+      },
+      "id": "CLOSURE-XW-JS-23",
+      "kind": "general-parser",
+      "oldId": "FIELD-JS-23",
+      "reason": "generic signing is a valid operation with unresolved key type; old zero cardinality flawed"
+    },
+    {
+      "expect": {
+        "anchorSites": [
+          [
+            "main.ts",
+            4,
+            1
+          ]
+        ],
+        "operation": "key-derivation",
+        "rules": [
+          "scrypt API"
+        ]
+      },
+      "files": {
+        "main.ts": "import {scrypt} from \"node:crypto\";\nimport {promisify} from \"node:util\";\nconst run=promisify(scrypt);\nrun(material,salt,size);\n"
+      },
+      "id": "CLOSURE-XW-JS-27",
+      "kind": "general-parser",
+      "oldId": "FIELD-JS-27",
+      "reason": "real bounded scrypt callback adaptation previously abstained"
+    },
+    {
+      "expect": {
+        "anchorSites": [
+          [
+            "src/job.mts",
+            2,
+            1
+          ]
+        ],
+        "crossModule": true,
+        "rules": [
+          "SHA-256"
+        ]
+      },
+      "files": {
+        "src/crypto.mts": "export {createHash as hash} from \"node:crypto\";\n",
+        "src/index.mts": "export {hash} from \"./crypto.mjs\";\n",
+        "src/job.mts": "import {hash} from \"./index.mjs\";\nhash(\"sha256\");\n"
+      },
+      "id": "CLOSURE-XW-X-13",
+      "kind": "general-parser",
+      "oldId": "FIELD-X-13",
+      "reason": "named documented crypto re-export via emitted ESM counterpart"
+    },
+    {
+      "expect": {
+        "anchorSites": [
+          [
+            "helper.cts",
+            2,
+            32
+          ]
+        ],
+        "chains": true,
+        "crossModule": true,
+        "rules": [
+          "SHA-256"
+        ]
+      },
+      "files": {
+        "a.cjs": "const {run}=require(\"./helper.cjs\");\nrun(\"sha256\");\n",
+        "b.cjs": "const {run}=require(\"./helper.cjs\");\nrun(\"sha256\");\n",
+        "helper.cts": "const c=require(\"node:crypto\");\nmodule.exports.run=(a:string)=>c.createHash(a);\n"
+      },
+      "id": "CLOSURE-XW-X-14",
+      "kind": "general-parser",
+      "oldId": "FIELD-X-14",
+      "reason": "two CJS callers reach one explicit named exported helper, same algorithm"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "a.cjs": "const m=require(\"./helper.cjs\"); m.run=fake; m.run(\"sha256\");",
+        "helper.cts": "const c=require(\"node:crypto\");\nmodule.exports.run=(a:string)=>c.createHash(a);\n"
+      },
+      "id": "CLOSURE-XW-CJS-MUTATION",
+      "kind": "general-parser",
+      "reason": "module mutation suppresses linkage"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "a.cjs": "const m=require(\"./helper.cjs\"); register(m);m.run(\"sha256\");",
+        "helper.cts": "const c=require(\"node:crypto\");\nmodule.exports.run=(a:string)=>c.createHash(a);\n"
+      },
+      "id": "CLOSURE-XW-CJS-ESCAPE",
+      "kind": "general-parser",
+      "reason": "namespace escape suppresses linkage"
+    },
+    {
+      "expect": {
+        "issue": "unsupported-commonjs-module",
+        "rules": []
+      },
+      "files": {
+        "a.cjs": "const {run}=require(\"./helper.cjs\");\nrun(\"sha256\");\n",
+        "helper.cts": "const c=require(\"node:crypto\");\nmodule.exports[name]=(a:string)=>c.createHash(a);"
+      },
+      "id": "CLOSURE-XW-CJS-DYNAMIC",
+      "kind": "general-parser",
+      "reason": "dynamic export unsupported"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "a.cjs": "function f(require){const {run}=require(\"./helper.cjs\");run(\"sha256\");}",
+        "helper.cts": "const c=require(\"node:crypto\");\nmodule.exports.run=(a:string)=>c.createHash(a);\n"
+      },
+      "id": "CLOSURE-XW-CJS-SHADOW",
+      "kind": "general-parser",
+      "reason": "shadowed local require unsupported"
+    },
+    {
+      "expect": {
+        "issue": "ambiguous-local-module",
+        "rules": []
+      },
+      "files": {
+        "a.cjs": "const {run}=require(\"./helper.cjs\");\nrun(\"sha256\");\n",
+        "helper.cjs": "const c=require(\"node:crypto\");\nmodule.exports.run=(a:string)=>c.createHash(a);\n",
+        "helper.cts": "const c=require(\"node:crypto\");\nmodule.exports.run=(a:string)=>c.createHash(a);\n"
+      },
+      "id": "CLOSURE-XW-CJS-CONFLICT",
+      "kind": "general-parser",
+      "reason": "emitted counterpart conflict"
+    },
+    {
+      "expect": {
+        "issue": "unsupported-commonjs-module",
+        "rules": []
+      },
+      "files": {
+        "a.cjs": "const {run}=require(\"./helper.cjs\");\nrun(\"sha256\");\n",
+        "helper.cts": "const c=require(\"node:crypto\");\nmodule.exports.run=(a:string)=>c.createHash(a);\nmodule.exports.run=other;"
+      },
+      "id": "CLOSURE-XW-CJS-DUPLICATE",
+      "kind": "general-parser",
+      "reason": "duplicate export writes unsupported"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "main.ts": "import {scrypt} from \"node:crypto\";import {promisify} from \"node:util\";register(scrypt);const f=promisify(scrypt);f(p,s,n);"
+      },
+      "id": "CLOSURE-XW-SCRYPT-ESCAPE",
+      "kind": "general-parser",
+      "reason": "escaped callback"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "main.ts": "import {scrypt} from \"node:crypto\";const promisify=custom;const f=promisify(scrypt);f(p,s,n);"
+      },
+      "id": "CLOSURE-XW-SCRYPT-FOREIGN",
+      "kind": "general-parser",
+      "reason": "custom promisifier"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "main.ts": "import {scrypt} from \"node:crypto\";import {promisify} from \"node:util\";const f=promisify(promisify(scrypt));f(p,s,n);"
+      },
+      "id": "CLOSURE-XW-SCRYPT-DOUBLE",
+      "kind": "general-parser",
+      "reason": "do not adapt an already adapted callback"
+    },
+    {
+      "expect": {
+        "anchorSites": [
+          [
+            "main.ts",
+            2,
+            19
+          ],
+          [
+            "main.ts",
+            2,
+            40
+          ]
+        ],
+        "rules": [
+          "SHA-256",
+          "SHA-512"
+        ]
+      },
+      "files": {
+        "main.ts": "import {createHash} from \"node:crypto\";\r\nconst marker=\"\ud83d\ude42\";createHash(\"sha256\");createHash(\"sha512\");\r\n"
+      },
+      "id": "CLOSURE-XW-ANCHOR-UNICODE",
+      "kind": "general-parser",
+      "reason": "same-line UTF-16 CRLF actual anchors separate from raw literal positions"
+    },
+    {
+      "expect": {
+        "chains": true,
+        "conditional": true,
+        "rules": [
+          "SHA-256"
+        ]
+      },
+      "files": {
+        "main.ts": "import {createHash} from \"node:crypto\";\nfunction run(a){return createHash(a)}\nrun(\"sha256\");run(unknown);"
+      },
+      "id": "CLOSURE-XW-UNKNOWN-CALLER",
+      "kind": "general-parser",
+      "reason": "unresolved explicit caller does not make known alternative unconditional"
+    }
+  ],
+  "postUnblindSupplemental": true,
+  "version": "field-closure-js-crosswalk-v1"
+}

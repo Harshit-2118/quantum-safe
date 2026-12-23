@@ -1,0 +1,131 @@
+[
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.claimChecks.exp": "enabled",
+        "jwt.verifySignature": "disabled"
+      }
+    },
+    "id": "COV-CH01",
+    "provider": "pyjwt",
+    "selector": {
+      "line": 5,
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "from jwt import decode as read\noptions = {\"verify_signature\": True,\"verify_exp\": True}\nread(token,key,options=options)\noptions[\"verify_signature\"] = False\nread(other,key,options=options)\n",
+    "sourceProperty": "constant options reused after changed signature flag"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.claimChecks.iss": "enabled",
+        "jwt.verifySignature": "unknown"
+      }
+    },
+    "id": "COV-CH02",
+    "provider": "pyjwt",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "import jwt\nopts={\"verify_signature\": False if conf else True,\"verify_iss\": True}\njwt.decode(token,key,options=opts)\n",
+    "sourceProperty": "unresolved conditional leaves signature unknown without erasing fixed issuer setting"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.verifySignature": "unknown"
+      }
+    },
+    "id": "COV-CH03",
+    "provider": "pyjwt",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "import jwt\njwt.decode(value,key,**incoming,options={\"verify_signature\":True})\n",
+    "sourceProperty": "earlier unknown keyword bag can collide with explicit options"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 0,
+      "fields": {}
+    },
+    "id": "COV-CH04",
+    "provider": "pyjwt",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "import jwt\ndef f(jwt):\n    jwt.decode(value,key,options={\"verify_signature\":False})\n",
+    "sourceProperty": "locally shadowed import is not JWT"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 0,
+      "fields": {}
+    },
+    "id": "COV-CH05",
+    "provider": "pyjwt",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "from jwt import decode\n# decode(value,key,options={\"verify_signature\":False})\nnote = 'jwt.decode(value, key)'\n",
+    "sourceProperty": "only comment and string are not JWT provider observations"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.verifySignature": "unknown"
+      }
+    },
+    "id": "COV-CH06",
+    "provider": "pyjwt",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "import jwt\njwt.decode(value,key,**{\"options\":{\"verify_signature\":False}},options={\"verify_signature\": True})\n",
+    "sourceProperty": "same duplicate binding from later explicit keyword plus fixed unpacked record"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.claimChecks.aud": "disabled",
+        "jwt.verifySignature": "omitted"
+      }
+    },
+    "id": "COV-CH07",
+    "provider": "pyjwt",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "import jwt\njwt.decode(value,key,**{\"options\":{\"verify_aud\":False}})\n",
+    "sourceProperty": "valid known unpacking does not turn enablement from absent into explicit"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.claimArguments.audience": "supplied",
+        "jwt.verifySignature": "enabled"
+      }
+    },
+    "id": "COV-CH08",
+    "provider": "pyjwt",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "import jwt\njwt.decode(value,key,**{\"audience\": \"SYNTHETIC\"},options={\"verify_signature\":True})\n",
+    "sourceProperty": "disjoint known keyword unpacking retains explicit options"
+  }
+]

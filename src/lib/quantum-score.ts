@@ -129,34 +129,34 @@ const GRADE_BANDS: { min: number; grade: Grade; level: string; tone: Tone; advic
   {
     min: 70,
     grade: "B",
-    level: "Prepared",
+    level: "Lower Detected Risk",
     tone: "lime",
     advice:
-      "Your cryptography is in good shape but a handful of legacy algorithms remain. Prioritise the highest-severity findings — especially key exchange protecting data in transit — before NIST deadlines.",
+      "The inspected source has a lower relative pattern-risk score. Review the highest-severity findings, cryptographic purpose and coverage; this does not establish migration progress or deployed protection.",
   },
   {
     min: 55,
     grade: "C",
-    level: "Transitioning",
+    level: "Moderate Detected Risk",
     tone: "amber",
     advice:
-      "A meaningful portion of your cryptography will not survive a cryptographically-relevant quantum computer. Start a phased migration: inventory first, replace key exchange and signatures, then hashes.",
+      "The inspected source contains scored legacy algorithm patterns. Review the observed uses, provenance, coverage and runtime evidence before making migration decisions.",
   },
   {
     min: 40,
     grade: "D",
-    level: "At Risk",
+    level: "Elevated Detected Risk",
     tone: "orange",
     advice:
-      "Significant quantum-vulnerable cryptography is in active use. Data encrypted today may be harvested and decrypted later. Build a migration roadmap now and protect long-lived secrets first.",
+      "The inspected source contains elevated scored risk patterns. Confirm whether and how the observations are used before planning changes; static matches do not confirm deployment.",
   },
   {
     min: 0,
     grade: "F",
-    level: "Quantum-Vulnerable",
+    level: "High Detected Risk",
     tone: "red",
     advice:
-      "Critical, harvest-now-decrypt-later-exposed algorithms dominate this codebase. Treat quantum migration as an urgent security programme: replace RSA/ECC key exchange, TLS 1.0-1.2 endpoints, and disallowed hashes immediately.",
+      "The inspected source contains high-scored risk patterns. Verify purpose, coverage and actual deployed connections before prioritizing migration. This heuristic does not prescribe blanket replacements.",
   },
 ];
 
@@ -187,6 +187,60 @@ function urgencyScore(yearsLeft: number | null): number {
   return 95;
 }
 
+/** Validate the shape and internal arithmetic of a grade received from the web API. */
+export function isQuantumScoreReport(value: unknown): value is QuantumScoreReport {
+  const record = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+  const strings = (...values: unknown[]) => values.every(v => typeof v === "string");
+  const amount = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+  const score = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 100;
+  if (!record(value) || !amount(value.score) || !score(value.score) || !strings(value.advice) ||
+      !Array.isArray(value.factors) || value.factors.length !== Object.keys(FACTOR_WEIGHTS).length ||
+      !Array.isArray(value.byCategory) || !Array.isArray(value.topRisks) || !Array.isArray(value.pqcSignals)) return false;
+  const band = GRADE_BANDS.find(b => (value.score as number) >= b.min)!;
+  // Historical reports keep their numeric grade contract; older labels remain
+  // readable, but current producers use explicitly static-pattern labels.
+  const historical:Record<Grade,string>={A:"Low Detected Risk",B:"Prepared",C:"Transitioning",D:"At Risk",F:"Quantum-Vulnerable"};
+  if (value.grade !== band.grade || value.tone !== band.tone ||
+      (value.level !== band.level && value.level !== historical[band.grade])) return false;
+
+  let composite = 0;
+  const keys = new Set<string>();
+  for (const factor of value.factors) {
+    if (!record(factor) || typeof factor.key !== "string" || !Object.hasOwn(FACTOR_WEIGHTS, factor.key) ||
+        keys.has(factor.key) || !score(factor.score) || !strings(factor.label, factor.detail)) return false;
+    const weight = FACTOR_WEIGHTS[factor.key as keyof typeof FACTOR_WEIGHTS];
+    if (factor.weight !== weight) return false;
+    keys.add(factor.key);
+    composite += factor.score * weight;
+  }
+  const levels: readonly Level[] = ["Low", "Moderate", "Elevated", "Severe", "High", "Medium", "Very High"];
+  const note = (v: unknown) => record(v) && levels.some(level => v.level === level) && strings(v.note);
+  return value.score === Math.round(composite) &&
+    record(value.effort) && note(value.effort) && amount(value.effort.uniqueAlgorithms) && amount(value.effort.filesAffected) &&
+    note(value.hndl) && record(value.urgency) && strings(value.urgency.note) &&
+    (value.urgency.earliestDeadlineYear === null || amount(value.urgency.earliestDeadlineYear)) &&
+    value.byCategory.every(item => record(item) && strings(item.category) && amount(item.findings) &&
+      amount(item.uniqueAlgorithms) && amount(item.riskPoints)) &&
+    value.topRisks.every(item => record(item) && strings(item.name, item.category, item.deadline) &&
+      ["Critical", "High", "Medium"].some(severity => item.severity === severity) && amount(item.occurrences)) &&
+    value.pqcSignals.every(item => typeof item === "string");
+}
+
+/** Preserve numeric report semantics when reading older saved web results.
+ * Claims in historical text are not evidence; normalize the known presentation. */
+export function normalizeQuantumScoreClaims(value:QuantumScoreReport):QuantumScoreReport {
+  const band=GRADE_BANDS.find(b=>value.score>=b.min)!;
+  return {...value,level:band.level,advice:band.advice,
+    factors:value.factors.map(f=>({...f,detail:
+      f.key==="algorithms"&&f.detail==="No quantum-vulnerable algorithms detected."?"No scored algorithm patterns were observed in the inspected scope; this is not proof of absence.":
+      f.key==="hndl"&&f.detail==="Nothing exposed to harvest-now-decrypt-later adversaries."?"No scored transit/key-exchange risk patterns were observed; exposure remains unverified.":
+      f.key==="effort"&&f.detail==="No migration work required."?"No scored findings to prioritize; migration need remains unverified.":
+      f.key==="effort"?f.detail.replace(" to replace across "," to review across "):f.detail})),
+    hndl:{...value.hndl,note:value.hndl.note==="No exposed cryptography."?"No scored exposure patterns observed; deployed exposure remains unverified.":
+      value.hndl.note==="Share of risk that a store-now-decrypt-later adversary can exploit today."?"Share of weighted static risk patterns in transit/key-exchange categories; actual exposure is unverified.":value.hndl.note},
+    effort:{...value.effort,note:value.effort.note.replace(" need replacement."," were observed for review.")}};
+}
+
 // ---------------------------------------------------------------- engine
 
 export function buildQuantumScore(
@@ -194,6 +248,8 @@ export function buildQuantumScore(
   totalFiles: number,
   agility: PqcAgility = { filesWithPqc: 0, signals: [] }
 ): QuantumScoreReport {
+  // AES source inventory and classical handling flags do not change PQ readiness.
+  findings = findings.filter(finding => !finding.dataFlow?.aes);
   const totalFindings = findings.length;
 
   // ---- group by unique algorithm ------------------------------------
@@ -272,7 +328,7 @@ export function buildQuantumScore(
       weight: FACTOR_WEIGHTS.algorithms,
       detail:
         totalFindings === 0
-          ? "No quantum-vulnerable algorithms detected."
+          ? "No scored algorithm patterns were observed in the inspected scope; this is not proof of absence."
           : `${uniqueCount} unique legacy algorithm${uniqueCount === 1 ? "" : "s"} across ${totalFindings} occurrence${totalFindings === 1 ? "" : "s"}.`,
     },
     {
@@ -282,7 +338,7 @@ export function buildQuantumScore(
       weight: FACTOR_WEIGHTS.hndl,
       detail:
         totalFindings === 0
-          ? "Nothing exposed to harvest-now-decrypt-later adversaries."
+          ? "No scored transit/key-exchange risk patterns were observed; exposure remains unverified."
           : `${Math.round(hndlRatio * 100)}% of weighted risk sits in transit/key-exchange paths vulnerable to harvest-now-decrypt-later attacks.`,
     },
     {
@@ -308,8 +364,8 @@ export function buildQuantumScore(
       weight: FACTOR_WEIGHTS.effort,
       detail:
         totalFindings === 0
-          ? "No migration work required."
-          : `${uniqueCount} algorithm${uniqueCount === 1 ? "" : "s"} to replace across ${filesAffected} of ${totalFiles || filesAffected} file${(totalFiles || filesAffected) === 1 ? "" : "s"}.`,
+          ? "No scored findings to prioritize; migration need remains unverified."
+          : `${uniqueCount} algorithm${uniqueCount === 1 ? "" : "s"} to review across ${filesAffected} of ${totalFiles || filesAffected} file${(totalFiles || filesAffected) === 1 ? "" : "s"}.`,
     },
   ];
 
@@ -370,14 +426,14 @@ export function buildQuantumScore(
       level: totalFindings === 0 ? "Low" : hndlLevel,
       note:
         totalFindings === 0
-          ? "No exposed cryptography."
-          : "Share of risk that a store-now-decrypt-later adversary can exploit today.",
+          ? "No scored exposure patterns observed; deployed exposure remains unverified."
+          : "Share of weighted static risk patterns in transit/key-exchange categories; actual exposure is unverified.",
     },
     effort: {
       level: totalFindings === 0 ? "Low" : effortLevel,
       uniqueAlgorithms: uniqueCount,
       filesAffected,
-      note: `${uniqueCount} algorithm${uniqueCount === 1 ? "" : "s"} across ${filesAffected} file${filesAffected === 1 ? "" : "s"} need replacement.`,
+      note: `${uniqueCount} algorithm${uniqueCount === 1 ? "" : "s"} across ${filesAffected} file${filesAffected === 1 ? "" : "s"} were observed for review.`,
     },
     urgency: { earliestDeadlineYear: earliest, note: urgencyNote },
     pqcSignals: agility.signals,

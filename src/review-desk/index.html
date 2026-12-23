@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuantumSafe Review Desk</title>
+<!-- REVIEW_DESK_CSP -->
+<!-- REVIEW_DESK_STYLE -->
+</head>
+<body>
+<main>
+<header class="masthead">
+<p class="eyebrow">QuantumSafe / local review</p>
+<h1>Policy review desk</h1>
+<p class="lede">Inspect a PolicyDiff v2 comparison without uploading it. This workspace displays measured policy differences, not a migration or security verdict.</p>
+</header>
+<section aria-labelledby="import-heading" class="panel">
+<h2 id="import-heading">Open a comparison</h2>
+<div id="drop-zone" class="drop-zone">
+<p>Choose or drop one PolicyDiff v2 JSON file. No source files or inventories.</p>
+<div class="controls">
+<button id="choose-file" type="button" class="primary">Choose report</button>
+<input type="file" id="report-file" accept=".json,application/json" hidden>
+<button id="clear-report" type="button">Clear report</button>
+</div>
+</div>
+<details>
+<summary>Create a comparison from existing reports</summary>
+<p>Use the scanner CLI to create the before and after inventory reports, then run:</p>
+<code>node node_modules/tsx/dist/cli.mjs scripts/compare-reports.ts before.json after.json --policy-diff --output policy.json</code>
+</details>
+<div class="example-controls">
+<label for="example-select">Or try an example</label>
+<select id="example-select"></select>
+<button id="load-example" type="button">Load example</button>
+</div>
+<p class="fine">Examples are bundled separately from your files. Report state stays in memory; clearing does not guarantee secure erasure.</p>
+</section>
+<p id="status" role="status" aria-live="polite" aria-atomic="true">No comparison loaded. Choose a file or example to start.</p>
+<section id="report" hidden aria-labelledby="report-heading">
+<div class="panel">
+<p id="origin" class="eyebrow"></p>
+<h2 id="report-heading">Comparison summary</h2>
+<p id="verdict" class="verdict"></p>
+<div class="metrics" id="metrics"></div>
+<div class="controls"><button id="show-unequal" type="button">Show unequal observed counts</button></div>
+<p class="fine">Setting groups use family, provider, operation, context and setting. Two different value counts in a group do not imply two migrations.</p>
+<p id="continuity"></p>
+<p id="coverage-warning" class="warning" hidden></p>
+<p id="limitations" class="warning"></p>
+<ul id="limit-families"></ul>
+<button id="export-summary" type="button">Download review summary</button>
+<p class="fine">Explicit export only. The summary includes unfiltered family coverage and row counts, omits identifiers, and is not an approval or review decision.</p>
+</div>
+<div class="panel">
+<h2>Policy details</h2>
+<p>Counts are observations of individual settings, not unique applications or affected sites. Static configuration is not observed runtime behavior. Changes-only hides known zero-delta rows (including unchanged unknown or omitted values); rows with unavailable direction remain. Unequal-only instead shows rows with different observed counts and neither side unavailable. Selecting both applies both filters to distribution rows. Paired transitions remain visible independently (within the selected family/status).</p>
+<form id="filters" class="filters">
+<div><label for="family-filter">Family</label><select id="family-filter"><option value="">All families</option></select></div>
+<div><label for="status-filter">Status</label><select id="status-filter"><option value="">All statuses</option></select></div>
+<label class="check"><input type="checkbox" id="changes-only"> Changes only (keep unmeasurable rows)</label>
+<label class="check"><input type="checkbox" id="unequal-only"> Unequal observed counts only</label>
+<button type="button" id="reset-filters">Reset filters</button>
+</form>
+<p id="filter-summary" role="status" aria-live="polite"></p>
+<div id="sections"></div>
+</div>
+</section>
+<section class="panel" aria-labelledby="glossary-heading">
+<h2 id="glossary-heading">Reading the evidence</h2>
+<details><summary>Site continuity</summary><p>A validated paired transition is an observation matched across source-bound sites. An aggregate histogram may hide swaps. Identical counts do not prove the same callers retained their settings.</p></details>
+<details><summary>Population differences and missing coverage</summary><p>Observed fact counts on each side may differ even when there is no defensible direction. Lost, partial or unavailable coverage prevents a comparable direction. Zero means a measured count; a missing row or unavailable section does not establish absence.</p></details>
+<details><summary>Unsupported and unknown settings</summary><p>Unknown means that static evidence is insufficient. Omitted arguments are distinct from unknown or disabled settings. Neither an inferred default nor a configured setting establishes the runtime result.</p></details>
+<details><summary>TLS observations</summary><p>Provider or context setup is distinct from a connection call; a lexical wrapper may be uncalled. Trust validation and hostname configuration are separate. These facts do not establish negotiated encryption, deployment state, or post-quantum protection.</p></details>
+</section>
+</main>
+<!-- REVIEW_DESK_EXAMPLES -->
+<!-- REVIEW_DESK_SCRIPT -->
+</body>
+</html>

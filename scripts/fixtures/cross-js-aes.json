@@ -1,0 +1,270 @@
+[
+  {
+    "id": "D01",
+    "description": "Node named import alias AES-CBC and one payload",
+    "source": "import { createCipheriv as make } from \"node:crypto\"; const s=make(\"aes-128-cbc\", k, i); s.update(d); s.final();",
+    "mode": "CBC",
+    "payloadCount": 1,
+    "roles": [
+      "configuration",
+      "update",
+      "finalize"
+    ],
+    "direction": "encrypt",
+    "provider": "node-crypto",
+    "cliIncomplete": false
+  },
+  {
+    "id": "D02",
+    "description": "Node CommonJS alias AES-CTR and one payload",
+    "source": "const { createCipheriv: make } = require(\"crypto\"); const s=make(\"aes-256-ctr\", k, i); s.update(d);",
+    "mode": "CTR",
+    "payloadCount": 1,
+    "roles": [
+      "configuration",
+      "update"
+    ],
+    "direction": "encrypt",
+    "provider": "node-crypto",
+    "cliIncomplete": false
+  },
+  {
+    "id": "D03",
+    "description": "Node CBC reset and distinct same-line payload positions",
+    "source": "import * as c from \"node:crypto\";\nconst a=c.createCipheriv(\"aes-128-cbc\", k, i); const b=c.createCipheriv(\"aes-128-cbc\", k, i); a.update(x); b.update(y);",
+    "mode": "CBC",
+    "payloadCount": 2,
+    "roles": [
+      "configuration",
+      "configuration",
+      "update",
+      "update"
+    ],
+    "direction": "encrypt",
+    "provider": "node-crypto",
+    "cliIncomplete": false
+  },
+  {
+    "id": "D04",
+    "description": "Node ECB constructor and final are not extra payloads",
+    "source": "import * as c from \"node:crypto\";\nconst s=c.createCipheriv(\"aes-192-ecb\", k, null); s.update(d); s.final();",
+    "mode": "ECB",
+    "payloadCount": 1,
+    "roles": [
+      "configuration",
+      "update",
+      "finalize"
+    ],
+    "direction": "encrypt",
+    "provider": "node-crypto",
+    "cliIncomplete": false
+  },
+  {
+    "id": "D05",
+    "description": "Node GCM AAD and produced tag are not extra payloads",
+    "source": "import * as c from \"node:crypto\";\nconst s=c.createCipheriv(\"aes-256-gcm\", k, i,{authTagLength:16}); s.setAAD(meta); s.update(d); s.final(); s.getAuthTag();",
+    "mode": "GCM",
+    "payloadCount": 1,
+    "roles": [
+      "configuration",
+      "aad",
+      "update",
+      "finalize",
+      "tag-generate"
+    ],
+    "direction": "encrypt",
+    "provider": "node-crypto",
+    "cliIncomplete": false
+  },
+  {
+    "id": "D06",
+    "description": "Node GCM decryption tag separated from payload",
+    "source": "import * as c from \"node:crypto\";\nconst s=c.createDecipheriv(\"aes-256-gcm\", k, i,{authTagLength:16}); s.setAuthTag(tag); s.update(d); s.final();",
+    "mode": "GCM",
+    "payloadCount": 1,
+    "roles": [
+      "configuration",
+      "tag-supply",
+      "update",
+      "finalize"
+    ],
+    "direction": "decrypt",
+    "provider": "node-crypto",
+    "cliIncomplete": false
+  },
+  {
+    "id": "D07",
+    "description": "Node local module lookalike is not trusted",
+    "source": "import * as c from \"./crypto\"; const s=c.createCipheriv(\"aes-128-cbc\", k, i); s.update(d);",
+    "mode": null,
+    "payloadCount": 0,
+    "roles": [],
+    "direction": null,
+    "provider": null,
+    "cliIncomplete": true
+  },
+  {
+    "id": "D08",
+    "description": "Node namespace shadow is not attributed",
+    "source": "import * as c from \"node:crypto\";\nfunction use(c: any){ const s=c.createCipheriv(\"aes-128-cbc\", k, i); s.update(d); }",
+    "mode": null,
+    "payloadCount": 0,
+    "roles": [],
+    "direction": null,
+    "provider": null,
+    "cliIncomplete": false
+  },
+  {
+    "id": "D09",
+    "description": "Node unrelated receiver API tag spelling is not trusted",
+    "source": "import * as c from \"node:crypto\";\nconst s=c.createCipheriv(\"aes-256-gcm\", k, i); arbitrary.setAuthTag(tag); s.update(d);",
+    "mode": "GCM",
+    "payloadCount": 1,
+    "roles": [
+      "configuration",
+      "update"
+    ],
+    "direction": "encrypt",
+    "provider": "node-crypto",
+    "cliIncomplete": false
+  },
+  {
+    "id": "D10",
+    "description": "Node CRLF and Unicode before operation",
+    "source": "import * as c from \"node:crypto\";\r\nconst marker=\"🧪\"; const s=c.createCipheriv(\"aes-128-cbc\", k, i); s.update(d);",
+    "mode": "CBC",
+    "payloadCount": 1,
+    "roles": [
+      "configuration",
+      "update"
+    ],
+    "direction": "encrypt",
+    "provider": "node-crypto",
+    "cliIncomplete": false
+  },
+  {
+    "id": "D11",
+    "description": "Web Crypto browser global AES-GCM payload",
+    "source": "crypto.subtle.encrypt({name:\"AES-GCM\",iv:i,additionalData:a,tagLength:128}, key, body);",
+    "mode": "GCM",
+    "payloadCount": 1,
+    "roles": [
+      "encrypt"
+    ],
+    "direction": "encrypt",
+    "provider": "web-crypto",
+    "cliIncomplete": false
+  },
+  {
+    "id": "D12",
+    "description": "Web Crypto local crypto looks similar but must not be trusted",
+    "source": "const crypto = injected; crypto.subtle.encrypt({name:\"AES-GCM\",iv:i}, key, body);",
+    "mode": null,
+    "payloadCount": 0,
+    "roles": [],
+    "direction": null,
+    "provider": null,
+    "cliIncomplete": false
+  },
+  {
+    "id": "D13",
+    "description": "Node WebCrypto property access with AES-CBC decrypt",
+    "source": "import { webcrypto as wc } from \"node:crypto\";\nwc.subtle.decrypt({name:\"AES-CBC\",iv:i}, key, body);",
+    "mode": "CBC",
+    "payloadCount": 1,
+    "roles": [
+      "decrypt"
+    ],
+    "direction": "decrypt",
+    "provider": "web-crypto",
+    "cliIncomplete": false
+  },
+  {
+    "id": "D14",
+    "description": "Web Crypto locally known AES-CTR option dictionary",
+    "source": "const options = {name:\"AES-CTR\",counter:i,length:64}; crypto.subtle.encrypt(options, key, body);",
+    "mode": "CTR",
+    "payloadCount": 1,
+    "roles": [
+      "encrypt"
+    ],
+    "direction": "encrypt",
+    "provider": "web-crypto",
+    "cliIncomplete": false
+  },
+  {
+    "id": "D15",
+    "description": "Web Crypto local subtle method-name lookalike",
+    "source": "const subtle = fake; subtle.decrypt({name:\"AES-GCM\",iv:i}, key, body);",
+    "mode": null,
+    "payloadCount": 0,
+    "roles": [],
+    "direction": null,
+    "provider": null,
+    "cliIncomplete": false
+  },
+  {
+    "id": "D16",
+    "description": "Web Crypto ignores type-only provider and uses no secret excerpt",
+    "source": "import type {webcrypto} from \"node:crypto\"; webcrypto.subtle.encrypt({name:\"AES-GCM\",iv:QUANTUMSAFE_JS_CROSS_CANARY}, key, body);",
+    "mode": null,
+    "payloadCount": 0,
+    "roles": [],
+    "direction": null,
+    "provider": null,
+    "cliIncomplete": false
+  },
+  {
+    "id": "D17",
+    "description": "Node literal key and input markers do not leave evidence",
+    "source": "import * as c from \"node:crypto\";\nconst s=c.createCipheriv(\"aes-128-gcm\", Buffer.from(\"QUANTUMSAFE_JS_CROSS_CANARY\"), i); s.update(d);",
+    "mode": "GCM",
+    "payloadCount": 1,
+    "roles": [
+      "configuration",
+      "update"
+    ],
+    "direction": "encrypt",
+    "provider": "node-crypto",
+    "cliIncomplete": false
+  },
+  {
+    "id": "D18",
+    "description": "Web GCM closed spread, explicit tag bits and random nonce",
+    "source": "const base={name:\"AES-GCM\",tagLength:96}; const iv=crypto.getRandomValues(new Uint8Array(12)); globalThis.crypto.subtle.encrypt({...base,iv,additionalData:new Uint8Array(1)},key,body);",
+    "mode": "GCM",
+    "payloadCount": 1,
+    "roles": [
+      "encrypt"
+    ],
+    "direction": "encrypt",
+    "provider": "web-crypto",
+    "cliIncomplete": false
+  },
+  {
+    "id": "D19",
+    "description": "Web CTR full block and counter bits are separate units",
+    "source": "crypto.subtle.encrypt({name:\"AES-CTR\",counter:new Uint8Array(16),length:64},key,body);",
+    "mode": "CTR",
+    "payloadCount": 1,
+    "roles": [
+      "encrypt"
+    ],
+    "direction": "encrypt",
+    "provider": "web-crypto",
+    "cliIncomplete": false
+  },
+  {
+    "id": "D20",
+    "description": "Web raw typed-array key does not become known CryptoKey",
+    "source": "crypto.subtle.encrypt({name:\"AES-CBC\",iv:new Uint8Array(16)},new Uint8Array(16),body);",
+    "mode": "CBC",
+    "payloadCount": 1,
+    "roles": [
+      "encrypt"
+    ],
+    "direction": "encrypt",
+    "provider": "web-crypto",
+    "cliIncomplete": false
+  }
+]

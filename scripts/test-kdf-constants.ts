@@ -39,7 +39,10 @@ async function main(){
  const dictKnown=await py('opts={"n":2**14,"r":8,"p":5,"dklen":32}\nalias=opts\nhashlib.scrypt(p,salt=s,**alias)');
  assert.equal(dictKnown?.kdf?.parameters.N,16384);assert.equal(dictKnown?.kdf?.parameters.outputBytes,32);assert(dictKnown?.evidence.some(e=>e.kind==="kdf-options-dictionary"));
  assert.equal((await py('hashlib.pbkdf2_hmac(**{"hash_name":"sha256","password":b"fixture","salt":b"salt","iterations":1000*600,"dklen":32})'))?.kdf?.parameters.iterations,600000);
- for(const setup of ['opts={"n":1024}\nopts["n"]=2048', 'opts={"n":1024}\nopts.update(runtime)', 'opts={"n":1024}\nunknown(opts)', 'opts={"n":1024}\nalias=opts\nalias["n"]=2048', 'opts={"n":1024,"n":2048}', 'opts={"n":1024,**runtime}', 'opts={"n":runtime}', 'opts={"n":1024}\nopts={"n":2048}'])assert.equal((await py(setup+'\nhashlib.scrypt(p,salt=s,**opts)'))?.kdf?.parameters.N,undefined,setup);
+ for(const setup of ['opts={"n":1024}\nopts["n"]=2048', 'opts={"n":1024}\nopts.update(runtime)', 'opts={"n":1024}\nunknown(opts)', 'opts={"n":1024}\nalias=opts\nalias["n"]=2048', 'opts={"n":1024,**runtime}', 'opts={"n":runtime}', 'opts={"n":1024}\nopts={"n":2048}'])assert.equal((await py(setup+'\nhashlib.scrypt(p,salt=s,**opts)'))?.kdf?.parameters.N,undefined,setup);
+ // Repeated literal keys collapse before expansion. Duplicate call keywords below remain ambiguous.
+ assert.equal((await py('opts={"n":1024,"n":2048}\nhashlib.scrypt(p,salt=s,**opts)'))?.kdf?.parameters.N,2048);
+ assert.equal((await py('opts={"n":2048,"n":1024}\nhashlib.scrypt(p,salt=s,**opts)'))?.kdf?.parameters.N,1024);
  assert.equal((await py('hashlib.scrypt(p,salt=s,n=1024,**{"n":2048})'))?.kdf?.parameters.N,undefined);
  const nodeSource=readFileSync("tests/kdf-development/node-parameters.ts","utf8");
  const nodeFindings=annotateSource(nodeSource,"node-parameters.ts",[]).findings.filter(f=>f.dataFlow?.kdf);

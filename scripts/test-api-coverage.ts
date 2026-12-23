@@ -48,7 +48,9 @@ async function main(){
     assert(finding,body);assert.equal(finding.dataFlow?.keySizeBits,size,body);
     if(["AES-GCM","ChaCha20-Poly1305","Signature API","Key generation API"].includes(rule)) assert.equal(finding.assessment,"inventory-only",body);
   }
-  for(const body of ['c.createCipheriv("aes-256-cbc",key,iv);','c.createCipheriv(runtimeCipher,key,iv);',
+  const configured=js(prefix+'c.createCipheriv("aes-256-cbc",key,iv);');
+  assert(configured.findings.some(f=>f.dataFlow?.aes?.mode==="CBC" && f.dataFlow.aes.role==="configuration" && f.assessment==="needs-review"));
+  for(const body of ['c.createCipheriv(runtimeCipher,key,iv);',
     'function run(c){c.generateKeyPairSync("rsa",options)}','c.generateKeyPairSync=custom;c.generateKeyPairSync("rsa",options);']){
     assert.equal(js(prefix+body).findings.filter(f=>f.dataFlow?.operation).length,0,body);
   }

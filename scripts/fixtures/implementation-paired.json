@@ -1,0 +1,639 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "IMP-B01",
+      "question": "Explicit trust-chain disable is static policy in either API",
+      "python": {
+        "engine": "tls",
+        "files": {
+          "app.py": "import requests\nrequests.get(url,verify=False);"
+        },
+        "where": {
+          "consumer": "python.requests.request",
+          "setting": "trust-chain"
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": [
+          [
+            "disabled"
+          ]
+        ]
+      },
+      "node": {
+        "engine": "tls",
+        "files": {
+          "app.ts": "import {get} from \"node:https\";\nget({rejectUnauthorized:false});"
+        },
+        "where": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain"
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": [
+          [
+            "disabled"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "IMP-B02",
+      "question": "Opaque parameter retains an observed unknown rather than clean negative",
+      "python": {
+        "engine": "tls",
+        "files": {
+          "app.py": "import requests\nrequests.get(url,verify=flag);"
+        },
+        "where": {
+          "consumer": "python.requests.request",
+          "setting": "trust-chain"
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": [
+          [
+            "unknown"
+          ]
+        ]
+      },
+      "node": {
+        "engine": "tls",
+        "files": {
+          "app.ts": "import {get} from \"node:https\";\nget({rejectUnauthorized:flag});"
+        },
+        "where": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain"
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": [
+          [
+            "unknown"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "IMP-B03",
+      "question": "A configured helper separates opposite explicit caller policies",
+      "python": {
+        "engine": "tls",
+        "files": {
+          "app.py": "import requests\ndef open_it(ok):\n return requests.get(url,verify=ok)\nopen_it(False)\nopen_it(True)"
+        },
+        "where": {
+          "consumer": "python.requests.request",
+          "setting": "trust-chain",
+          "invoked": true
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": [
+          [
+            "disabled"
+          ],
+          [
+            "enabled"
+          ]
+        ]
+      },
+      "node": {
+        "engine": "tls",
+        "files": {
+          "app.ts": "import {get} from \"node:https\";\nfunction openIt(ok:boolean){return get({rejectUnauthorized:ok});}\nopenIt(false);openIt(true);"
+        },
+        "where": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain",
+          "invoked": true
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": [
+          [
+            "disabled"
+          ],
+          [
+            "enabled"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "IMP-B04",
+      "question": "An uncalled provider body has no caller-specific evidence",
+      "python": {
+        "engine": "tls",
+        "files": {
+          "app.py": "import requests\ndef never():\n return requests.get(url,verify=False)"
+        },
+        "where": {
+          "consumer": "python.requests.request",
+          "setting": "trust-chain",
+          "invoked": true
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": []
+      },
+      "node": {
+        "engine": "tls",
+        "files": {
+          "app.ts": "import {get} from \"node:https\";\nfunction never(){return get({rejectUnauthorized:false});}"
+        },
+        "where": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain",
+          "invoked": true
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": []
+      }
+    },
+    {
+      "id": "IMP-B05",
+      "question": "A same-named parameter is not the imported provider",
+      "python": {
+        "engine": "tls",
+        "files": {
+          "app.py": "import requests\ndef send(requests):\n return requests.get(url,verify=False)\nsend(fake)"
+        },
+        "where": {
+          "consumer": "python.requests.request",
+          "setting": "trust-chain"
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": []
+      },
+      "node": {
+        "engine": "tls",
+        "files": {
+          "app.ts": "import {get} from \"node:https\";\nfunction send(get){get({rejectUnauthorized:false});} send(fake);"
+        },
+        "where": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain"
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": []
+      }
+    },
+    {
+      "id": "IMP-B06",
+      "question": "Bound scalar factory arguments carry password derivation iterations",
+      "python": {
+        "engine": "crypto",
+        "files": {
+          "app.py": "import hashlib\ndef move(n):\n return hashlib.pbkdf2_hmac(\"sha256\",pw,s,n,32)\nmove(8100)"
+        },
+        "where": {
+          "resolvedCallee": "hashlib.pbkdf2_hmac"
+        },
+        "fields": [
+          "kdfParameters.iterations",
+          "kdfParameters.outputBytes"
+        ],
+        "expected": [
+          [
+            8100,
+            32
+          ]
+        ]
+      },
+      "node": {
+        "engine": "crypto",
+        "files": {
+          "app.ts": "import * as c from \"node:crypto\";\nfunction move(n:number){return c.pbkdf2Sync(pw,s,n,32,\"sha256\")} move(8100);"
+        },
+        "where": {
+          "dataFlow.resolvedCallee": "node:crypto.pbkdf2Sync"
+        },
+        "fields": [
+          "dataFlow.kdf.parameters.iterations",
+          "dataFlow.kdf.parameters.outputBytes"
+        ],
+        "expected": [
+          [
+            8100,
+            32
+          ]
+        ]
+      }
+    },
+    {
+      "id": "IMP-B07",
+      "question": "An opaque iteration value is not a known password work factor",
+      "python": {
+        "engine": "crypto",
+        "files": {
+          "app.py": "import hashlib\nhashlib.pbkdf2_hmac(\"sha256\",pw,s,external,16)"
+        },
+        "where": {
+          "resolvedCallee": "hashlib.pbkdf2_hmac"
+        },
+        "fields": [
+          "kdfParameters.iterations"
+        ],
+        "expected": [
+          [
+            null
+          ]
+        ]
+      },
+      "node": {
+        "engine": "crypto",
+        "files": {
+          "app.ts": "import * as c from \"node:crypto\";\nc.pbkdf2Sync(pw,s,external,16,\"sha256\");"
+        },
+        "where": {
+          "dataFlow.resolvedCallee": "node:crypto.pbkdf2Sync"
+        },
+        "fields": [
+          "dataFlow.kdf.parameters.iterations"
+        ],
+        "expected": [
+          [
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "id": "IMP-B08",
+      "question": "PyJWT claim flags are modeled but its Node lookalike is not native verify",
+      "python": {
+        "engine": "crypto",
+        "files": {
+          "app.py": "import jwt\njwt.decode(token,key,options={\"verify_signature\":False,\"verify_exp\":True})"
+        },
+        "where": {
+          "resolvedCallee": "jwt.decode"
+        },
+        "fields": [
+          "jwt.verifySignature",
+          "jwt.claimChecks.exp"
+        ],
+        "expected": [
+          [
+            "disabled",
+            "enabled"
+          ]
+        ]
+      },
+      "node": {
+        "engine": "crypto",
+        "files": {
+          "app.ts": "import jwt from \"jsonwebtoken\"; jwt.verify(token,key,{ignoreExpiration:true});"
+        },
+        "where": {
+          "dataFlow.operation": "verification"
+        },
+        "fields": [],
+        "expected": []
+      }
+    },
+    {
+      "id": "IMP-B09",
+      "question": "Named GCM mode and AAD operation are inventory, not encryption",
+      "python": {
+        "engine": "crypto",
+        "files": {
+          "app.py": "from Crypto.Cipher import AES\nc=AES.new(key,AES.MODE_GCM,nonce=nonce)\nc.update(aad)"
+        },
+        "where": {
+          "aes.role": "aad"
+        },
+        "fields": [
+          "aes.mode",
+          "aes.aadSupplied"
+        ],
+        "expected": [
+          [
+            "GCM",
+            true
+          ]
+        ]
+      },
+      "node": {
+        "engine": "crypto",
+        "files": {
+          "app.ts": "import * as c from \"node:crypto\";\nconst box=c.createCipheriv(\"aes-128-gcm\",key,nonce); box.setAAD(aad);"
+        },
+        "where": {
+          "dataFlow.aes.role": "aad"
+        },
+        "fields": [
+          "dataFlow.aes.mode",
+          "dataFlow.aes.aadSupplied"
+        ],
+        "expected": [
+          [
+            "GCM",
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "id": "IMP-B10",
+      "question": "Fresh factory options preserve statically supported configuration",
+      "python": {
+        "engine": "tls",
+        "files": {
+          "app.py": "import requests\ndef make(ok):\n return {\"verify\":ok}\nrequests.get(url,**make(False))"
+        },
+        "where": {
+          "consumer": "python.requests.request",
+          "setting": "trust-chain"
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": [
+          [
+            "disabled"
+          ]
+        ]
+      },
+      "node": {
+        "engine": "tls",
+        "files": {
+          "app.ts": "import {get} from \"node:https\";\nconst make=(ok:boolean)=>({rejectUnauthorized:ok}); get(make(false));"
+        },
+        "where": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain"
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": [
+          [
+            "disabled"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "IMP-B11",
+      "question": "Type-only import is not a runtime authority",
+      "node": {
+        "engine": "tls",
+        "files": {
+          "app.ts": "import type {get} from \"node:https\"; get({rejectUnauthorized:false});"
+        },
+        "where": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain"
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": []
+      }
+    },
+    {
+      "id": "IMP-B12",
+      "question": "Top-level awaited native call remains static evidence only",
+      "node": {
+        "engine": "tls",
+        "files": {
+          "app.ts": "import {get} from \"node:https\";\nawait get({rejectUnauthorized:runtime});"
+        },
+        "where": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain"
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": [
+          [
+            "unknown"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "IMP-B13",
+      "question": "Static namespace member access permits direct binding",
+      "node": {
+        "engine": "tls",
+        "files": {
+          "app.ts": "import * as h from \"node:https\"; h[\"get\"]({rejectUnauthorized:true});"
+        },
+        "where": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain"
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": [
+          [
+            "enabled"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "IMP-B14",
+      "question": "Unknown namespace member does not choose an imported method",
+      "node": {
+        "engine": "tls",
+        "files": {
+          "app.ts": "import * as h from \"node:https\"; h[method]({rejectUnauthorized:false});"
+        },
+        "where": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain"
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": []
+      }
+    },
+    {
+      "id": "IMP-B15",
+      "question": "CommonJS receiver reassignment suppresses caller-specific attribution",
+      "node": {
+        "engine": "tls",
+        "files": {
+          "app.cjs": "const {open}=require(\"./lib.cjs\"); open(false);",
+          "lib.cjs": "const h=require(\"node:https\"); exports.open=x=>h.get({rejectUnauthorized:x}); exports.open=replacement;"
+        },
+        "where": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain",
+          "invoked": true
+        },
+        "project": true,
+        "partial": true,
+        "fields": [
+          "value"
+        ],
+        "expected": []
+      }
+    },
+    {
+      "id": "IMP-B16",
+      "question": "Nested wrapper destructuring binds only its lexical parameter",
+      "node": {
+        "engine": "tls",
+        "files": {
+          "app.ts": "import {get} from \"node:https\";\nfunction send({x:{verify}}){get({rejectUnauthorized:verify});} send({x:{verify:false}});"
+        },
+        "where": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain",
+          "invoked": true
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": [
+          [
+            "disabled"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "IMP-B17",
+      "question": "Disconnected CommonJS mutation does not taint unrelated HTTPS",
+      "node": {
+        "engine": "tls",
+        "files": {
+          "app.ts": "import {get} from \"node:https\";\nget({rejectUnauthorized:true});",
+          "noise.cjs": "const h=require(\"node:https\"); h.get=fake;"
+        },
+        "where": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain"
+        },
+        "project": true,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": [
+          [
+            "enabled"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "IMP-B18",
+      "question": "TypeScript immutable alias survives a block-local same-spelled class",
+      "node": {
+        "engine": "tls",
+        "files": {
+          "app.ts": "import {get} from \"node:https\";\nconst fetchLocal=get; { class fetchLocal{} } fetchLocal({rejectUnauthorized:true});"
+        },
+        "where": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain"
+        },
+        "project": false,
+        "partial": false,
+        "fields": [
+          "value"
+        ],
+        "expected": [
+          [
+            "enabled"
+          ]
+        ]
+      }
+    }
+  ],
+  "coordinates": {
+    "python": {
+      "source": "import requests\r\nx=\"😀\"; requests.get(url,verify=False); requests.get(url,verify=True)\r\n",
+      "file": "coord.py",
+      "consumer": "python.requests.request",
+      "sites": [
+        [
+          2,
+          9,
+          "disabled"
+        ],
+        [
+          2,
+          41,
+          "enabled"
+        ]
+      ]
+    },
+    "node": {
+      "source": "import {get} from \"node:https\";\r\nconst x=\"😀\"; get({rejectUnauthorized:false}); get({rejectUnauthorized:true});\r\n",
+      "file": "coord.ts",
+      "consumer": "node.https.get",
+      "sites": [
+        [
+          2,
+          15,
+          "disabled"
+        ],
+        [
+          2,
+          48,
+          "enabled"
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,552 @@
+{
+  "decision_units": [
+    {
+      "behavior": "ASCII column identity",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-LOC-01",
+      "key": "ascii",
+      "partition": "LOC"
+    },
+    {
+      "behavior": "UTF8 byte to UTF16 after multibyte BMP",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-LOC-02",
+      "key": "utf8-multibyte",
+      "partition": "LOC"
+    },
+    {
+      "behavior": "UTF8 byte to UTF16 after astral",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-LOC-03",
+      "key": "utf8-astral",
+      "partition": "LOC"
+    },
+    {
+      "behavior": "codepoint to UTF16 astral",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-LOC-04",
+      "key": "codepoint-astral",
+      "partition": "LOC"
+    },
+    {
+      "behavior": "reject split surrogate",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-LOC-05",
+      "key": "utf16-surrogate",
+      "partition": "LOC"
+    },
+    {
+      "behavior": "reject split UTF8 char",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-LOC-06",
+      "key": "utf8-midchar",
+      "partition": "LOC"
+    },
+    {
+      "behavior": "CRLF logical lines",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-LOC-07",
+      "key": "crlf",
+      "partition": "LOC"
+    },
+    {
+      "behavior": "reject line or column out of range",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-LOC-08",
+      "key": "out-of-range",
+      "partition": "LOC"
+    },
+    {
+      "behavior": "native Python call anchor distinct from regex member",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-LOC-09",
+      "key": "python-plain",
+      "partition": "LOC"
+    },
+    {
+      "behavior": "native Python CRLF exact anchor",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-LOC-10",
+      "key": "python-crlf",
+      "partition": "LOC"
+    },
+    {
+      "behavior": "native Python BMP prefix",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-LOC-11",
+      "key": "python-bmp",
+      "partition": "LOC"
+    },
+    {
+      "behavior": "native Python astral prefix",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-LOC-12",
+      "key": "python-astral",
+      "partition": "LOC"
+    },
+    {
+      "behavior": "native Python repeated same-line calls distinct",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-LOC-13",
+      "key": "python-repeated",
+      "partition": "LOC"
+    },
+    {
+      "behavior": "native Python nested digest constructor anchor",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-LOC-14",
+      "key": "python-nested",
+      "partition": "LOC"
+    },
+    {
+      "behavior": "display coordinate and stable ID preserved",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-LOC-15",
+      "key": "display-id",
+      "partition": "LOC"
+    },
+    {
+      "behavior": "absent analyzer anchor not inferred",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-LOC-16",
+      "key": "anchor-unavailable",
+      "partition": "LOC"
+    },
+    {
+      "behavior": "unlabeled source not known negative",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-01",
+      "key": "unlabeled-source",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "true reviewed negative extra is FP",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-02",
+      "key": "known-negative",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "wrong family extra and miss",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-03",
+      "key": "wrong-family",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "wrong role extra and miss",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-04",
+      "key": "wrong-role",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "wrong provider exact miss",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-05",
+      "key": "wrong-provider",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "two detections one expected, one extra",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-06",
+      "key": "duplicate-prediction",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "reject duplicate expected id",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-07",
+      "key": "duplicate-expected-id",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "reject duplicate prediction id",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-08",
+      "key": "duplicate-prediction-id",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "identical corpus duplicate pooled",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-09",
+      "key": "overlap-identical-digest",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "conflicting duplicate label sets rejected",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-10",
+      "key": "overlap-conflicting-labels",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "unavailable targets no precision",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-11",
+      "key": "parser-unavailable",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "unscored observation explicit",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-12",
+      "key": "unsupported-role",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "wrong prediction at evaluated call not filtered",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-13",
+      "key": "wrong-family-out-of-rules",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "prediction outside scoped digest not credited",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-14",
+      "key": "scope-other-file",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "generic signature role separate from claimed key family",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-15",
+      "key": "unknown-family-generic",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "exact call anchor vs display position",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-16",
+      "key": "anchor-legacy",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "same line different column relaxed only",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-17",
+      "key": "relaxed-line",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "same line distinct roles one-to-one",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-18",
+      "key": "multiset-nested",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "full context precision null",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-19",
+      "key": "unknown-context",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "zero denominator null",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-EVAL-20",
+      "key": "empty-scope",
+      "partition": "EVAL"
+    },
+    {
+      "behavior": "test-looking pathname alone no purpose",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-CTX-01",
+      "key": "path-test-no-proof",
+      "partition": "CTX"
+    },
+    {
+      "behavior": "production-looking path alone no proof",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-CTX-02",
+      "key": "path-prod-no-proof",
+      "partition": "CTX"
+    },
+    {
+      "behavior": "explicit test function assertion evidence",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-CTX-03",
+      "key": "test-assertion",
+      "partition": "CTX"
+    },
+    {
+      "behavior": "explicit pytest raises context",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-CTX-04",
+      "key": "expected-exception",
+      "partition": "CTX"
+    },
+    {
+      "behavior": "library hash purpose unknown",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-CTX-05",
+      "key": "ordinary-digest",
+      "partition": "CTX"
+    },
+    {
+      "behavior": "cache-like variable alone insufficient",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-CTX-06",
+      "key": "cache-name-not-proof",
+      "partition": "CTX"
+    },
+    {
+      "behavior": "bound hmac remains authentication-role question",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-CTX-07",
+      "key": "authentication-role",
+      "partition": "CTX"
+    },
+    {
+      "behavior": "generic signature not concrete key algorithm",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-CTX-08",
+      "key": "generic-sign",
+      "partition": "CTX"
+    },
+    {
+      "behavior": "constructor vs operation role separated",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-CTX-09",
+      "key": "ctor-not-operation",
+      "partition": "CTX"
+    },
+    {
+      "behavior": "comment never migration operation",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-CTX-10",
+      "key": "comment",
+      "partition": "CTX"
+    },
+    {
+      "behavior": "import never migration operation",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-CTX-11",
+      "key": "import",
+      "partition": "CTX"
+    },
+    {
+      "behavior": "literal parameter reference not active hash",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-CTX-12",
+      "key": "configuration",
+      "partition": "CTX"
+    },
+    {
+      "behavior": "unbound provider no advice",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-CTX-13",
+      "key": "unknown-provider",
+      "partition": "CTX"
+    },
+    {
+      "behavior": "declared body no runtime claim",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-CTX-14",
+      "key": "declared-body",
+      "partition": "CTX"
+    },
+    {
+      "behavior": "mixed occurrence purposes no first-row migration",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-CTX-15",
+      "key": "mixed-group-advice",
+      "partition": "CTX"
+    },
+    {
+      "behavior": "restricted export no arbitrary recommendation text",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-CTX-16",
+      "key": "redacted-no-guidance",
+      "partition": "CTX"
+    },
+    {
+      "behavior": "actual general CLI explicit exclusion local",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "installed-cli",
+      "id": "CLOSURE-CLI-01",
+      "key": "exclude-local",
+      "partition": "CLI"
+    },
+    {
+      "behavior": "actual general CLI explicit exclusion restricted",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "installed-cli",
+      "id": "CLOSURE-CLI-02",
+      "key": "exclude-restricted",
+      "partition": "CLI"
+    },
+    {
+      "behavior": "actual general CLI Ruby text and Python binding local incomplete",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "installed-cli",
+      "id": "CLOSURE-CLI-03",
+      "key": "ruby-local",
+      "partition": "CLI"
+    },
+    {
+      "behavior": "actual general CLI Ruby text and Python binding restricted incomplete",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "installed-cli",
+      "id": "CLOSURE-CLI-04",
+      "key": "ruby-restricted",
+      "partition": "CLI"
+    },
+    {
+      "behavior": "requested missing Python parser returns incomplete",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "installed-cli",
+      "id": "CLOSURE-CLI-05",
+      "key": "unavailable-python",
+      "partition": "CLI"
+    },
+    {
+      "behavior": "Ruby-only semantic coverage incomplete",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "installed-cli",
+      "id": "CLOSURE-CLI-06",
+      "key": "unsupported-only",
+      "partition": "CLI"
+    },
+    {
+      "behavior": "non-source document does not create semantic source coverage",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "installed-cli",
+      "id": "CLOSURE-CLI-07",
+      "key": "ordinary-text",
+      "partition": "CLI"
+    },
+    {
+      "behavior": "local and restricted same inventory and incomplete",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "installed-cli",
+      "id": "CLOSURE-CLI-08",
+      "key": "local-restricted-counts",
+      "partition": "CLI"
+    },
+    {
+      "behavior": "mandatory 96 membership",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-RECEIPT-01",
+      "key": "exact-ids",
+      "partition": "RECEIPT"
+    },
+    {
+      "behavior": "reject missing case with exit0",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-RECEIPT-02",
+      "key": "missing-id",
+      "partition": "RECEIPT"
+    },
+    {
+      "behavior": "reject duplicate case",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-RECEIPT-03",
+      "key": "duplicate-id",
+      "partition": "RECEIPT"
+    },
+    {
+      "behavior": "reject wrong fidelity",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-RECEIPT-04",
+      "key": "swapped-lane",
+      "partition": "RECEIPT"
+    },
+    {
+      "behavior": "reject zero-exit partial promoted",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-RECEIPT-05",
+      "key": "partial-zero",
+      "partition": "RECEIPT"
+    },
+    {
+      "behavior": "accept explicit partial disposition",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-RECEIPT-06",
+      "key": "partial-nonzero",
+      "partition": "RECEIPT"
+    },
+    {
+      "behavior": "reject stale plan SHA",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-RECEIPT-07",
+      "key": "changed-plan",
+      "partition": "RECEIPT"
+    },
+    {
+      "behavior": "reject omitted multi-file layout",
+      "expected": "pass-if-invariant-verified",
+      "fidelity": "native-python",
+      "id": "CLOSURE-RECEIPT-08",
+      "key": "mini-missing",
+      "partition": "RECEIPT"
+    }
+  ],
+  "jsPlanSha256": "0c18d49c1c48378a9e270b8080ffa0a2aab6d0c4f39fd743e236d9a98876f86f",
+  "scope": "Independent development invariants, separate from original field challenge and registry. No installed credit for unavailable parser or CLI.",
+  "totalWithJs": 96,
+  "version": 1
+}

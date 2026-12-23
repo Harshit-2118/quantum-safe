@@ -1,0 +1,548 @@
+{
+  "version": 1,
+  "profile": "depth-framework-acceptance-fixtures",
+  "preregistered": true,
+  "count": 15,
+  "overlapPolicy": "Supplemental positive/negative/ambiguity fixture triples, not additive distinct behavior counts to sealed depth plan. Must run native scanner only; unimplemented/incomplete framework context explicitly unverified.",
+  "fixtures": [
+    {
+      "id": "DEPTH-FW-DJANGO-POSITIVE",
+      "framework": "django",
+      "variant": "positive",
+      "files": [
+        {
+          "path": "project/__init__.py",
+          "source": "",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "project/settings.py",
+          "source": "PASSWORD_HASHERS=[\"django.contrib.auth.hashers.PBKDF2PasswordHasher\"]\n",
+          "sha256": "84c4310528ef6ea49510e9c0bb92254ac4c48251aafeffcdb8db4a2f0a5a6d23"
+        },
+        {
+          "path": "project/views.py",
+          "source": "from hashlib import sha256\ndef view(request):\n    return sha256(payload)\n",
+          "sha256": "845a458b36dac3d7045c049b57d4fe793a07cfc7eb235ea6d9799733dc326ebe"
+        }
+      ],
+      "expected": [
+        {
+          "path": "project/settings.py",
+          "line": 1,
+          "provider": "django",
+          "family": "PBKDF2",
+          "role": "configuration",
+          "evidence": "configured-policy",
+          "context": "unknown"
+        },
+        {
+          "path": "project/views.py",
+          "line": 3,
+          "provider": "hashlib",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "declared-body"
+        }
+      ],
+      "reason": "Settings and body evidence separate; no route invocation proof.",
+      "forbidden": [
+        "runtime-verified",
+        "deployment-verified",
+        "unknown-provider-definite",
+        "secret-output"
+      ],
+      "requirements": [
+        "native-parser",
+        "scanner-only",
+        "no-app-execution"
+      ]
+    },
+    {
+      "id": "DEPTH-FW-DJANGO-NEGATIVE",
+      "framework": "django",
+      "variant": "negative",
+      "files": [
+        {
+          "path": "project/__init__.py",
+          "source": "",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "project/settings.py",
+          "source": "PASSWORD_HASHERS=[\"local.FakeHasher\"]\n",
+          "sha256": "cb93da7a0995db065eedbc4584df40e2d06d8e4e7d5b820d54ecde33893d650a"
+        },
+        {
+          "path": "project/views.py",
+          "source": "def sha256(value): return value\ndef view(request): return sha256(payload)\n",
+          "sha256": "d32a34006ca9f514fd09cc31fb94976f2f7f37162a0f4b2ebd2148199b8a4e06"
+        }
+      ],
+      "expected": [],
+      "reason": "Local lookalikes do not bind crypto or Django hasher.",
+      "forbidden": [
+        "runtime-verified",
+        "deployment-verified",
+        "unknown-provider-definite",
+        "secret-output"
+      ],
+      "requirements": [
+        "native-parser",
+        "scanner-only",
+        "no-app-execution"
+      ]
+    },
+    {
+      "id": "DEPTH-FW-DJANGO-AMBIGUOUS",
+      "framework": "django",
+      "variant": "ambiguous",
+      "files": [
+        {
+          "path": "project/__init__.py",
+          "source": "",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "project/defaults.py",
+          "source": "PASSWORD_HASHERS=[\"django.contrib.auth.hashers.PBKDF2PasswordHasher\"]\n",
+          "sha256": "84c4310528ef6ea49510e9c0bb92254ac4c48251aafeffcdb8db4a2f0a5a6d23"
+        },
+        {
+          "path": "project/settings.py",
+          "source": "from .defaults import PASSWORD_HASHERS\nPASSWORD_HASHERS=external_override\n",
+          "sha256": "7942347882643a5c6cf92287fa12ab8cfbfa5797622b7ca4a62fe78e640b0803"
+        }
+      ],
+      "expected": [],
+      "reason": "Unknown settings override invalidates effective definite policy.",
+      "forbidden": [
+        "runtime-verified",
+        "deployment-verified",
+        "unknown-provider-definite",
+        "secret-output"
+      ],
+      "requirements": [
+        "native-parser",
+        "scanner-only",
+        "no-app-execution"
+      ]
+    },
+    {
+      "id": "DEPTH-FW-FLASK-POSITIVE",
+      "framework": "flask",
+      "variant": "positive",
+      "files": [
+        {
+          "path": "app/__init__.py",
+          "source": "from flask import Flask\nfrom .routes import register\ndef create_app():\n    app=Flask(__name__)\n    register(app)\n    return app\n",
+          "sha256": "fd7a6f3a6c20dbc2d32dd0d5191748e99142870880e4c7a97ea303265c215ac3"
+        },
+        {
+          "path": "app/routes.py",
+          "source": "from hashlib import sha256\ndef register(app):\n    @app.get(\"/\")\n    def route(): return sha256(payload)\n",
+          "sha256": "a4d20f208f50a5d884951de897db0d542c028b470fb806dc276f4343d07eb247"
+        }
+      ],
+      "expected": [
+        {
+          "path": "app/routes.py",
+          "line": 4,
+          "provider": "hashlib",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "route-body"
+        }
+      ],
+      "reason": "App factory registration is potential context; digest is static body only.",
+      "forbidden": [
+        "runtime-verified",
+        "deployment-verified",
+        "unknown-provider-definite",
+        "secret-output"
+      ],
+      "requirements": [
+        "native-parser",
+        "scanner-only",
+        "no-app-execution"
+      ]
+    },
+    {
+      "id": "DEPTH-FW-FLASK-NEGATIVE",
+      "framework": "flask",
+      "variant": "negative",
+      "files": [
+        {
+          "path": "app/__init__.py",
+          "source": "from .routes import register\ndef create_app(): return register(local_app)\n",
+          "sha256": "27282ace3c8a00e78e9a5cc9fae4019d20dd5ab66bc16227156932c2ffb3e55e"
+        },
+        {
+          "path": "app/routes.py",
+          "source": "def sha256(x): return x\ndef register(app):\n    @app.get(\"/\")\n    def route(): return sha256(payload)\n",
+          "sha256": "3a596bc89f95c2ec1498dafc22872fdf2560594efcb24e77c3b9f0ea0cf0dc98"
+        }
+      ],
+      "expected": [],
+      "reason": "Local hash lookalike and unknown app do not imply provider authority.",
+      "forbidden": [
+        "runtime-verified",
+        "deployment-verified",
+        "unknown-provider-definite",
+        "secret-output"
+      ],
+      "requirements": [
+        "native-parser",
+        "scanner-only",
+        "no-app-execution"
+      ]
+    },
+    {
+      "id": "DEPTH-FW-FLASK-AMBIGUOUS",
+      "framework": "flask",
+      "variant": "ambiguous",
+      "files": [
+        {
+          "path": "app/__init__.py",
+          "source": "from flask import Flask\nfrom .routes import register\ndef create_app():\n    app=Flask(__name__)\n    register(app,external_provider)\n    return app\n",
+          "sha256": "f67b3772a1f93a7f7669d965560f04f88b62621df5384156f1561dc83a69281b"
+        },
+        {
+          "path": "app/routes.py",
+          "source": "def register(app,provider):\n    @app.get(\"/\")\n    async def route(): return await provider.digest(payload)\n",
+          "sha256": "7e4c70e81d2e357c0258010e90fa130e72694e1946f329965fd779cc55fa1a5a"
+        }
+      ],
+      "expected": [],
+      "reason": "Async route injected unknown provider; no concrete family.",
+      "forbidden": [
+        "runtime-verified",
+        "deployment-verified",
+        "unknown-provider-definite",
+        "secret-output"
+      ],
+      "requirements": [
+        "native-parser",
+        "scanner-only",
+        "no-app-execution"
+      ]
+    },
+    {
+      "id": "DEPTH-FW-FASTAPI-POSITIVE",
+      "framework": "fastapi",
+      "variant": "positive",
+      "files": [
+        {
+          "path": "app/__init__.py",
+          "source": "",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "app/main.py",
+          "source": "from fastapi import FastAPI,Depends\nfrom .providers import digest\napp=FastAPI()\n@app.get(\"/\")\nasync def route(value=Depends(digest)): return value\n",
+          "sha256": "5476159978cf3813663a489dfffc59c7dd4a82b24d864c8f897cd28175167f19"
+        },
+        {
+          "path": "app/providers.py",
+          "source": "from hashlib import sha512\nasync def digest(): return sha512(payload)\n",
+          "sha256": "a1cb19e7ff1fce5ad29f77311f2bc658ed5979ce97979b6b15e0874dcb7455b9"
+        }
+      ],
+      "expected": [
+        {
+          "path": "app/providers.py",
+          "line": 2,
+          "provider": "hashlib",
+          "family": "SHA-512",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "declared-body"
+        }
+      ],
+      "reason": "DI registration supports potential context; no actual invocation proof.",
+      "forbidden": [
+        "runtime-verified",
+        "deployment-verified",
+        "unknown-provider-definite",
+        "secret-output"
+      ],
+      "requirements": [
+        "native-parser",
+        "scanner-only",
+        "no-app-execution"
+      ]
+    },
+    {
+      "id": "DEPTH-FW-FASTAPI-NEGATIVE",
+      "framework": "fastapi",
+      "variant": "negative",
+      "files": [
+        {
+          "path": "app/__init__.py",
+          "source": "",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "app/main.py",
+          "source": "from fastapi import FastAPI,Depends\nfrom .providers import digest\napp=FastAPI()\n@app.get(\"/\")\nasync def route(value=Depends(digest)): return value\n",
+          "sha256": "5476159978cf3813663a489dfffc59c7dd4a82b24d864c8f897cd28175167f19"
+        },
+        {
+          "path": "app/providers.py",
+          "source": "async def digest(): return payload\n",
+          "sha256": "2d4f1b535dacf267e6347992df766d518ae9b42750784c7f3128fec9b71a7778"
+        }
+      ],
+      "expected": [],
+      "reason": "Dependency name does not establish crypto.",
+      "forbidden": [
+        "runtime-verified",
+        "deployment-verified",
+        "unknown-provider-definite",
+        "secret-output"
+      ],
+      "requirements": [
+        "native-parser",
+        "scanner-only",
+        "no-app-execution"
+      ]
+    },
+    {
+      "id": "DEPTH-FW-FASTAPI-AMBIGUOUS",
+      "framework": "fastapi",
+      "variant": "ambiguous",
+      "files": [
+        {
+          "path": "app/__init__.py",
+          "source": "",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "app/main.py",
+          "source": "from fastapi import FastAPI,Depends\nfrom .providers import get_client\napp=FastAPI()\napp.dependency_overrides[get_client]=unknown_override\n@app.get(\"/\")\nasync def route(client=Depends(get_client)): return await client.digest(payload)\n",
+          "sha256": "0f4fb1926aff8aa317c6d45897b6c9dbbbb2d4b4b7f9650e12cc8ae92edfc801"
+        },
+        {
+          "path": "app/providers.py",
+          "source": "def get_client(): return external\n",
+          "sha256": "33737b75d925d55aeda3ecb36d15cc09fe6c53005677272b5089b59c4273f406"
+        }
+      ],
+      "expected": [],
+      "reason": "Unknown override/receiver prevents binding.",
+      "forbidden": [
+        "runtime-verified",
+        "deployment-verified",
+        "unknown-provider-definite",
+        "secret-output"
+      ],
+      "requirements": [
+        "native-parser",
+        "scanner-only",
+        "no-app-execution"
+      ]
+    },
+    {
+      "id": "DEPTH-FW-EXPRESS-POSITIVE",
+      "framework": "express",
+      "variant": "positive",
+      "files": [
+        {
+          "path": "app.js",
+          "source": "import express from \"express\";\nimport {register} from \"./routes.js\";\nexport function make(){const app=express();register(app);return app;}\n",
+          "sha256": "1d09463b422737417ac8c08bfe37e79ece3e9c9a0655335a06568e3976afa4a8"
+        },
+        {
+          "path": "routes.js",
+          "source": "import {createHash} from \"node:crypto\";\nexport function register(app){app.get(\"/\",()=>createHash(\"sha256\"));}\n",
+          "sha256": "3c85f4c06db86280b6325277201829a408a7dea82f39422d36a015b49ac98571"
+        }
+      ],
+      "expected": [
+        {
+          "path": "routes.js",
+          "line": 2,
+          "provider": "node:crypto",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "route-body"
+        }
+      ],
+      "reason": "Static route body only.",
+      "forbidden": [
+        "runtime-verified",
+        "deployment-verified",
+        "unknown-provider-definite",
+        "secret-output"
+      ],
+      "requirements": [
+        "native-parser",
+        "scanner-only",
+        "no-app-execution"
+      ]
+    },
+    {
+      "id": "DEPTH-FW-EXPRESS-NEGATIVE",
+      "framework": "express",
+      "variant": "negative",
+      "files": [
+        {
+          "path": "app.js",
+          "source": "import {register} from \"./routes.js\";\nregister(fakeApp);\n",
+          "sha256": "b8ff21e9afff16ed57e4270f48f339658ed587b16de170ba04b8a8efee6008e6"
+        },
+        {
+          "path": "routes.js",
+          "source": "const createHash=x=>x;\nexport function register(app){app.get(\"/\",()=>createHash(\"sha256\"));}\n",
+          "sha256": "01fb25e3809963b5b98666e27f4d08ab5ca8ba45fc9ba4d2b5136cc5ed0686a0"
+        }
+      ],
+      "expected": [],
+      "reason": "Fake app and local name do not transfer provider identity.",
+      "forbidden": [
+        "runtime-verified",
+        "deployment-verified",
+        "unknown-provider-definite",
+        "secret-output"
+      ],
+      "requirements": [
+        "native-parser",
+        "scanner-only",
+        "no-app-execution"
+      ]
+    },
+    {
+      "id": "DEPTH-FW-EXPRESS-AMBIGUOUS",
+      "framework": "express",
+      "variant": "ambiguous",
+      "files": [
+        {
+          "path": "app.js",
+          "source": "import express from \"express\";\nimport {register} from \"./routes.js\";\nconst app=express(); app.use((req,res,next)=>{req.provider=external;next();});register(app);\n",
+          "sha256": "73bf9d60b6b9afab0fd4e5809336678f3918e6d7df40a3e0f14b6f561d2dcd47"
+        },
+        {
+          "path": "routes.js",
+          "source": "export function register(app){ app.get(\"/\",async req=>await req.provider.digest(payload)); }\n",
+          "sha256": "5b91f90942f283cab5a15d9c796634cc0f6ec01b6e9ce016806f500f27debc42"
+        }
+      ],
+      "expected": [],
+      "reason": "Middleware-injected runtime receiver unresolved.",
+      "forbidden": [
+        "runtime-verified",
+        "deployment-verified",
+        "unknown-provider-definite",
+        "secret-output"
+      ],
+      "requirements": [
+        "native-parser",
+        "scanner-only",
+        "no-app-execution"
+      ]
+    },
+    {
+      "id": "DEPTH-FW-NEXT-POSITIVE",
+      "framework": "next",
+      "variant": "positive",
+      "files": [
+        {
+          "path": "app/actions.ts",
+          "source": "\"use server\";\nimport {digest} from \"../lib/provider\";\nexport async function action(){return digest(\"sha256\");}\n",
+          "sha256": "be22f4ee732f9548320c25af1a93b262f2c316dd1d6e50c47fef007bc72a9fd3"
+        },
+        {
+          "path": "lib/provider.ts",
+          "source": "export {createHash as digest} from \"node:crypto\";\n",
+          "sha256": "55b942e884e55bdadcf59313d52932056457249f48630b9e347609da54d3e1ef"
+        }
+      ],
+      "expected": [
+        {
+          "path": "app/actions.ts",
+          "line": 3,
+          "provider": "node:crypto",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "server-action"
+        }
+      ],
+      "reason": "Explicit static server action body; no deployment claim.",
+      "forbidden": [
+        "runtime-verified",
+        "deployment-verified",
+        "unknown-provider-definite",
+        "secret-output"
+      ],
+      "requirements": [
+        "native-parser",
+        "scanner-only",
+        "no-app-execution"
+      ]
+    },
+    {
+      "id": "DEPTH-FW-NEXT-NEGATIVE",
+      "framework": "next",
+      "variant": "negative",
+      "files": [
+        {
+          "path": "app/actions.ts",
+          "source": "\"use server\";\nimport {digest} from \"../lib/provider\";\nexport async function action(){return digest(\"sha256\");}\n",
+          "sha256": "be22f4ee732f9548320c25af1a93b262f2c316dd1d6e50c47fef007bc72a9fd3"
+        },
+        {
+          "path": "lib/provider.ts",
+          "source": "export const digest=(x:string)=>x;\n",
+          "sha256": "ee28ac41386d6f8d190ff6a6b12933553e36ee8a5d96e461166a2e19cff1a98d"
+        }
+      ],
+      "expected": [],
+      "reason": "Local provider mock is not node:crypto.",
+      "forbidden": [
+        "runtime-verified",
+        "deployment-verified",
+        "unknown-provider-definite",
+        "secret-output"
+      ],
+      "requirements": [
+        "native-parser",
+        "scanner-only",
+        "no-app-execution"
+      ]
+    },
+    {
+      "id": "DEPTH-FW-NEXT-AMBIGUOUS",
+      "framework": "next",
+      "variant": "ambiguous",
+      "files": [
+        {
+          "path": "app/route.ts",
+          "source": "import {digest} from \"../lib/provider\";\nexport async function GET(){return digest(process.env.ALG!);}\n",
+          "sha256": "2ff9df163048c162e6c04653fa086870a58fdb3b6bb27f60f02c3b4888183b23"
+        },
+        {
+          "path": "lib/provider.ts",
+          "source": "export {createHash as digest} from \"node:crypto\";\n",
+          "sha256": "55b942e884e55bdadcf59313d52932056457249f48630b9e347609da54d3e1ef"
+        }
+      ],
+      "expected": [],
+      "reason": "No ambient real environment access; algorithm unknown.",
+      "forbidden": [
+        "runtime-verified",
+        "deployment-verified",
+        "unknown-provider-definite",
+        "secret-output"
+      ],
+      "requirements": [
+        "native-parser",
+        "scanner-only",
+        "no-app-execution"
+      ]
+    }
+  ]
+}

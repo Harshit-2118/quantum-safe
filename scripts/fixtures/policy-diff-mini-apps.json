@@ -1,0 +1,167 @@
+{
+  "projects": [
+    {
+      "after": {
+        "sync/main.py": "import requests as http\nhttp.get(target, verify=True)\nhttp.get(neighbor, verify=True)\nlocal.get(noise, verify=False)\n",
+        "sync/settings.py": "def flag():\n    return externally_owned\n"
+      },
+      "before": {
+        "sync/main.py": "import requests as http\nhttp.get(target, verify=False)\nhttp.get(neighbor, verify=True)\nlocal.get(noise, verify=False)\n",
+        "sync/settings.py": "def flag():\n    return externally_owned\n"
+      },
+      "expect": {
+        "case": "trust-disabled-to-enabled",
+        "namedDelta": {
+          "disabled": [
+            1,
+            0
+          ],
+          "enabled": [
+            1,
+            2
+          ]
+        },
+        "noTlsSitePair": true
+      },
+      "id": "POL-M01",
+      "label": "Equal-count TLS setting edit",
+      "sourceTls": true
+    },
+    {
+      "after": {
+        "ship/__init__.py": "",
+        "ship/client.py": "import requests as http\ndef fetch(endpoint, trust):\n    return http.get(endpoint, verify=trust)\n",
+        "ship/entry.py": "from .client import fetch\nfetch(old, True)\nfetch(new, False)\nmock.fetch(unrelated, False)\n"
+      },
+      "before": {
+        "ship/__init__.py": "",
+        "ship/client.py": "import requests as http\ndef fetch(endpoint, trust):\n    return http.get(endpoint, verify=trust)\n",
+        "ship/entry.py": "from .client import fetch\nfetch(old, False)\nfetch(new, True)\nmock.fetch(unrelated, False)\n"
+      },
+      "expect": {
+        "case": "same-wrapper-distribution",
+        "namedDelta": {
+          "disabled": [
+            1,
+            1
+          ],
+          "enabled": [
+            1,
+            1
+          ]
+        },
+        "noTlsSitePair": true
+      },
+      "id": "POL-M02",
+      "label": "Two opposite callers swap policies",
+      "sourceTls": true
+    },
+    {
+      "after": {
+        "queue/renamed.py": "import jwt\njwt.decode(receipt, key, options={\"verify_signature\": True})\ncodec.decode(noise, local_key)\n",
+        "queue/stub.py": "pass\n"
+      },
+      "before": {
+        "queue/stub.py": "pass\n",
+        "queue/worker.py": "import jwt\njwt.decode(receipt, key, options={\"verify_signature\": True})\ncodec.decode(noise, local_key)\n"
+      },
+      "expect": {
+        "case": "moved-unknown-continuity",
+        "jwtSignature": {
+          "enabled": [
+            1,
+            1
+          ]
+        },
+        "siteChanges": 0
+      },
+      "id": "POL-M03",
+      "label": "Renamed source with unchanged policy",
+      "sourceTls": false
+    },
+    {
+      "after": {
+        "sensor/stable.py": "import requests\nrequests.get(monitor, verify=True)\n",
+        "sensor/unreliable.py": "import requests\nrequests.get(feed, verify=False\n"
+      },
+      "before": {
+        "sensor/stable.py": "import requests\nrequests.get(monitor, verify=True)\n",
+        "sensor/unreliable.py": "import requests\nrequests.get(feed, verify=False)\n"
+      },
+      "expect": {
+        "case": "lost-coverage",
+        "delta": "unavailable",
+        "namedObserved": {
+          "disabled": [
+            1,
+            0
+          ],
+          "enabled": [
+            1,
+            1
+          ]
+        },
+        "noTlsSitePair": true
+      },
+      "id": "POL-M04",
+      "label": "Deliberately lost coverage",
+      "sourceTls": true
+    },
+    {
+      "after": {
+        "checkout/auth.py": "import jwt\noptions = {\"verify_signature\": True, \"verify_exp\": True}\njwt.decode(checkout, key, options=options)\ncodec.decode(unrelated, key)\n",
+        "checkout/journal.py": "pass\n"
+      },
+      "before": {
+        "checkout/auth.py": "import jwt\noptions = {\"verify_signature\": False, \"verify_exp\": True}\njwt.decode(checkout, key, options=options)\ncodec.decode(unrelated, key)\n",
+        "checkout/journal.py": "pass\n"
+      },
+      "expect": {
+        "case": "same-source-bound-site",
+        "jwtSignature": {
+          "disabled": [
+            1,
+            0
+          ],
+          "enabled": [
+            0,
+            1
+          ]
+        },
+        "siteChanges": 1
+      },
+      "id": "POL-M05",
+      "label": "Source-bound exact site retains modeled facts",
+      "sourceTls": false
+    },
+    {
+      "after": {
+        "checkout/auth.py": "import jwt\noptions = {\"verify_signature\": False, \"verify_exp\": True}\njwt.decode(checkout, key, options=options)\ncodec.decode(unrelated, key)\n",
+        "checkout/journal.py": "pass\n",
+        "checkout/private_cache.py": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM\nAESGCM(b'POLICY_CANARY_QSK')\n"
+      },
+      "before": {
+        "checkout/auth.py": "import jwt\noptions = {\"verify_signature\": False, \"verify_exp\": True}\njwt.decode(checkout, key, options=options)\ncodec.decode(unrelated, key)\n",
+        "checkout/journal.py": "pass\n"
+      },
+      "expect": {
+        "case": "private-neighbor",
+        "jwtSignature": {
+          "disabled": [
+            1,
+            1
+          ]
+        },
+        "noDisclosure": [
+          "POLICY_CANARY_QSK",
+          "private_cache.py"
+        ],
+        "siteChanges": 0
+      },
+      "id": "POL-M06",
+      "label": "Unrelated private file downgrades evidence profile",
+      "sourceTls": false
+    }
+  ],
+  "version": 1
+}

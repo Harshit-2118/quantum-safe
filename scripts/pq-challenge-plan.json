@@ -1,0 +1,1651 @@
+{
+  "version": 1,
+  "frozen_pre_candidate": true,
+  "decision_units": [
+    {
+      "id": "PQC-PY-01",
+      "partition": "PY",
+      "behavior": "ML-KEM-768 class reference",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nx = k.MLKEM768PrivateKey\n"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "reference",
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-02",
+      "partition": "PY",
+      "behavior": "ML-KEM-768 generation",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nx = k.MLKEM768PrivateKey.generate()\n"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-03",
+      "partition": "PY",
+      "behavior": "ML-KEM-1024 generation",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nx = k.MLKEM1024PrivateKey.generate()\n"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-1024",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-04",
+      "partition": "PY",
+      "behavior": "ML-KEM public-key derivation then encapsulation",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nx = k.MLKEM768PrivateKey.generate()\ny=x.public_key()\ny.encapsulate()\n"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "encapsulation",
+        "partial_allowed": true
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-05",
+      "partition": "PY",
+      "behavior": "ML-DSA-44 reference",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mldsa as d\nx=d.MLDSA44PrivateKey\n"
+      },
+      "expect": {
+        "algorithm": "ML-DSA-44",
+        "operation": "reference",
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-06",
+      "partition": "PY",
+      "behavior": "ML-DSA-44 generation",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mldsa as d\nx=d.MLDSA44PrivateKey.generate()\n"
+      },
+      "expect": {
+        "algorithm": "ML-DSA-44",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-07",
+      "partition": "PY",
+      "behavior": "ML-DSA-65 private key sign",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mldsa as d\nx=d.MLDSA65PrivateKey.generate()\nx.sign(message)\n"
+      },
+      "expect": {
+        "algorithm": "ML-DSA-65",
+        "operation": "sign",
+        "partial_allowed": true
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-08",
+      "partition": "PY",
+      "behavior": "ML-DSA-87 public key verify",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mldsa as d\nx=d.MLDSA87PrivateKey.generate()\ny=x.public_key()\ny.verify(sig,message)\n"
+      },
+      "expect": {
+        "algorithm": "ML-DSA-87",
+        "operation": "verify",
+        "partial_allowed": true
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-09",
+      "partition": "PY",
+      "behavior": "KEM receiver not signing",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nx=k.MLKEM768PrivateKey.generate()\nx.sign(message)\n"
+      },
+      "expect": {
+        "forbid_operation": "sign"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-10",
+      "partition": "PY",
+      "behavior": "Signature receiver not encapsulation",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mldsa as d\nx=d.MLDSA65PrivateKey.generate()\nx.encapsulate()\n"
+      },
+      "expect": {
+        "forbid_operation": "encapsulation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-11",
+      "partition": "PY",
+      "behavior": "Unavailable ML-KEM-512 class reference",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nx=k.MLKEM512PrivateKey\n"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-12",
+      "partition": "PY",
+      "behavior": "Experimental constructor operation",
+      "files": {
+        "main.py": "import qs_pq_experimental as e\nx=e.kem(\"ML-KEM-768\")\nx.keygen()\n"
+      },
+      "expect": {
+        "definite_operation": false,
+        "experimental_only": true
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-13",
+      "partition": "PY",
+      "behavior": "Import alone not key generation",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\n"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-14",
+      "partition": "PY",
+      "behavior": "Comment token only",
+      "files": {
+        "main.py": "# ML-KEM-768 keygen\n"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-15",
+      "partition": "PY",
+      "behavior": "String token only",
+      "files": {
+        "main.py": "name=\"ML-DSA-65\"\n"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-16",
+      "partition": "PY",
+      "behavior": "Shadow external alias",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk=unknown\nk.MLKEM768PrivateKey.generate()\n"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-17",
+      "partition": "PY",
+      "behavior": "Lookalike local class",
+      "files": {
+        "main.py": "class MLKEM768PrivateKey: pass\nMLKEM768PrivateKey.generate()\n"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-18",
+      "partition": "PY",
+      "behavior": "Opaque dynamic attribute",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\ngetattr(k, name).generate()\n"
+      },
+      "expect": {
+        "definite_operation": false,
+        "partial_allowed": true
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-19",
+      "partition": "PY",
+      "behavior": "Branch conflicting binding",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nif condition: k=unknown\nk.MLKEM768PrivateKey.generate()\n"
+      },
+      "expect": {
+        "definite_operation": false,
+        "partial_allowed": true
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-20",
+      "partition": "PY",
+      "behavior": "Function parameter shadow",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\ndef f(k):\n    k.MLKEM768PrivateKey.generate()\n"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-21",
+      "partition": "PY",
+      "behavior": "Direct imported class",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey as K\nK.generate()\n"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-22",
+      "partition": "PY",
+      "behavior": "Reassigned class alias",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey as K\nK=unknown\nK.generate()\n"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-23",
+      "partition": "PY",
+      "behavior": "Unsupported provider homonym",
+      "files": {
+        "main.py": "from fake_pkg import MLKEM768PrivateKey\nMLKEM768PrivateKey.generate()\n"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-PY-24",
+      "partition": "PY",
+      "behavior": "Malformed syntax cannot be complete",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nx = (\n"
+      },
+      "expect": {
+        "definite_operation": false,
+        "partial_required": true
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-01",
+      "partition": "JS",
+      "behavior": "ML-KEM-512 explicit key generation",
+      "files": {
+        "main.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"ml-kem-512\");\n"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-512",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-02",
+      "partition": "JS",
+      "behavior": "ML-KEM-768 explicit key generation",
+      "files": {
+        "main.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"ml-kem-768\");\n"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-03",
+      "partition": "JS",
+      "behavior": "ML-KEM-1024 explicit key generation",
+      "files": {
+        "main.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"ml-kem-1024\");\n"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-1024",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-04",
+      "partition": "JS",
+      "behavior": "ML-DSA-44 explicit key generation",
+      "files": {
+        "main.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"ml-dsa-44\");\n"
+      },
+      "expect": {
+        "algorithm": "ML-DSA-44",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-05",
+      "partition": "JS",
+      "behavior": "ML-DSA-65 explicit key generation",
+      "files": {
+        "main.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"ml-dsa-65\");\n"
+      },
+      "expect": {
+        "algorithm": "ML-DSA-65",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-06",
+      "partition": "JS",
+      "behavior": "ML-DSA-87 explicit key generation",
+      "files": {
+        "main.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"ml-dsa-87\");\n"
+      },
+      "expect": {
+        "algorithm": "ML-DSA-87",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-07",
+      "partition": "JS",
+      "behavior": "Async generation named alias",
+      "files": {
+        "main.mjs": "import {generateKeyPair as g} from \"node:crypto\";\ng(\"ml-kem-768\", options, cb);\n"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-08",
+      "partition": "JS",
+      "behavior": "CommonJS namespace",
+      "files": {
+        "main.mjs": "const c=require(\"node:crypto\");\nc.generateKeyPairSync(\"ml-kem-768\");\n"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-09",
+      "partition": "JS",
+      "behavior": "CommonJS destructured alias",
+      "files": {
+        "main.mjs": "const {generateKeyPairSync:g}=require(\"node:crypto\");\ng(\"ml-kem-768\");"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-10",
+      "partition": "JS",
+      "behavior": "Bare crypto provider",
+      "files": {
+        "main.mjs": "import {generateKeyPairSync as g} from \"crypto\";\ng(\"ml-dsa-65\");"
+      },
+      "expect": {
+        "algorithm": "ML-DSA-65",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-11",
+      "partition": "JS",
+      "behavior": "Import-only not operation",
+      "files": {
+        "main.mjs": "import * as c from \"node:crypto\";\n"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-12",
+      "partition": "JS",
+      "behavior": "Comment token only",
+      "files": {
+        "main.mjs": "// ml-kem-768 generateKeyPairSync"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-13",
+      "partition": "JS",
+      "behavior": "String token only",
+      "files": {
+        "main.mjs": "const s=\"ml-dsa-65\";"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-14",
+      "partition": "JS",
+      "behavior": "Unrelated dependency",
+      "files": {
+        "main.mjs": "import {generateKeyPairSync as g} from \"fake\";\ng(\"ml-kem-768\");"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-15",
+      "partition": "JS",
+      "behavior": "Dynamic algorithm",
+      "files": {
+        "main.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(name);"
+      },
+      "expect": {
+        "definite_operation": false,
+        "partial_allowed": true
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-16",
+      "partition": "JS",
+      "behavior": "Identifier literal alias",
+      "files": {
+        "main.mjs": "import * as c from \"node:crypto\";\nconst alg=\"ml-kem-768\";\nc.generateKeyPairSync(alg);"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "key-generation",
+        "partial_allowed": true
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-17",
+      "partition": "JS",
+      "behavior": "Mutated algorithm alias",
+      "files": {
+        "main.mjs": "import * as c from \"node:crypto\";\nlet alg=\"ml-kem-768\";\nalg=unknown;\nc.generateKeyPairSync(alg);"
+      },
+      "expect": {
+        "definite_operation": false,
+        "partial_allowed": true
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-18",
+      "partition": "JS",
+      "behavior": "Function parameter shadow",
+      "files": {
+        "main.mjs": "import * as c from \"node:crypto\";\nfunction f(c){c.generateKeyPairSync(\"ml-kem-768\");}"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-19",
+      "partition": "JS",
+      "behavior": "Require shadow",
+      "files": {
+        "main.mjs": "function f(require){const c=require(\"crypto\");c.generateKeyPairSync(\"ml-kem-768\");}"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-20",
+      "partition": "JS",
+      "behavior": "Computed property opaque",
+      "files": {
+        "main.mjs": "import * as c from \"node:crypto\";\nc[name](\"ml-kem-768\");"
+      },
+      "expect": {
+        "definite_operation": false,
+        "partial_allowed": true
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-21",
+      "partition": "JS",
+      "behavior": "WebCrypto name alone",
+      "files": {
+        "main.mjs": "crypto.subtle.generateKey({name:\"ML-KEM-768\"}, true, []);"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-22",
+      "partition": "JS",
+      "behavior": "Invalid algorithm",
+      "files": {
+        "main.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"ml-kem-999\");"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-23",
+      "partition": "JS",
+      "behavior": "Malformed parser input",
+      "files": {
+        "main.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\n"
+      },
+      "expect": {
+        "definite_operation": false,
+        "partial_required": true
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-JS-24",
+      "partition": "JS",
+      "behavior": "TypeScript syntax retained",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nconst alg: string = \"ml-dsa-65\";\nc.generateKeyPairSync(alg);"
+      },
+      "expect": {
+        "algorithm": "ML-DSA-65",
+        "operation": "key-generation",
+        "partial_allowed": true
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-X-01",
+      "partition": "X",
+      "behavior": "Python from local alias",
+      "files": {
+        "pkg/__init__.py": "",
+        "pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "key-generation",
+        "partial_allowed": true
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-X-02",
+      "partition": "X",
+      "behavior": "Python same basename distinct identity",
+      "files": {
+        "a.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n",
+        "sub/a.py": "from cryptography.hazmat.primitives.asymmetric import mldsa as d\nd.MLDSA65PrivateKey.generate()\n"
+      },
+      "expect": {
+        "distinct_operations": 2
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-X-03",
+      "partition": "X",
+      "behavior": "Python local provider shadows external",
+      "files": {
+        "cryptography/__init__.py": "",
+        "cryptography/hazmat/__init__.py": "",
+        "cryptography/hazmat/primitives/__init__.py": "",
+        "cryptography/hazmat/primitives/asymmetric/__init__.py": "",
+        "cryptography/hazmat/primitives/asymmetric/mlkem.py": "class MLKEM768PrivateKey: pass\n",
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-X-04",
+      "partition": "X",
+      "behavior": "Python same-file two operations",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\nk.MLKEM768PrivateKey.generate()\n"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "key-generation",
+        "distinct_operations": 2
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-X-05",
+      "partition": "X",
+      "behavior": "Python same spelling different families",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nfrom cryptography.hazmat.primitives.asymmetric import mldsa as d\nk.MLKEM768PrivateKey.generate()\nd.MLDSA65PrivateKey.generate()\n"
+      },
+      "expect": {
+        "distinct_operations": 2
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-X-06",
+      "partition": "X",
+      "behavior": "Python emoji source coordinates",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nx=\"😀\"; k.MLKEM768PrivateKey.generate()\n"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-X-07",
+      "partition": "X",
+      "behavior": "Python CRLF source coordinates",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\r\nk.MLKEM768PrivateKey.generate()\r\n"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-X-08",
+      "partition": "X",
+      "behavior": "Python unrelated file does not contaminate",
+      "files": {
+        "a.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n",
+        "b.py": "k=unknown\n"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-X-09",
+      "partition": "X",
+      "behavior": "JS local re-export alias",
+      "files": {
+        "a.mjs": "export {generateKeyPairSync as g} from \"node:crypto\";",
+        "b.mjs": "import {g} from \"./a.mjs\";g(\"ml-kem-768\");"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "key-generation",
+        "partial_allowed": true
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-X-10",
+      "partition": "X",
+      "behavior": "JS same basename distinct identity",
+      "files": {
+        "a.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"ml-kem-768\");",
+        "sub/a.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"ml-dsa-65\");"
+      },
+      "expect": {
+        "distinct_operations": 2
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-X-11",
+      "partition": "X",
+      "behavior": "JS relative local provider spoof",
+      "files": {
+        "a.mjs": "export function generateKeyPairSync(){}",
+        "b.mjs": "import {generateKeyPairSync as g} from \"./a.mjs\";g(\"ml-kem-768\");"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-X-12",
+      "partition": "X",
+      "behavior": "JS same-file two operations",
+      "files": {
+        "a.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"ml-kem-768\");\nc.generateKeyPairSync(\"ml-kem-768\");"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "key-generation",
+        "distinct_operations": 2
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-X-13",
+      "partition": "X",
+      "behavior": "JS emoji coordinates",
+      "files": {
+        "a.mjs": "import * as c from \"node:crypto\";\nconst x=\"😀\"; c.generateKeyPairSync(\"ml-kem-768\");"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-X-14",
+      "partition": "X",
+      "behavior": "JS CRLF coordinates",
+      "files": {
+        "a.mjs": "import * as c from \"node:crypto\";\r\nc.generateKeyPairSync(\"ml-kem-768\");\r\n"
+      },
+      "expect": {
+        "algorithm": "ML-KEM-768",
+        "operation": "key-generation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-X-15",
+      "partition": "X",
+      "behavior": "Mixed distinct native files",
+      "files": {
+        "a.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n",
+        "a.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"ml-dsa-65\");"
+      },
+      "expect": {
+        "distinct_operations": 2
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-X-16",
+      "partition": "X",
+      "behavior": "Mixed dynamic names no false definite",
+      "files": {
+        "a.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\ngetattr(k, name).generate()\n",
+        "a.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(name);"
+      },
+      "expect": {
+        "definite_operation": false
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-S-01",
+      "partition": "S",
+      "behavior": "Reference not operation",
+      "files": {},
+      "expect": {
+        "claim_guard": "Reference not operation"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-S-02",
+      "partition": "S",
+      "behavior": "Algorithm presence not readiness",
+      "files": {},
+      "expect": {
+        "claim_guard": "Algorithm presence not readiness"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-S-03",
+      "partition": "S",
+      "behavior": "Operation evidence not deployment",
+      "files": {},
+      "expect": {
+        "claim_guard": "Operation evidence not deployment"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-S-04",
+      "partition": "S",
+      "behavior": "Experimental provider not production",
+      "files": {},
+      "expect": {
+        "claim_guard": "Experimental provider not production"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-S-05",
+      "partition": "S",
+      "behavior": "No runtime proof from static facts",
+      "files": {},
+      "expect": {
+        "claim_guard": "No runtime proof from static facts"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-S-06",
+      "partition": "S",
+      "behavior": "Unknown algorithm not PQ credit",
+      "files": {},
+      "expect": {
+        "claim_guard": "Unknown algorithm not PQ credit"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-S-07",
+      "partition": "S",
+      "behavior": "Partial coverage not complete",
+      "files": {},
+      "expect": {
+        "claim_guard": "Partial coverage not complete"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-S-08",
+      "partition": "S",
+      "behavior": "Unsupported input not passed",
+      "files": {},
+      "expect": {
+        "claim_guard": "Unsupported input not passed"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-S-09",
+      "partition": "S",
+      "behavior": "Skipped native lane not passed",
+      "files": {},
+      "expect": {
+        "claim_guard": "Skipped native lane not passed"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-S-10",
+      "partition": "S",
+      "behavior": "No target adoption claim",
+      "files": {},
+      "expect": {
+        "claim_guard": "No target adoption claim"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-S-11",
+      "partition": "S",
+      "behavior": "TLS observations not inventory readiness",
+      "files": {},
+      "expect": {
+        "claim_guard": "TLS observations not inventory readiness"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-S-12",
+      "partition": "S",
+      "behavior": "Default score unchanged",
+      "files": {},
+      "expect": {
+        "claim_guard": "Default score unchanged"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-D-01",
+      "partition": "D",
+      "behavior": "No raw source",
+      "files": {},
+      "expect": {
+        "disclosure_guard": "No raw source"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-D-02",
+      "partition": "D",
+      "behavior": "No raw argument text",
+      "files": {},
+      "expect": {
+        "disclosure_guard": "No raw argument text"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-D-03",
+      "partition": "D",
+      "behavior": "No variable identifiers",
+      "files": {},
+      "expect": {
+        "disclosure_guard": "No variable identifiers"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-D-04",
+      "partition": "D",
+      "behavior": "No filesystem absolute paths",
+      "files": {},
+      "expect": {
+        "disclosure_guard": "No filesystem absolute paths"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-D-05",
+      "partition": "D",
+      "behavior": "No private values",
+      "files": {},
+      "expect": {
+        "disclosure_guard": "No private values"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-D-06",
+      "partition": "D",
+      "behavior": "No snippets",
+      "files": {},
+      "expect": {
+        "disclosure_guard": "No snippets"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-D-07",
+      "partition": "D",
+      "behavior": "No exceptions with source",
+      "files": {},
+      "expect": {
+        "disclosure_guard": "No exceptions with source"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-D-08",
+      "partition": "D",
+      "behavior": "No source locations in restricted projection",
+      "files": {},
+      "expect": {
+        "disclosure_guard": "No source locations in restricted projection"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-D-09",
+      "partition": "D",
+      "behavior": "No filenames in restricted projection",
+      "files": {},
+      "expect": {
+        "disclosure_guard": "No filenames in restricted projection"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-D-10",
+      "partition": "D",
+      "behavior": "No contextual markers in restricted output",
+      "files": {},
+      "expect": {
+        "disclosure_guard": "No contextual markers in restricted output"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-D-11",
+      "partition": "D",
+      "behavior": "Deterministic disclosure across reordered input",
+      "files": {},
+      "expect": {
+        "disclosure_guard": "Deterministic disclosure across reordered input"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-D-12",
+      "partition": "D",
+      "behavior": "Unknown fields fail closed",
+      "files": {},
+      "expect": {
+        "disclosure_guard": "Unknown fields fail closed"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-W-01",
+      "partition": "W",
+      "behavior": "Opt-in only",
+      "files": {},
+      "expect": {
+        "workflow_guard": "Opt-in only"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-W-02",
+      "partition": "W",
+      "behavior": "Default output byte stable",
+      "files": {},
+      "expect": {
+        "workflow_guard": "Default output byte stable"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-W-03",
+      "partition": "W",
+      "behavior": "Strict malformed input",
+      "files": {},
+      "expect": {
+        "workflow_guard": "Strict malformed input"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-W-04",
+      "partition": "W",
+      "behavior": "Deterministic report ordering",
+      "files": {},
+      "expect": {
+        "workflow_guard": "Deterministic report ordering"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-W-05",
+      "partition": "W",
+      "behavior": "Successful independent reconstruction",
+      "files": {},
+      "expect": {
+        "workflow_guard": "Successful independent reconstruction"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-W-06",
+      "partition": "W",
+      "behavior": "Holdout unopened",
+      "files": {},
+      "expect": {
+        "workflow_guard": "Holdout unopened"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-W-07",
+      "partition": "W",
+      "behavior": "Frozen evaluation unchanged",
+      "files": {},
+      "expect": {
+        "workflow_guard": "Frozen evaluation unchanged"
+      },
+      "notes": null
+    },
+    {
+      "id": "PQC-W-08",
+      "partition": "W",
+      "behavior": "Native skip denominators explicit",
+      "files": {},
+      "expect": {
+        "workflow_guard": "Native skip denominators explicit"
+      },
+      "notes": null
+    }
+  ],
+  "mini_projects": [
+    {
+      "id": "PQC-MINI-01",
+      "cases": [
+        "PQC-PY-02",
+        "PQC-PY-16"
+      ],
+      "files": [
+        {
+          "path": "unit1/main.py",
+          "source": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nx = k.MLKEM768PrivateKey.generate()\n",
+          "oracle": {
+            "algorithm": "ML-KEM-768",
+            "operation": "key-generation"
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/main.py",
+          "source": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk=unknown\nk.MLKEM768PrivateKey.generate()\n",
+          "oracle": {
+            "definite_operation": false
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        }
+      ]
+    },
+    {
+      "id": "PQC-MINI-02",
+      "cases": [
+        "PQC-PY-04",
+        "PQC-PY-17"
+      ],
+      "files": [
+        {
+          "path": "unit1/main.py",
+          "source": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nx = k.MLKEM768PrivateKey.generate()\ny=x.public_key()\ny.encapsulate()\n",
+          "oracle": {
+            "algorithm": "ML-KEM-768",
+            "operation": "encapsulation",
+            "partial_allowed": true
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/main.py",
+          "source": "class MLKEM768PrivateKey: pass\nMLKEM768PrivateKey.generate()\n",
+          "oracle": {
+            "definite_operation": false
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        }
+      ]
+    },
+    {
+      "id": "PQC-MINI-03",
+      "cases": [
+        "PQC-PY-07",
+        "PQC-PY-18"
+      ],
+      "files": [
+        {
+          "path": "unit1/main.py",
+          "source": "from cryptography.hazmat.primitives.asymmetric import mldsa as d\nx=d.MLDSA65PrivateKey.generate()\nx.sign(message)\n",
+          "oracle": {
+            "algorithm": "ML-DSA-65",
+            "operation": "sign",
+            "partial_allowed": true
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/main.py",
+          "source": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\ngetattr(k, name).generate()\n",
+          "oracle": {
+            "definite_operation": false,
+            "partial_allowed": true
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        }
+      ]
+    },
+    {
+      "id": "PQC-MINI-04",
+      "cases": [
+        "PQC-PY-11",
+        "PQC-PY-14"
+      ],
+      "files": [
+        {
+          "path": "unit1/main.py",
+          "source": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nx=k.MLKEM512PrivateKey\n",
+          "oracle": {
+            "definite_operation": false
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/main.py",
+          "source": "# ML-KEM-768 keygen\n",
+          "oracle": {
+            "definite_operation": false
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        }
+      ]
+    },
+    {
+      "id": "PQC-MINI-05",
+      "cases": [
+        "PQC-PY-15",
+        "PQC-PY-20"
+      ],
+      "files": [
+        {
+          "path": "unit1/main.py",
+          "source": "name=\"ML-DSA-65\"\n",
+          "oracle": {
+            "definite_operation": false
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/main.py",
+          "source": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\ndef f(k):\n    k.MLKEM768PrivateKey.generate()\n",
+          "oracle": {
+            "definite_operation": false
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        }
+      ]
+    },
+    {
+      "id": "PQC-MINI-06",
+      "cases": [
+        "PQC-JS-12",
+        "PQC-JS-14"
+      ],
+      "files": [
+        {
+          "path": "unit1/main.mjs",
+          "source": "// ml-kem-768 generateKeyPairSync",
+          "oracle": {
+            "definite_operation": false
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/main.mjs",
+          "source": "import {generateKeyPairSync as g} from \"fake\";\ng(\"ml-kem-768\");",
+          "oracle": {
+            "definite_operation": false
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        }
+      ]
+    },
+    {
+      "id": "PQC-MINI-07",
+      "cases": [
+        "PQC-PY-24",
+        "PQC-JS-23"
+      ],
+      "files": [
+        {
+          "path": "unit1/main.py",
+          "source": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nx = (\n",
+          "oracle": {
+            "definite_operation": false,
+            "partial_required": true
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/main.mjs",
+          "source": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\n",
+          "oracle": {
+            "definite_operation": false,
+            "partial_required": true
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        }
+      ]
+    },
+    {
+      "id": "PQC-MINI-08",
+      "cases": [
+        "PQC-JS-15",
+        "PQC-JS-20"
+      ],
+      "files": [
+        {
+          "path": "unit1/main.mjs",
+          "source": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(name);",
+          "oracle": {
+            "definite_operation": false,
+            "partial_allowed": true
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/main.mjs",
+          "source": "import * as c from \"node:crypto\";\nc[name](\"ml-kem-768\");",
+          "oracle": {
+            "definite_operation": false,
+            "partial_allowed": true
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        }
+      ]
+    },
+    {
+      "id": "PQC-MINI-09",
+      "cases": [
+        "PQC-JS-24",
+        "PQC-JS-13"
+      ],
+      "files": [
+        {
+          "path": "unit1/main.ts",
+          "source": "import * as c from \"node:crypto\";\nconst alg: string = \"ml-dsa-65\";\nc.generateKeyPairSync(alg);",
+          "oracle": {
+            "algorithm": "ML-DSA-65",
+            "operation": "key-generation",
+            "partial_allowed": true
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/main.mjs",
+          "source": "const s=\"ml-dsa-65\";",
+          "oracle": {
+            "definite_operation": false
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        }
+      ]
+    },
+    {
+      "id": "PQC-MINI-10",
+      "cases": [
+        "PQC-JS-10",
+        "PQC-JS-16"
+      ],
+      "files": [
+        {
+          "path": "unit1/main.mjs",
+          "source": "import {generateKeyPairSync as g} from \"crypto\";\ng(\"ml-dsa-65\");",
+          "oracle": {
+            "algorithm": "ML-DSA-65",
+            "operation": "key-generation"
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/main.mjs",
+          "source": "import * as c from \"node:crypto\";\nconst alg=\"ml-kem-768\";\nc.generateKeyPairSync(alg);",
+          "oracle": {
+            "algorithm": "ML-KEM-768",
+            "operation": "key-generation",
+            "partial_allowed": true
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        }
+      ]
+    },
+    {
+      "id": "PQC-MINI-11",
+      "cases": [
+        "PQC-X-01",
+        "PQC-X-03"
+      ],
+      "files": [
+        {
+          "path": "unit1/pkg/__init__.py",
+          "source": "",
+          "oracle": {
+            "algorithm": "ML-KEM-768",
+            "operation": "key-generation",
+            "partial_allowed": true
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit1/pkg/provider.py",
+          "source": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+          "oracle": {
+            "algorithm": "ML-KEM-768",
+            "operation": "key-generation",
+            "partial_allowed": true
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit1/main.py",
+          "source": "from pkg.provider import Key\nKey.generate()\n",
+          "oracle": {
+            "algorithm": "ML-KEM-768",
+            "operation": "key-generation",
+            "partial_allowed": true
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/cryptography/__init__.py",
+          "source": "",
+          "oracle": {
+            "definite_operation": false
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/cryptography/hazmat/__init__.py",
+          "source": "",
+          "oracle": {
+            "definite_operation": false
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/cryptography/hazmat/primitives/__init__.py",
+          "source": "",
+          "oracle": {
+            "definite_operation": false
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/cryptography/hazmat/primitives/asymmetric/__init__.py",
+          "source": "",
+          "oracle": {
+            "definite_operation": false
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/cryptography/hazmat/primitives/asymmetric/mlkem.py",
+          "source": "class MLKEM768PrivateKey: pass\n",
+          "oracle": {
+            "definite_operation": false
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/main.py",
+          "source": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n",
+          "oracle": {
+            "definite_operation": false
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        }
+      ]
+    },
+    {
+      "id": "PQC-MINI-12",
+      "cases": [
+        "PQC-X-15",
+        "PQC-X-16"
+      ],
+      "files": [
+        {
+          "path": "unit1/a.py",
+          "source": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n",
+          "oracle": {
+            "distinct_operations": 2
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit1/a.mjs",
+          "source": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"ml-dsa-65\");",
+          "oracle": {
+            "distinct_operations": 2
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/a.py",
+          "source": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\ngetattr(k, name).generate()\n",
+          "oracle": {
+            "definite_operation": false
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        },
+        {
+          "path": "unit2/a.mjs",
+          "source": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(name);",
+          "oracle": {
+            "definite_operation": false
+          },
+          "absent": "No unsupported definite operation or deployment claim",
+          "provenance": "python-cryptography v50 offline declaration; node built-in offline declarations; experimental only where marked",
+          "boundary": "Unsupported parser or flow must not produce a definitive operation; report unavailable or partial",
+          "disclosure": "Restricted aggregate without paths, source identifiers or raw arguments"
+        }
+      ]
+    }
+  ]
+}

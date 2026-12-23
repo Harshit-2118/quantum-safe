@@ -88,10 +88,11 @@ async function main() {
       const probes = await probeTLS("https://localhost:" + port, openssl, cert, 5000);
       const classical = parseHandshake(await runOpenSSL(openssl, ["s_client", "-connect", "127.0.0.1:" + port,
         "-servername", "localhost", "-brief", "-verify_return_error", "-verify_hostname", "localhost", "-CAfile", cert,
-        "-tls1_3", "-groups", "X25519"], 5000));
+        "-tls1_3", "-groups", "X25519"], 5000), { identityVerification: { host: "localhost", mode: "required" } });
       const http = await smoke(port!, ca);
       const hybridExpected = name === "after";
-      const passed = probes.baseline.outcome === "validated" && classical.outcome === "validated" &&
+      const passed = probes.baseline.outcome === "validated" && probes.baseline.hostnameValidation === "valid" &&
+        classical.outcome === "validated" && classical.hostnameValidation === "valid" &&
         classical.negotiatedGroup === "X25519" && !classical.verifiedHybridKeyExchange && http.status === 200 &&
         (hybridExpected ? probes.hybrid.verifiedHybridKeyExchange : probes.hybrid.outcome === "protocol-rejected");
       stages.push({ name, configuration: recipe[name].groups, observedAt: new Date().toISOString(), probes, classical, smoke: http, passed });

@@ -1,0 +1,367 @@
+{
+  "cases": [
+    {
+      "description": "Exact imported aliases distinguish crypto and math random source calls",
+      "expected": [
+        {
+          "api": "crypto/rand.Read",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "byteOffset": 83,
+            "column": 23,
+            "line": 4
+          },
+          "evidence": "source-only",
+          "family": "crypto-rand",
+          "role": "random-bytes",
+          "start": {
+            "byteOffset": 71,
+            "column": 11,
+            "line": 4
+          }
+        },
+        {
+          "api": "math/rand.Read",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "byteOffset": 97,
+            "column": 37,
+            "line": 4
+          },
+          "evidence": "source-only",
+          "family": "math-rand",
+          "role": "noncrypto-random",
+          "start": {
+            "byteOffset": 85,
+            "column": 25,
+            "line": 4
+          }
+        }
+      ],
+      "id": "F07-G01",
+      "platformHint": false,
+      "reasonCodes": [],
+      "sha256": "726062d76375945e4c1c077592e8cde0573b4ec9150fffb65418654635e8aa1b",
+      "source": "package sample\nimport cr \"crypto/rand\"\nimport mr \"math/rand\"\nfunc f(){ cr.Read(buf); mr.Read(buf) }\n",
+      "status": "parsed"
+    },
+    {
+      "description": "Conservative all-file alias shadow prevents false binding",
+      "expected": [],
+      "id": "F07-G02",
+      "platformHint": false,
+      "reasonCodes": [
+        "binding-shadowed"
+      ],
+      "sha256": "40f6b6984790b7a4f95c5e3f7d4ce9ac4615c028a33ecd53f59d4166d04dbd82",
+      "source": "package sample\nimport cr \"crypto/rand\"\nfunc f(){ cr:=local; cr.Read(buf) }\n",
+      "status": "partial"
+    },
+    {
+      "description": "Pointer to TLS configuration composite literal; configured only",
+      "expected": [
+        {
+          "api": "crypto/tls.Config",
+          "certainty": "definite",
+          "configuration": {
+            "InsecureSkipVerify": "false",
+            "MinVersion": "TLS1.2",
+            "ServerName": "specified-unverified"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "byteOffset": 143,
+            "column": 109,
+            "line": 3
+          },
+          "evidence": "source-only",
+          "family": "TLS",
+          "role": "configuration",
+          "start": {
+            "byteOffset": 49,
+            "column": 15,
+            "line": 3
+          }
+        }
+      ],
+      "id": "F07-G03",
+      "platformHint": false,
+      "reasonCodes": [],
+      "sha256": "71ded19ac3deb53bd242ae1080ecc063fce05374b80db196e2aa4c81279aa126",
+      "source": "package sample\nimport \"crypto/tls\"\nfunc f(){ p:=&tls.Config{MinVersion:tls.VersionTLS12,InsecureSkipVerify:false,ServerName:\"SYNTHETIC_SERVER\"}; _=p }\n",
+      "status": "parsed"
+    },
+    {
+      "description": "x509 declaration and factory only",
+      "expected": [
+        {
+          "api": "crypto/x509.Certificate",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "byteOffset": 67,
+            "column": 32,
+            "line": 3
+          },
+          "evidence": "source-only",
+          "family": "x509",
+          "role": "declaration",
+          "start": {
+            "byteOffset": 49,
+            "column": 14,
+            "line": 3
+          }
+        },
+        {
+          "api": "crypto/x509.NewCertPool",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "byteOffset": 92,
+            "column": 57,
+            "line": 3
+          },
+          "evidence": "source-only",
+          "family": "x509",
+          "role": "certificate-pool",
+          "start": {
+            "byteOffset": 74,
+            "column": 39,
+            "line": 3
+          }
+        }
+      ],
+      "id": "F07-G04",
+      "platformHint": false,
+      "reasonCodes": [],
+      "sha256": "003b76f5bb47250ed8ec67cbf6d8496eee0391611787a6b536254b2fa289889f",
+      "source": "package sample\nimport \"crypto/x509\"\nfunc f(){ c:=x509.Certificate{}; _=c; x509.NewCertPool() }\n",
+      "status": "parsed"
+    },
+    {
+      "description": "Multi-return and error guard direct call only; downstream unresolved",
+      "expected": [
+        {
+          "api": "crypto/aes.NewCipher",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "byteOffset": 74,
+            "column": 40,
+            "line": 3
+          },
+          "evidence": "source-only",
+          "family": "AES",
+          "role": "factory",
+          "start": {
+            "byteOffset": 56,
+            "column": 22,
+            "line": 3
+          }
+        }
+      ],
+      "id": "F07-G05",
+      "platformHint": false,
+      "reasonCodes": [
+        "control-flow-unmodeled",
+        "multi-return-unmodeled"
+      ],
+      "sha256": "1f6e9be56e32b90973c067c4ba1f4b44872909c3185a932b941e1ca77cf2a3b6",
+      "source": "package sample\nimport \"crypto/aes\"\nfunc f(){ block,err:=aes.NewCipher(key); if err!=nil{return}; _=block }\n",
+      "status": "partial"
+    },
+    {
+      "description": "Package-local wrapper source call; no invented caller operation",
+      "expected": [
+        {
+          "api": "crypto/sha256.New",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "byteOffset": 62,
+            "column": 25,
+            "line": 3
+          },
+          "evidence": "source-only",
+          "family": "SHA-256",
+          "role": "factory",
+          "start": {
+            "byteOffset": 50,
+            "column": 13,
+            "line": 3
+          }
+        }
+      ],
+      "id": "F07-G06",
+      "platformHint": false,
+      "reasonCodes": [
+        "package-wrapper-unmodeled"
+      ],
+      "sha256": "958bce38bf654f0593cd6d303df590434ba817e9acb4191b6a0d2b6edb4a841c",
+      "source": "package sample\nimport \"crypto/sha256\"\nfunc make(){sha256.New()}\nfunc f(){make()}\n",
+      "status": "partial"
+    },
+    {
+      "description": "Build constraint means unresolved platform selection",
+      "expected": [
+        {
+          "api": "crypto/tls.Client",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "byteOffset": 82,
+            "column": 30,
+            "line": 5
+          },
+          "evidence": "source-only",
+          "family": "TLS",
+          "role": "client-configuration",
+          "start": {
+            "byteOffset": 62,
+            "column": 10,
+            "line": 5
+          }
+        }
+      ],
+      "id": "F07-G07",
+      "platformHint": false,
+      "reasonCodes": [
+        "build-context-unknown"
+      ],
+      "sha256": "524687af81474c0d0b83d411cd964a59e307ee21bd2a0ac4ca0f23b3336b23e6",
+      "source": "//go:build linux\n\npackage sample\nimport \"crypto/tls\"\nfunc f(){tls.Client(conn,cfg)}\n",
+      "status": "partial"
+    },
+    {
+      "description": "Malformed source fails closed",
+      "expected": [],
+      "id": "F07-G08",
+      "platformHint": false,
+      "reasonCodes": [
+        "parse-error"
+      ],
+      "sha256": "1027b60525c05cf23174d71a2c5f28903841ce6bc18bf49c5bb421eb105a1d97",
+      "source": "package sample\nimport \"crypto/rand\"\nfunc f( { rand.Read(buf) }\n",
+      "status": "parse-error"
+    },
+    {
+      "description": "Platform filename hint from host; no selected deployment",
+      "expected": [
+        {
+          "api": "crypto/tls.Config",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "byteOffset": 56,
+            "column": 22,
+            "line": 3
+          },
+          "evidence": "source-only",
+          "family": "TLS",
+          "role": "configuration",
+          "start": {
+            "byteOffset": 44,
+            "column": 10,
+            "line": 3
+          }
+        }
+      ],
+      "id": "F07-G09",
+      "platformHint": true,
+      "reasonCodes": [
+        "platform-filename-unknown"
+      ],
+      "sha256": "d435a0355010a243ae15e0d4acfb4261e3aaf3c956e83910f6181019bac7dc2f",
+      "source": "package sample\nimport \"crypto/tls\"\nfunc f(){tls.Config{}}\n",
+      "status": "partial"
+    },
+    {
+      "description": "Dot import unresolved and no provider invented",
+      "expected": [],
+      "id": "F07-G10",
+      "platformHint": false,
+      "reasonCodes": [
+        "dot-import-unsupported"
+      ],
+      "sha256": "9babeb3f66f5cc36441b818e7aeb547ec7f4377d260bdf686e960d02cb45284d",
+      "source": "package sample\nimport . \"crypto/rand\"\nfunc f(){Read(buf)}\n",
+      "status": "partial"
+    },
+    {
+      "description": "Raw UTF-8 offset and UTF-16 column with CRLF supplementary character",
+      "expected": [
+        {
+          "api": "crypto/sha256.Sum256",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "byteOffset": 79,
+            "column": 38,
+            "line": 3
+          },
+          "evidence": "source-only",
+          "family": "SHA-256",
+          "role": "digest",
+          "start": {
+            "byteOffset": 60,
+            "column": 19,
+            "line": 3
+          }
+        }
+      ],
+      "id": "F07-G11",
+      "platformHint": false,
+      "reasonCodes": [],
+      "sha256": "c881c7b43bbdcc812e727e0d1e57ea5ad01b63a7246ffe8e83785df82aaad39e",
+      "source": "package sample\r\nimport \"crypto/sha256\"\r\nfunc f(){ _=\"🧪\"; sha256.Sum256(data) }\r\n",
+      "status": "parsed"
+    },
+    {
+      "description": "Duplicate TLS config key static value withheld",
+      "expected": [
+        {
+          "api": "crypto/tls.Config",
+          "certainty": "definite",
+          "configuration": {
+            "MinVersion": "unknown"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "byteOffset": 112,
+            "column": 78,
+            "line": 3
+          },
+          "evidence": "source-only",
+          "family": "TLS",
+          "role": "configuration",
+          "start": {
+            "byteOffset": 45,
+            "column": 11,
+            "line": 3
+          }
+        }
+      ],
+      "id": "F07-G12",
+      "platformHint": false,
+      "reasonCodes": [
+        "duplicate-config-key"
+      ],
+      "sha256": "02e984355a0d1c9fdf3f6bd4329c251bbbee6d5e015e2b07d6012e212781cc64",
+      "source": "package sample\nimport \"crypto/tls\"\nfunc f(){ tls.Config{MinVersion:tls.VersionTLS12,MinVersion:tls.VersionTLS13} }\n",
+      "status": "partial"
+    }
+  ],
+  "scope": "manual inert source labels for authored uncompiled Go scaffold; no native predictions",
+  "version": 1
+}

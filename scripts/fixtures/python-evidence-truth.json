@@ -1,0 +1,608 @@
+[
+  {
+    "id": "PYJ01",
+    "provider": "pyjwt",
+    "sourceProperty": "signature and expiration independent",
+    "source": "import jwt\njwt.decode(value,key,options={\"verify_signature\":False,\"verify_exp\":True})",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "fields": {
+        "jwt.verifySignature": "disabled",
+        "jwt.claimChecks.exp": "enabled"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYJ02",
+    "provider": "pyjwt",
+    "sourceProperty": "empty required list remains explicit",
+    "source": "import jwt\njwt.decode(value,key,options={\"require\":[]})",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "fields": {
+        "jwt.requiredClaimsStatus": "explicit",
+        "jwt.requiredClaims": []
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYJ03",
+    "provider": "pyjwt",
+    "sourceProperty": "unknown required claim does not become a known list",
+    "source": "import jwt\njwt.decode(value,key,options={\"require\":[dynamic]})",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "fields": {
+        "jwt.requiredClaimsStatus": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYJ04",
+    "provider": "pyjwt",
+    "sourceProperty": "strict audience flag distinct from audience argument",
+    "source": "import jwt\njwt.decode(value,key,audience=None,options={\"strict_aud\":True})",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "fields": {
+        "jwt.claimArguments.audience": "null",
+        "jwt.strictAudience": "enabled"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYJ05",
+    "provider": "pyjwt",
+    "sourceProperty": "issuer argument supplied without source text",
+    "source": "import jwt\njwt.decode(value,key,issuer=\"EVI_SECRET\")",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "fields": {
+        "jwt.claimArguments.issuer": "supplied",
+        "jwt.claimChecks.iss": "omitted"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYJ06",
+    "provider": "pyjwt",
+    "sourceProperty": "dictionary expansion after signature flag makes final flag unknown",
+    "source": "import jwt\njwt.decode(value,key,options={\"verify_signature\":False,**runtime})",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "fields": {
+        "jwt.verifySignature": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYJ07",
+    "provider": "pyjwt",
+    "sourceProperty": "invalid duplicate options call cannot establish a definite signature flag",
+    "source": "import jwt\njwt.decode(value,key,options={\"verify_signature\":True}, options={\"verify_signature\":False})",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "fields": {
+        "jwt.verifySignature": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYJ08",
+    "provider": "pyjwt",
+    "sourceProperty": "unknown keyword expansion can conflict with explicit options",
+    "source": "import jwt\njwt.decode(value,key,options={\"verify_signature\":False}, **runtime)",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "fields": {
+        "jwt.verifySignature": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYJ09",
+    "provider": "pyjwt",
+    "sourceProperty": "captured bound token decoding operation",
+    "source": "import jwt\ncodec=jwt.PyJWT()\nf=codec.decode\nf(value,algorithms=[\"RS256\"])",
+    "selector": {
+      "resolvedCallee": "jwt.PyJWT.decode"
+    },
+    "expected": {
+      "fields": {
+        "jwt.algorithms": [
+          "RS256"
+        ]
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYJ10",
+    "provider": "pyjwt",
+    "sourceProperty": "local replacement removes provider identity",
+    "source": "import jwt\njwt=other\njwt.decode(value, options={\"verify_signature\":False})",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "fields": {},
+      "absent": [],
+      "count": 0
+    }
+  },
+  {
+    "id": "PYK01",
+    "provider": "hashlib",
+    "sourceProperty": "salt length measured as UTF-8 bytes",
+    "source": "import hashlib\nhashlib.pbkdf2_hmac(\"sha256\",pw,\"é\",12111)",
+    "selector": {
+      "resolvedCallee": "hashlib.pbkdf2_hmac"
+    },
+    "expected": {
+      "fields": {
+        "kdfParameters.saltBytes": 2
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYK02",
+    "provider": "hashlib",
+    "sourceProperty": "boolean iteration not an integer parameter",
+    "source": "import hashlib\nhashlib.pbkdf2_hmac(\"sha256\",pw,salt,False)",
+    "selector": {
+      "resolvedCallee": "hashlib.pbkdf2_hmac"
+    },
+    "expected": {
+      "fields": {},
+      "absent": [
+        "kdfParameters.iterations"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYK03",
+    "provider": "hashlib",
+    "sourceProperty": "opaque kwargs cannot establish iteration count",
+    "source": "import hashlib\nhashlib.pbkdf2_hmac(\"sha256\",pw,salt,iterations=12111,**runtime)",
+    "selector": {
+      "resolvedCallee": "hashlib.pbkdf2_hmac"
+    },
+    "expected": {
+      "fields": {},
+      "absent": [
+        "kdfParameters.iterations"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYK04",
+    "provider": "hashlib",
+    "sourceProperty": "conditional reassignment invalidates iteration constant",
+    "source": "import hashlib\nn=12111\nif dynamic:\n    n=12112\nhashlib.pbkdf2_hmac(\"sha256\",pw,salt,n)",
+    "selector": {
+      "resolvedCallee": "hashlib.pbkdf2_hmac"
+    },
+    "expected": {
+      "fields": {},
+      "absent": [
+        "kdfParameters.iterations"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYK05",
+    "provider": "hashlib",
+    "sourceProperty": "opaque mutation invalidates a dictionary snapshot",
+    "source": "import hashlib\ncfg={\"iterations\":12111}\nmutate(cfg)\nhashlib.pbkdf2_hmac(\"sha256\",pw,salt,**cfg)",
+    "selector": {
+      "resolvedCallee": "hashlib.pbkdf2_hmac"
+    },
+    "expected": {
+      "fields": {},
+      "absent": [
+        "kdfParameters.iterations"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYK06",
+    "provider": "hashlib",
+    "sourceProperty": "bound literal helper options infer work factor",
+    "source": "import hashlib\ndef wrapper(n):\n    return hashlib.pbkdf2_hmac(\"sha256\",pw,salt,n)\nwrapper(12111)",
+    "selector": {
+      "resolvedCallee": "hashlib.pbkdf2_hmac"
+    },
+    "expected": {
+      "fields": {
+        "kdfParameters.iterations": 12111
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYK07",
+    "provider": "hashlib",
+    "sourceProperty": "alias rebinding removes provider identity",
+    "source": "import hashlib\nfrom hashlib import pbkdf2_hmac as derive\nderive=replacement\nderive(\"sha256\",pw,salt,12111)",
+    "selector": {
+      "resolvedCallee": "hashlib.pbkdf2_hmac"
+    },
+    "expected": {
+      "fields": {},
+      "absent": [],
+      "count": 0
+    }
+  },
+  {
+    "id": "PYK08",
+    "provider": "hashlib",
+    "sourceProperty": "scrypt independently reports N r p and output length",
+    "source": "import hashlib\nhashlib.scrypt(pw,salt=salt,n=8192,r=4,p=2,dklen=48)",
+    "selector": {
+      "resolvedCallee": "hashlib.scrypt"
+    },
+    "expected": {
+      "fields": {
+        "kdfParameters.N": 8192,
+        "kdfParameters.r": 4,
+        "kdfParameters.p": 2,
+        "kdfParameters.outputBytes": 48
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYP01",
+    "provider": "bcrypt",
+    "sourceProperty": "gensalt work factor follows an alias",
+    "source": "import bcrypt\nmake=bcrypt.gensalt\nh=bcrypt.hashpw(pw,make(11))",
+    "selector": {
+      "resolvedCallee": "bcrypt.hashpw"
+    },
+    "expected": {
+      "fields": {
+        "passwordParameters.rounds": 11,
+        "passwordParameters.saltSource": "generated"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYP02",
+    "provider": "bcrypt",
+    "sourceProperty": "verification identifies encoded hash without guessing rounds",
+    "source": "import bcrypt\nbcrypt.checkpw(pw,digest)",
+    "selector": {
+      "resolvedCallee": "bcrypt.checkpw"
+    },
+    "expected": {
+      "fields": {
+        "passwordParameters.saltSource": "encoded-hash"
+      },
+      "absent": [
+        "passwordParameters.rounds"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYP03",
+    "provider": "bcrypt",
+    "sourceProperty": "unknown detached salt is not reported as generated",
+    "source": "import bcrypt\nbcrypt.hashpw(pw,salt)",
+    "selector": {
+      "resolvedCallee": "bcrypt.hashpw"
+    },
+    "expected": {
+      "fields": {
+        "passwordParameters.saltSource": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYP04",
+    "provider": "argon2",
+    "sourceProperty": "context hashing retains cost and provider-managed salt",
+    "source": "from argon2 import PasswordHasher\nh=PasswordHasher(time_cost=3,memory_cost=65536,parallelism=2)\nh.hash(pw)",
+    "selector": {
+      "resolvedCallee": "argon2.PasswordHasher.hash"
+    },
+    "expected": {
+      "fields": {
+        "passwordParameters.timeCost": 3,
+        "passwordParameters.memoryKiB": 65536,
+        "passwordParameters.saltSource": "provider-managed"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYP05",
+    "provider": "argon2",
+    "sourceProperty": "reauthentication check has rehash-target purpose distinct from verification",
+    "source": "from argon2 import PasswordHasher\nh=PasswordHasher(time_cost=3)\nh.check_needs_rehash(digest)",
+    "selector": {
+      "resolvedCallee": "argon2.PasswordHasher.check_needs_rehash"
+    },
+    "expected": {
+      "fields": {
+        "passwordParameters.saltSource": "rehash-target",
+        "passwordParameters.timeCost": 3
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYP06",
+    "provider": "argon2",
+    "sourceProperty": "high-level explicit binary salt length retains other parameters",
+    "source": "from argon2 import PasswordHasher\nh=PasswordHasher(parallelism=2)\nh.hash(pw,salt=b\"EVI_SECRET\")",
+    "selector": {
+      "resolvedCallee": "argon2.PasswordHasher.hash"
+    },
+    "expected": {
+      "fields": {
+        "passwordParameters.saltSource": "literal",
+        "passwordParameters.saltBytes": 10,
+        "passwordParameters.parallelism": 2
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYP07",
+    "provider": "argon2",
+    "sourceProperty": "verification does not invent instantiation work factor",
+    "source": "from argon2 import PasswordHasher\nh=PasswordHasher(memory_cost=16384)\nh.verify(digest,pw)",
+    "selector": {
+      "resolvedCallee": "argon2.PasswordHasher.verify"
+    },
+    "expected": {
+      "fields": {
+        "passwordParameters.saltSource": "encoded-hash"
+      },
+      "absent": [
+        "passwordParameters.memoryKiB"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYA01",
+    "provider": "aes",
+    "sourceProperty": "GCM AAD update is not payload encryption",
+    "source": "from Crypto.Cipher import AES\nc=AES.new(key,AES.MODE_GCM,nonce=nonce)\nc.update(aad)",
+    "selector": {
+      "aes.role": "aad"
+    },
+    "expected": {
+      "fields": {
+        "aes.mode": "GCM",
+        "aes.aadSupplied": true
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYA02",
+    "provider": "aes",
+    "sourceProperty": "explicit custom CTR object does not establish starting-input representation",
+    "source": "from Crypto.Cipher import AES\nc=AES.new(key,AES.MODE_CTR,counter=opaque)",
+    "selector": {
+      "aes.role": "configuration"
+    },
+    "expected": {
+      "fields": {
+        "aes.counterKind": "custom",
+        "aes.counterSource": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYA03",
+    "provider": "aes",
+    "sourceProperty": "explicit CBC IV preserved as argument and no nonce claim",
+    "source": "from Crypto.Cipher import AES\nc=AES.new(key,AES.MODE_CBC,iv=b\"abcdefghijklmnop\")",
+    "selector": {
+      "aes.role": "configuration"
+    },
+    "expected": {
+      "fields": {
+        "aes.ivSource": "literal",
+        "aes.ivBytes": 16,
+        "aes.nonceSource": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYA04",
+    "provider": "aes",
+    "sourceProperty": "appended AEAD tag format independently classified on decrypt",
+    "source": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM\na=AESGCM(key)\na.decrypt(nonce,ciphertext,None)",
+    "selector": {
+      "aes.role": "decrypt"
+    },
+    "expected": {
+      "fields": {
+        "aes.tagFormat": "appended",
+        "aes.authentication": "verify-attempt"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYA05",
+    "provider": "aes",
+    "sourceProperty": "parse as opaque AEAD expansion without inventing AAD absence",
+    "source": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM\na=AESGCM(key)\na.encrypt(*options)",
+    "selector": {
+      "aes.role": "encrypt"
+    },
+    "expected": {
+      "fields": {
+        "aes.authentication": "unknown"
+      },
+      "absent": [
+        "aes.aadSupplied"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYA06",
+    "provider": "aes",
+    "sourceProperty": "local buffer not reported as plaintext release",
+    "source": "from Crypto.Cipher import AES\nc=AES.new(key,AES.MODE_GCM,nonce=nonce)\nplain=c.decrypt(ct)",
+    "selector": {
+      "aes.role": "decrypt"
+    },
+    "expected": {
+      "fields": {
+        "aes.authenticationOrder": "buffered"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYA07",
+    "provider": "aes",
+    "sourceProperty": "opaque check does not establish plaintext ordering",
+    "source": "from Crypto.Cipher import AES\nc=AES.new(key,AES.MODE_GCM,nonce=nonce)\nplain=c.decrypt(ct)\nc.verify(**opts)\nconsume(plain)",
+    "selector": {
+      "aes.role": "decrypt"
+    },
+    "expected": {
+      "fields": {
+        "aes.authenticationOrder": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYM01",
+    "provider": "hashlib",
+    "sourceProperty": "ordinary comments and strings do not produce semantic AST findings",
+    "source": "# hashlib.pbkdf2_hmac(...)\nmessage=\"jwt.decode()\"",
+    "selector": {},
+    "expected": {
+      "fields": {},
+      "absent": [],
+      "count": 0
+    }
+  },
+  {
+    "id": "PYM02",
+    "provider": "pyjwt",
+    "sourceProperty": "zero iterations do not dispatch aliased token verifier",
+    "source": "import jwt\nfor f in []:\n    jwt.decode(token)",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "fields": {},
+      "absent": [],
+      "count": 0
+    }
+  },
+  {
+    "id": "PYM03",
+    "provider": "bcrypt",
+    "sourceProperty": "direct imported renamed salt factory binds back to provider",
+    "source": "from bcrypt import gensalt as make\nmake(13)",
+    "selector": {
+      "resolvedCallee": "bcrypt.gensalt"
+    },
+    "expected": {
+      "fields": {
+        "passwordParameters.rounds": 13
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYM04",
+    "provider": "hashlib",
+    "sourceProperty": "caller policy not inferred from uncalled wrapper",
+    "source": "import hashlib\ndef wrapper(n):\n    return hashlib.pbkdf2_hmac(\"sha256\",pw,salt,n)",
+    "selector": {
+      "resolvedCallee": "hashlib.pbkdf2_hmac"
+    },
+    "expected": {
+      "fields": {},
+      "absent": [
+        "kdfParameters.iterations"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "PYM05",
+    "provider": "pyjwt",
+    "sourceProperty": "bound provider method is invalidated on escaping receiver",
+    "source": "import jwt\nc=jwt.PyJWT()\nmutate(c)\nc.decode(token)",
+    "selector": {
+      "resolvedCallee": "jwt.PyJWT.decode"
+    },
+    "expected": {
+      "fields": {},
+      "absent": [],
+      "count": 0
+    }
+  }
+]

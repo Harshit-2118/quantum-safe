@@ -1,0 +1,118 @@
+{
+  "format": "quantumsafe-policy-diff",
+  "inventory": {
+    "after": {
+      "algorithms": 1,
+      "filesScanned": 2,
+      "incomplete": false,
+      "observations": 1
+    },
+    "before": {
+      "algorithms": 1,
+      "filesScanned": 2,
+      "incomplete": false,
+      "observations": 1
+    },
+    "counts": {
+      "appeared": 0,
+      "changedEvidence": 1,
+      "metadataChanged": 0,
+      "metadataMatch": 0,
+      "noLongerObserved": 0,
+      "persisted": 0,
+      "unmatchedAfter": 0,
+      "unmatchedBefore": 0
+    },
+    "format": "quantumsafe-comparison",
+    "mode": "sites",
+    "observationDelta": 0,
+    "reasons": [],
+    "schemaVersion": "1.0"
+  },
+  "schemaVersion": "2.0",
+  "sections": [
+    {
+      "afterCoverage": "complete",
+      "beforeCoverage": "complete",
+      "family": "python-tls",
+      "rows": [
+        {
+          "provider": "python.requests.request",
+          "operation": "client",
+          "context": "direct-or-uncalled:conditional",
+          "setting": "trust-chain",
+          "value": "unknown",
+          "before": 1,
+          "after": 1,
+          "delta": 0
+        }
+      ],
+      "siteChanges": [],
+      "status": "comparable-distribution-unchanged"
+    },
+    {
+      "afterCoverage": "unavailable",
+      "beforeCoverage": "unavailable",
+      "family": "node-tls",
+      "rows": [],
+      "siteChanges": [],
+      "status": "insufficient-evidence"
+    },
+    {
+      "afterCoverage": "unavailable",
+      "beforeCoverage": "unavailable",
+      "family": "python-jwt",
+      "rows": [],
+      "siteChanges": [],
+      "status": "insufficient-evidence"
+    },
+    {
+      "afterCoverage": "unavailable",
+      "beforeCoverage": "unavailable",
+      "family": "python-kdf",
+      "rows": [],
+      "siteChanges": [],
+      "status": "insufficient-evidence"
+    },
+    {
+      "afterCoverage": "unavailable",
+      "beforeCoverage": "unavailable",
+      "family": "node-kdf",
+      "rows": [],
+      "siteChanges": [],
+      "status": "insufficient-evidence"
+    },
+    {
+      "afterCoverage": "unavailable",
+      "beforeCoverage": "unavailable",
+      "family": "python-password",
+      "rows": [],
+      "siteChanges": [],
+      "status": "insufficient-evidence"
+    },
+    {
+      "afterCoverage": "unavailable",
+      "beforeCoverage": "unavailable",
+      "family": "python-aes",
+      "rows": [],
+      "siteChanges": [],
+      "status": "insufficient-evidence"
+    },
+    {
+      "afterCoverage": "unavailable",
+      "beforeCoverage": "unavailable",
+      "family": "node-aes",
+      "rows": [],
+      "siteChanges": [],
+      "status": "insufficient-evidence"
+    },
+    {
+      "afterCoverage": "unavailable",
+      "beforeCoverage": "unavailable",
+      "family": "python-nacl",
+      "rows": [],
+      "siteChanges": [],
+      "status": "insufficient-evidence"
+    }
+  ]
+}

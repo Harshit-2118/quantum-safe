@@ -35,5 +35,18 @@ export function classifyNodeApi(callee:string,argument:string|undefined,keySizeB
     return rule?{...base,rule,operation:"aead-configuration"}:undefined;
   }
   const roles:Record<string,CryptoOperation>={sign:"signing",verify:"verification",createSign:"signature-configuration",createVerify:"verification-configuration"};
-  if(roles[callee]) return {...base,rule:"Signature API",operation:roles[callee],algorithmStatus:"unresolved-key-type"};
+  if(Object.hasOwn(roles,callee)) return {...base,rule:"Signature API",operation:roles[callee],algorithmStatus:"unresolved-key-type"};
+}
+
+/** Which literal is a digest parameter, not a separate hash invocation.
+ * Only applies after a bound Node API has been established by the analyzer. */
+export function nodeDigestParameterIndex(callee:string):number|undefined {
+  if (["createSign","createVerify","sign","verify","createHmac","hkdf","hkdfSync"].includes(callee)) return 0;
+  if (["pbkdf2","pbkdf2Sync"].includes(callee)) return 4;
+}
+
+/** Exact callback-based provider APIs admitted for Node util.promisify adaptation.
+ * Sync methods, arbitrary functions, and already adapted callbacks are excluded. */
+export function isNodeAdaptableCallback(callee:string):boolean {
+  return ["generateKeyPair","scrypt","pbkdf2","hkdf"].includes(callee);
 }

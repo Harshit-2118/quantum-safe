@@ -1,0 +1,734 @@
+{
+  "extraNegativeTwins": [
+    {
+      "id": "FP06-SP-NEG",
+      "projection": "absent",
+      "selector": {
+        "detail": "selection",
+        "kind": "java-config",
+        "role": "password-encoding"
+      }
+    }
+  ],
+  "planSha256": "db2360a6a6500d08df585341450c881f0ce73e519fd7ab860b231634689d95f7",
+  "scope": "source-first expectations; framework declarations, possible synthetic selections, no runtime proof; unsupported JS framework context only test declarations; comparison normalized projection independent from installed product schema",
+  "services": [
+    {
+      "comparisons": [
+        {
+          "expected": "changed",
+          "id": "FP06-DJ1-AB",
+          "left": "FP06-DJ1-A",
+          "right": "FP06-DJ1-B",
+          "sameCountChange": true
+        },
+        {
+          "expected": "incomparable",
+          "id": "FP06-DJ1-BC",
+          "left": "FP06-DJ1-B",
+          "right": "FP06-DJ1-C",
+          "sameCountChange": false
+        },
+        {
+          "expected": "incomparable",
+          "id": "FP06-DJ1-CA",
+          "left": "FP06-DJ1-C",
+          "right": "FP06-DJ1-A",
+          "sameCountChange": false
+        }
+      ],
+      "framework": "django",
+      "id": "FP06-DJ1",
+      "selector": {
+        "container": "selected-settings",
+        "key": "PASSWORD_HASHERS",
+        "kind": "setting"
+      },
+      "states": [
+        {
+          "id": "FP06-DJ1-A",
+          "projection": "django-pbkdf2",
+          "roles": [
+            "django:settings-module-selected-synthetic",
+            "django:password-hashers-configured"
+          ],
+          "scope": "native"
+        },
+        {
+          "id": "FP06-DJ1-B",
+          "projection": "django-argon2",
+          "roles": [
+            "django:password-hashers-configured"
+          ],
+          "scope": "native"
+        },
+        {
+          "id": "FP06-DJ1-C",
+          "projection": "unknown",
+          "roles": [
+            "django:password-hashers-configured"
+          ],
+          "scope": "native"
+        }
+      ]
+    },
+    {
+      "comparisons": [
+        {
+          "expected": "changed",
+          "id": "FP06-DJ2-AB",
+          "left": "FP06-DJ2-A",
+          "right": "FP06-DJ2-B",
+          "sameCountChange": true
+        },
+        {
+          "expected": "removed",
+          "id": "FP06-DJ2-BC",
+          "left": "FP06-DJ2-B",
+          "right": "FP06-DJ2-C",
+          "sameCountChange": false
+        },
+        {
+          "expected": "added",
+          "id": "FP06-DJ2-CA",
+          "left": "FP06-DJ2-C",
+          "right": "FP06-DJ2-A",
+          "sameCountChange": false
+        }
+      ],
+      "framework": "django",
+      "id": "FP06-DJ2",
+      "selector": {
+        "container": "selected-settings",
+        "key": "SIGNING_BACKEND",
+        "kind": "setting"
+      },
+      "states": [
+        {
+          "id": "FP06-DJ2-A",
+          "projection": "django-timestamp-signer",
+          "roles": [
+            "django:middleware-configured",
+            "django:signing-backend-configured",
+            "django:settings-override-declaration"
+          ],
+          "scope": "native"
+        },
+        {
+          "id": "FP06-DJ2-B",
+          "projection": "django-signer",
+          "roles": [
+            "django:middleware-configured",
+            "django:signing-backend-configured",
+            "django:settings-override-declaration"
+          ],
+          "scope": "native"
+        },
+        {
+          "id": "FP06-DJ2-C",
+          "projection": "absent",
+          "roles": [],
+          "scope": "native"
+        }
+      ]
+    },
+    {
+      "comparisons": [
+        {
+          "expected": "changed",
+          "id": "FP06-FL1-AB",
+          "left": "FP06-FL1-A",
+          "right": "FP06-FL1-B",
+          "sameCountChange": true
+        },
+        {
+          "expected": "incomparable",
+          "id": "FP06-FL1-BC",
+          "left": "FP06-FL1-B",
+          "right": "FP06-FL1-C",
+          "sameCountChange": false
+        },
+        {
+          "expected": "incomparable",
+          "id": "FP06-FL1-CA",
+          "left": "FP06-FL1-C",
+          "right": "FP06-FL1-A",
+          "sameCountChange": false
+        }
+      ],
+      "framework": "flask",
+      "id": "FP06-FL1",
+      "selector": {
+        "container": "flask",
+        "key": "SESSION_COOKIE_SECURE",
+        "kind": "setting"
+      },
+      "states": [
+        {
+          "id": "FP06-FL1-A",
+          "projection": "true",
+          "roles": [
+            "flask:app-declaration",
+            "flask:config-update-declaration"
+          ],
+          "scope": "native"
+        },
+        {
+          "id": "FP06-FL1-B",
+          "projection": "false",
+          "roles": [
+            "flask:app-declaration",
+            "flask:config-update-declaration"
+          ],
+          "scope": "native"
+        },
+        {
+          "id": "FP06-FL1-C",
+          "projection": "unknown",
+          "roles": [
+            "flask:app-declaration",
+            "flask:config-update-declaration"
+          ],
+          "scope": "native"
+        }
+      ]
+    },
+    {
+      "comparisons": [
+        {
+          "expected": "changed",
+          "id": "FP06-FL2-AB",
+          "left": "FP06-FL2-A",
+          "right": "FP06-FL2-B",
+          "sameCountChange": true
+        },
+        {
+          "expected": "removed",
+          "id": "FP06-FL2-BC",
+          "left": "FP06-FL2-B",
+          "right": "FP06-FL2-C",
+          "sameCountChange": false
+        },
+        {
+          "expected": "added",
+          "id": "FP06-FL2-CA",
+          "left": "FP06-FL2-C",
+          "right": "FP06-FL2-A",
+          "sameCountChange": false
+        }
+      ],
+      "framework": "flask",
+      "id": "FP06-FL2",
+      "selector": {
+        "container": "flask",
+        "key": "WTF_CSRF_ENABLED",
+        "kind": "setting",
+        "pick": "first"
+      },
+      "states": [
+        {
+          "id": "FP06-FL2-A",
+          "projection": "true",
+          "roles": [
+            "flask:blueprint-declaration",
+            "flask:route-registration-declaration",
+            "flask:blueprint-registration-declaration",
+            "flask:extension-registration"
+          ],
+          "scope": "native"
+        },
+        {
+          "id": "FP06-FL2-B",
+          "projection": "false",
+          "roles": [
+            "flask:blueprint-declaration",
+            "flask:route-registration-declaration",
+            "flask:blueprint-registration-declaration",
+            "flask:extension-registration"
+          ],
+          "scope": "native"
+        },
+        {
+          "id": "FP06-FL2-C",
+          "projection": "absent",
+          "roles": [],
+          "scope": "native"
+        }
+      ]
+    },
+    {
+      "comparisons": [
+        {
+          "expected": "changed",
+          "id": "FP06-FA1-AB",
+          "left": "FP06-FA1-A",
+          "right": "FP06-FA1-B",
+          "sameCountChange": true
+        },
+        {
+          "expected": "incomparable",
+          "id": "FP06-FA1-BC",
+          "left": "FP06-FA1-B",
+          "right": "FP06-FA1-C",
+          "sameCountChange": false
+        },
+        {
+          "expected": "incomparable",
+          "id": "FP06-FA1-CA",
+          "left": "FP06-FA1-C",
+          "right": "FP06-FA1-A",
+          "sameCountChange": false
+        }
+      ],
+      "framework": "fastapi",
+      "id": "FP06-FA1",
+      "selector": {
+        "detail": "verifyState",
+        "framework": "http-client",
+        "kind": "framework-detail",
+        "role": "client-constructor-declaration"
+      },
+      "states": [
+        {
+          "id": "FP06-FA1-A",
+          "projection": "literal-enabled",
+          "roles": [
+            "fastapi:dependency-declaration",
+            "fastapi:router-registration-declaration",
+            "fastapi:route-registration-declaration"
+          ],
+          "scope": "native"
+        },
+        {
+          "id": "FP06-FA1-B",
+          "projection": "literal-disabled",
+          "roles": [
+            "fastapi:dependency-declaration",
+            "fastapi:router-registration-declaration",
+            "fastapi:route-registration-declaration"
+          ],
+          "scope": "native"
+        },
+        {
+          "id": "FP06-FA1-C",
+          "projection": "unknown",
+          "roles": [
+            "fastapi:dependency-declaration",
+            "fastapi:router-registration-declaration"
+          ],
+          "scope": "native"
+        }
+      ]
+    },
+    {
+      "comparisons": [
+        {
+          "expected": "changed",
+          "id": "FP06-FA2-AB",
+          "left": "FP06-FA2-A",
+          "right": "FP06-FA2-B",
+          "sameCountChange": true
+        },
+        {
+          "expected": "removed",
+          "id": "FP06-FA2-BC",
+          "left": "FP06-FA2-B",
+          "right": "FP06-FA2-C",
+          "sameCountChange": false
+        },
+        {
+          "expected": "added",
+          "id": "FP06-FA2-CA",
+          "left": "FP06-FA2-C",
+          "right": "FP06-FA2-A",
+          "sameCountChange": false
+        }
+      ],
+      "framework": "fastapi",
+      "id": "FP06-FA2",
+      "selector": {
+        "detail": "verifyState",
+        "framework": "http-client",
+        "kind": "framework-detail",
+        "role": "client-constructor-declaration"
+      },
+      "states": [
+        {
+          "id": "FP06-FA2-A",
+          "projection": "literal-enabled",
+          "roles": [
+            "fastapi:lifespan-declaration",
+            "fastapi:dependency-override-declaration",
+            "fastapi:dependency-declaration"
+          ],
+          "scope": "native"
+        },
+        {
+          "id": "FP06-FA2-B",
+          "projection": "literal-disabled",
+          "roles": [
+            "fastapi:lifespan-declaration",
+            "fastapi:dependency-override-declaration",
+            "fastapi:dependency-declaration"
+          ],
+          "scope": "native"
+        },
+        {
+          "id": "FP06-FA2-C",
+          "projection": "absent",
+          "roles": [],
+          "scope": "native"
+        }
+      ]
+    },
+    {
+      "comparisons": [
+        {
+          "expected": "changed",
+          "id": "FP06-EX1-AB",
+          "left": "FP06-EX1-A",
+          "right": "FP06-EX1-B",
+          "sameCountChange": true
+        },
+        {
+          "expected": "incomparable",
+          "id": "FP06-EX1-BC",
+          "left": "FP06-EX1-B",
+          "right": "FP06-EX1-C",
+          "sameCountChange": false
+        },
+        {
+          "expected": "incomparable",
+          "id": "FP06-EX1-CA",
+          "left": "FP06-EX1-C",
+          "right": "FP06-EX1-A",
+          "sameCountChange": false
+        }
+      ],
+      "framework": "express",
+      "id": "FP06-EX1",
+      "selector": {
+        "kind": "hash"
+      },
+      "states": [
+        {
+          "id": "FP06-EX1-A",
+          "projection": "SHA-256",
+          "roles": [
+            "express:app-declaration",
+            "express:router-declaration",
+            "express:mount-declaration",
+            "express:middleware-factory-declaration"
+          ],
+          "scope": "native-general-plus-test-declarations"
+        },
+        {
+          "id": "FP06-EX1-B",
+          "projection": "SHA-512",
+          "roles": [
+            "express:app-declaration",
+            "express:router-declaration",
+            "express:mount-declaration",
+            "express:middleware-factory-declaration"
+          ],
+          "scope": "native-general-plus-test-declarations"
+        },
+        {
+          "id": "FP06-EX1-C",
+          "projection": "unknown",
+          "roles": [
+            "express:app-declaration",
+            "express:router-declaration",
+            "express:mount-declaration"
+          ],
+          "scope": "native-general-plus-test-declarations"
+        }
+      ]
+    },
+    {
+      "comparisons": [
+        {
+          "expected": "changed",
+          "id": "FP06-EX2-AB",
+          "left": "FP06-EX2-A",
+          "right": "FP06-EX2-B",
+          "sameCountChange": true
+        },
+        {
+          "expected": "removed",
+          "id": "FP06-EX2-BC",
+          "left": "FP06-EX2-B",
+          "right": "FP06-EX2-C",
+          "sameCountChange": false
+        },
+        {
+          "expected": "added",
+          "id": "FP06-EX2-CA",
+          "left": "FP06-EX2-C",
+          "right": "FP06-EX2-A",
+          "sameCountChange": false
+        }
+      ],
+      "framework": "express",
+      "id": "FP06-EX2",
+      "selector": {
+        "kind": "tls",
+        "setting": "trust-chain"
+      },
+      "states": [
+        {
+          "id": "FP06-EX2-A",
+          "projection": "enabled",
+          "roles": [
+            "express:app-declaration",
+            "express:route-declaration"
+          ],
+          "scope": "native-tls-plus-test-declarations"
+        },
+        {
+          "id": "FP06-EX2-B",
+          "projection": "disabled",
+          "roles": [
+            "express:app-declaration",
+            "express:route-declaration"
+          ],
+          "scope": "native-tls-plus-test-declarations"
+        },
+        {
+          "id": "FP06-EX2-C",
+          "projection": "absent",
+          "roles": [],
+          "scope": "native-tls-plus-test-declarations"
+        }
+      ]
+    },
+    {
+      "comparisons": [
+        {
+          "expected": "changed",
+          "id": "FP06-NX1-AB",
+          "left": "FP06-NX1-A",
+          "right": "FP06-NX1-B",
+          "sameCountChange": true
+        },
+        {
+          "expected": "incomparable",
+          "id": "FP06-NX1-BC",
+          "left": "FP06-NX1-B",
+          "right": "FP06-NX1-C",
+          "sameCountChange": false
+        },
+        {
+          "expected": "incomparable",
+          "id": "FP06-NX1-CA",
+          "left": "FP06-NX1-C",
+          "right": "FP06-NX1-A",
+          "sameCountChange": false
+        }
+      ],
+      "framework": "next",
+      "id": "FP06-NX1",
+      "selector": {
+        "kind": "hash"
+      },
+      "states": [
+        {
+          "id": "FP06-NX1-A",
+          "projection": "SHA-256",
+          "roles": [
+            "next:server-module",
+            "next:client-module",
+            "next:server-action-declaration"
+          ],
+          "scope": "native-general-plus-test-declarations"
+        },
+        {
+          "id": "FP06-NX1-B",
+          "projection": "SHA-512",
+          "roles": [
+            "next:server-module",
+            "next:client-module",
+            "next:server-action-declaration"
+          ],
+          "scope": "native-general-plus-test-declarations"
+        },
+        {
+          "id": "FP06-NX1-C",
+          "projection": "unknown",
+          "roles": [
+            "next:server-module",
+            "next:client-module",
+            "next:server-action-declaration"
+          ],
+          "scope": "native-general-plus-test-declarations"
+        }
+      ]
+    },
+    {
+      "comparisons": [
+        {
+          "expected": "changed",
+          "id": "FP06-NX2-AB",
+          "left": "FP06-NX2-A",
+          "right": "FP06-NX2-B",
+          "sameCountChange": true
+        },
+        {
+          "expected": "removed",
+          "id": "FP06-NX2-BC",
+          "left": "FP06-NX2-B",
+          "right": "FP06-NX2-C",
+          "sameCountChange": false
+        },
+        {
+          "expected": "added",
+          "id": "FP06-NX2-CA",
+          "left": "FP06-NX2-C",
+          "right": "FP06-NX2-A",
+          "sameCountChange": false
+        }
+      ],
+      "framework": "next",
+      "id": "FP06-NX2",
+      "selector": {
+        "kind": "hash"
+      },
+      "states": [
+        {
+          "id": "FP06-NX2-A",
+          "projection": "SHA-1",
+          "roles": [
+            "next:route-handler-declaration",
+            "next:build-config-declaration",
+            "next:export-declaration"
+          ],
+          "scope": "native-general-plus-test-declarations"
+        },
+        {
+          "id": "FP06-NX2-B",
+          "projection": "SHA-384",
+          "roles": [
+            "next:route-handler-declaration",
+            "next:build-config-declaration",
+            "next:export-declaration"
+          ],
+          "scope": "native-general-plus-test-declarations"
+        },
+        {
+          "id": "FP06-NX2-C",
+          "projection": "absent",
+          "roles": [
+            "next:route-handler-declaration",
+            "next:build-config-declaration"
+          ],
+          "scope": "native-general-plus-test-declarations"
+        }
+      ]
+    },
+    {
+      "comparisons": [
+        {
+          "expected": "changed",
+          "id": "FP06-SP1-AB",
+          "left": "FP06-SP1-A",
+          "right": "FP06-SP1-B",
+          "sameCountChange": true
+        },
+        {
+          "expected": "incomparable",
+          "id": "FP06-SP1-BC",
+          "left": "FP06-SP1-B",
+          "right": "FP06-SP1-C",
+          "sameCountChange": false
+        },
+        {
+          "expected": "incomparable",
+          "id": "FP06-SP1-CA",
+          "left": "FP06-SP1-C",
+          "right": "FP06-SP1-A",
+          "sameCountChange": false
+        }
+      ],
+      "framework": "spring",
+      "id": "FP06-SP1",
+      "selector": {
+        "detail": "mode",
+        "kind": "java-config",
+        "role": "factory"
+      },
+      "states": [
+        {
+          "id": "FP06-SP1-A",
+          "projection": "GCM",
+          "roles": [],
+          "scope": "native-java-possible-synthetic"
+        },
+        {
+          "id": "FP06-SP1-B",
+          "projection": "CBC",
+          "roles": [],
+          "scope": "native-java-possible-synthetic"
+        },
+        {
+          "id": "FP06-SP1-C",
+          "projection": "unknown",
+          "roles": [],
+          "scope": "native-java-possible-synthetic"
+        }
+      ]
+    },
+    {
+      "comparisons": [
+        {
+          "expected": "changed",
+          "id": "FP06-SP2-AB",
+          "left": "FP06-SP2-A",
+          "right": "FP06-SP2-B",
+          "sameCountChange": true
+        },
+        {
+          "expected": "incomparable",
+          "id": "FP06-SP2-BC",
+          "left": "FP06-SP2-B",
+          "right": "FP06-SP2-C",
+          "sameCountChange": false
+        },
+        {
+          "expected": "incomparable",
+          "id": "FP06-SP2-CA",
+          "left": "FP06-SP2-C",
+          "right": "FP06-SP2-A",
+          "sameCountChange": false
+        }
+      ],
+      "framework": "spring",
+      "id": "FP06-SP2",
+      "selector": {
+        "detail": "selection",
+        "kind": "java-config",
+        "role": "password-encoding"
+      },
+      "states": [
+        {
+          "id": "FP06-SP2-A",
+          "projection": "qualified-static-candidate",
+          "roles": [],
+          "scope": "native-java-possible-synthetic"
+        },
+        {
+          "id": "FP06-SP2-B",
+          "projection": "primary-static-candidate",
+          "roles": [],
+          "scope": "native-java-possible-synthetic"
+        },
+        {
+          "id": "FP06-SP2-C",
+          "projection": "unknown",
+          "roles": [],
+          "scope": "native-java-possible-synthetic"
+        }
+      ]
+    }
+  ],
+  "version": 1
+}

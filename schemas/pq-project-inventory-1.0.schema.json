@@ -1,0 +1,212 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Opt-in PQ project inventory 1.0",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "const": "quantumsafe-pq-project-inventory"
+    },
+    "version": {
+      "const": "1.0"
+    },
+    "providerModel": {
+      "const": "offline-project-1"
+    },
+    "inventory": {
+      "$ref": "urn:quantumsafe:pq-inventory:1.0"
+    },
+    "project": {
+      "type": "object",
+      "properties": {
+        "python": {
+          "type": "object",
+          "properties": {
+            "selectedRoots": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "rootsWithAdmitted": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 16
+            },
+            "rootsWithoutAdmitted": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 16
+            }
+          },
+          "required": [
+            "selectedRoots",
+            "rootsWithAdmitted",
+            "rootsWithoutAdmitted"
+          ],
+          "additionalProperties": false
+        },
+        "node": {
+          "type": "object",
+          "properties": {
+            "selectedRoots": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "rootsWithAdmitted": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 16
+            },
+            "rootsWithoutAdmitted": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 16
+            }
+          },
+          "required": [
+            "selectedRoots",
+            "rootsWithAdmitted",
+            "rootsWithoutAdmitted"
+          ],
+          "additionalProperties": false
+        },
+        "aliases": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 64
+        },
+        "packages": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 32
+        },
+        "sourceUnits": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 192
+        },
+        "incomplete": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "python",
+        "node",
+        "aliases",
+        "packages",
+        "sourceUnits",
+        "incomplete"
+      ],
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "python": {
+          "type": "object",
+          "properties": {
+            "graphIncomplete": {
+              "type": "boolean"
+            },
+            "missingPhysicalRoots": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 16
+            },
+            "withheldResolved": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4096
+            }
+          },
+          "required": [
+            "graphIncomplete",
+            "missingPhysicalRoots",
+            "withheldResolved"
+          ],
+          "additionalProperties": false
+        },
+        "node": {
+          "type": "object",
+          "properties": {
+            "graphIncomplete": {
+              "type": "boolean"
+            },
+            "missingPhysicalRoots": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 16
+            },
+            "withheldResolved": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4096
+            }
+          },
+          "required": [
+            "graphIncomplete",
+            "missingPhysicalRoots",
+            "withheldResolved"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "python",
+        "node"
+      ],
+      "additionalProperties": false
+    },
+    "configToken": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      ]
+    }
+  },
+  "required": [
+    "kind",
+    "version",
+    "providerModel",
+    "inventory",
+    "project",
+    "coverage",
+    "configToken"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "inventory": {
+            "properties": {
+              "disclosure": {
+                "const": "restricted"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "configToken": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "configToken": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -95,9 +95,20 @@ async function main() {
   assert.equal(explicitExport.findings[0].rule.name, "MD5");
   const unknown = await analyze({ "app.py": 'from importlib import import_module\nimport_module(input())' });
   assert(unknown.summary.dynamicImports.some(item => item.reason === "unknown-module-name"));
-  const inert = await analyze({ "helper.py": 'raise RuntimeError("never execute source")\n' + helper,
+  const reachableImport = await analyze({ "helper.py": helper,
     "app.py": '__import__("helper").digest("m"+"d5")' });
-  assert.equal(inert.findings[0].rule.name, "MD5");
+  assert.equal(reachableImport.findings.length, 1);
+  assert.equal(reachableImport.findings[0].file, "helper.py");
+  assert.equal(reachableImport.findings[0].rule.name, "MD5");
+  assert(reachableImport.findings[0].dataFlow?.evidence.some(step => step.kind === "dynamic-import"));
+  // Visiting in-memory module source does not make its dead suffix reachable.
+  // Separate import-time and invocation-time non-execution canaries live in
+  // test-python-modules.ts; neither test executes these synthetic strings.
+  const deadImport = await analyze({ "helper.py": 'raise RuntimeError("never execute source")\n' + helper,
+    "app.py": '__import__("helper").digest("m"+"d5")' });
+  assert.equal(deadImport.findings.length, 0, "A helper defined only after unconditional raise is unreachable");
+  assert(deadImport.summary.dynamicImports.some(item =>
+    item.path === "app.py" && item.module === "helper" && item.status === "resolved"));
   const cap = await analyze({ "app.py": 'import importlib\n' + 'importlib.import_module(input())\n'.repeat(260) });
   assert.equal(cap.summary.limitReached, true);
   assert.equal(cap.summary.dynamicImports.length, 256);

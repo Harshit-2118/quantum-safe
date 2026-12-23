@@ -4,12 +4,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import net from "node:net";
-import { parseHandshake, parseTarget, probeTLS, runOpenSSL, connectionReferences } from "../src/lib/tls-inventory";
+import { parseHandshake, parseTarget, probeTLS, runOpenSSL, connectionReferences, type HandshakeContext } from "../src/lib/tls-inventory";
 
 async function main() {
-  const success = "Protocol version: TLSv1.3\nCiphersuite: TLS_AES_256_GCM_SHA384\nPeer Temp Key: X25519MLKEM768, 128 bits\nVerification: OK";
-  assert.equal(parseHandshake({ output: success, exitCode: 0, errorCode: null }).verifiedHybridKeyExchange, true);
-  const legacy = parseHandshake({ output: "Protocol version: TLSv1.2\nCiphersuite: AES256-GCM-SHA384\nVerification: OK", exitCode: 0, errorCode: null });
+  const context: HandshakeContext = { identityVerification: { host: "localhost", mode: "required" } };
+  const success = "CONNECTION ESTABLISHED\nProtocol version: TLSv1.3\nCiphersuite: TLS_AES_256_GCM_SHA384\nPeer Temp Key: X25519MLKEM768, 128 bits\nPeer certificate: CN=localhost\nVerification: OK";
+  assert.equal(parseHandshake({ output: success, exitCode: 0, errorCode: null }, context).verifiedHybridKeyExchange, true);
+  const legacy = parseHandshake({ output: "CONNECTION ESTABLISHED\nProtocol version: TLSv1.2\nCiphersuite: AES256-GCM-SHA384\nPeer certificate: CN=localhost\nVerification: OK", exitCode: 0, errorCode: null }, context);
   assert.equal(legacy.outcome, "validated");
   assert.equal(legacy.negotiatedGroup, null);
   assert.equal(legacy.verifiedHybridKeyExchange, false);

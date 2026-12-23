@@ -1,0 +1,171 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://quantumsafe.invalid/schemas/comparison-1.0.schema.json",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "format": {
+      "const": "quantumsafe-comparison"
+    },
+    "mode": {
+      "enum": [
+        "sites",
+        "aggregate"
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "maxItems": 15,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "restricted-input",
+          "different-project",
+          "different-rules-or-tool",
+          "different-scan-configuration",
+          "different-evidence-profile",
+          "unknown-evidence-profile",
+          "partial-before",
+          "partial-after",
+          "coverage-lost",
+          "opaque-metadata-identity",
+          "runtime-evidence-uncompared",
+          "unmatched-source-scope",
+          "ambiguous-sites",
+          "possible-movement",
+          "unknown-evidence"
+        ]
+      }
+    },
+    "before": {
+      "type": "object",
+      "properties": {
+        "observations": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "algorithms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "filesScanned": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "incomplete": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "observations",
+        "algorithms",
+        "filesScanned",
+        "incomplete"
+      ],
+      "additionalProperties": false
+    },
+    "after": {
+      "type": "object",
+      "properties": {
+        "observations": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "algorithms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "filesScanned": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "incomplete": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "observations",
+        "algorithms",
+        "filesScanned",
+        "incomplete"
+      ],
+      "additionalProperties": false
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "appeared": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "persisted": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "changedEvidence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "metadataMatch": {
+          "const": 0
+        },
+        "metadataChanged": {
+          "const": 0
+        },
+        "noLongerObserved": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "unmatchedBefore": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "unmatchedAfter": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "appeared",
+        "persisted",
+        "changedEvidence",
+        "metadataMatch",
+        "metadataChanged",
+        "noLongerObserved",
+        "unmatchedBefore",
+        "unmatchedAfter"
+      ],
+      "additionalProperties": false
+    },
+    "observationDelta": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "format",
+    "mode",
+    "reasons",
+    "before",
+    "after",
+    "counts",
+    "observationDelta"
+  ],
+  "additionalProperties": false
+}

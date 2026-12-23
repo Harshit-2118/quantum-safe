@@ -5,7 +5,8 @@
 // Pure functions, client-safe: both emitters run entirely in the browser
 // from the ScanResult already in memory. No network, no dependencies.
 // =====================================================================
-import type { ScanResult, Finding } from "@/lib/crypto-rules";
+import type { Finding } from "./crypto-rules";
+import { reportScope, type WebReportInput } from "./web-scan-report";
 
 const TOOL_NAME = "QuantumSafe Scanner";
 const TOOL_VERSION = "0.1.0";
@@ -40,13 +41,17 @@ function sarifLevel(severity: string): "error" | "warning" | "note" {
  * Emit the scan result as SARIF 2.1.0 — the format GitHub Advanced
  * Security / Azure DevOps / Visual Studio Code ingest natively.
  */
-export function buildSarif(result: ScanResult): object {
+export function buildSarif(result: unknown): object {
+  const scope = reportScope(result);
+  const { readiness: score } = scope;
+  const findings = scope.inspected?.findings ?? [];
   // One tool rule per unique detection rule (deduped by name).
   const seenRules = new Map<string, Finding["rule"]>();
-  for (const f of result.findings) {
+  for (const f of findings) {
     if (!seenRules.has(f.rule.name)) seenRules.set(f.rule.name, f.rule);
   }
 
+  const semanticAes = new Set(findings.filter(f => f.dataFlow?.aes).map(f => f.rule.name));
   const rules = [...seenRules.entries()].map(([name, rule]) => ({
     id: name,
     name: `QuantumSafe/${name}`,
@@ -63,8 +68,8 @@ export function buildSarif(result: ScanResult): object {
       migrationDeadline: rule.migrationDeadline,
       detectionConfidence: rule.detectionConfidence,
       realWorldAttack: rule.realWorldAttack,
-      "security-severity":
-        rule.severity === "Critical" ? "9.5" : rule.severity === "High" ? "8.0" : "5.5",
+      ...(!semanticAes.has(name) ? { "security-severity":
+        rule.severity === "Critical" ? "9.5" : rule.severity === "High" ? "8.0" : "5.5" } : {}),
     },
   }));
 
@@ -73,6 +78,9 @@ export function buildSarif(result: ScanResult): object {
     version: "2.1.0",
     runs: [
       {
+        // Scanner display locations use one-based UTF-16 code units, as
+        // JavaScript string indexes do. Tabs count as one unit, not a stop.
+        columnKind: "utf16CodeUnits",
         tool: {
           driver: {
             name: TOOL_NAME,
@@ -84,28 +92,32 @@ export function buildSarif(result: ScanResult): object {
         },
         invocations: [
           {
-            executionSuccessful: true,
+            executionSuccessful: scope.status === "complete",
             endTimeUtc: new Date().toISOString(),
             properties: {
-              filesScanned: result.summary.totalFilesScanned,
-              readinessScore: result.readiness.score,
-              readinessGrade: result.readiness.grade,
+              coverageStatus: scope.status,
+              coverageMessage: scope.message,
+              analysisModes: scope.entryModes,
+              coverageReasons: scope.reasonCodes,
+              ...(scope.coverage ? { coverage: scope.coverage, filesScanned: scope.coverage.inputsScanned } : {}),
+              ...(score ? { readinessScore: score.score, readinessGrade: score.grade } : {}),
             },
           },
         ],
-        results: result.findings.map((f) => ({
+        results: findings.map((f) => ({
           ruleId: f.rule.name,
           ruleIndex: [...seenRules.keys()].indexOf(f.rule.name),
-          level: sarifLevel(f.rule.severity),
+          level: f.dataFlow?.aes ? "note" : sarifLevel(f.rule.severity),
           kind: "review",
           message: {
-            text: `${f.rule.name} detected: ${f.matchedText}. ${f.rule.recommendation} (NIST migration deadline: ${f.rule.migrationDeadline})`,
+            text: f.dataFlow?.aes ? f.explanation : `${f.rule.name} detected: ${f.matchedText}. ${f.rule.recommendation} (NIST migration deadline: ${f.rule.migrationDeadline})`,
           },
           locations: [
             {
               physicalLocation: {
                 artifactLocation: { uri: f.file },
-                region: { startLine: f.line },
+                region: { startLine: f.line, ...(typeof f.column === "number" &&
+                  Number.isSafeInteger(f.column) && f.column > 0 ? { startColumn: f.column } : {}) },
               },
               logicalLocations: [
                 { name: f.rule.name, kind: "resource" },
@@ -117,6 +129,7 @@ export function buildSarif(result: ScanResult): object {
             category: f.rule.category,
             matchedText: f.matchedText,
             businessRisk: f.rule.businessRisk,
+            ...(f.dataFlow?.aes ? { aes: f.dataFlow.aes } : {}),
           },
         })),
       },
@@ -124,7 +137,7 @@ export function buildSarif(result: ScanResult): object {
   };
 }
 
-export function exportAsSARIF(result: ScanResult) {
+export function exportAsSARIF(result: WebReportInput) {
   downloadText(
     JSON.stringify(buildSarif(result), null, 2),
     "quantumsafe-findings.sarif.json",
@@ -195,16 +208,20 @@ function cbomAssetFor(name: string, category: string): CbomAsset & { assetType: 
  * observed — the inventory format IBM originated and the PQC migration
  * ecosystem is standardising on.
  */
-export function buildCbom(result: ScanResult): object {
+export function buildCbom(result: unknown): object {
+  const scope = reportScope(result);
+  const { readiness: score } = scope;
+  const findings = scope.inspected?.findings ?? [];
   // Dedupe assets by algorithm name, remembering worst severity + occurrences.
-  const assets = new Map<string, { rule: Finding["rule"]; count: number; files: Set<string> }>();
-  for (const f of result.findings) {
+  const assets = new Map<string, { rule: Finding["rule"]; count: number; files: Set<string>; semanticAes: boolean }>();
+  for (const f of findings) {
     const e = assets.get(f.rule.name);
     if (e) {
       e.count++;
+      e.semanticAes ||= Boolean(f.dataFlow?.aes);
       e.files.add(f.file);
     } else {
-      assets.set(f.rule.name, { rule: f.rule, count: 1, files: new Set([f.file]) });
+      assets.set(f.rule.name, { rule: f.rule, count: 1, files: new Set([f.file]), semanticAes: Boolean(f.dataFlow?.aes) });
     }
   }
 
@@ -225,10 +242,22 @@ export function buildCbom(result: ScanResult): object {
         ],
       },
       properties: [
-        { name: "quantumsafe:files-scanned", value: String(result.summary.totalFilesScanned) },
-        { name: "quantumsafe:findings", value: String(result.summary.totalFindings) },
-        { name: "quantumsafe:readiness-score", value: String(result.readiness.score) },
-        { name: "quantumsafe:readiness-grade", value: result.readiness.grade },
+        { name: "quantumsafe:findings", value: String(findings.length) },
+        { name: "quantumsafe:coverage-status", value: scope.status },
+        { name: "quantumsafe:coverage-message", value: scope.message },
+        { name: "quantumsafe:analysis-modes", value: scope.entryModes.join(", ") },
+        { name: "quantumsafe:coverage-reasons", value: scope.reasonCodes.join(", ") },
+        ...(scope.coverage ? [
+          { name: "quantumsafe:coverage-schema", value: scope.coverage.schemaVersion },
+          { name: "quantumsafe:files-scanned", value: String(scope.coverage.inputsScanned) },
+          { name: "quantumsafe:inputs-attempted", value: String(scope.coverage.inputsAttempted) },
+          { name: "quantumsafe:inputs-unscanned", value: String(scope.coverage.inputsUnscanned) },
+          { name: "quantumsafe:omitted-lines", value: String(scope.coverage.omittedLines) },
+        ] : []),
+        ...(score ? [
+          { name: "quantumsafe:readiness-score", value: String(score.score) },
+          { name: "quantumsafe:readiness-grade", value: score.grade },
+        ] : []),
         { name: "quantumsafe:standard", value: "CycloneDX 1.6 crypto-properties (CBOM)" },
       ],
     },
@@ -244,7 +273,7 @@ export function buildCbom(result: ScanResult): object {
           algorithmProperties: {
             parameterSet: asset.parameterSet,
             primitive: asset.primitive,
-            nistQuantumSecurityLevel: asset.nistQuantumSecurityLevel,
+            ...(!e.semanticAes ? { nistQuantumSecurityLevel: asset.nistQuantumSecurityLevel } : {}),
           },
         },
         properties: [
@@ -258,7 +287,7 @@ export function buildCbom(result: ScanResult): object {
   };
 }
 
-export function exportAsCBOM(result: ScanResult) {
+export function exportAsCBOM(result: WebReportInput) {
   downloadText(
     JSON.stringify(buildCbom(result), null, 2),
     "quantumsafe-cbom.json",

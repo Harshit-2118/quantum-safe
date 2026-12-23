@@ -1,0 +1,495 @@
+[
+  {
+    "id": "IMP-PYJ01",
+    "provider": "pyjwt",
+    "sourceProperty": "Read-only syntactic reuse preserves initial flags at first call",
+    "source": "import jwt\nopts = {'verify_signature':False,'verify_exp':True}\njwt.decode(t,k,options=opts)\njwt.decode(t2,k,options=opts)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode",
+      "line": 3
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "disabled",
+        "jwt.claimChecks.exp": "enabled"
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ02",
+    "provider": "pyjwt",
+    "sourceProperty": "Repeated supported read does not change configuration",
+    "source": "import jwt\nopts = {'verify_signature':False,'verify_exp':True}\njwt.decode(t,k,options=opts)\njwt.decode(t2,k,options=opts)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode",
+      "line": 4
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "disabled",
+        "jwt.claimChecks.exp": "enabled"
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ03",
+    "provider": "pyjwt",
+    "sourceProperty": "Later update does not rewrite earlier recorded disabled value",
+    "source": "import jwt\nopts={'verify_signature':False,'verify_iat':True}\njwt.decode(t,k,options=opts)\nopts['verify_signature']=True\njwt.decode(t,k,options=opts)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode",
+      "line": 3
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "disabled",
+        "jwt.claimChecks.iat": "enabled"
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ04",
+    "provider": "pyjwt",
+    "sourceProperty": "Local static write toggles to enabled without erasing sibling flag",
+    "source": "import jwt\nopts={'verify_signature':False,'verify_iat':True}\njwt.decode(t,k,options=opts)\nopts['verify_signature']=True\njwt.decode(t,k,options=opts)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode",
+      "line": 5
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "enabled",
+        "jwt.claimChecks.iat": "enabled"
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ05",
+    "provider": "pyjwt",
+    "sourceProperty": "Reassignment to a fresh dictionary does not inherit old keys",
+    "source": "import jwt\nopts={'verify_signature':False}\njwt.decode(t,k,options=opts)\nopts: dict[str,bool] = {'verify_nbf':True}\njwt.decode(t,k,options=opts)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode",
+      "line": 5
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "omitted",
+        "jwt.claimChecks.nbf": "enabled"
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ06",
+    "provider": "pyjwt",
+    "sourceProperty": "Shallow display copy preserves scalar snapshot",
+    "source": "import jwt\nopts={'verify_signature':False}\ncopy={**opts}\nopts['verify_signature']=True\njwt.decode(t,k,options=copy)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "disabled"
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ07",
+    "provider": "pyjwt",
+    "sourceProperty": "Direct alias assignment allows a controlled read",
+    "source": "import jwt\nopts={'verify_signature':False}\ncopy=opts\njwt.decode(t,k,options=copy)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "disabled"
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ08",
+    "provider": "pyjwt",
+    "sourceProperty": "Mutation through shared alias stays unknown",
+    "source": "import jwt\nopts={'verify_signature':False}\ncopy=opts\ncopy['verify_signature']=True\njwt.decode(t,k,options=opts)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "unknown",
+        "jwt.warnings": []
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ09",
+    "provider": "pyjwt",
+    "sourceProperty": "Static unpacking through controlled outer and inner maps",
+    "source": "import jwt\nopts={'verify_aud':False,'require':['exp']}\nkw={'options':opts,'audience':SYNTHETIC}\njwt.decode(t,k,**kw,issuer='SYNTHETIC')\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "omitted",
+        "jwt.claimChecks.aud": "disabled",
+        "jwt.requiredClaims": [
+          "exp"
+        ],
+        "jwt.claimArguments.audience": "supplied",
+        "jwt.claimArguments.issuer": "supplied"
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ10",
+    "provider": "pyjwt",
+    "sourceProperty": "Duplicate keys in one display overwrite in source order",
+    "source": "import jwt\njwt.decode(t,k,**{'options': {'verify_signature': False},'options': {'verify_signature': True}})\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "enabled"
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ11",
+    "provider": "pyjwt",
+    "sourceProperty": "Successful nested display merge keeps disjoint options and algorithm",
+    "source": "import jwt\njwt.decode(t,k, **{**{'options':{**{'verify_sub':True},'verify_signature':True}},'algorithms': ['RS256']})\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "enabled",
+        "jwt.claimChecks.sub": "enabled",
+        "jwt.algorithms": [
+          "RS256"
+        ]
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ12",
+    "provider": "pyjwt",
+    "sourceProperty": "Duplicate same key across keyword expansions invalidates settings",
+    "source": "import jwt\njwt.decode(t,k,**{'options':{'verify_signature':False}}, **{'options':{'verify_signature':True}}, algorithms=['RS256'])\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "unknown",
+        "jwt.algorithmSelection": "unknown",
+        "jwt.algorithms": [],
+        "jwt.warnings": []
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ13",
+    "provider": "pyjwt",
+    "sourceProperty": "Positional keyword collision on key invalidates unrelated settings",
+    "source": "import jwt\njwt.decode(t,k,key=other,options={'verify_signature':False})\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "unknown",
+        "jwt.warnings": []
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ14",
+    "provider": "pyjwt",
+    "sourceProperty": "Opaque expansion after disjoint explicit values remains ambiguous",
+    "source": "import jwt\njwt.decode(t,k,options={'verify_signature':False},**{**other,'audience':'SYNTHETIC'})\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "unknown",
+        "jwt.claimArguments.audience": "unknown",
+        "jwt.warnings": []
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ15",
+    "provider": "pyjwt",
+    "sourceProperty": "Non-string key in keyword mapping cannot bind",
+    "source": "import jwt\njwt.decode(t,k,**{1: 'SYNTHETIC','options':{'verify_signature':False}})\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "unknown",
+        "jwt.warnings": []
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ16",
+    "provider": "pyjwt",
+    "sourceProperty": "Starred argument prevents definite settings",
+    "source": "import jwt\njwt.decode(t,*unknown,options={'verify_signature':False})\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "unknown",
+        "jwt.warnings": []
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ17",
+    "provider": "pyjwt",
+    "sourceProperty": "Version-dependent positional suffix cannot force a setting",
+    "source": "import jwt\njwt.decode(t,k,['RS256'],{'verify_signature':False}, position_five)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "unknown",
+        "jwt.algorithmSelection": "unknown"
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ18",
+    "provider": "pyjwt",
+    "sourceProperty": "Conditional branch writes invalidate same-scope snapshot",
+    "source": "import jwt\nopts={'verify_signature':False}\nif condition:\n    opts['verify_signature']=True\njwt.decode(t,k,options=opts)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "unknown",
+        "jwt.warnings": []
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ19",
+    "provider": "pyjwt",
+    "sourceProperty": "Opaque collection escape poisons nested ownership",
+    "source": "import jwt\nopts={'verify_signature':False}\nunknown({'policy':opts})\njwt.decode(t,k,options=opts)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "unknown",
+        "jwt.warnings": []
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ20",
+    "provider": "pyjwt",
+    "sourceProperty": "Storing a mapping into an unmodeled object is an escape",
+    "source": "import jwt\nopts={'verify_signature':False}\nexternal['key']=opts\njwt.decode(t,k,options=opts)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "unknown",
+        "jwt.warnings": []
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ21",
+    "provider": "pyjwt",
+    "sourceProperty": "Nested lexical use blocks snapshot even when helper is written before allocation",
+    "source": "import jwt\ndef change():\n    opts['verify_signature']=True\nopts={'verify_signature':False}\nchange()\njwt.decode(t,k,options=opts)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "unknown",
+        "jwt.warnings": []
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ22",
+    "provider": "pyjwt",
+    "sourceProperty": "No static assertion from an invalid missing first argument",
+    "source": "import jwt\njwt.decode(key=k,options={'verify_signature':False})\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "unknown",
+        "jwt.warnings": []
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ23",
+    "provider": "pyjwt",
+    "sourceProperty": "Bound provider read uses local wrapper-body state",
+    "source": "import jwt\ndef read(t,k):\n    codec=jwt.PyJWT()\n    read_bound=codec.decode\n    opts={'verify_signature':False}\n    return read_bound(t,k,options=opts)\n",
+    "selector": {
+      "resolvedCallee": "jwt.PyJWT.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "disabled"
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ24",
+    "provider": "pyjwt",
+    "sourceProperty": "Header override can arrive from statically merged named mapping",
+    "source": "import jwt\nr={'headers':{'alg':'ES256'}}\njwt.encode(payload,key,algorithm='RS256',**r)\n",
+    "selector": {
+      "resolvedCallee": "jwt.encode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.algorithmSelection": "explicit",
+        "jwt.algorithms": [
+          "ES256"
+        ],
+        "jwt.warnings": []
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ25",
+    "provider": "pyjwt",
+    "sourceProperty": "Unmodeled assignment annotation must not create definite state",
+    "source": "import jwt\nopts: opaque(opts) = {'verify_signature':False}\njwt.decode(t,k,options=opts)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "unknown",
+        "jwt.warnings": []
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ26",
+    "provider": "pyjwt",
+    "sourceProperty": "Independent flag remains explicit after dynamic static-key value write",
+    "source": "import jwt\nopts={'verify_signature':False,'verify_aud':True}\nopts['verify_signature']=runtime\njwt.decode(t,k,options=opts)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "unknown",
+        "jwt.claimChecks.aud": "enabled",
+        "jwt.warnings": []
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ27",
+    "provider": "pyjwt",
+    "sourceProperty": "Opaque async suspension breaks the option state window",
+    "source": "import jwt\nasync def read():\n    opts={'verify_signature':False}\n    await step()\n    return jwt.decode(t,k,options=opts)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "unknown",
+        "jwt.warnings": []
+      }
+    }
+  },
+  {
+    "id": "IMP-PYJ28",
+    "provider": "pyjwt",
+    "sourceProperty": "Complex target after provider RHS taints local snapshot before the next use",
+    "source": "import jwt\nopts={'verify_signature':False}\nexternal[unknown(opts)]=jwt.decode(t,k,options=opts)\njwt.decode(other,k,options=opts)\n",
+    "selector": {
+      "line": 4,
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.verifySignature": "unknown",
+        "jwt.warnings": []
+      }
+    }
+  }
+]

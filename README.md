@@ -13,7 +13,7 @@ Built with **Next.js 16 · TypeScript · Tailwind CSS 4 · shadcn/ui · Recharts
 
 ### Development branch
 
-The latest Python provider and KDF work is on
+The consolidated scanner through FieldProof 270 is on
 [development/kdf-inventory](https://github.com/Harshit-2118/quantum-safe/tree/development/kdf-inventory).
 GitHub opens main by default. To try this branch after installation, run
 
@@ -25,12 +25,17 @@ npm run scan -- tests/kdf-development --python-syntax python
 The CLI tracks supported PyCryptodome calls, [PyNaCl key and nonce sources](docs/SCANNER_QUALITY.md#pynacl-key-and-nonce-sources), [bcrypt and Argon2
 parameters](docs/SCANNER_QUALITY.md#password-hashing-parameters), and [PyJWT configuration](docs/PYJWT.md). The
 [KDF inventory](docs/KDF_INVENTORY.md) covers selected Python and Node APIs.
+[Cross-language AES inventory](docs/CROSS_LANGUAGE_AES.md) describes bounded Python, Node and Web Crypto evidence and review-authority limits.
 These are static observations. Independent accuracy review remains pending.
 
 Current priority: [scanner quality and language coverage](docs/SCANNER_QUALITY.md),
 starting with Python and JavaScript/TypeScript. See the
 [two-minute walkthrough](docs/SCANNER_DEMO.md) and reproducible pinned-source benchmark.
-Other languages currently have pattern coverage, not equivalent semantic support.
+The [Depth inventory](docs/DEPTH_PROGRAM.md) adds a separate, opt-in Java
+source parser and Python settings analysis. The default scanner still uses
+pattern coverage for other languages. The Go adapter is experimental.
+See the [integration notes](docs/FIELDPROOF_INTEGRATION.md) for verification
+commands, evidence boundaries and known gaps.
 The earlier [MVP acceptance ledger](docs/MVP_ACCEPTANCE.md) remains historical evidence. CLI inventory
 schema 1.13 adds [migration action records, contract validation and restricted
 redacted exports](docs/REPORTS_AND_ACTIONS.md). Independent reproduction and a
@@ -658,7 +663,7 @@ The score (0–100, grade A–F) is a weighted composite of five factors:
 
 **Grades:** `A` ≥ 85 Low Detected Risk · `B` ≥ 70 Prepared · `C` ≥ 55 Transitioning · `D` ≥ 40 At Risk · `F` < 40 Quantum-Vulnerable
 
-A scan with no scored findings scores 100/A. The score describes evidence found by the configured patterns in the scanned input. Dependencies, runtime configuration, and network paths require their own evidence.
+A completed web scan with no scored findings can score 100/A **within its reported mode only**. It is not an all-clear. Partial or coverage-unknown web scans do not get a grade. Dependencies, runtime configuration, and network paths require separate evidence. See [report contracts and web coverage](docs/REPORTS_AND_ACTIONS.md).
 
 In v2.1, PQC mentions—including comments, TODOs, documentation, strings and
 executable-looking source—remain unverified inventory metadata and earn **no
@@ -714,3 +719,12 @@ The scanner flags **known weak / quantum-vulnerable** cryptography based on NIST
 MIT — see [LICENSE](./LICENSE).
 
 The independent evaluation detector stays frozen at `53c9027`.
+
+For opt-in, source-only TLS configuration and the local privacy lookup, see
+[Application TLS inventory](docs/APPLICATION_TLS_INVENTORY.md).
+
+For opt-in cross-file TLS source evidence, run `npm run scan -- ./app --source-tls --source-tls-project --python-syntax python3`. See the [local multi-file example](docs/APPLICATION_TLS_INVENTORY.md#two-minute-inert-example).
+
+For a local before/after review of saved reports, see [report comparison](docs/REPORT_COMPARISON.md) and [offline development verification](docs/IMPLEMENTATION_DEVELOPMENT.md).
+
+For a local, opt-in explanation of equal-count changes in two saved reports, see [PolicyDiff](docs/POLICY_DIFF.md).

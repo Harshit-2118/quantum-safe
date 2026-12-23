@@ -102,6 +102,12 @@ async function main() {
     assert.equal(call.jwt?.verifySignature,"unknown");
     assert.deepEqual(call.jwt?.warnings,[]);
   }
+  const sequence = async (setup:string) => (await scan("import jwt\n"+setup+"\njwt.decode(t, k, algorithms=algs)"))[0].jwt!;
+  assert.deepEqual((await sequence("algs=('ES256','RS256')")).algorithms,["ES256","RS256"]);
+  for (const setup of ["algs=['HS256']\nalgs.append(other)", "algs=['HS256']\nother=algs",
+    "algs=['HS256']\nalgs=runtime", "algs=['HS256']\nunknown(algs)", "if flag:\n    algs=['HS256']"]) {
+    assert.equal((await sequence(setup)).algorithmSelection,"unknown",setup);
+  }
   const [omitted] = await scan("import jwt\njwt.decode(t,verify=False)");
   assert.equal(omitted.jwt?.verifySignature,"omitted");
   const instances = await scan(readFileSync("tests/kdf-development/instances.py", "utf8"));
@@ -152,10 +158,15 @@ async function main() {
   assert.equal(kdf.kdf?.parameters.N,1024);
   assert.equal(kdf.kdf?.parameters.saltBytes,4);
   assert.equal(kdf.kdf?.passwordStorage,"unknown");
+  // The AES lane now retains known-family configuration without guessing a mode.
+  for (const [mode, expected] of [["AES.MODE_CBC", "CBC"], ["runtime", "unknown"], ["11", "unknown"]]) {
+    const [configuration, ...other] = await scan("from Crypto.Cipher import AES\nAES.new(key,mode=" + mode + ")");
+    assert.equal(other.length, 0);
+    assert.equal(configuration.algorithm, "AES API");
+    assert.equal(configuration.aes?.role, "configuration");
+    assert.equal(configuration.aes?.mode, expected);
+  }
   for (const source of [
-    "from Crypto.Cipher import AES\nAES.new(key,AES.MODE_CBC)",
-    "from Crypto.Cipher import AES\nAES.new(key,mode=runtime)",
-    "from Crypto.Cipher import AES\nAES.new(key,11)",
     "from nacl.signing import SigningKey\nSigningKey=custom\nSigningKey.generate()",
     "from Crypto.PublicKey import RSA\nRSA.generate=custom\nRSA.generate(2048)",
     "from other import PrivateKey\nPrivateKey.generate()",

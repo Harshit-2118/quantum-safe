@@ -1,6 +1,7 @@
 import ts from "typescript";
 import type { Finding } from "./crypto-rules";
 import { analyzeJavaScript } from "./javascript-flow";
+import {applyFieldPurpose} from "./field-purpose";
 
 export const SOURCE_CONTEXT_VERSION = "typescript-kdf-commonjs-factories-17";
 type Span = { start: number; end: number };
@@ -80,9 +81,9 @@ export function annotateSource(content: string, file: string, findings: Finding[
         }
         return { ...finding, sourceContext: context };
       });
-    if(syntaxOnly) return {status:"parsed",findings:annotated};
+    if(syntaxOnly) return {status:"parsed",findings:annotated.map(applyFieldPurpose)};
     const flow = analyzeJavaScript(source, annotated, SOURCE_CONTEXT_VERSION);
-    return { status: "parsed", findings: flow.findings, flowSummary: flow.summary };
+    return { status: "parsed", findings: flow.findings.map(applyFieldPurpose), flowSummary: flow.summary, boundSourceSites: flow.boundSourceSites, boundCallerSites:flow.boundCallerSites };
   } catch {
     return { status: "parse-error", findings };
   }

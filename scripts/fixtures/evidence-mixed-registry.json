@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "id": "EMX01",
+      "language": "mixed",
+      "provider": "PyJWT and Node AES",
+      "operation": "JWT decode and CBC configuration",
+      "scope": "bounded mixed semantic challenge",
+      "sourceProperty": "independent options in mixed protected input",
+      "callerPolicy": "disjoint claim choices",
+      "expected": {
+        "description": "Independent JWT option objects must keep per-call claim intent while AES activates mixed privacy",
+        "requiresWholeMixedPath": true
+      },
+      "capability": "mixed-consumer",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-mixed-challenge.json",
+        "sha256": "a3a1be451b2196e59a47a5dc9e15ada92118be0b6a7990443bce9cc4d1d17f1b"
+      },
+      "harness": {
+        "path": "scripts/test-mixed-coverage.py",
+        "sha256": "f3bf220cedc2c62319040564cf875a252dcc709c81e0b10b13ac598b1852dce1"
+      },
+      "testCase": "EMX01",
+      "review": "pending"
+    },
+    {
+      "id": "EMX02",
+      "language": "mixed",
+      "provider": "hashlib and Node crypto",
+      "operation": "password and key expansion derivation",
+      "scope": "bounded mixed semantic challenge",
+      "sourceProperty": "bounded provider binding",
+      "callerPolicy": "different purposes; no shared category",
+      "expected": {
+        "description": "A recognized password KDF purpose and non-password HKDF purpose must not merge",
+        "requiresWholeMixedPath": true
+      },
+      "capability": "mixed-consumer",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-mixed-challenge.json",
+        "sha256": "a3a1be451b2196e59a47a5dc9e15ada92118be0b6a7990443bce9cc4d1d17f1b"
+      },
+      "harness": {
+        "path": "scripts/test-mixed-coverage.py",
+        "sha256": "f3bf220cedc2c62319040564cf875a252dcc709c81e0b10b13ac598b1852dce1"
+      },
+      "testCase": "EMX02",
+      "review": "pending"
+    },
+    {
+      "id": "EMX03",
+      "language": "mixed",
+      "provider": "bcrypt and Node AES",
+      "operation": "hash verify and repeated stream update",
+      "scope": "bounded mixed semantic challenge",
+      "sourceProperty": "shared data flow and separate purposes",
+      "callerPolicy": "one context with two payload updates",
+      "expected": {
+        "description": "Hash configuration and verification are separate operations; neither inferred from an AES update",
+        "requiresWholeMixedPath": true
+      },
+      "capability": "mixed-consumer",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-mixed-challenge.json",
+        "sha256": "a3a1be451b2196e59a47a5dc9e15ada92118be0b6a7990443bce9cc4d1d17f1b"
+      },
+      "harness": {
+        "path": "scripts/test-mixed-coverage.py",
+        "sha256": "f3bf220cedc2c62319040564cf875a252dcc709c81e0b10b13ac598b1852dce1"
+      },
+      "testCase": "EMX03",
+      "review": "pending"
+    },
+    {
+      "id": "EMX04",
+      "language": "mixed",
+      "provider": "requests and node:https",
+      "operation": "direct client policy",
+      "scope": "bounded mixed semantic challenge",
+      "sourceProperty": "comment-only contrasting real calls",
+      "callerPolicy": "do not infer policy from text",
+      "expected": {
+        "description": "Comment-only algorithms and disabled trust text do not acquire semantic authority",
+        "requiresWholeMixedPath": true
+      },
+      "capability": "mixed-consumer",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-mixed-challenge.json",
+        "sha256": "a3a1be451b2196e59a47a5dc9e15ada92118be0b6a7990443bce9cc4d1d17f1b"
+      },
+      "harness": {
+        "path": "scripts/test-mixed-coverage.py",
+        "sha256": "f3bf220cedc2c62319040564cf875a252dcc709c81e0b10b13ac598b1852dce1"
+      },
+      "testCase": "EMX04",
+      "review": "pending"
+    },
+    {
+      "id": "EMX05",
+      "language": "mixed",
+      "provider": "PyCryptodome and node:https",
+      "operation": "decrypt use and explicit user callback",
+      "scope": "bounded mixed semantic challenge",
+      "sourceProperty": "distinct GCM receive context",
+      "callerPolicy": "wrong receiver cannot verify first plaintext",
+      "expected": {
+        "description": "A tag attempt on another receiver cannot authenticate plaintext from the original receiver",
+        "requiresWholeMixedPath": true
+      },
+      "capability": "mixed-consumer",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-mixed-challenge.json",
+        "sha256": "a3a1be451b2196e59a47a5dc9e15ada92118be0b6a7990443bce9cc4d1d17f1b"
+      },
+      "harness": {
+        "path": "scripts/test-mixed-coverage.py",
+        "sha256": "f3bf220cedc2c62319040564cf875a252dcc709c81e0b10b13ac598b1852dce1"
+      },
+      "testCase": "EMX05",
+      "review": "pending"
+    },
+    {
+      "id": "EMX06",
+      "language": "mixed",
+      "provider": "cryptography AESGCM PyJWT and node:https",
+      "operation": "private projection and partial discovery",
+      "scope": "bounded mixed semantic challenge",
+      "sourceProperty": "one unrelated malformed Node source",
+      "callerPolicy": "untouched Python metadata persists",
+      "expected": {
+        "description": "Malformed unrelated JavaScript source cannot remove safe Python private metadata",
+        "requiresWholeMixedPath": true
+      },
+      "capability": "mixed-consumer",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-mixed-challenge.json",
+        "sha256": "a3a1be451b2196e59a47a5dc9e15ada92118be0b6a7990443bce9cc4d1d17f1b"
+      },
+      "harness": {
+        "path": "scripts/test-mixed-coverage.py",
+        "sha256": "f3bf220cedc2c62319040564cf875a252dcc709c81e0b10b13ac598b1852dce1"
+      },
+      "testCase": "EMX06",
+      "review": "pending"
+    },
+    {
+      "id": "EMX07",
+      "language": "mixed",
+      "provider": "PyJWT and node:https",
+      "operation": "decode and direct request",
+      "scope": "bounded mixed semantic challenge",
+      "sourceProperty": "parameter shadow opposite real alias",
+      "callerPolicy": "scope-specific authority",
+      "expected": {
+        "description": "One local shadow cannot suppress an unrelated genuine alias in the other language",
+        "requiresWholeMixedPath": true
+      },
+      "capability": "mixed-consumer",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-mixed-challenge.json",
+        "sha256": "a3a1be451b2196e59a47a5dc9e15ada92118be0b6a7990443bce9cc4d1d17f1b"
+      },
+      "harness": {
+        "path": "scripts/test-mixed-coverage.py",
+        "sha256": "f3bf220cedc2c62319040564cf875a252dcc709c81e0b10b13ac598b1852dce1"
+      },
+      "testCase": "EMX07",
+      "review": "pending"
+    },
+    {
+      "id": "EMX08",
+      "language": "mixed",
+      "provider": "PyJWT AESGCM and node:https",
+      "operation": "same-line distinct calls",
+      "scope": "bounded mixed semantic challenge",
+      "sourceProperty": "CRLF astral prefix and private source",
+      "callerPolicy": "retain separately bound coordinates",
+      "expected": {
+        "description": "Non-ASCII location and synthetic material remain separate under CRLF private projections",
+        "requiresWholeMixedPath": true
+      },
+      "capability": "mixed-consumer",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-mixed-challenge.json",
+        "sha256": "a3a1be451b2196e59a47a5dc9e15ada92118be0b6a7990443bce9cc4d1d17f1b"
+      },
+      "harness": {
+        "path": "scripts/test-mixed-coverage.py",
+        "sha256": "f3bf220cedc2c62319040564cf875a252dcc709c81e0b10b13ac598b1852dce1"
+      },
+      "testCase": "EMX08",
+      "review": "pending"
+    }
+  ]
+}

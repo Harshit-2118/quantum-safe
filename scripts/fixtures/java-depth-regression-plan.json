@@ -1,0 +1,2770 @@
+{
+  "boundaryControls": [
+    {
+      "behavior": "Missing trusted java executable",
+      "expectedStatus": "parser-unavailable",
+      "id": "JAVA-B01",
+      "required": "No definite result; incomplete coverage and non-success adapter state."
+    },
+    {
+      "behavior": "Unsupported protocol major",
+      "expectedStatus": "unsupported-protocol",
+      "id": "JAVA-B02",
+      "required": "Fail closed; no parse or partial rows."
+    },
+    {
+      "behavior": "Oversize declared payload",
+      "expectedStatus": "size-limit",
+      "id": "JAVA-B03",
+      "required": "Reject before decoding or allocating."
+    },
+    {
+      "behavior": "Invalid Base64/UTF-8/noncanonical fields",
+      "expectedStatus": "invalid-request",
+      "id": "JAVA-B04",
+      "required": "Reject atomically, no row or path leaks."
+    },
+    {
+      "behavior": "Truncated payload/duplicate file ordinal",
+      "expectedStatus": "invalid-request",
+      "id": "JAVA-B05",
+      "required": "Reject atomically."
+    },
+    {
+      "behavior": "Attempted path traversal in input identity",
+      "expectedStatus": "invalid-request",
+      "id": "JAVA-B06",
+      "required": "Only ordinal/in-memory URI; no disk access."
+    },
+    {
+      "behavior": "Classpath/module/annotation processor injection attempt",
+      "expectedStatus": "invalid-request",
+      "id": "JAVA-B07",
+      "required": "No request field admits path or compiler flag."
+    },
+    {
+      "behavior": "Parser timeout / host cancellation",
+      "expectedStatus": "timeout-or-canceled",
+      "id": "JAVA-B08",
+      "required": "Terminate trusted subprocess, retain per-file incomplete status."
+    },
+    {
+      "behavior": "Child process nonzero or malformed result",
+      "expectedStatus": "invalid-response",
+      "id": "JAVA-B09",
+      "required": "No credit and no score improvement; bounded stderr discarded."
+    },
+    {
+      "behavior": "Valid next request after rejected request",
+      "expectedStatus": "parsed",
+      "id": "JAVA-B10",
+      "required": "Fresh process or explicitly documented reset; deterministic."
+    },
+    {
+      "behavior": "Identity mismatch / extra output / duplicate result",
+      "expectedStatus": "invalid-response",
+      "id": "JAVA-B11",
+      "required": "Strict membership and coordinate validation; fail closed."
+    },
+    {
+      "behavior": "Arbitrary synthetic sentinel in source, diagnostics, provider strings",
+      "expectedStatus": "parsed-or-partial",
+      "id": "JAVA-B12",
+      "required": "No arbitrary identifiers, raw source, paths, config or diagnostic in exported JSON."
+    },
+    {
+      "behavior": "Path not provided, UTF-16 astral and CRLF spans",
+      "expectedStatus": "parsed",
+      "id": "JAVA-B13",
+      "required": "Exact raw coordinates, no normalized-byte drift."
+    },
+    {
+      "behavior": "Byte/line/AST node cap",
+      "expectedStatus": "partial-limit",
+      "id": "JAVA-B14",
+      "required": "Explicit cap reason; no result claiming complete scan."
+    }
+  ],
+  "cases": [
+    {
+      "behavior": "Imported JCE class transformation factory",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "algorithm": "AES",
+            "mode": "GCM",
+            "padding": "NoPadding",
+            "providerSelection": "unspecified"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 83,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 44,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "97bd52d0dfbdcacdc5041dda0285a44476bc7914cf2318c5b90b2b31d27d5824",
+          "source": "import javax.crypto.Cipher;\nclass Case { void run() throws Exception { Cipher.getInstance(\"AES/GCM/NoPadding\"); } }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-01",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Fully qualified provider factory without import",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "algorithm": "AES",
+            "mode": "GCM",
+            "padding": "NoPadding",
+            "providerSelection": "unspecified"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 96,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 44,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "c8820b090277f5294a6e210b1e61ce578eff78bb51da3af38ef32909dbde2862",
+          "source": "\nclass Case { void run() throws Exception { javax.crypto.Cipher.getInstance(\"AES/GCM/NoPadding\"); } }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-02",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Exact static import is callable identity",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "algorithm": "AES",
+            "mode": "GCM",
+            "padding": "NoPadding",
+            "providerSelection": "unspecified"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 76,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 44,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "8a2874f0f546f766278c757c2dc05567d3138e80d498921c9e15dc83736f82fb",
+          "source": "import static javax.crypto.Cipher.getInstance;\nclass Case { void run() throws Exception { getInstance(\"AES/GCM/NoPadding\"); } }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-03",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Competing static imports are unresolved",
+      "expected": [
+        {
+          "api": "unknown",
+          "certainty": "unknown",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 76,
+            "line": 3
+          },
+          "family": "unknown",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 44,
+            "line": 3
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "8db23817aceed70cf9b7254c11e37af6baed07a29e421cdd1c0e811496409612",
+          "source": "import static javax.crypto.Cipher.getInstance;\nimport static local.Factory.getInstance;\nclass Case { void run() throws Exception { getInstance(\"AES/GCM/NoPadding\"); } }\n"
+        }
+      ],
+      "forbidden": [
+        "any-definite-provider"
+      ],
+      "id": "JAVA-04",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Same-named local class has no provider identity",
+      "expected": [],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "453d1f3d8d30a4c2d19a0fd25f72c580d9d6cacfce51ef0415569878fc307de2",
+          "source": "class Cipher { static Object getInstance(String s){return null;} }\nclass Case { void run(){ Cipher.getInstance(\"AES/GCM/NoPadding\"); }}\n"
+        }
+      ],
+      "forbidden": [
+        "any-definite-provider"
+      ],
+      "id": "JAVA-05",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Value identifier shadows imported class",
+      "expected": [],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "13eb6642ffbbc6f6f0742caeefcae3567d2e8d48064cc24f454370756bd078c0",
+          "source": "import javax.crypto.Cipher;\nclass Case { void run(Object Cipher){ Cipher.getInstance(\"AES/GCM/NoPadding\"); } }\n"
+        }
+      ],
+      "forbidden": [
+        "any-definite-provider"
+      ],
+      "id": "JAVA-06",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Literal final class field flows into factory",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "algorithm": "AES",
+            "mode": "GCM",
+            "padding": "NoPadding",
+            "providerSelection": "unspecified"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 116,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 82,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "d490df2f3e69fed69686b56e360a8e0814611665af0c5d0847d6e87cf3dc12a2",
+          "source": "import javax.crypto.Cipher;\nclass Case { static final String TRANSFORMATION=\"AES/GCM/NoPadding\"; void run(){ Cipher.getInstance(TRANSFORMATION); } }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-07",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Unique bounded local literal flows into factory",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "algorithm": "AES",
+            "mode": "GCM",
+            "padding": "NoPadding",
+            "providerSelection": "unspecified"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 121,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 87,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "1d76f43dc3711247e487b9072bf09041b429d4f13d64e111d0b903343daf624a",
+          "source": "import javax.crypto.Cipher;\nclass Case { void run() throws Exception { String transformation=\"AES/GCM/NoPadding\"; Cipher.getInstance(transformation); } }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-08",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Equal alternatives retain one value",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "algorithm": "AES",
+            "mode": "GCM",
+            "padding": "NoPadding",
+            "providerSelection": "unspecified"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 188,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 154,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "f7b41a7a35a07f12a22e3320a5ae24ee70e018f39ddc6342dd55da7619f8d595",
+          "source": "import javax.crypto.Cipher;\nclass Case { void run() throws Exception { String transformation; if(flag){transformation=\"AES/GCM/NoPadding\";}else{transformation=\"AES/GCM/NoPadding\";} Cipher.getInstance(transformation); } }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-09",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Conflicting alternatives withhold algorithm choice",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "unknown",
+          "configuration": {
+            "algorithmStatus": "conflict"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 191,
+            "line": 2
+          },
+          "family": "unknown",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 157,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "7c9f564879eaab1cd2f15bfdceaedac551d567bf94d16183ef7b50f5c4d6f3f6",
+          "source": "import javax.crypto.Cipher;\nclass Case { void run() throws Exception { String transformation; if(flag){transformation=\"AES/GCM/NoPadding\";}else{transformation=\"AES/CBC/PKCS5Padding\";} Cipher.getInstance(transformation); } }\n"
+        }
+      ],
+      "forbidden": [
+        "definite-mode"
+      ],
+      "id": "JAVA-10",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Nested block shadows constant without leakage",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "algorithm": "AES",
+            "mode": "CBC",
+            "padding": "PKCS5Padding",
+            "providerSelection": "unspecified"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 134,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 110,
+            "line": 2
+          }
+        },
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "algorithm": "AES",
+            "mode": "GCM",
+            "padding": "NoPadding",
+            "providerSelection": "unspecified"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 162,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 138,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "12deeda96037554d7509a09a6c8e0cbd08a162a9f77678f389787f83dfa67fb1",
+          "source": "import javax.crypto.Cipher;\nclass Case { static final String mode=\"AES/GCM/NoPadding\"; void run(){ { String mode=\"AES/CBC/PKCS5Padding\"; Cipher.getInstance(mode); } Cipher.getInstance(mode); } }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-11",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Environment override unavailable; no real environment access",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "unknown",
+          "configuration": {
+            "algorithmStatus": "dynamic"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 117,
+            "line": 2
+          },
+          "family": "unknown",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 96,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "6a1b1eaec394d99effccf3a65e7138fd8738e286c675873318d974660fc592f4",
+          "source": "import javax.crypto.Cipher;\nclass Case { void run() throws Exception { String s=System.getenv(\"SYNTHETIC_TRANSFORMATION\"); Cipher.getInstance(s); } }\n"
+        }
+      ],
+      "forbidden": [
+        "environment-read",
+        "definite-mode"
+      ],
+      "id": "JAVA-12",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Known JCE receiver distinguishes initialization and operation",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "algorithm": "AES",
+            "mode": "GCM",
+            "padding": "NoPadding",
+            "providerSelection": "unspecified"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 92,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 53,
+            "line": 2
+          }
+        },
+        {
+          "api": "javax.crypto.Cipher.init",
+          "certainty": "definite",
+          "configuration": {
+            "direction": "encrypt"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 132,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "initialize",
+          "start": {
+            "column": 94,
+            "line": 2
+          }
+        },
+        {
+          "api": "javax.crypto.Cipher.doFinal",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 149,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "operation",
+          "start": {
+            "column": 134,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "256bcd79648a2079d0413ef09c4bf1b816f7846221d08cd7bf8387632107e642",
+          "source": "import javax.crypto.Cipher;\nclass Case { void run() throws Exception { Cipher c=Cipher.getInstance(\"AES/GCM/NoPadding\"); c.init(Cipher.ENCRYPT_MODE,key,params); c.doFinal(data); } }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-13",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Receiver overwritten by unknown factory loses binding",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "algorithm": "AES",
+            "mode": "GCM",
+            "padding": "NoPadding",
+            "providerSelection": "unspecified"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 92,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 53,
+            "line": 2
+          }
+        },
+        {
+          "api": "unknown",
+          "certainty": "unknown",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 120,
+            "line": 2
+          },
+          "family": "unknown",
+          "path": "Case.java",
+          "role": "operation",
+          "start": {
+            "column": 105,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "b95d55430a7291ee1ee8cfd3d41027d93d0908f3c3b554bb61b5c9d0562e5ac2",
+          "source": "import javax.crypto.Cipher;\nclass Case { void run() throws Exception { Cipher c=Cipher.getInstance(\"AES/GCM/NoPadding\"); c=other(); c.doFinal(data); } }\n"
+        }
+      ],
+      "forbidden": [
+        "definite-cipher-operation-after-assignment"
+      ],
+      "id": "JAVA-14",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Unrelated same-name operation is not provider evidence",
+      "expected": [],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "c118b7511d248c9dacbf368a6f9a834518d4612c91f437cb73d362a72c25f16e",
+          "source": "\nclass Case { void run() throws Exception { Object service=other(); service.doFinal(data); } }\n"
+        }
+      ],
+      "forbidden": [
+        "any-definite-provider"
+      ],
+      "id": "JAVA-15",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Signature factory, signing initialization and signing operation",
+      "expected": [
+        {
+          "api": "java.security.Signature.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "digest": "SHA-256"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 94,
+            "line": 2
+          },
+          "family": "RSA",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 56,
+            "line": 2
+          }
+        },
+        {
+          "api": "java.security.Signature.initSign",
+          "certainty": "definite",
+          "configuration": {
+            "purpose": "sign"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 111,
+            "line": 2
+          },
+          "family": "RSA",
+          "path": "Case.java",
+          "role": "initialize",
+          "start": {
+            "column": 96,
+            "line": 2
+          }
+        },
+        {
+          "api": "java.security.Signature.sign",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 121,
+            "line": 2
+          },
+          "family": "RSA",
+          "path": "Case.java",
+          "role": "signing",
+          "start": {
+            "column": 113,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "87548609aa42a2045f6f2915b0c7a04f32700f667a581fe4a1ee05e1cb7287f4",
+          "source": "import java.security.Signature;\nclass Case { void run() throws Exception { Signature s=Signature.getInstance(\"SHA256withRSA\"); s.initSign(key); s.sign(); } }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-16",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Signature verification is distinct from signing",
+      "expected": [
+        {
+          "api": "java.security.Signature.getInstance",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 88,
+            "line": 2
+          },
+          "family": "Ed25519",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 56,
+            "line": 2
+          }
+        },
+        {
+          "api": "java.security.Signature.initVerify",
+          "certainty": "definite",
+          "configuration": {
+            "purpose": "verify"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 107,
+            "line": 2
+          },
+          "family": "Ed25519",
+          "path": "Case.java",
+          "role": "initialize",
+          "start": {
+            "column": 90,
+            "line": 2
+          }
+        },
+        {
+          "api": "java.security.Signature.verify",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 123,
+            "line": 2
+          },
+          "family": "Ed25519",
+          "path": "Case.java",
+          "role": "verification",
+          "start": {
+            "column": 109,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "c7e7191715a653775c93d31564adc512833a865cae6af1db591604f8cbee6b5a",
+          "source": "import java.security.Signature;\nclass Case { void run() throws Exception { Signature s=Signature.getInstance(\"Ed25519\"); s.initVerify(key); s.verify(data); } }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-17",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Key-pair generator explicit size configuration is not runtime key proof",
+      "expected": [
+        {
+          "api": "java.security.KeyPairGenerator.getInstance",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 98,
+            "line": 2
+          },
+          "family": "RSA",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 63,
+            "line": 2
+          }
+        },
+        {
+          "api": "java.security.KeyPairGenerator.initialize",
+          "certainty": "definite",
+          "configuration": {
+            "literalKeySizeBits": 2048
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 118,
+            "line": 2
+          },
+          "family": "RSA",
+          "path": "Case.java",
+          "role": "initialize",
+          "start": {
+            "column": 100,
+            "line": 2
+          }
+        },
+        {
+          "api": "java.security.KeyPairGenerator.generateKeyPair",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 139,
+            "line": 2
+          },
+          "family": "RSA",
+          "path": "Case.java",
+          "role": "key-generation",
+          "start": {
+            "column": 120,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "7382cc5f90b986e2ef9b089297aa6922468962e8c1564737a3a3e80a193514d5",
+          "source": "import java.security.KeyPairGenerator;\nclass Case { void run() throws Exception { KeyPairGenerator g=KeyPairGenerator.getInstance(\"RSA\"); g.initialize(2048); g.generateKeyPair(); } }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-18",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Key agreement construction, initialization and exchange roles",
+      "expected": [
+        {
+          "api": "javax.crypto.KeyAgreement.getInstance",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 93,
+            "line": 2
+          },
+          "family": "X25519",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 59,
+            "line": 2
+          }
+        },
+        {
+          "api": "javax.crypto.KeyAgreement.init",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 106,
+            "line": 2
+          },
+          "family": "X25519",
+          "path": "Case.java",
+          "role": "initialize",
+          "start": {
+            "column": 95,
+            "line": 2
+          }
+        },
+        {
+          "api": "javax.crypto.KeyAgreement.doPhase",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 128,
+            "line": 2
+          },
+          "family": "X25519",
+          "path": "Case.java",
+          "role": "key-agreement-phase",
+          "start": {
+            "column": 108,
+            "line": 2
+          }
+        },
+        {
+          "api": "javax.crypto.KeyAgreement.generateSecret",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 148,
+            "line": 2
+          },
+          "family": "X25519",
+          "path": "Case.java",
+          "role": "key-agreement",
+          "start": {
+            "column": 130,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "35e8e26be5be705cefc3654fa776d08ff752d1fabd8d4dc5ae24c67ba160eb1b",
+          "source": "import javax.crypto.KeyAgreement;\nclass Case { void run() throws Exception { KeyAgreement a=KeyAgreement.getInstance(\"X25519\"); a.init(key); a.doPhase(peer,true); a.generateSecret(); } }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-19",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "MessageDigest factory and payload operation",
+      "expected": [
+        {
+          "api": "java.security.MessageDigest.getInstance",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 96,
+            "line": 2
+          },
+          "family": "SHA-256",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 60,
+            "line": 2
+          }
+        },
+        {
+          "api": "java.security.MessageDigest.update",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 112,
+            "line": 2
+          },
+          "family": "SHA-256",
+          "path": "Case.java",
+          "role": "update",
+          "start": {
+            "column": 98,
+            "line": 2
+          }
+        },
+        {
+          "api": "java.security.MessageDigest.digest",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 124,
+            "line": 2
+          },
+          "family": "SHA-256",
+          "path": "Case.java",
+          "role": "digest",
+          "start": {
+            "column": 114,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "1ecaade3807f2454bcb7b09a6fadb1e18bca606ac2aa9eee292d0e8b67ef1b97",
+          "source": "import java.security.MessageDigest;\nclass Case { void run() throws Exception { MessageDigest d=MessageDigest.getInstance(\"SHA-256\"); d.update(data); d.digest(); } }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-20",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "MAC factory and authentication operation",
+      "expected": [
+        {
+          "api": "javax.crypto.Mac.getInstance",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 79,
+            "line": 2
+          },
+          "family": "HMAC-SHA256",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 50,
+            "line": 2
+          }
+        },
+        {
+          "api": "javax.crypto.Mac.init",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 92,
+            "line": 2
+          },
+          "family": "HMAC-SHA256",
+          "path": "Case.java",
+          "role": "initialize",
+          "start": {
+            "column": 81,
+            "line": 2
+          }
+        },
+        {
+          "api": "javax.crypto.Mac.doFinal",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 109,
+            "line": 2
+          },
+          "family": "HMAC-SHA256",
+          "path": "Case.java",
+          "role": "mac",
+          "start": {
+            "column": 94,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "f48aad119c60a5a4210ba14a72b713255f629b6fe1f0c8f50116ef8011f06b8d",
+          "source": "import javax.crypto.Mac;\nclass Case { void run() throws Exception { Mac m=Mac.getInstance(\"HmacSHA256\"); m.init(key); m.doFinal(data); } }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-21",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Secret-key factory KDF selection and derive operation",
+      "expected": [
+        {
+          "api": "javax.crypto.SecretKeyFactory.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "digest": "SHA-256"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 115,
+            "line": 2
+          },
+          "family": "PBKDF2",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 63,
+            "line": 2
+          }
+        },
+        {
+          "api": "javax.crypto.SecretKeyFactory.generateSecret",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 139,
+            "line": 2
+          },
+          "family": "PBKDF2",
+          "path": "Case.java",
+          "role": "key-derivation",
+          "start": {
+            "column": 117,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "3e92d87c2e06f836c52b54a71afea9f318eb777f749803672bda9682ccc48648",
+          "source": "import javax.crypto.SecretKeyFactory;\nclass Case { void run() throws Exception { SecretKeyFactory f=SecretKeyFactory.getInstance(\"PBKDF2WithHmacSHA256\"); f.generateSecret(spec); } }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-22",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "SecureRandom explicit algorithm and draw",
+      "expected": [
+        {
+          "api": "java.security.SecureRandom.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "algorithm": "DRBG"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 91,
+            "line": 2
+          },
+          "family": "SecureRandom",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 59,
+            "line": 2
+          }
+        },
+        {
+          "api": "java.security.SecureRandom.nextBytes",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 110,
+            "line": 2
+          },
+          "family": "SecureRandom",
+          "path": "Case.java",
+          "role": "random-bytes",
+          "start": {
+            "column": 93,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "5aa2f33e78c5700e505746966ffcdadd18057b9e69bf7fab7262d599133aaa1a",
+          "source": "import java.security.SecureRandom;\nclass Case { void run() throws Exception { SecureRandom r=SecureRandom.getInstance(\"DRBG\"); r.nextBytes(data); } }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-23",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Default random constructor leaves algorithm unspecified",
+      "expected": [
+        {
+          "api": "java.security.SecureRandom",
+          "certainty": "definite",
+          "configuration": {
+            "algorithmStatus": "unspecified"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 77,
+            "line": 2
+          },
+          "family": "SecureRandom",
+          "path": "Case.java",
+          "role": "constructor",
+          "start": {
+            "column": 59,
+            "line": 2
+          }
+        },
+        {
+          "api": "java.security.SecureRandom.setSeed",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 94,
+            "line": 2
+          },
+          "family": "SecureRandom",
+          "path": "Case.java",
+          "role": "configure",
+          "start": {
+            "column": 79,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "e23cca02a2d4f8c2eef35503a7c526419c0ed57265d462aacc186917855a0c70",
+          "source": "import java.security.SecureRandom;\nclass Case { void run() throws Exception { SecureRandom r=new SecureRandom(); r.setSeed(seed); } }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-24",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "SSLContext configuration and socket factory only",
+      "expected": [
+        {
+          "api": "javax.net.ssl.SSLContext.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "protocol": "TLSv1.3"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 90,
+            "line": 2
+          },
+          "family": "TLS",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 57,
+            "line": 2
+          }
+        },
+        {
+          "api": "javax.net.ssl.SSLContext.init",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 117,
+            "line": 2
+          },
+          "family": "TLS",
+          "path": "Case.java",
+          "role": "initialize",
+          "start": {
+            "column": 92,
+            "line": 2
+          }
+        },
+        {
+          "api": "javax.net.ssl.SSLContext.getSocketFactory",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 139,
+            "line": 2
+          },
+          "family": "TLS",
+          "path": "Case.java",
+          "role": "factory-reference",
+          "start": {
+            "column": 119,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "d89edb7574b86eb8ec55196dffb649bb4789c48d94bcd4d3171db02cecdfd01d",
+          "source": "import javax.net.ssl.SSLContext;\nclass Case { void run() throws Exception { SSLContext c=SSLContext.getInstance(\"TLSv1.3\"); c.init(keys,trust,random); c.getSocketFactory(); } }\n"
+        }
+      ],
+      "forbidden": [
+        "negotiated-connection",
+        "verified-deployment"
+      ],
+      "id": "JAVA-25",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "SSLParameters literal protocol configuration",
+      "expected": [
+        {
+          "api": "javax.net.ssl.SSLParameters",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 79,
+            "line": 2
+          },
+          "family": "TLS",
+          "path": "Case.java",
+          "role": "constructor",
+          "start": {
+            "column": 60,
+            "line": 2
+          }
+        },
+        {
+          "api": "javax.net.ssl.SSLParameters.setProtocols",
+          "certainty": "definite",
+          "configuration": {
+            "protocols": [
+              "TLSv1.3",
+              "TLSv1.2"
+            ]
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 130,
+            "line": 2
+          },
+          "family": "TLS",
+          "path": "Case.java",
+          "role": "configure",
+          "start": {
+            "column": 81,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "6644c7c9c122091b7effc63d6552cddf91f0475ae1aa7dba70addb5ed588cb47",
+          "source": "import javax.net.ssl.SSLParameters;\nclass Case { void run() throws Exception { SSLParameters p=new SSLParameters(); p.setProtocols(new String[]{\"TLSv1.3\",\"TLSv1.2\"}); } }\n"
+        }
+      ],
+      "forbidden": [
+        "negotiated-connection"
+      ],
+      "id": "JAVA-26",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Default SSL context leaves effective protocol unknown",
+      "expected": [
+        {
+          "api": "javax.net.ssl.SSLContext.getDefault",
+          "certainty": "definite",
+          "configuration": {
+            "protocolStatus": "unknown"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 80,
+            "line": 2
+          },
+          "family": "TLS",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 57,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "3dde8f52cc942d405676fb6eacce742edda8d90b7be84093b266dad2761df791",
+          "source": "import javax.net.ssl.SSLContext;\nclass Case { void run() throws Exception { SSLContext c=SSLContext.getDefault(); } }\n"
+        }
+      ],
+      "forbidden": [
+        "verified-deployment"
+      ],
+      "id": "JAVA-27",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Explicit provider selection is configuration, not implementation proof",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "algorithm": "AES",
+            "mode": "GCM",
+            "padding": "NoPadding",
+            "providerSelection": "specified-unverified"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 104,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 44,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "261a81ef957e1e3dafc85e3159d3dfaf2d4a56c1836b3299b29a65c7afa7a702",
+          "source": "import javax.crypto.Cipher;\nclass Case { void run() throws Exception { Cipher.getInstance(\"AES/GCM/NoPadding\",\"SYNTHETIC_PROVIDER\"); } }\n"
+        }
+      ],
+      "forbidden": [
+        "raw-provider-name",
+        "verified-provider"
+      ],
+      "id": "JAVA-28",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Unknown algorithm string remains unsupported or unknown",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "unknown",
+          "configuration": {
+            "algorithmStatus": "unrecognized"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 85,
+            "line": 2
+          },
+          "family": "unknown",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 44,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "8af200ea7a7991d009ef1521c6144f02ebdd01c41710e86e3a850778eba9d8a6",
+          "source": "import javax.crypto.Cipher;\nclass Case { void run() throws Exception { Cipher.getInstance(\"SYNTHETIC_ALGORITHM\"); } }\n"
+        }
+      ],
+      "forbidden": [
+        "raw-unknown-algorithm",
+        "definite-algorithm"
+      ],
+      "id": "JAVA-29",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Reflection cannot establish class or active operation",
+      "expected": [
+        {
+          "api": "unknown",
+          "certainty": "unsupported",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 124,
+            "line": 2
+          },
+          "family": "unknown",
+          "path": "Case.java",
+          "role": "operation",
+          "start": {
+            "column": 44,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "8fdbf37c50e7f37be82c255660a2b8451a1e6172496de986da6d8a387c39d706",
+          "source": "\nclass Case { void run() throws Exception { Class.forName(\"javax.crypto.Cipher\").getMethod(name,types).invoke(receiver,args); } }\n"
+        }
+      ],
+      "forbidden": [
+        "definite-provider"
+      ],
+      "id": "JAVA-30",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Competing wildcard imports are unavailable classpath ambiguity",
+      "expected": [
+        {
+          "api": "unknown",
+          "certainty": "unknown",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 83,
+            "line": 3
+          },
+          "family": "unknown",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 44,
+            "line": 3
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "89154b5ad619b45171dfea8fe2e8d9f3aed5116fb8a7c354d31f10a27fe98330",
+          "source": "import javax.crypto.*;\nimport local.*;\nclass Case { void run() throws Exception { Cipher.getInstance(\"AES/GCM/NoPadding\"); } }\n"
+        }
+      ],
+      "forbidden": [
+        "definite-provider"
+      ],
+      "id": "JAVA-31",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Unrelated explicitly imported static API is negative",
+      "expected": [],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "a285cb21927e08d915f4f34b7c1bc77b1c965a9b0aa0c2c25d1660d2d268c5b7",
+          "source": "import static local.Factory.getInstance;\nclass Case { void run() throws Exception { getInstance(\"AES/GCM/NoPadding\"); } }\n"
+        }
+      ],
+      "forbidden": [
+        "any-definite-provider"
+      ],
+      "id": "JAVA-32",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Local single simple factory return propagates receiver",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "algorithm": "AES",
+            "mode": "GCM",
+            "padding": "NoPadding",
+            "providerSelection": "unspecified"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 81,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 42,
+            "line": 2
+          }
+        },
+        {
+          "api": "javax.crypto.Cipher.doFinal",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 115,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "operation",
+          "start": {
+            "column": 95,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "14b1ac2d42add74a37a1de378ea4ac82cec7ac83d3d60dd05ff0cc180dcd596f",
+          "source": "import javax.crypto.Cipher;\nclass Case { static Cipher make(){return Cipher.getInstance(\"AES/GCM/NoPadding\");} void run(){make().doFinal(data);} }\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-33",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Overloaded helper cannot be assumed uniquely selected",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "algorithm": "AES",
+            "mode": "GCM",
+            "padding": "NoPadding",
+            "providerSelection": "unspecified"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 86,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 47,
+            "line": 2
+          }
+        },
+        {
+          "api": "unknown",
+          "certainty": "unknown",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 171,
+            "line": 2
+          },
+          "family": "unknown",
+          "path": "Case.java",
+          "role": "operation",
+          "start": {
+            "column": 146,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "51de29e3889c38f82b0f5d5af9ed4174bc2e612d4153c1bf798f5b113f634429",
+          "source": "import javax.crypto.Cipher;\nclass Case { static Cipher make(int x){return Cipher.getInstance(\"AES/GCM/NoPadding\");} static Object make(String x){return other();} void run(){make(value).doFinal(data);} }\n"
+        }
+      ],
+      "forbidden": [
+        "definite-factory-return-selection"
+      ],
+      "id": "JAVA-34",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Branch receiver replacement conflicts with stable receiver",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "algorithm": "AES",
+            "mode": "GCM",
+            "padding": "NoPadding",
+            "providerSelection": "unspecified"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 92,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 53,
+            "line": 2
+          }
+        },
+        {
+          "api": "unknown",
+          "certainty": "unknown",
+          "configuration": {},
+          "context": "application-or-unknown",
+          "end": {
+            "column": 130,
+            "line": 2
+          },
+          "family": "unknown",
+          "path": "Case.java",
+          "role": "operation",
+          "start": {
+            "column": 115,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "2e2637cd87c80d6e7684d25b75575f18455929a3868e5d773107dc725a71279b",
+          "source": "import javax.crypto.Cipher;\nclass Case { void run() throws Exception { Cipher c=Cipher.getInstance(\"AES/GCM/NoPadding\"); if(flag){c=other();} c.doFinal(data); } }\n"
+        }
+      ],
+      "forbidden": [
+        "definite-cipher-operation-after-conflict"
+      ],
+      "id": "JAVA-35",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "CRLF and supplementary character before exact invocation location",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "algorithm": "AES",
+            "mode": "GCM",
+            "padding": "NoPadding",
+            "providerSelection": "unspecified"
+          },
+          "context": "application-or-unknown",
+          "end": {
+            "column": 83,
+            "line": 2
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 44,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "4f54f16a6d1fe024c2033f298fc2939a1117de7c25b4312755163e9511a0f1ba",
+          "source": "import javax.crypto.Cipher;\r\nclass Case { void run(){ String note=\"🧪\"; Cipher.getInstance(\"AES/GCM/NoPadding\"); } }\r\n"
+        }
+      ],
+      "forbidden": [],
+      "id": "JAVA-36",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Comment and string mention are not call inventory",
+      "expected": [],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "e05961cb04eab54870857be5efa8295b1196123fa7198fec25edcbc88df7c5d0",
+          "source": "class Case { String s=\"Cipher.getInstance(\\\"AES/GCM/NoPadding\\\")\"; /* javax.crypto.Cipher.getInstance(\"AES\") */ }\n"
+        }
+      ],
+      "forbidden": [
+        "any-definite-provider"
+      ],
+      "id": "JAVA-37",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Imported JUnit annotation establishes test declaration only",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "definite",
+          "configuration": {
+            "algorithm": "AES",
+            "mode": "GCM",
+            "padding": "NoPadding",
+            "providerSelection": "unspecified"
+          },
+          "context": "test-only",
+          "end": {
+            "column": 75,
+            "line": 3
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 36,
+            "line": 3
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "663fde3ade8d39ce7c6866e2b13fcb1ebbfb9ac6ef0fbdb912c4518dd9a15867",
+          "source": "import javax.crypto.Cipher;\nimport org.junit.jupiter.api.Test;\nclass Case { @Test void fixture(){ Cipher.getInstance(\"AES/GCM/NoPadding\"); } }\n"
+        }
+      ],
+      "forbidden": [
+        "production-purpose",
+        "migration-action"
+      ],
+      "id": "JAVA-38",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "core"
+    },
+    {
+      "behavior": "Malformed source produces partial parse-error and no definite claim",
+      "expected": [],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "d1322666d002fc9a2ff0fa941cbd5d7644338026657555a6c8a67a546d23e373",
+          "source": "import javax.crypto.Cipher;\nclass Case { void run() { Cipher.getInstance(\"AES/GCM/NoPadding\" ; } }\n"
+        }
+      ],
+      "forbidden": [
+        "any-definite-provider"
+      ],
+      "id": "JAVA-39",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parse-error",
+      "stratum": "core"
+    },
+    {
+      "behavior": "One declared bean and constructor-injected candidate; no runtime selection proof",
+      "expected": [
+        {
+          "api": "org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "framework-configuration",
+          "end": {
+            "column": 96,
+            "line": 5
+          },
+          "family": "bcrypt",
+          "path": "Config.java",
+          "role": "bean-declaration",
+          "start": {
+            "column": 69,
+            "line": 5
+          }
+        },
+        {
+          "api": "org.springframework.security.crypto.password.PasswordEncoder.encode",
+          "certainty": "possible",
+          "configuration": {
+            "selection": "single-static-candidate"
+          },
+          "context": "framework-injection",
+          "end": {
+            "column": 145,
+            "line": 2
+          },
+          "family": "bcrypt",
+          "path": "Consumer.java",
+          "role": "password-encoding",
+          "start": {
+            "column": 125,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Config.java",
+          "sha256": "0c9374c765cbe39359ce050445a2c2433798b84b8ea9bef598abb1aec6728b8e",
+          "source": "import org.springframework.context.annotation.Configuration;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;\n@Configuration class Config { @Bean PasswordEncoder first(){ return new BCryptPasswordEncoder(); } }\n"
+        },
+        {
+          "path": "Consumer.java",
+          "sha256": "b27a97a9bc5e83e37d976fe9fed9178bc254f7cdabb11fe4a4076240716e6cab",
+          "source": "import org.springframework.security.crypto.password.PasswordEncoder;\nclass Consumer { private final PasswordEncoder encoder; Consumer(PasswordEncoder encoder){this.encoder=encoder;} void run(){encoder.encode(data);} }\n"
+        }
+      ],
+      "forbidden": [
+        "runtime-selected-bean"
+      ],
+      "id": "SPRING-01",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "spring"
+    },
+    {
+      "behavior": "Competing beans without a qualifier remain unknown",
+      "expected": [
+        {
+          "api": "org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "framework-configuration",
+          "end": {
+            "column": 96,
+            "line": 5
+          },
+          "family": "bcrypt",
+          "path": "Config.java",
+          "role": "bean-declaration",
+          "start": {
+            "column": 69,
+            "line": 5
+          }
+        },
+        {
+          "api": "org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "framework-configuration",
+          "end": {
+            "column": 166,
+            "line": 5
+          },
+          "family": "bcrypt",
+          "path": "Config.java",
+          "role": "bean-declaration",
+          "start": {
+            "column": 139,
+            "line": 5
+          }
+        },
+        {
+          "api": "org.springframework.security.crypto.password.PasswordEncoder.encode",
+          "certainty": "unknown",
+          "configuration": {
+            "selection": "competing"
+          },
+          "context": "framework-injection",
+          "end": {
+            "column": 145,
+            "line": 2
+          },
+          "family": "unknown",
+          "path": "Consumer.java",
+          "role": "password-encoding",
+          "start": {
+            "column": 125,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Config.java",
+          "sha256": "390768f3da75e08b003c92b5331c45d5c75e5033faa20f73b87678aa4b2bc77b",
+          "source": "import org.springframework.context.annotation.Configuration;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;\n@Configuration class Config { @Bean PasswordEncoder first(){ return new BCryptPasswordEncoder(); } @Bean PasswordEncoder second(){ return new BCryptPasswordEncoder(); } }\n"
+        },
+        {
+          "path": "Consumer.java",
+          "sha256": "b27a97a9bc5e83e37d976fe9fed9178bc254f7cdabb11fe4a4076240716e6cab",
+          "source": "import org.springframework.security.crypto.password.PasswordEncoder;\nclass Consumer { private final PasswordEncoder encoder; Consumer(PasswordEncoder encoder){this.encoder=encoder;} void run(){encoder.encode(data);} }\n"
+        }
+      ],
+      "forbidden": [
+        "runtime-selected-bean"
+      ],
+      "id": "SPRING-02",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "spring"
+    },
+    {
+      "behavior": "Exact bounded qualifier selects a possible declared candidate",
+      "expected": [
+        {
+          "api": "org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "framework-configuration",
+          "end": {
+            "column": 96,
+            "line": 5
+          },
+          "family": "bcrypt",
+          "path": "Config.java",
+          "role": "bean-declaration",
+          "start": {
+            "column": 69,
+            "line": 5
+          }
+        },
+        {
+          "api": "org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "framework-configuration",
+          "end": {
+            "column": 166,
+            "line": 5
+          },
+          "family": "bcrypt",
+          "path": "Config.java",
+          "role": "bean-declaration",
+          "start": {
+            "column": 139,
+            "line": 5
+          }
+        },
+        {
+          "api": "org.springframework.security.crypto.password.PasswordEncoder.encode",
+          "certainty": "possible",
+          "configuration": {
+            "selection": "qualified-static-candidate"
+          },
+          "context": "framework-injection",
+          "end": {
+            "column": 165,
+            "line": 3
+          },
+          "family": "bcrypt",
+          "path": "Consumer.java",
+          "role": "password-encoding",
+          "start": {
+            "column": 145,
+            "line": 3
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Config.java",
+          "sha256": "390768f3da75e08b003c92b5331c45d5c75e5033faa20f73b87678aa4b2bc77b",
+          "source": "import org.springframework.context.annotation.Configuration;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;\n@Configuration class Config { @Bean PasswordEncoder first(){ return new BCryptPasswordEncoder(); } @Bean PasswordEncoder second(){ return new BCryptPasswordEncoder(); } }\n"
+        },
+        {
+          "path": "Consumer.java",
+          "sha256": "24a2a90b96ad650cb3ab42b2ed7027c6dafe99155ed9e0d4b369a9926987d411",
+          "source": "import org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.beans.factory.annotation.Qualifier;\nclass Consumer { private final PasswordEncoder encoder; Consumer(@Qualifier(\"first\") PasswordEncoder encoder){this.encoder=encoder;} void run(){encoder.encode(data);} }\n"
+        }
+      ],
+      "forbidden": [
+        "runtime-selected-bean",
+        "raw-qualifier"
+      ],
+      "id": "SPRING-03",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "spring"
+    },
+    {
+      "behavior": "Unique primary is a possible candidate, not actual injection",
+      "expected": [
+        {
+          "api": "org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "framework-configuration",
+          "end": {
+            "column": 105,
+            "line": 6
+          },
+          "family": "bcrypt",
+          "path": "Config.java",
+          "role": "bean-declaration",
+          "start": {
+            "column": 78,
+            "line": 6
+          }
+        },
+        {
+          "api": "org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "framework-configuration",
+          "end": {
+            "column": 175,
+            "line": 6
+          },
+          "family": "bcrypt",
+          "path": "Config.java",
+          "role": "bean-declaration",
+          "start": {
+            "column": 148,
+            "line": 6
+          }
+        },
+        {
+          "api": "org.springframework.security.crypto.password.PasswordEncoder.encode",
+          "certainty": "possible",
+          "configuration": {
+            "selection": "primary-static-candidate"
+          },
+          "context": "framework-injection",
+          "end": {
+            "column": 145,
+            "line": 2
+          },
+          "family": "bcrypt",
+          "path": "Consumer.java",
+          "role": "password-encoding",
+          "start": {
+            "column": 125,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Config.java",
+          "sha256": "cf8089832827d272516aeff0a2cb8dbe7730ab65099b28cc2a2f50ab655d511d",
+          "source": "import org.springframework.context.annotation.Configuration;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Primary;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;\n@Configuration class Config { @Bean @Primary PasswordEncoder first(){ return new BCryptPasswordEncoder(); } @Bean PasswordEncoder second(){ return new BCryptPasswordEncoder(); } }\n"
+        },
+        {
+          "path": "Consumer.java",
+          "sha256": "b27a97a9bc5e83e37d976fe9fed9178bc254f7cdabb11fe4a4076240716e6cab",
+          "source": "import org.springframework.security.crypto.password.PasswordEncoder;\nclass Consumer { private final PasswordEncoder encoder; Consumer(PasswordEncoder encoder){this.encoder=encoder;} void run(){encoder.encode(data);} }\n"
+        }
+      ],
+      "forbidden": [
+        "runtime-selected-bean"
+      ],
+      "id": "SPRING-04",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "spring"
+    },
+    {
+      "behavior": "Unknown active profiles preserve ambiguity",
+      "expected": [
+        {
+          "api": "org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "framework-configuration",
+          "end": {
+            "column": 117,
+            "line": 6
+          },
+          "family": "bcrypt",
+          "path": "Config.java",
+          "role": "bean-declaration",
+          "start": {
+            "column": 90,
+            "line": 6
+          }
+        },
+        {
+          "api": "org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "framework-configuration",
+          "end": {
+            "column": 208,
+            "line": 6
+          },
+          "family": "bcrypt",
+          "path": "Config.java",
+          "role": "bean-declaration",
+          "start": {
+            "column": 181,
+            "line": 6
+          }
+        },
+        {
+          "api": "org.springframework.security.crypto.password.PasswordEncoder.encode",
+          "certainty": "unknown",
+          "configuration": {
+            "selection": "profile-unknown"
+          },
+          "context": "framework-injection",
+          "end": {
+            "column": 145,
+            "line": 2
+          },
+          "family": "unknown",
+          "path": "Consumer.java",
+          "role": "password-encoding",
+          "start": {
+            "column": 125,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Config.java",
+          "sha256": "738b36131b0b65d6e2943f1954fcbb5f494b20cb02cf161bac9bfe8693530cd9",
+          "source": "import org.springframework.context.annotation.Configuration;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Profile;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;\n@Configuration class Config { @Bean @Profile(\"sample-a\") PasswordEncoder first(){ return new BCryptPasswordEncoder(); } @Bean @Profile(\"sample-b\") PasswordEncoder second(){ return new BCryptPasswordEncoder(); } }\n"
+        },
+        {
+          "path": "Consumer.java",
+          "sha256": "b27a97a9bc5e83e37d976fe9fed9178bc254f7cdabb11fe4a4076240716e6cab",
+          "source": "import org.springframework.security.crypto.password.PasswordEncoder;\nclass Consumer { private final PasswordEncoder encoder; Consumer(PasswordEncoder encoder){this.encoder=encoder;} void run(){encoder.encode(data);} }\n"
+        }
+      ],
+      "forbidden": [
+        "runtime-selected-bean",
+        "real-env-read"
+      ],
+      "id": "SPRING-05",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "spring"
+    },
+    {
+      "behavior": "Explicit synthetic active profile narrows possible candidate",
+      "expected": [
+        {
+          "api": "org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "framework-configuration",
+          "end": {
+            "column": 117,
+            "line": 6
+          },
+          "family": "bcrypt",
+          "path": "Config.java",
+          "role": "bean-declaration",
+          "start": {
+            "column": 90,
+            "line": 6
+          }
+        },
+        {
+          "api": "org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "framework-configuration",
+          "end": {
+            "column": 208,
+            "line": 6
+          },
+          "family": "bcrypt",
+          "path": "Config.java",
+          "role": "bean-declaration",
+          "start": {
+            "column": 181,
+            "line": 6
+          }
+        },
+        {
+          "api": "org.springframework.security.crypto.password.PasswordEncoder.encode",
+          "certainty": "possible",
+          "configuration": {
+            "selection": "synthetic-profile-candidate"
+          },
+          "context": "framework-injection",
+          "end": {
+            "column": 145,
+            "line": 2
+          },
+          "family": "bcrypt",
+          "path": "Consumer.java",
+          "role": "password-encoding",
+          "start": {
+            "column": 125,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Config.java",
+          "sha256": "738b36131b0b65d6e2943f1954fcbb5f494b20cb02cf161bac9bfe8693530cd9",
+          "source": "import org.springframework.context.annotation.Configuration;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Profile;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;\n@Configuration class Config { @Bean @Profile(\"sample-a\") PasswordEncoder first(){ return new BCryptPasswordEncoder(); } @Bean @Profile(\"sample-b\") PasswordEncoder second(){ return new BCryptPasswordEncoder(); } }\n"
+        },
+        {
+          "path": "Consumer.java",
+          "sha256": "b27a97a9bc5e83e37d976fe9fed9178bc254f7cdabb11fe4a4076240716e6cab",
+          "source": "import org.springframework.security.crypto.password.PasswordEncoder;\nclass Consumer { private final PasswordEncoder encoder; Consumer(PasswordEncoder encoder){this.encoder=encoder;} void run(){encoder.encode(data);} }\n"
+        }
+      ],
+      "forbidden": [
+        "runtime-selected-bean",
+        "raw-profile-name"
+      ],
+      "id": "SPRING-06",
+      "profile": {
+        "activeProfiles": [
+          "sample-a"
+        ],
+        "explicitSynthetic": true
+      },
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "spring"
+    },
+    {
+      "behavior": "Same-named local annotation is not a Spring bean",
+      "expected": [],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "588d20fa5a1a30fc1e319fd93d93b551cce507e3dc99e52c4809e04a148bfc64",
+          "source": "@interface Bean {}\nclass Config { @Bean Object make(){ return new BCryptPasswordEncoder(); } }\nclass BCryptPasswordEncoder {}\n"
+        }
+      ],
+      "forbidden": [
+        "spring-bean",
+        "definite-provider"
+      ],
+      "id": "SPRING-07",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "spring"
+    },
+    {
+      "behavior": "Missing provider declaration leaves injected operation unknown",
+      "expected": [
+        {
+          "api": "org.springframework.security.crypto.password.PasswordEncoder.encode",
+          "certainty": "unknown",
+          "configuration": {
+            "selection": "missing"
+          },
+          "context": "framework-injection",
+          "end": {
+            "column": 145,
+            "line": 2
+          },
+          "family": "unknown",
+          "path": "Consumer.java",
+          "role": "password-encoding",
+          "start": {
+            "column": 125,
+            "line": 2
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Consumer.java",
+          "sha256": "b27a97a9bc5e83e37d976fe9fed9178bc254f7cdabb11fe4a4076240716e6cab",
+          "source": "import org.springframework.security.crypto.password.PasswordEncoder;\nclass Consumer { private final PasswordEncoder encoder; Consumer(PasswordEncoder encoder){this.encoder=encoder;} void run(){encoder.encode(data);} }\n"
+        }
+      ],
+      "forbidden": [
+        "definite-password-family",
+        "runtime-selected-bean"
+      ],
+      "id": "SPRING-08",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "spring"
+    },
+    {
+      "behavior": "Delegating password encoder factory is not a selected concrete algorithm",
+      "expected": [
+        {
+          "api": "org.springframework.security.crypto.factory.PasswordEncoderFactories.createDelegatingPasswordEncoder",
+          "certainty": "definite",
+          "configuration": {
+            "algorithmStatus": "delegating-unknown"
+          },
+          "context": "framework-configuration",
+          "end": {
+            "column": 126,
+            "line": 6
+          },
+          "family": "PasswordEncoder",
+          "path": "Case.java",
+          "role": "bean-declaration",
+          "start": {
+            "column": 68,
+            "line": 6
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "97b7d39c308ce8e75673aaf6b6dd4f01e23925a9af727d4b9b7cc38c59afdd8f",
+          "source": "import org.springframework.context.annotation.Configuration;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;\nimport org.springframework.security.crypto.factory.PasswordEncoderFactories;\n@Configuration class Config { @Bean PasswordEncoder first(){return PasswordEncoderFactories.createDelegatingPasswordEncoder();} }\n"
+        }
+      ],
+      "forbidden": [
+        "concrete-selected-algorithm"
+      ],
+      "id": "SPRING-09",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "spring"
+    },
+    {
+      "behavior": "JWT decoder builder config is declaration, not successful token verification",
+      "expected": [
+        {
+          "api": "org.springframework.security.oauth2.jwt.NimbusJwtDecoder.withJwkSetUri",
+          "certainty": "definite",
+          "configuration": {
+            "endpointStatus": "dynamic"
+          },
+          "context": "framework-configuration",
+          "end": {
+            "column": 86,
+            "line": 3
+          },
+          "family": "JWT",
+          "path": "Case.java",
+          "role": "builder",
+          "start": {
+            "column": 46,
+            "line": 3
+          }
+        },
+        {
+          "api": "org.springframework.security.oauth2.jwt.NimbusJwtDecoder.build",
+          "certainty": "possible",
+          "configuration": {},
+          "context": "framework-configuration",
+          "end": {
+            "column": 94,
+            "line": 3
+          },
+          "family": "JWT",
+          "path": "Case.java",
+          "role": "bean-declaration",
+          "start": {
+            "column": 46,
+            "line": 3
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "1f00e75ba381e6a689bd656c168daabd1980010c81a2128bae8a6494fb2bdf15",
+          "source": "import org.springframework.context.annotation.Bean;\nimport org.springframework.security.oauth2.jwt.NimbusJwtDecoder;\nclass Config { @Bean Object decoder(){return NimbusJwtDecoder.withJwkSetUri(endpoint).build();} }\n"
+        }
+      ],
+      "forbidden": [
+        "verified-token",
+        "raw-endpoint"
+      ],
+      "id": "SPRING-10",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "spring"
+    },
+    {
+      "behavior": "Value property unresolved without explicit synthetic configuration",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "unknown",
+          "configuration": {
+            "algorithmStatus": "unresolved-property"
+          },
+          "context": "framework-configuration",
+          "end": {
+            "column": 89,
+            "line": 3
+          },
+          "family": "unknown",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 65,
+            "line": 3
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "4c04157311bfa874be14bb370845e0021db2266de22db5dbb106f4c8f43d72f2",
+          "source": "import org.springframework.beans.factory.annotation.Value;\nimport javax.crypto.Cipher;\nclass Config { @Value(\"${crypto.mode}\") String mode; void run(){Cipher.getInstance(mode);} }\n"
+        }
+      ],
+      "forbidden": [
+        "real-env-read",
+        "raw-property-key"
+      ],
+      "id": "SPRING-11",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "spring"
+    },
+    {
+      "behavior": "Synthetic explicit property override bounded before static use",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "possible",
+          "configuration": {
+            "algorithm": "AES",
+            "mode": "GCM",
+            "padding": "NoPadding",
+            "providerSelection": "unspecified"
+          },
+          "context": "framework-configuration",
+          "end": {
+            "column": 89,
+            "line": 3
+          },
+          "family": "AES",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 65,
+            "line": 3
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "4c04157311bfa874be14bb370845e0021db2266de22db5dbb106f4c8f43d72f2",
+          "source": "import org.springframework.beans.factory.annotation.Value;\nimport javax.crypto.Cipher;\nclass Config { @Value(\"${crypto.mode}\") String mode; void run(){Cipher.getInstance(mode);} }\n"
+        }
+      ],
+      "forbidden": [
+        "runtime-config-selected",
+        "raw-property-key"
+      ],
+      "id": "SPRING-12",
+      "profile": {
+        "explicitSynthetic": true,
+        "properties": {
+          "crypto.mode": "AES/GCM/NoPadding"
+        }
+      },
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "spring"
+    },
+    {
+      "behavior": "Imported test configuration remains test-only",
+      "expected": [
+        {
+          "api": "org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder",
+          "certainty": "definite",
+          "configuration": {},
+          "context": "test-only",
+          "end": {
+            "column": 89,
+            "line": 4
+          },
+          "family": "bcrypt",
+          "path": "Case.java",
+          "role": "bean-declaration",
+          "start": {
+            "column": 62,
+            "line": 4
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "80d763d7e390f43b85d1030742c36d46600d907a2da67e7a088f3fdd023ab498",
+          "source": "import org.springframework.boot.test.context.TestConfiguration;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;\n@TestConfiguration class Config { @Bean Object make(){return new BCryptPasswordEncoder();} }\n"
+        }
+      ],
+      "forbidden": [
+        "production-purpose",
+        "runtime-selected-bean"
+      ],
+      "id": "SPRING-13",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "spring"
+    },
+    {
+      "behavior": "ConfigurationProperties injection unresolved without verified mapping",
+      "expected": [
+        {
+          "api": "javax.crypto.Cipher.getInstance",
+          "certainty": "unknown",
+          "configuration": {
+            "algorithmStatus": "unresolved-property-mapping"
+          },
+          "context": "framework-configuration",
+          "end": {
+            "column": 78,
+            "line": 4
+          },
+          "family": "unknown",
+          "path": "Case.java",
+          "role": "factory",
+          "start": {
+            "column": 45,
+            "line": 4
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "d781009dff07e7592ca9ed67e1f7b492ed1f2b32e3c6dcbb17ed76ad01502125",
+          "source": "import org.springframework.boot.context.properties.ConfigurationProperties;\nimport javax.crypto.Cipher;\n@ConfigurationProperties(\"synthetic.crypto\") class Options { String mode; }\nclass Config { Options settings; void run(){Cipher.getInstance(settings.mode);} }\n"
+        }
+      ],
+      "forbidden": [
+        "raw-property-prefix",
+        "real-env-read"
+      ],
+      "id": "SPRING-14",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "spring"
+    },
+    {
+      "behavior": "Conditional bean cannot establish selected runtime implementation",
+      "expected": [
+        {
+          "api": "org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder",
+          "certainty": "definite",
+          "configuration": {
+            "activation": "unknown"
+          },
+          "context": "framework-configuration",
+          "end": {
+            "column": 136,
+            "line": 6
+          },
+          "family": "bcrypt",
+          "path": "Case.java",
+          "role": "bean-declaration",
+          "start": {
+            "column": 109,
+            "line": 6
+          }
+        }
+      ],
+      "files": [
+        {
+          "path": "Case.java",
+          "sha256": "489fa095567a72d66acb3eb595f3dc832c3fbbff6c316dcc184c20bb0f38fa9e",
+          "source": "import org.springframework.context.annotation.Configuration;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;\nimport org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;\n@Configuration class Config { @Bean @ConditionalOnProperty(name=\"synthetic\") PasswordEncoder first(){return new BCryptPasswordEncoder();} }\n"
+        }
+      ],
+      "forbidden": [
+        "runtime-selected-bean",
+        "raw-property-name"
+      ],
+      "id": "SPRING-15",
+      "profile": null,
+      "runtimeClaimAllowed": false,
+      "status": "parsed",
+      "stratum": "spring"
+    }
+  ],
+  "comparison": "one-to-one strict span+family+API+role+certainty+context and closed configuration fields; extras forbidden; unsupported/unknown separately scored. No runtime claims.",
+  "coordinateContract": "raw-source 1-based UTF-16 start/exclusive end; SHA-256 raw UTF-8 bytes, CRLF preserved; distinct nested invocations use independent spans.",
+  "purpose": "synthetic development-only, no real Java inventory claims; expectations sealed before implementation. No target code executed.",
+  "version": "java-depth-regression-plan-1"
+}

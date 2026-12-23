@@ -1,0 +1,365 @@
+[
+  {
+    "id": "EMX01",
+    "description": "Independent JWT option objects must keep per-call claim intent while AES activates mixed privacy",
+    "files": {
+      "auth/token.py": "import jwt\ndef read(encoded):\n    jwt.decode(encoded, secret, algorithms=['HS256'], options={'verify_signature': False, 'verify_exp': True})\n    jwt.decode(encoded, secret, algorithms=['HS256'], options={'verify_signature': True, 'verify_exp': False})\n",
+      "storage/projection.ts": "import {createCipheriv as make} from 'node:crypto';\nconst c=make('aes-128-cbc', key, iv);\nc.update(data);\n"
+    },
+    "expect": [
+      {
+        "path": "auth/token.py",
+        "line": 3,
+        "operation": "token-decoding",
+        "fields": {
+          "jwt.verifySignature": "disabled",
+          "jwt.claimChecks.exp": "enabled"
+        },
+        "select": {
+          "jwt": true
+        },
+        "count": 1
+      },
+      {
+        "path": "auth/token.py",
+        "line": 4,
+        "operation": "token-decoding",
+        "fields": {
+          "jwt.verifySignature": "enabled",
+          "jwt.claimChecks.exp": "disabled"
+        },
+        "select": {
+          "jwt": true
+        },
+        "count": 1
+      },
+      {
+        "path": "storage/projection.ts",
+        "line": 2,
+        "operation": "aead-configuration",
+        "fields": {
+          "aes.mode": "CBC",
+          "aes.role": "configuration"
+        },
+        "select": {
+          "aes": true
+        },
+        "count": 1
+      }
+    ],
+    "canaries": [],
+    "scope": {
+      "private": true
+    }
+  },
+  {
+    "id": "EMX02",
+    "description": "A recognized password KDF purpose and non-password HKDF purpose must not merge",
+    "files": {
+      "auth/derive.py": "from hashlib import pbkdf2_hmac as derive\nderive('sha256', password, b'EMX_SYNTHETIC_SALT', 250000)\n",
+      "session/expand.ts": "import {hkdfSync as expand} from 'node:crypto';\nexpand('sha256', key, salt, label, 32);\n"
+    },
+    "expect": [
+      {
+        "path": "auth/derive.py",
+        "line": 2,
+        "operation": "key-derivation",
+        "fields": {
+          "kdf.purpose": "password-based-derivation"
+        },
+        "select": {
+          "kdf": true
+        },
+        "count": 1
+      },
+      {
+        "path": "session/expand.ts",
+        "line": 2,
+        "operation": "key-derivation",
+        "fields": {
+          "kdf.purpose": "key-expansion"
+        },
+        "select": {
+          "kdf": true
+        },
+        "count": 1
+      }
+    ],
+    "canaries": [
+      "EMX_SYNTHETIC_SALT"
+    ],
+    "scope": {
+      "canaryOnlyInProtectedProject": true
+    }
+  },
+  {
+    "id": "EMX03",
+    "description": "Hash configuration and verification are separate operations; neither inferred from an AES update",
+    "files": {
+      "account/credentials.py": "import bcrypt as b\nresult=b.hashpw(value, b.gensalt(rounds=8))\nok=b.checkpw(value, result)\n",
+      "transport/chunks.ts": "import {createCipheriv as make} from 'node:crypto';\nconst c=make('aes-128-cbc', key, iv);\nc.update(a); c.update(b);\n"
+    },
+    "expect": [
+      {
+        "path": "account/credentials.py",
+        "line": 2,
+        "operation": "password-hashing",
+        "fields": {
+          "password.purpose": "hashing",
+          "password.warnings[].code": "bcrypt-low-cost"
+        },
+        "select": {
+          "password": true
+        },
+        "count": 1
+      },
+      {
+        "path": "account/credentials.py",
+        "line": 3,
+        "operation": "password-verification",
+        "fields": {
+          "password.purpose": "verification"
+        },
+        "select": {
+          "password": true
+        },
+        "count": 1
+      },
+      {
+        "path": "transport/chunks.ts",
+        "line": 3,
+        "operation": "encryption",
+        "fields": {
+          "aes.role": "update"
+        },
+        "select": {
+          "aes": true
+        },
+        "count": 2
+      }
+    ],
+    "canaries": [],
+    "scope": {
+      "private": true
+    }
+  },
+  {
+    "id": "EMX04",
+    "description": "Comment-only algorithms and disabled trust text do not acquire semantic authority",
+    "files": {
+      "blog/example.py": "# from hashlib import pbkdf2_hmac\n# requests.get(url,verify=False)\nimport requests\nrequests.get(url,verify=True)\n",
+      "blog/example.ts": "// crypto.subtle.encrypt({name:'AES-GCM'}, KEY, BODY);\n// request({rejectUnauthorized:false});\nimport {request} from 'node:https';\nrequest({rejectUnauthorized:true});\n"
+    },
+    "expect": [
+      {
+        "path": "blog/example.py",
+        "line": 1,
+        "operation": "key-derivation",
+        "fields": {},
+        "select": {},
+        "count": 0
+      },
+      {
+        "path": "blog/example.ts",
+        "line": 1,
+        "operation": "encryption",
+        "fields": {},
+        "select": {
+          "aes": true
+        },
+        "count": 0
+      }
+    ],
+    "canaries": [],
+    "scope": {
+      "pythonTls": [
+        {
+          "path": "blog/example.py",
+          "line": 4,
+          "trust": "enabled"
+        }
+      ],
+      "nodeTls": [
+        {
+          "path": "blog/example.ts",
+          "line": 4,
+          "trust": "enabled"
+        }
+      ],
+      "forbidDefiniteDisabled": true
+    }
+  },
+  {
+    "id": "EMX05",
+    "description": "A tag attempt on another receiver cannot authenticate plaintext from the original receiver",
+    "files": {
+      "data/read.py": "from Crypto.Cipher import AES\na=AES.new(key,AES.MODE_GCM,nonce=one)\nb=AES.new(key,AES.MODE_GCM,nonce=two)\nplain=a.decrypt(body)\nb.verify(tag)\nconsume(plain)\n",
+      "data/request.ts": "import {request} from 'node:https';\nrequest({rejectUnauthorized:true, checkServerIdentity:hostnameCallback});\n"
+    },
+    "expect": [
+      {
+        "path": "data/read.py",
+        "line": 4,
+        "operation": "decryption",
+        "fields": {
+          "aes.role": "decrypt",
+          "aes.authenticationOrder": "before-check"
+        },
+        "select": {
+          "aes": true
+        },
+        "count": 1
+      }
+    ],
+    "canaries": [],
+    "scope": {
+      "nodeTls": [
+        {
+          "path": "data/request.ts",
+          "line": 2,
+          "trust": "enabled",
+          "hostname": "custom-or-unknown"
+        }
+      ],
+      "forbidVerifiedRuntime": true
+    }
+  },
+  {
+    "id": "EMX06",
+    "description": "Malformed unrelated JavaScript source cannot remove safe Python private metadata",
+    "files": {
+      "pkg/__init__.py": "",
+      "pkg/a.py": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM\nimport jwt\nsealed=AESGCM(b'EMX_PRIVATE_MATRIX').encrypt(value, body, None)\ndecoded=jwt.decode(token, private_key, options={'verify_signature': False})\n",
+      "web/invalid.ts": "const interrupted: = ;\n",
+      "web/ready.ts": "import {request} from 'node:https';\nrequest({rejectUnauthorized:true});\n"
+    },
+    "expect": [
+      {
+        "path": "pkg/a.py",
+        "line": 3,
+        "operation": "encryption",
+        "fields": {
+          "aes.mode": "GCM",
+          "aes.keySource": "literal"
+        },
+        "select": {
+          "aes": true
+        },
+        "count": 1
+      },
+      {
+        "path": "pkg/a.py",
+        "line": 4,
+        "operation": "token-decoding",
+        "fields": {
+          "jwt.verifySignature": "disabled"
+        },
+        "select": {
+          "jwt": true
+        },
+        "count": 1
+      }
+    ],
+    "canaries": [
+      "EMX_PRIVATE_MATRIX"
+    ],
+    "scope": {
+      "private": true,
+      "nodePartial": true,
+      "nodeTls": [
+        {
+          "path": "web/ready.ts",
+          "line": 2,
+          "trust": "enabled"
+        }
+      ],
+      "requireUsablePartial": true
+    }
+  },
+  {
+    "id": "EMX07",
+    "description": "One local shadow cannot suppress an unrelated genuine alias in the other language",
+    "files": {
+      "client/owner.py": "import jwt as codec\ndef execute(codec):\n    return codec.decode(token, key, options={'verify_signature': False})\n",
+      "analytics/safe.ts": "import {request} from 'node:https';\nconst send=request;\nsend({rejectUnauthorized:true});\n"
+    },
+    "expect": [
+      {
+        "path": "client/owner.py",
+        "line": 3,
+        "operation": "token-decoding",
+        "fields": {},
+        "select": {
+          "jwt": true
+        },
+        "count": 0
+      }
+    ],
+    "canaries": [],
+    "scope": {
+      "nodeTls": [
+        {
+          "path": "analytics/safe.ts",
+          "line": 3,
+          "trust": "enabled"
+        }
+      ],
+      "forbidDefiniteDisabled": true
+    }
+  },
+  {
+    "id": "EMX08",
+    "description": "Non-ASCII location and synthetic material remain separate under CRLF private projections",
+    "files": {
+      "report/src.py": "import jwt\r\nfrom cryptography.hazmat.primitives.ciphers.aead import AESGCM\r\n'🧪'; jwt.decode(token, key, options={'verify_signature':False}); AESGCM(b'EMX_COORDINATE_CANARY').encrypt(nonce,body,None)\r\n",
+      "report/src.ts": "import {request} from 'node:https';\r\n'🧪'; request({rejectUnauthorized:true}); request({rejectUnauthorized:false});\r\n"
+    },
+    "expect": [
+      {
+        "path": "report/src.py",
+        "line": 3,
+        "operation": "token-decoding",
+        "fields": {
+          "jwt.verifySignature": "disabled"
+        },
+        "select": {
+          "jwt": true
+        },
+        "count": 1
+      },
+      {
+        "path": "report/src.py",
+        "line": 3,
+        "operation": "encryption",
+        "fields": {
+          "aes.mode": "GCM"
+        },
+        "select": {
+          "aes": true
+        },
+        "count": 1
+      }
+    ],
+    "canaries": [
+      "EMX_COORDINATE_CANARY"
+    ],
+    "scope": {
+      "private": true,
+      "sameLineDistinctSites": true,
+      "nodeTls": [
+        {
+          "path": "report/src.ts",
+          "line": 2,
+          "column": 7,
+          "trust": "enabled"
+        },
+        {
+          "path": "report/src.ts",
+          "line": 2,
+          "column": 43,
+          "trust": "disabled"
+        }
+      ]
+    }
+  }
+]

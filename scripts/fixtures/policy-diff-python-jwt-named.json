@@ -1,0 +1,186 @@
+[
+  {
+    "id": "PD-JWT01",
+    "provider": "pyjwt",
+    "sourceProperty": "Named algorithm list and adjacent plain option display stay explicit together",
+    "source": "import jwt as tokens\nfrom jwt import decode as read\nalgorithms = [\"RS256\", \"PS256\"]\noptions = {\"verify_signature\": True, \"verify_exp\": True, \"verify_aud\": False, \"require\": [\"exp\", \"iss\"], \"strict_aud\": True}\nread(token, key, algorithms, options, audience=\"SYNTHETIC\", issuer=issuer)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.algorithmSelection": "explicit",
+        "jwt.algorithms": [
+          "RS256",
+          "PS256"
+        ],
+        "jwt.verifySignature": "enabled",
+        "jwt.claimChecks.exp": "enabled",
+        "jwt.claimChecks.aud": "disabled",
+        "jwt.requiredClaims": [
+          "exp",
+          "iss"
+        ],
+        "jwt.strictAudience": "enabled"
+      }
+    }
+  },
+  {
+    "id": "PD-JWT02",
+    "provider": "pyjwt",
+    "sourceProperty": "Named single-read literal tuple remains explicit for module-qualified call",
+    "source": "import jwt\nalgorithms=(\"RS256\",\"PS256\")\njwt.decode(t,k,algorithms=algorithms)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.algorithmSelection": "explicit",
+        "jwt.algorithms": [
+          "RS256",
+          "PS256"
+        ]
+      }
+    }
+  },
+  {
+    "id": "PD-JWT03",
+    "provider": "pyjwt",
+    "sourceProperty": "Escaped alias disables named-sequence facts",
+    "source": "import jwt\nalgorithms=[\"RS256\",\"PS256\"]\nother=algorithms\nopaque(other)\njwt.decode(t,k,algorithms=algorithms)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.algorithmSelection": "unknown",
+        "jwt.algorithms": []
+      }
+    }
+  },
+  {
+    "id": "PD-JWT04",
+    "provider": "pyjwt",
+    "sourceProperty": "Method mutation disables named-sequence facts",
+    "source": "import jwt\nalgorithms=[\"RS256\",\"PS256\"]\nalgorithms.append(value)\njwt.decode(t,k,algorithms=algorithms)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.algorithmSelection": "unknown",
+        "jwt.algorithms": []
+      }
+    }
+  },
+  {
+    "id": "PD-JWT05",
+    "provider": "pyjwt",
+    "sourceProperty": "Reassignment is outside the single-assignment grammar",
+    "source": "import jwt\nalgorithms=[\"RS256\"]\nalgorithms=[\"PS256\"]\njwt.decode(t,k,algorithms=algorithms)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.algorithmSelection": "unknown",
+        "jwt.algorithms": []
+      }
+    }
+  },
+  {
+    "id": "PD-JWT06",
+    "provider": "pyjwt",
+    "sourceProperty": "Conditional initializer is not same straight line",
+    "source": "import jwt\nif conditions:\n    algorithms=[\"RS256\"]\njwt.decode(t,k,algorithms=algorithms)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.algorithmSelection": "unknown",
+        "jwt.algorithms": []
+      }
+    }
+  },
+  {
+    "id": "PD-JWT07",
+    "provider": "pyjwt",
+    "sourceProperty": "Nested function argument shadows existing module sequence",
+    "source": "import jwt\nalgorithms=[\"RS256\",\"PS256\"]\ndef inner(algorithms):\n    return jwt.decode(t,k,algorithms=algorithms)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.algorithmSelection": "unknown",
+        "jwt.algorithms": []
+      }
+    }
+  },
+  {
+    "id": "PD-JWT08",
+    "provider": "pyjwt",
+    "sourceProperty": "Dynamic member in named sequence stays unknown rather than a guessed partial allowlist",
+    "source": "import jwt\nalgorithms=[\"RS256\",configured]\njwt.decode(t,k,algorithms=algorithms)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.algorithmSelection": "unknown",
+        "jwt.algorithms": []
+      }
+    }
+  },
+  {
+    "id": "PD-JWT09",
+    "provider": "pyjwt",
+    "sourceProperty": "Duplicate call keyword cannot bind known named sequence",
+    "source": "import jwt\nalgorithms=[\"RS256\",\"PS256\"]\njwt.decode(t,k,algorithms=algorithms,**{\"algorithms\":[\"HS256\"]})\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.algorithmSelection": "unknown",
+        "jwt.algorithms": []
+      }
+    }
+  },
+  {
+    "id": "PD-JWT10",
+    "provider": "pyjwt",
+    "sourceProperty": "Opaque intervening assignment cannot establish that named sequence stayed unchanged",
+    "source": "import jwt\nalgorithms=[\"RS256\",\"PS256\"]\nresult=opaque()\njwt.decode(t,k,algorithms=algorithms)\n",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "expected": {
+      "count": 1,
+      "absent": [],
+      "fields": {
+        "jwt.algorithmSelection": "unknown",
+        "jwt.algorithms": []
+      }
+    }
+  }
+]

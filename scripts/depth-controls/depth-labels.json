@@ -1,0 +1,2164 @@
+{
+  "version": 1,
+  "planSha256": "8442c7b51d6db453a85240350daaceae17c53570b75554ac38cdd33dc649a65c",
+  "labels": [
+    {
+      "id": "DEPTH-PYTHON-01",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "dead-code",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-02",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "dead-code",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-03",
+      "expectedFacts": [
+        {
+          "path": "Main.py",
+          "line": 5,
+          "provider": "hashlib",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-04",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "shadowed",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-05",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "branch-merge",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-06",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "rebound",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-07",
+      "expectedFacts": [
+        {
+          "path": "Main.py",
+          "line": 5,
+          "provider": "hashlib",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "exception-only"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-08",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "mutation",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-09",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "shadowed",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-10",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "recursion",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-11",
+      "expectedFacts": [
+        {
+          "path": "Main.py",
+          "line": 4,
+          "provider": "hashlib",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-12",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "mutation",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-13",
+      "expectedFacts": [
+        {
+          "path": "Main.py",
+          "line": 3,
+          "provider": "hashlib",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "declared-body"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-14",
+      "expectedFacts": [
+        {
+          "path": "Main.py",
+          "line": 3,
+          "provider": "hashlib",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "declared-body"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-15",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "injected-provider",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-16",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "reference",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-17",
+      "expectedFacts": [
+        {
+          "path": "Main.py",
+          "line": 2,
+          "provider": "hashlib",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "declared-body"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-18",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "injected-provider",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-19",
+      "expectedFacts": [
+        {
+          "path": "Main.py",
+          "line": 3,
+          "provider": "hashlib",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-20",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "configuration-override",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-21",
+      "expectedFacts": [
+        {
+          "path": "Main.py",
+          "line": 3,
+          "provider": "hashlib",
+          "family": "SHA-512",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-22",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "environment-not-read",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-23",
+      "expectedFacts": [
+        {
+          "path": "Main.py",
+          "line": 2,
+          "provider": "hashlib",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "explicit-profile",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-24",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unsupported",
+      "reason": "duplicate-config-key",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-25",
+      "expectedFacts": [
+        {
+          "path": "Main.py",
+          "line": 4,
+          "provider": "hashlib",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "expected-exception"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-26",
+      "expectedFacts": [
+        {
+          "path": "settings.py",
+          "line": 1,
+          "provider": "django",
+          "family": "PBKDF2",
+          "role": "configuration",
+          "evidence": "configured-policy",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "settings",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-27",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "wrong-provider",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-28",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "configuration-override",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-29",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "injected-provider",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-30",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "wrong-provider",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-01",
+      "expectedFacts": [
+        {
+          "path": "Main.js",
+          "line": 2,
+          "provider": "node:crypto",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-02",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "dynamic-import",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-03",
+      "expectedFacts": [
+        {
+          "path": "Main.js",
+          "line": 2,
+          "provider": "node:crypto",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-04",
+      "expectedFacts": [
+        {
+          "path": "Main.js",
+          "line": 2,
+          "provider": "node:crypto",
+          "family": "SHA-512",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-05",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "dynamic-dispatch",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-06",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "wrong-provider",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-07",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "configuration-override",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-08",
+      "expectedFacts": [
+        {
+          "path": "Main.js",
+          "line": 3,
+          "provider": "node:crypto",
+          "family": "SHA-512",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-09",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "configuration-override",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-10",
+      "expectedFacts": [
+        {
+          "path": "Main.js",
+          "line": 3,
+          "provider": "node:crypto",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-11",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "mutation",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-12",
+      "expectedFacts": [
+        {
+          "path": "Main.js",
+          "line": 2,
+          "provider": "node:crypto",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "declared-body"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-13",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "shadowed",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-14",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "reference",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-15",
+      "expectedFacts": [
+        {
+          "path": "app.js",
+          "line": 4,
+          "provider": "node:crypto",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "route-body"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-16",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "wrong-provider",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-17",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "injected-provider",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-18",
+      "expectedFacts": [
+        {
+          "path": "Main.js",
+          "line": 3,
+          "provider": "node:tls",
+          "family": "TLS",
+          "role": "client-configuration",
+          "evidence": "configured-policy",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-19",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "wrong-provider",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-20",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "reference",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-01",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "type-only",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-02",
+      "expectedFacts": [
+        {
+          "path": "Main.ts",
+          "line": 3,
+          "provider": "node:crypto",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-03",
+      "expectedFacts": [
+        {
+          "path": "Main.ts",
+          "line": 3,
+          "provider": "node:crypto",
+          "family": "SHA-512",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-04",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "shadowed",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-05",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "type-union",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-06",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "declaration-only",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-07",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "injected-provider",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-08",
+      "expectedFacts": [
+        {
+          "path": "Main.ts",
+          "line": 2,
+          "provider": "node:crypto",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "declared-body"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-09",
+      "expectedFacts": [
+        {
+          "path": "Main.ts",
+          "line": 2,
+          "provider": "node:crypto",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "declared-body"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-10",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "declaration-only",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-11",
+      "expectedFacts": [
+        {
+          "path": "src/main.ts",
+          "line": 2,
+          "provider": "node:crypto",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "explicit-path-alias",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-12",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "ambiguous-module",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-13",
+      "expectedFacts": [
+        {
+          "path": "app/action.ts",
+          "line": 3,
+          "provider": "node:crypto",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "server-action"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-14",
+      "expectedFacts": [
+        {
+          "path": "app/view.tsx",
+          "line": 3,
+          "provider": "node:crypto",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "client-module"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "context-boundary",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-15",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "wrong-provider",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-16",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "environment-not-read",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-17",
+      "expectedFacts": [
+        {
+          "path": "Main.ts",
+          "line": 2,
+          "provider": "node:crypto",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-18",
+      "expectedFacts": [
+        {
+          "path": "Main.ts",
+          "line": 2,
+          "provider": "node:crypto",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        },
+        {
+          "path": "Main.ts",
+          "line": 2,
+          "provider": "node:crypto",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 2,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-19",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "type-is-not-value",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-20",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "type-is-not-value",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-GO-01",
+      "expectedFacts": [
+        {
+          "path": "Main.go",
+          "line": 3,
+          "provider": "crypto/sha256",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-GO-02",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "shadowed",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-GO-03",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "wrong-provider",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-GO-04",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "reference",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-GO-05",
+      "expectedFacts": [
+        {
+          "path": "Main.go",
+          "line": 3,
+          "provider": "crypto/hmac",
+          "family": "HMAC-SHA256",
+          "role": "mac",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-GO-06",
+      "expectedFacts": [
+        {
+          "path": "Main.go",
+          "line": 3,
+          "provider": "crypto/tls",
+          "family": "TLS",
+          "role": "configuration",
+          "evidence": "configured-policy",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-GO-07",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "wrong-provider",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-GO-08",
+      "expectedFacts": [
+        {
+          "path": "Main.go",
+          "line": 3,
+          "provider": "crypto/aes",
+          "family": "AES",
+          "role": "configuration",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-GO-09",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "receiver-unresolved",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-GO-10",
+      "expectedFacts": [
+        {
+          "path": "Main.go",
+          "line": 3,
+          "provider": "crypto/x509",
+          "family": "X509",
+          "role": "certificate-parsing",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-GO-11",
+      "expectedFacts": [
+        {
+          "path": "Main.go",
+          "line": 3,
+          "provider": "crypto/rand",
+          "family": "random",
+          "role": "random-generation",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-GO-12",
+      "expectedFacts": [
+        {
+          "path": "provider.go",
+          "line": 3,
+          "provider": "crypto/sha256",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-GO-13",
+      "expectedFacts": [
+        {
+          "path": "Main.go",
+          "line": 4,
+          "provider": "crypto/sha256",
+          "family": "SHA-256",
+          "role": "digest",
+          "evidence": "bound-static",
+          "context": "build-tag-conditional"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-GO-14",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unsupported",
+      "reason": "parse-error",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-GO-15",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "provider-unresolved",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVA-01",
+      "expectedFacts": [
+        {
+          "path": "Main.java",
+          "line": 2,
+          "provider": "java.security.MessageDigest",
+          "family": "SHA-256",
+          "role": "configuration",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVA-02",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "wrong-provider",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVA-03",
+      "expectedFacts": [
+        {
+          "path": "Main.java",
+          "line": 2,
+          "provider": "java.security.MessageDigest",
+          "family": "SHA-512",
+          "role": "configuration",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVA-04",
+      "expectedFacts": [
+        {
+          "path": "Main.java",
+          "line": 2,
+          "provider": "java.security.MessageDigest",
+          "family": "SHA-256",
+          "role": "configuration",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVA-05",
+      "expectedFacts": [
+        {
+          "path": "Main.java",
+          "line": 2,
+          "provider": "java.security.MessageDigest",
+          "family": "SHA-256",
+          "role": "configuration",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVA-06",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "algorithm-unresolved",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVA-07",
+      "expectedFacts": [
+        {
+          "path": "Main.java",
+          "line": 2,
+          "provider": "javax.crypto.Mac",
+          "family": "HMAC-SHA256",
+          "role": "configuration",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVA-08",
+      "expectedFacts": [
+        {
+          "path": "Main.java",
+          "line": 2,
+          "provider": "javax.crypto.Cipher",
+          "family": "AES-GCM",
+          "role": "configuration",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVA-09",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "receiver-unresolved",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVA-10",
+      "expectedFacts": [
+        {
+          "path": "Main.java",
+          "line": 2,
+          "provider": "java.security.Signature",
+          "family": "RSA",
+          "role": "signature-configuration",
+          "evidence": "bound-static",
+          "context": "unknown"
+        },
+        {
+          "path": "Main.java",
+          "line": 2,
+          "provider": "java.security.Signature",
+          "family": "RSA",
+          "role": "verification-configuration",
+          "evidence": "bound-static",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 2,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVA-11",
+      "expectedFacts": [
+        {
+          "path": "Main.java",
+          "line": 2,
+          "provider": "javax.net.ssl.SSLContext",
+          "family": "TLS",
+          "role": "configuration",
+          "evidence": "configured-policy",
+          "context": "unknown"
+        }
+      ],
+      "expectedCardinality": 1,
+      "expectedDisposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVA-12",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "reflection",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVA-13",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unknown",
+      "reason": "injected-provider",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVA-14",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "negative",
+      "reason": "wrong-provider",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    },
+    {
+      "id": "DEPTH-JAVA-15",
+      "expectedFacts": [],
+      "expectedCardinality": 0,
+      "expectedDisposition": "unsupported",
+      "reason": "parse-error",
+      "forbidden": [
+        "unbound-definite",
+        "wrong-provider",
+        "wrong-role",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "secret-output",
+        "missing-parser-as-negative"
+      ]
+    }
+  ]
+}

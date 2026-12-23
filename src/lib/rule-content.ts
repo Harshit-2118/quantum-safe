@@ -92,7 +92,7 @@ export function authoredAdvice(name: string, category: string) {
     ? ["https://csrc.nist.gov/pubs/fips/180-4/upd1/final", "https://docs.python.org/3/library/hashlib.html"]
     : references[category] ?? [];
   const recommendation = category === "Asymmetric" || category === "Key Exchange"
-    ? "Identify whether this use performs key establishment or signatures. Select a supported ML-KEM or ML-DSA migration for that purpose and verify interoperability."
+    ? "Determine whether this occurrence is a documented operation, a test, or a reference. If production signature or key-establishment use is independently established, review purpose-specific migration options and interoperability; no algorithm replacement is prescribed by a text match."
     : category === "Protocol"
       ? "Resolve the actual endpoint and negotiated settings. Review authenticated transport and test any configuration change against supported clients."
       : category === "Symmetric"
@@ -101,7 +101,7 @@ export function authoredAdvice(name: string, category: string) {
   return {
     recommendation: ["SHA-256", "SHA-512"].includes(name) ? "Preserve ordinary " + name + " fingerprints unless the application's security requirements justify a format change." : recommendation,
     explanation: name + " matched a source pattern. Determine its actual security purpose and runtime configuration before assigning a migration action.",
-    fixedExample: "Inventory the call site, document its inputs and consumers, then validate a purpose-specific replacement in staging.",
+    fixedExample: "Inventory the occurrence and document its actual consumers. If independent evidence establishes a reason to change it, validate the justified change in staging.",
     realWorldAttack: "This pattern match alone does not establish an exploit or an incident. Review the algorithm's use with the cited technical references.",
     migrationDeadline: "Determine the applicable policy and deployment requirements. This rule supplies no universal deadline.",
     commonLocation: category + " APIs, configuration, imports, examples, and tests.",

@@ -1,0 +1,346 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "EVD-N01",
+      "description": "JWT claim options deliberately unsupported in JS",
+      "files": {
+        "app.ts": "import jwt from 'jsonwebtoken'; jwt.verify(t,k,{ignoreExpiration:true,audience:'synthetic'});"
+      },
+      "field": "jwt",
+      "pattern": {},
+      "count": 0
+    },
+    {
+      "id": "EVD-N02",
+      "description": "JS bcrypt comparison is not inferred as stored-password proof",
+      "files": {
+        "app.ts": "import b from 'bcrypt'; b.compare(p,h);"
+      },
+      "field": "password",
+      "pattern": {},
+      "count": 0
+    },
+    {
+      "id": "EVD-N03",
+      "description": "Third-party JS Argon2 configuration remains unmodeled",
+      "files": {
+        "app.ts": "import a from 'argon2'; a.hash(p,{timeCost:1,memoryCost:32768});"
+      },
+      "field": "password",
+      "pattern": {},
+      "count": 0
+    },
+    {
+      "id": "EVD-N04",
+      "description": "scrypt direct output preserves known cost with opaque parallelization",
+      "files": {
+        "app.ts": "import * as c from 'node:crypto';\nc.scryptSync(p,s,32,{N:1024,r:8,p:runtime});"
+      },
+      "field": "kdf",
+      "pattern": {
+        "parameters.N": 1024,
+        "parameters.r": 8,
+        "parameters.p": null
+      },
+      "count": 1
+    },
+    {
+      "id": "EVD-N05",
+      "description": "HKDF does not treat the key-expansion length as password work factor",
+      "files": {
+        "app.ts": "import * as c from 'node:crypto';\nc.hkdfSync('sha256',k,'synthetic',i,32);"
+      },
+      "field": "kdf",
+      "pattern": {
+        "purpose": "key-expansion",
+        "parameters.iterations": null
+      },
+      "count": 1
+    },
+    {
+      "id": "EVD-N06",
+      "description": "Late static option can restore only the named KDF override",
+      "files": {
+        "app.ts": "import * as c from 'node:crypto';\nc.scryptSync(p,s,32,{...defaults,N:16384});"
+      },
+      "field": "kdf",
+      "pattern": {
+        "parameters.N": 16384,
+        "parameters.r": null
+      },
+      "count": 1
+    },
+    {
+      "id": "EVD-N07",
+      "description": "Portable callback parameters never become imported key derivation",
+      "files": {
+        "app.ts": "import * as c from 'node:crypto';\nconst alias=c; function forward(alias){return alias.scryptSync(p,s,32,{N:16384});}"
+      },
+      "field": "kdf",
+      "pattern": {},
+      "count": 0
+    },
+    {
+      "id": "EVD-N08",
+      "description": "AES GCM configured nonce length is not a literal caller IV",
+      "files": {
+        "app.ts": "import * as c from 'node:crypto';\nconst b=c.randomBytes(12); c.createCipheriv('aes-128-gcm',k,b,{authTagLength:12});"
+      },
+      "field": "aes",
+      "pattern": {
+        "role": "configuration",
+        "nonceSource": "random",
+        "nonceBytes": 12,
+        "tagBytes": 12
+      },
+      "count": 1
+    },
+    {
+      "id": "EVD-N09",
+      "description": "Runtime AES nonce with known configuration has unknown material",
+      "files": {
+        "app.ts": "import * as c from 'node:crypto';\nc.createCipheriv('aes-192-gcm',k,source(),{authTagLength:12});"
+      },
+      "field": "aes",
+      "pattern": {
+        "role": "configuration",
+        "nonceSource": "unknown",
+        "configuredKeyBits": 192
+      },
+      "count": 1
+    },
+    {
+      "id": "EVD-N10",
+      "description": "Unknown local import remains explicit partial with unrelated native KDF",
+      "files": {
+        "cfg.ts": "import {options} from './not-found'; export function open(){return options();}",
+        "find.ts": "import * as c from 'node:crypto';\nc.scryptSync(p,s,32,{N:1024,r:8,p:1});"
+      },
+      "field": "kdf",
+      "pattern": {
+        "parameters.N": 1024
+      },
+      "count": 1,
+      "project": true,
+      "partial": true
+    },
+    {
+      "id": "EVD-N11",
+      "description": "Post-quantum comments add no readiness credit",
+      "files": {
+        "app.ts": "/* draft notes only: ML-KEM-768 ML-DSA-65 */\nimport * as c from 'node:crypto';\nc.createCipheriv('aes-128-gcm',k,iv);"
+      },
+      "field": null,
+      "pattern": null,
+      "count": 0,
+      "compare": "import * as c from 'node:crypto';\nc.createCipheriv('aes-128-gcm',k,iv);"
+    },
+    {
+      "id": "EVD-N12",
+      "description": "Unknown PBKDF2 digest does not erase securely modeled parameter names",
+      "files": {
+        "app.ts": "import * as c from 'node:crypto';\nc.pbkdf2Sync(p,s,9000,32,provider());"
+      },
+      "field": "kdf",
+      "pattern": {
+        "parameters.iterations": 9000,
+        "parameters.outputBytes": 32,
+        "parameters.digest": null
+      },
+      "count": 1
+    },
+    {
+      "id": "EVD-N13",
+      "description": "initializer",
+      "files": {
+        "app.ts": "import {connect} from 'node:tls';\nconst out=/*site*/connect({rejectUnauthorized:flag});"
+      },
+      "field": null,
+      "pattern": null,
+      "count": 0,
+      "lexical": [
+        "direct"
+      ]
+    },
+    {
+      "id": "EVD-N14",
+      "description": "await",
+      "files": {
+        "app.ts": "import {connect} from 'node:tls';\nawait /*site*/connect({rejectUnauthorized:flag});"
+      },
+      "field": null,
+      "pattern": null,
+      "count": 0,
+      "lexical": [
+        "direct"
+      ]
+    },
+    {
+      "id": "EVD-N15",
+      "description": "parenthesized",
+      "files": {
+        "app.ts": "import {connect} from 'node:tls';\n(/*site*/connect({rejectUnauthorized:flag}));"
+      },
+      "field": null,
+      "pattern": null,
+      "count": 0,
+      "lexical": [
+        "direct"
+      ]
+    },
+    {
+      "id": "EVD-N16",
+      "description": "exported initializer",
+      "files": {
+        "app.ts": "import {connect} from 'node:tls';\nexport const out=/*site*/connect({rejectUnauthorized:flag});"
+      },
+      "field": null,
+      "pattern": null,
+      "count": 0,
+      "lexical": [
+        "direct"
+      ]
+    },
+    {
+      "id": "EVD-N17",
+      "description": "chained",
+      "files": {
+        "app.ts": "import {connect} from 'node:tls';\n/*site*/connect({rejectUnauthorized:flag}).end();"
+      },
+      "field": null,
+      "pattern": null,
+      "count": 0,
+      "lexical": [
+        "direct"
+      ]
+    },
+    {
+      "id": "EVD-N18",
+      "description": "uncalled helper",
+      "files": {
+        "app.ts": "import {connect} from 'node:tls';\nfunction open(){ /*site*/connect({rejectUnauthorized:false}); }"
+      },
+      "field": null,
+      "pattern": null,
+      "count": 0,
+      "lexical": [
+        "declaration"
+      ]
+    },
+    {
+      "id": "EVD-N19",
+      "description": "branch-only",
+      "files": {
+        "app.ts": "import {connect} from 'node:tls';\nif(flag){ /*site*/connect({rejectUnauthorized:flag}); }"
+      },
+      "field": null,
+      "pattern": null,
+      "count": 0,
+      "lexical": [
+        "guarded-direct"
+      ]
+    },
+    {
+      "id": "EVD-N20",
+      "description": "named function expression",
+      "files": {
+        "app.ts": "import {connect} from 'node:tls';\nconst f=function named(){return /*site*/connect({rejectUnauthorized:false});};"
+      },
+      "field": null,
+      "pattern": null,
+      "count": 0,
+      "lexical": [
+        "declaration"
+      ]
+    },
+    {
+      "id": "EVD-N21",
+      "description": "callback",
+      "files": {
+        "app.ts": "import {connect} from 'node:tls';\nwhenReady(()=> /*site*/connect({rejectUnauthorized:false}));"
+      },
+      "field": null,
+      "pattern": null,
+      "count": 0,
+      "lexical": [
+        "declaration"
+      ]
+    },
+    {
+      "id": "EVD-N22",
+      "description": "class method",
+      "files": {
+        "app.ts": "import {connect} from 'node:tls';\nclass Client {go(){ /*site*/connect({rejectUnauthorized:false}); }}"
+      },
+      "field": null,
+      "pattern": null,
+      "count": 0,
+      "lexical": [
+        "declaration"
+      ]
+    },
+    {
+      "id": "EVD-N23",
+      "description": "optional call",
+      "files": {
+        "app.ts": "import {connect} from 'node:tls';\n/*site*/connect?.({rejectUnauthorized:flag});"
+      },
+      "field": null,
+      "pattern": null,
+      "count": 0,
+      "lexical": [
+        "guarded-direct"
+      ]
+    },
+    {
+      "id": "EVD-N24",
+      "description": "logical guard",
+      "files": {
+        "app.ts": "import {connect} from 'node:tls';\nflag && /*site*/connect({rejectUnauthorized:flag});"
+      },
+      "field": null,
+      "pattern": null,
+      "count": 0,
+      "lexical": [
+        "guarded-direct"
+      ]
+    },
+    {
+      "id": "EVD-N25",
+      "description": "same-line isolation",
+      "files": {
+        "app.ts": "import {connect} from 'node:tls';\nfunction f(){/*site*/connect({});} /*site*/connect({});"
+      },
+      "field": null,
+      "pattern": null,
+      "count": 0,
+      "lexical": [
+        "declaration",
+        "direct"
+      ]
+    },
+    {
+      "id": "EVD-N26",
+      "description": "Same provider invoked twice with opposite policy; neither is a direct declaration",
+      "files": {
+        "app.ts": "import {connect} from 'node:tls';\nfunction open(ok:boolean){connect({rejectUnauthorized:ok});}\nopen(false); open(true);"
+      },
+      "field": null,
+      "pattern": null,
+      "count": 0,
+      "callers": [
+        [
+          "disabled",
+          3,
+          1
+        ],
+        [
+          "enabled",
+          3,
+          14
+        ]
+      ]
+    }
+  ]
+}

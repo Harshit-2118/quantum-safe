@@ -1,0 +1,966 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://quantumsafe.invalid/schemas/explanation-1.0.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "schemaVersion",
+    "inventoryBefore",
+    "inventoryAfter",
+    "mode",
+    "restricted",
+    "reasons",
+    "comparableFamilies",
+    "changedFamilies",
+    "limitedFamilies",
+    "distributionRows",
+    "unequalRows",
+    "unequalSettings",
+    "pairedTransitionRows",
+    "pairedSettings",
+    "unknownRows",
+    "omittedRows",
+    "unavailableRows",
+    "unmeasurableRows",
+    "families"
+  ],
+  "properties": {
+    "format": {
+      "const": "quantumsafe-explanation"
+    },
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "inventoryBefore": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "inventoryAfter": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "mode": {
+      "enum": [
+        "sites",
+        "aggregate"
+      ]
+    },
+    "restricted": {
+      "type": "boolean"
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "restricted-input",
+          "different-project",
+          "different-rules-or-tool",
+          "different-scan-configuration",
+          "different-evidence-profile",
+          "unknown-evidence-profile",
+          "partial-before",
+          "partial-after",
+          "coverage-lost",
+          "opaque-metadata-identity",
+          "runtime-evidence-uncompared",
+          "unmatched-source-scope",
+          "ambiguous-sites",
+          "possible-movement",
+          "unknown-evidence"
+        ]
+      },
+      "maxItems": 15,
+      "uniqueItems": true
+    },
+    "comparableFamilies": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9
+    },
+    "changedFamilies": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9
+    },
+    "limitedFamilies": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9
+    },
+    "distributionRows": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24576
+    },
+    "unequalRows": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24576
+    },
+    "unequalSettings": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24576
+    },
+    "pairedTransitionRows": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24576
+    },
+    "pairedSettings": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24576
+    },
+    "unknownRows": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24576
+    },
+    "omittedRows": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24576
+    },
+    "unavailableRows": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24576
+    },
+    "unmeasurableRows": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 24576
+    },
+    "families": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "additionalItems": false,
+      "items": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "status",
+            "beforeCoverage",
+            "afterCoverage",
+            "distributionRows",
+            "unequalRows",
+            "unequalSettings",
+            "pairedTransitionRows",
+            "pairedSettings",
+            "unknownRows",
+            "omittedRows",
+            "unavailableRows",
+            "unmeasurableRows"
+          ],
+          "properties": {
+            "family": {
+              "const": "python-tls"
+            },
+            "status": {
+              "enum": [
+                "observed-distribution-changed",
+                "comparable-distribution-unchanged",
+                "coverage-changed",
+                "insufficient-evidence"
+              ]
+            },
+            "beforeCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "afterCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "distributionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedTransitionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unknownRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "omittedRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unavailableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unmeasurableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "status",
+            "beforeCoverage",
+            "afterCoverage",
+            "distributionRows",
+            "unequalRows",
+            "unequalSettings",
+            "pairedTransitionRows",
+            "pairedSettings",
+            "unknownRows",
+            "omittedRows",
+            "unavailableRows",
+            "unmeasurableRows"
+          ],
+          "properties": {
+            "family": {
+              "const": "node-tls"
+            },
+            "status": {
+              "enum": [
+                "observed-distribution-changed",
+                "comparable-distribution-unchanged",
+                "coverage-changed",
+                "insufficient-evidence"
+              ]
+            },
+            "beforeCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "afterCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "distributionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedTransitionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unknownRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "omittedRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unavailableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unmeasurableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "status",
+            "beforeCoverage",
+            "afterCoverage",
+            "distributionRows",
+            "unequalRows",
+            "unequalSettings",
+            "pairedTransitionRows",
+            "pairedSettings",
+            "unknownRows",
+            "omittedRows",
+            "unavailableRows",
+            "unmeasurableRows"
+          ],
+          "properties": {
+            "family": {
+              "const": "python-jwt"
+            },
+            "status": {
+              "enum": [
+                "observed-distribution-changed",
+                "comparable-distribution-unchanged",
+                "coverage-changed",
+                "insufficient-evidence"
+              ]
+            },
+            "beforeCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "afterCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "distributionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedTransitionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unknownRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "omittedRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unavailableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unmeasurableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "status",
+            "beforeCoverage",
+            "afterCoverage",
+            "distributionRows",
+            "unequalRows",
+            "unequalSettings",
+            "pairedTransitionRows",
+            "pairedSettings",
+            "unknownRows",
+            "omittedRows",
+            "unavailableRows",
+            "unmeasurableRows"
+          ],
+          "properties": {
+            "family": {
+              "const": "python-kdf"
+            },
+            "status": {
+              "enum": [
+                "observed-distribution-changed",
+                "comparable-distribution-unchanged",
+                "coverage-changed",
+                "insufficient-evidence"
+              ]
+            },
+            "beforeCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "afterCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "distributionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedTransitionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unknownRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "omittedRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unavailableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unmeasurableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "status",
+            "beforeCoverage",
+            "afterCoverage",
+            "distributionRows",
+            "unequalRows",
+            "unequalSettings",
+            "pairedTransitionRows",
+            "pairedSettings",
+            "unknownRows",
+            "omittedRows",
+            "unavailableRows",
+            "unmeasurableRows"
+          ],
+          "properties": {
+            "family": {
+              "const": "node-kdf"
+            },
+            "status": {
+              "enum": [
+                "observed-distribution-changed",
+                "comparable-distribution-unchanged",
+                "coverage-changed",
+                "insufficient-evidence"
+              ]
+            },
+            "beforeCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "afterCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "distributionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedTransitionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unknownRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "omittedRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unavailableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unmeasurableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "status",
+            "beforeCoverage",
+            "afterCoverage",
+            "distributionRows",
+            "unequalRows",
+            "unequalSettings",
+            "pairedTransitionRows",
+            "pairedSettings",
+            "unknownRows",
+            "omittedRows",
+            "unavailableRows",
+            "unmeasurableRows"
+          ],
+          "properties": {
+            "family": {
+              "const": "python-password"
+            },
+            "status": {
+              "enum": [
+                "observed-distribution-changed",
+                "comparable-distribution-unchanged",
+                "coverage-changed",
+                "insufficient-evidence"
+              ]
+            },
+            "beforeCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "afterCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "distributionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedTransitionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unknownRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "omittedRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unavailableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unmeasurableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "status",
+            "beforeCoverage",
+            "afterCoverage",
+            "distributionRows",
+            "unequalRows",
+            "unequalSettings",
+            "pairedTransitionRows",
+            "pairedSettings",
+            "unknownRows",
+            "omittedRows",
+            "unavailableRows",
+            "unmeasurableRows"
+          ],
+          "properties": {
+            "family": {
+              "const": "python-aes"
+            },
+            "status": {
+              "enum": [
+                "observed-distribution-changed",
+                "comparable-distribution-unchanged",
+                "coverage-changed",
+                "insufficient-evidence"
+              ]
+            },
+            "beforeCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "afterCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "distributionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedTransitionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unknownRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "omittedRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unavailableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unmeasurableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "status",
+            "beforeCoverage",
+            "afterCoverage",
+            "distributionRows",
+            "unequalRows",
+            "unequalSettings",
+            "pairedTransitionRows",
+            "pairedSettings",
+            "unknownRows",
+            "omittedRows",
+            "unavailableRows",
+            "unmeasurableRows"
+          ],
+          "properties": {
+            "family": {
+              "const": "node-aes"
+            },
+            "status": {
+              "enum": [
+                "observed-distribution-changed",
+                "comparable-distribution-unchanged",
+                "coverage-changed",
+                "insufficient-evidence"
+              ]
+            },
+            "beforeCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "afterCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "distributionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedTransitionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unknownRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "omittedRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unavailableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unmeasurableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "status",
+            "beforeCoverage",
+            "afterCoverage",
+            "distributionRows",
+            "unequalRows",
+            "unequalSettings",
+            "pairedTransitionRows",
+            "pairedSettings",
+            "unknownRows",
+            "omittedRows",
+            "unavailableRows",
+            "unmeasurableRows"
+          ],
+          "properties": {
+            "family": {
+              "const": "python-nacl"
+            },
+            "status": {
+              "enum": [
+                "observed-distribution-changed",
+                "comparable-distribution-unchanged",
+                "coverage-changed",
+                "insufficient-evidence"
+              ]
+            },
+            "beforeCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "afterCoverage": {
+              "enum": [
+                "complete",
+                "partial",
+                "unavailable"
+              ]
+            },
+            "distributionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unequalSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedTransitionRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "pairedSettings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unknownRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "omittedRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unavailableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            },
+            "unmeasurableRows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 24576
+            }
+          }
+        }
+      ]
+    }
+  }
+}

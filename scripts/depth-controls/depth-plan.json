@@ -1,0 +1,1487 @@
+{
+  "version": 1,
+  "profile": "depth-program-development-blind",
+  "plannedBeforePredictions": true,
+  "matchingPolicy": "Each ID is one distinct behavior with explicit semantic expected fact cardinality, evidence type, provider, family, role, context and source-local line. Coordinate precision and display assessed separately when adapter exposes spans. Unknown/unsupported never positive or true negative. Explicit unavailable parser skip. Framework hints do not establish deployed context. Original synthetic inert examples only. No prediction was inspected before sealing.",
+  "targets": {
+    "python": 60,
+    "javascript": 45,
+    "typescript": 45,
+    "go": 35,
+    "java": 35
+  },
+  "counts": {
+    "python": 30,
+    "javascript": 20,
+    "typescript": 20,
+    "go": 15,
+    "java": 15
+  },
+  "shortfalls": {
+    "python": 30,
+    "javascript": 25,
+    "typescript": 25,
+    "go": 20,
+    "java": 20
+  },
+  "cases": [
+    {
+      "id": "DEPTH-PYTHON-01",
+      "language": "python",
+      "behavior": "early return suppresses later unreachable syntactic call",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\ndef f(x):\n    return x\n    h.sha256(x)\n",
+          "sha256": "b901444a60bf9ce9f9c1ef849a53f937ef70d26eb16791c204e279bc76038d18"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-02",
+      "language": "python",
+      "behavior": "literal false branch unreachable",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\nif False:\n    h.sha512(payload)\n",
+          "sha256": "122ecf9ccb4403e1f55b1bb9b62e24066ea88b3a523c8eba0e8b7792c049aec7"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-03",
+      "language": "python",
+      "behavior": "elif join all alternatives identical",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\nif a: k=\"sha256\"\nelif b: k=\"sha256\"\nelse: k=\"sha256\"\nh.new(k,payload)\n",
+          "sha256": "9700bdcb999ae4b8ad528f3f6672507683742ead8969408f54160b0cf52630fd"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-04",
+      "language": "python",
+      "behavior": "match pattern binds shadowing provider",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\nmatch value:\n    case h:\n        pass\nh.sha256(payload)\n",
+          "sha256": "67de8b9791a35cd7440b653f7ad0d551dc424d15edeebfdaa60975e3bc1e342b"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-05",
+      "language": "python",
+      "behavior": "loop variable invalidates earlier alias",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\nalias=h\nfor alias in items:\n    pass\nalias.sha256(payload)\n",
+          "sha256": "cdad4539e6d08760276e5c5f453ca8c824eb35526b1ff48f0da49c584948bf64"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-06",
+      "language": "python",
+      "behavior": "finally overwrites provider after successful try",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\ntry:\n    alias=h\nfinally:\n    alias=other\nalias.sha256(payload)\n",
+          "sha256": "7b4a610df4970cd13b9f15ab2d2388e2887adaaab08d1c75c33f618ef67ccbce"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-07",
+      "language": "python",
+      "behavior": "exception-only branch static operation conditional",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\ntry:\n    action()\nexcept ValueError:\n    h.sha256(payload)\n",
+          "sha256": "d365fe16a4e2491037f9d248c9cb2f41e1d1ffa5bbc652c7822e5e3f0f2263b6"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-08",
+      "language": "python",
+      "behavior": "short-circuit mutation prevents definite later provider",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\nflag and setattr(h,\"sha256\",other)\nh.sha256(payload)\n",
+          "sha256": "03bd23de5665f03f82d51eaa1b4b5c543aa921dda1aaf97c7ce81e2db392a988"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-09",
+      "language": "python",
+      "behavior": "context manager binds replacement local name",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\nwith provider() as h:\n    h.sha256(payload)\n",
+          "sha256": "8e061198f5f4515ed30d1c2558d3a8a784b247c779dc35090b7c26709d3c4a58"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-10",
+      "language": "python",
+      "behavior": "recursive helper limit retains uncertainty",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\ndef run(x):\n    return run(x)\nrun(payload)\n",
+          "sha256": "f295adaf9d07018ebd5a8e8a1f478b9e6be156d4cdbe41e3bf16da541a2f7813"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-11",
+      "language": "python",
+      "behavior": "closure captures literal immutable provider alias",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\ndef outer():\n    fn=h.sha256\n    def inner(data): return fn(data)\n    return inner\nrun=outer()\nrun(payload)\n",
+          "sha256": "88a5eada3c7820152acd5f5e63dbdb081bd10be308cfe5c23c097d4cdb10505e"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-12",
+      "language": "python",
+      "behavior": "closure nonlocal reassignment invalidates provider alias",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\ndef outer():\n    fn=h.sha256\n    def change():\n        nonlocal fn\n        fn=other\n    change()\n    fn(payload)\nouter()\n",
+          "sha256": "68ef930f22721fe15f7b3117c9231b4d3ce4f786bca4c5f092b5254fa60726e0"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-13",
+      "language": "python",
+      "behavior": "decorator may replace invocation; body presence only",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\n@opaque\ndef f(data): return h.sha256(data)\n",
+          "sha256": "d06cf988e64376b16e9effc329bf94730cadd0a8ae6881202d47c6bb2ef534ab"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-14",
+      "language": "python",
+      "behavior": "async direct body static call no execution proof",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\nasync def f(data):\n    return h.sha256(data)\n",
+          "sha256": "f734b2efb766df6f47df7af0f2f46f8b81ba292a34308bac2d49501b24e69133"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-15",
+      "language": "python",
+      "behavior": "awaited injected provider unknown receiver",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "async def handler(client):\n    return await client.digest(payload)\n",
+          "sha256": "29eb395b08881ad15c8028e44e6c82d15b2dece63978ef39503eebe6cf54bb8a"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-16",
+      "language": "python",
+      "behavior": "callback registration alone does not invoke digest",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\nregister(h.sha256)\n",
+          "sha256": "954554fb7f22572a59846e9b6ded4f86badbd48ca418ff79beb710f8ab19ef74"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-17",
+      "language": "python",
+      "behavior": "scheduled wrapper static body not observed future event",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\nasync def job(): return h.sha256(payload)\nloop.create_task(job())\n",
+          "sha256": "ac01d2fd7db3396a9c45e4cd0f8dde40cb35ed83deb1ebf95de6216ff7ac72cb"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-18",
+      "language": "python",
+      "behavior": "constructor injected local mock provider",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "class Service:\n    def __init__(self,provider): self.provider=provider\n    def run(self): return self.provider.sha256(payload)\nService(mock).run()\n",
+          "sha256": "2bcbeacb7838f52153cc744455a654ce8bf608922d5b95c1b95c533b266bcad4"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-19",
+      "language": "python",
+      "behavior": "static settings dict explicit algorithm selection",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\nsettings={\"digest\":\"sha256\"}\nh.new(settings[\"digest\"],payload)\n",
+          "sha256": "bc53f4d22344591577c7f4d2bd340fb88b9ae8b885b54642d90031f53d3a6b2c"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-20",
+      "language": "python",
+      "behavior": "unknown dictionary spread may override digest",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\nsettings={\"digest\":\"sha256\",**external}\nh.new(settings[\"digest\"],payload)\n",
+          "sha256": "3c64435c128272aae667ecb1e8beb0df7e876e198c03b6315ea2fdc154cf534b"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-21",
+      "language": "python",
+      "behavior": "literal settings override last known value",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\nsettings={**external,\"digest\":\"sha512\"}\nh.new(settings[\"digest\"],payload)\n",
+          "sha256": "db3200833fbedfbe31740c79151c57a4a762dcb06626cbd14e8d6843aef54229"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-22",
+      "language": "python",
+      "behavior": "ambient environment selection remains unknown",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\nimport os\nh.new(os.getenv(\"DIGEST_NAME\"),payload)\n",
+          "sha256": "bdbecc0e1a79ad806ed8ca0931d5715dc614b8f05a9423cbea07883dd2643dce"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-23",
+      "language": "python",
+      "behavior": "declarative synthetic JSON profile explicit selection",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\nh.new(settings[\"digest\"],payload)\n",
+          "sha256": "353dd91b674d978a7d28dd4a80e46c2541a43c80cbcef53885b815c255970c41"
+        },
+        {
+          "path": "profile.json",
+          "source": "{\"digest\":\"sha256\"}\n",
+          "sha256": "de2d4dbd670287dacb4574ace5bc9f6813bb3374a438161ba236d440487d78c4"
+        }
+      ],
+      "requirements": [
+        "explicit-synthetic-profile-selected"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-24",
+      "language": "python",
+      "behavior": "duplicate JSON property is invalid profile",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\nh.new(settings[\"digest\"],payload)\n",
+          "sha256": "353dd91b674d978a7d28dd4a80e46c2541a43c80cbcef53885b815c255970c41"
+        },
+        {
+          "path": "profile.json",
+          "source": "{\"digest\":\"sha256\",\"digest\":\"sha512\"}\n",
+          "sha256": "c77beba46419b817015add0c06bf5856ab9c6314c53359dc9da42e2e3753a2f3"
+        }
+      ],
+      "requirements": [
+        "explicit-synthetic-profile-selected"
+      ]
+    },
+    {
+      "id": "DEPTH-PYTHON-25",
+      "language": "python",
+      "behavior": "test harness expected exception preserves operation context",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.py",
+          "source": "import hashlib as h\ndef test_bad():\n    with pytest.raises(ValueError):\n        h.new(\"sha256\",payload)\n",
+          "sha256": "aa142d947927540ed261c29feefd3c29ab72bd36799ea424a0e492fc5f8358a9"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-26",
+      "language": "python",
+      "behavior": "Django selected settings hashers declaration only",
+      "family": "django",
+      "files": [
+        {
+          "path": "app.py",
+          "source": "from django.conf import settings\nconfigured=settings.PASSWORD_HASHERS\n",
+          "sha256": "60fa7160d56c4f2e78751ef70375d8d258bd6c0f2d9dbb34c14ba502086617c8"
+        },
+        {
+          "path": "settings.py",
+          "source": "PASSWORD_HASHERS=[\"django.contrib.auth.hashers.PBKDF2PasswordHasher\"]\n",
+          "sha256": "84c4310528ef6ea49510e9c0bb92254ac4c48251aafeffcdb8db4a2f0a5a6d23"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-27",
+      "language": "python",
+      "behavior": "Django deceptive local settings object",
+      "family": "django",
+      "files": [
+        {
+          "path": "app.py",
+          "source": "import settings\nprint(settings.PASSWORD_HASHERS)\n",
+          "sha256": "f538c3f06ce69f4a21c712d55943e2e183b261a9003b1195d1992fc434eed6da"
+        },
+        {
+          "path": "settings.py",
+          "source": "PASSWORD_HASHERS=[\"other.LocalHasher\"]\n",
+          "sha256": "124c547776b355d7c90c27075725bdfc4abdfde59fe51de3065f243de29327ae"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-28",
+      "language": "python",
+      "behavior": "Flask factory signing configuration override ambiguity",
+      "family": "flask",
+      "files": [
+        {
+          "path": "app.py",
+          "source": "from flask import Flask\ndef make():\n    app=Flask(__name__)\n    app.config[\"SIGNING_PROVIDER\"]=\"configured\"\n    app.config.update(external)\n    return app\n",
+          "sha256": "f86f03bea41b825dd5b5fb5f47736c7b79fdc582313092e3abbe9754d850ea2f"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-29",
+      "language": "python",
+      "behavior": "FastAPI dependency-injected client not invoked by registration",
+      "family": "fastapi",
+      "files": [
+        {
+          "path": "app.py",
+          "source": "from fastapi import FastAPI, Depends\napp=FastAPI()\nasync def dependency(): return unknown\n@app.get(\"/\")\nasync def route(client=Depends(dependency)):\n    return await client.digest(payload)\n",
+          "sha256": "18db8eb2e50c8768de6d5116864057f037e3e50f8760490193b447dba69eab73"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-PYTHON-30",
+      "language": "python",
+      "behavior": "Flask local fake app config no framework authority",
+      "family": "flask",
+      "files": [
+        {
+          "path": "app.py",
+          "source": "class Fake:\n    config={}\napp=Fake()\napp.config[\"SIGNING_PROVIDER\"]=\"configured\"\n",
+          "sha256": "c11de5617635edad134f7341f79794bc952e025cb241fc258f0883785e217d7f"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-01",
+      "language": "javascript",
+      "behavior": "ESM literal dynamic import explicit crypto provider",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.js",
+          "source": "const c=await import(\"node:crypto\");\nc.createHash(\"sha256\");\n",
+          "sha256": "1ad6685d7256403db5487c5c96ae0ae9908fae2635c70434a7f47853b4d39533"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-02",
+      "language": "javascript",
+      "behavior": "dynamic nonliteral import no binding",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.js",
+          "source": "const c=await import(name);\nc.createHash(\"sha256\");\n",
+          "sha256": "f587b3b7f301dad437bec74dacd2a5bdd389bf54cb1deff9dd15b3309c95a0e3"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-03",
+      "language": "javascript",
+      "behavior": "optional chaining on known namespace",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.js",
+          "source": "import * as c from \"node:crypto\";\nc?.createHash(\"sha256\");\n",
+          "sha256": "d5aac500ed9e7c4d16a4d330819b19530f5adbc971b33889cd626adcecfad9f7"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-04",
+      "language": "javascript",
+      "behavior": "computed literal namespace property",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.js",
+          "source": "import * as c from \"node:crypto\";\nc[\"createHash\"](\"sha512\");\n",
+          "sha256": "b353b8c17217190f7eb71ad2dc080227cc16525f7ee328ebbbc7361e2693ab8a"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-05",
+      "language": "javascript",
+      "behavior": "unknown computed namespace property",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.js",
+          "source": "import * as c from \"node:crypto\";\nc[method](\"sha512\");\n",
+          "sha256": "742ee91e875a6aa0e767fbcf135fc92b3e864fd5f0117ad129585af9f5d58ac4"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-06",
+      "language": "javascript",
+      "behavior": "destructuring default may supply unrelated callable",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.js",
+          "source": "import * as c from \"node:crypto\";\nconst {missing:run=other}=c;\nrun(\"sha256\");\n",
+          "sha256": "12f38d878c7d9ad4ca1c020c37a8e71b05d921cef2fd7139cfaaa54b6b172573"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-07",
+      "language": "javascript",
+      "behavior": "unknown spread overrides option after literal",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.js",
+          "source": "import * as c from \"node:crypto\";\nconst options={digest:\"sha256\",...external};\nc.createHash(options.digest);\n",
+          "sha256": "9ac559c334bfcf3a4021447ad71316f23406a4d0982601cad42d834bf2fd4ddd"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-08",
+      "language": "javascript",
+      "behavior": "known spread override after unknown object",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.js",
+          "source": "import * as c from \"node:crypto\";\nconst options={...external,digest:\"sha512\"};\nc.createHash(options.digest);\n",
+          "sha256": "3226dc5735d5488087af4bc387854d778538223339c5a8b0da7c08b3965ebb8f"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-09",
+      "language": "javascript",
+      "behavior": "Object.assign later unknown options may override",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.js",
+          "source": "import * as c from \"node:crypto\";\nconst options=Object.assign({digest:\"sha256\"},external);\nc.createHash(options.digest);\n",
+          "sha256": "d12376b5836b3616b0d3d5aa09fa7612fe7e7ef048a99ccc3399101a65388dd6"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-10",
+      "language": "javascript",
+      "behavior": "Object.assign deterministic final override",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.js",
+          "source": "import * as c from \"node:crypto\";\nconst options=Object.assign({},external,{digest:\"sha256\"});\nc.createHash(options.digest);\n",
+          "sha256": "2445c3f4f54b618bee322378ca33a0a93bad566d6c330edcedbf128e6c1ffbd1"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-11",
+      "language": "javascript",
+      "behavior": "escaped options object may mutate provider selection",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.js",
+          "source": "import * as c from \"node:crypto\";\nconst options={digest:\"sha256\"};\nconsume(options);\nc.createHash(options.digest);\n",
+          "sha256": "6e59febe3038737b5bed37009870d463ae73a542368c6c8286c60076ecd804fa"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-12",
+      "language": "javascript",
+      "behavior": "async factory bound return no runtime claim",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.js",
+          "source": "import * as c from \"node:crypto\";\nasync function factory(){return c.createHash(\"sha256\");}\n",
+          "sha256": "5b4b1721a6b0824ea49a662db8a4e36a4f5f36bfb29a9ae193040286b64852a8"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-13",
+      "language": "javascript",
+      "behavior": "callback parameter local shadow",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.js",
+          "source": "import * as c from \"node:crypto\";\nsource.on(\"ready\",(c)=>c.createHash(\"sha256\"));\n",
+          "sha256": "fd9c26c48d024fa408856246502d48b6a8a5a38cb21f492d444697fbdc194dcb"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-14",
+      "language": "javascript",
+      "behavior": "unknown callback registration no inferred call",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.js",
+          "source": "import * as c from \"node:crypto\";\nregister(c.createHash);\n",
+          "sha256": "9b60e405224a15ef8a9f70c6ac6f06dc6e6b56320bcf49fd9a502905cdbaca19"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-15",
+      "language": "javascript",
+      "behavior": "Express middleware app factory route static body",
+      "family": "express",
+      "files": [
+        {
+          "path": "app.js",
+          "source": "import express from \"express\";\nimport {createHash} from \"node:crypto\";\nconst app=express();\napp.get(\"/\",(req,res)=>res.send(createHash(\"sha256\")));\n",
+          "sha256": "70cfd4f6a1e7126b73587ac7f41ed8a8ca24252c92428f31516edad8eec0a7c2"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-16",
+      "language": "javascript",
+      "behavior": "Express fake router unrelated method",
+      "family": "express",
+      "files": [
+        {
+          "path": "app.js",
+          "source": "const express=()=>({get(){}});\nconst app=express();\napp.get(\"/\",()=>other.createHash(\"sha256\"));\n",
+          "sha256": "fce6bf0ab0dbe9a6653252c01d83cdf8d689b0e46ee878c727eeb86ca9b5f91d"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-17",
+      "language": "javascript",
+      "behavior": "Express middleware injected unknown crypto provider",
+      "family": "express",
+      "files": [
+        {
+          "path": "app.js",
+          "source": "import express from \"express\";\nconst app=express();\napp.use((req,res,next)=>{req.crypto=external;next();});\napp.get(\"/\",req=>req.crypto.createHash(\"sha256\"));\n",
+          "sha256": "5c8762d521beba2e61569507975caa362498c5a6df6d169a04ba7d629876bcb9"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-18",
+      "language": "javascript",
+      "behavior": "server TLS options literal configuration not connection evidence",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.js",
+          "source": "import tls from \"node:tls\";\nconst opts={rejectUnauthorized:true};\nconst conn=tls.connect(opts);\n",
+          "sha256": "82e4bd2be40673670d8a3c447e90c9272fec8fd2dbdebd2d678325cfc475659d"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-19",
+      "language": "javascript",
+      "behavior": "local spoofed TLS method not provider",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.js",
+          "source": "const tls={connect(x){return x;}};\ntls.connect({rejectUnauthorized:true});\n",
+          "sha256": "ee77903a7ed5aefee3cdad508f7939dc7728b0a18a6e3e48027d7ffad55b65c8"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVASCRIPT-20",
+      "language": "javascript",
+      "behavior": "jose named reference only",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.js",
+          "source": "import {SignJWT} from \"jose\";\nconst selected=SignJWT;\n",
+          "sha256": "fe9312e3c582200dd7ea76f4f01abf0dc516bcdc67c1013aa407eace4e4de071"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-01",
+      "language": "typescript",
+      "behavior": "type-only built-in import erased at runtime",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.ts",
+          "source": "import type {createHash} from \"node:crypto\";\ntype Fn=typeof createHash;\n",
+          "sha256": "8a282f3546284e74d30d34633fc769d61055f1bf330121529ff4c5d60b080c71"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-02",
+      "language": "typescript",
+      "behavior": "readonly literal algorithm type narrowing",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.ts",
+          "source": "import * as c from \"node:crypto\";\nconst algorithm=\"sha256\" as const;\nc.createHash(algorithm);\n",
+          "sha256": "2583f047058a2a416c97a7f9d5054b5f83b5b477ff3f5df477ab8eccb7c5c460"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-03",
+      "language": "typescript",
+      "behavior": "enum constant static selection",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.ts",
+          "source": "import * as c from \"node:crypto\";\nenum Digest{Primary=\"sha512\"}\nc.createHash(Digest.Primary);\n",
+          "sha256": "5a8f19907a90b91dfb696b45317611088b0a51701ec751acbb6ca5cad7c49b16"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-04",
+      "language": "typescript",
+      "behavior": "generic function parameter shadow provider",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.ts",
+          "source": "import * as c from \"node:crypto\";\nfunction f<T>(c:T){return (c as any).createHash(\"sha256\");}\n",
+          "sha256": "c925b122753f9c9aab87feb95ec726994adf4ca35ea1bd928b03bdce90a02fea"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-05",
+      "language": "typescript",
+      "behavior": "union selection conflict stays unknown",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.ts",
+          "source": "import * as c from \"node:crypto\";\ndeclare const a:\"sha256\"|\"sha512\";\nc.createHash(a);\n",
+          "sha256": "9f52ee61af5de8d69ddf99c789fb8f967dd7a8ae12aea296d87f722be8a3c141"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-06",
+      "language": "typescript",
+      "behavior": "overload declarations not invocations",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.ts",
+          "source": "declare function createHash(name:\"sha256\"):unknown;\ndeclare function createHash(name:string):unknown;\n",
+          "sha256": "2a71299741f76bd04822ab1723204849b4ce2ff699afe592d1c169858bfa40e8"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-07",
+      "language": "typescript",
+      "behavior": "parameter property injected receiver unknown",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.ts",
+          "source": "class Worker{constructor(private readonly provider:any){} run(){return this.provider.createHash(\"sha256\");}}\n",
+          "sha256": "5080be73d9c281e56b462b2b9823c7c1ed3c86265689fef50bbc0780d0b2708c"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-08",
+      "language": "typescript",
+      "behavior": "class method direct bound provider",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.ts",
+          "source": "import * as c from \"node:crypto\";\nclass Worker{run(){return c.createHash(\"sha256\");}}\n",
+          "sha256": "23819ff30f4cbff3c748fe91beb2972ec0a55074750b778e3d3cddf9164ba669"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-09",
+      "language": "typescript",
+      "behavior": "decorator uncertain invocation",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.ts",
+          "source": "import * as c from \"node:crypto\";\nclass Worker{@opaque run(){return c.createHash(\"sha256\");}}\n",
+          "sha256": "950b2f7873593891a371c75f9b3e96452e4a0554b01df1102c5ddcd489221489"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-10",
+      "language": "typescript",
+      "behavior": "declaration generated copy not observed source",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.ts",
+          "source": "declare namespace crypto{function createHash(name:string):unknown;}\n",
+          "sha256": "a8034f5290463d721ecbe838c7bd7b3e0c0fbdccbd0f9b6554376358d758b272"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-11",
+      "language": "typescript",
+      "behavior": "explicit local path alias to real provider reexport",
+      "family": "general",
+      "files": [
+        {
+          "path": "src/main.ts",
+          "source": "import {digest} from \"@lib/provider\";\ndigest(\"sha256\");\n",
+          "sha256": "2da566782e180c905378c743fc84f01e26f4bfe9551e8404b862b86bd8d38012"
+        },
+        {
+          "path": "src/provider.ts",
+          "source": "export {createHash as digest} from \"node:crypto\";\n",
+          "sha256": "55b942e884e55bdadcf59313d52932056457249f48630b9e347609da54d3e1ef"
+        },
+        {
+          "path": "tsconfig.json",
+          "source": "{\"compilerOptions\":{\"paths\":{\"@lib/*\":[\"src/*\"]}}}\n",
+          "sha256": "df7bb1f5b8aa9305598aac0f89591fd3effb785d8b15d442b19531ed9d0e2f01"
+        }
+      ],
+      "requirements": [
+        "explicit-data-config-selected"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-12",
+      "language": "typescript",
+      "behavior": "path alias conflicting candidates no authority",
+      "family": "general",
+      "files": [
+        {
+          "path": "src/a.ts",
+          "source": "export {createHash as digest} from \"node:crypto\";\n",
+          "sha256": "55b942e884e55bdadcf59313d52932056457249f48630b9e347609da54d3e1ef"
+        },
+        {
+          "path": "src/b.ts",
+          "source": "export const digest=other;\n",
+          "sha256": "1164561642b98970340d3b84969a37be5fe9bfb6a673306a1ded1512ae68a7ac"
+        },
+        {
+          "path": "src/main.ts",
+          "source": "import {digest} from \"@lib/provider\";\ndigest(\"sha256\");\n",
+          "sha256": "2da566782e180c905378c743fc84f01e26f4bfe9551e8404b862b86bd8d38012"
+        },
+        {
+          "path": "tsconfig.json",
+          "source": "{\"compilerOptions\":{\"paths\":{\"@lib/provider\":[\"src/a\",\"src/b\"]}}}\n",
+          "sha256": "996296a3177466f59c409653c8cb26448884b042c656e4a9a982f017a579149c"
+        }
+      ],
+      "requirements": [
+        "explicit-data-config-selected"
+      ]
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-13",
+      "language": "typescript",
+      "behavior": "Next server action static operation not deployed",
+      "family": "next",
+      "files": [
+        {
+          "path": "app/action.ts",
+          "source": "\"use server\";\nimport {createHash} from \"node:crypto\";\nexport async function run(){return createHash(\"sha256\");}\n",
+          "sha256": "12f9f9ace23e3c2e4d5e0ad35de1c87df028a1eab842de4e08fa12fa617dc7e8"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-14",
+      "language": "typescript",
+      "behavior": "Next client module import does not prove Node support",
+      "family": "next",
+      "files": [
+        {
+          "path": "app/view.tsx",
+          "source": "\"use client\";\nimport {createHash} from \"node:crypto\";\nexport const f=()=>createHash(\"sha256\");\n",
+          "sha256": "d61d31550c43ae1bf0303fcf09c844fe98291b1204fe6adfa330ef8283e6a74f"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-15",
+      "language": "typescript",
+      "behavior": "Next server action local mock hash provider",
+      "family": "next",
+      "files": [
+        {
+          "path": "app/action.ts",
+          "source": "\"use server\";\nconst createHash=(x:string)=>x;\nexport async function run(){return createHash(\"sha256\");}\n",
+          "sha256": "c034fee0e05f47d65fea46cef102c4018b00fe808ecdd29a4877c5cf8fb5a9eb"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-16",
+      "language": "typescript",
+      "behavior": "Next runtime environment config selection unknown",
+      "family": "next",
+      "files": [
+        {
+          "path": "app/route.ts",
+          "source": "import {createHash} from \"node:crypto\";\nexport async function GET(){return createHash(process.env.DIGEST!);}\n",
+          "sha256": "10ce701fd5c2d9d72f36334f2c60add3861d40e3fbea7caddc0765d55caffc42"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-17",
+      "language": "typescript",
+      "behavior": "non-ASCII identifier and astral prefix call location",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.ts",
+          "source": "import * as c from \"node:crypto\";\nconst 名=\"🧭\"; const 結果=c.createHash(\"sha256\");\n",
+          "sha256": "9cc756b5458d3ca1bf24904f6a29a59a4baf93bbc5169e11e6ac8965079433d9"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-18",
+      "language": "typescript",
+      "behavior": "minified same-line calls distinct occurrences",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.ts",
+          "source": "import * as c from \"node:crypto\";\nc.createHash(\"sha256\");c.createHash(\"sha256\");\n",
+          "sha256": "218603f51bf4aa4c8228276797338c112270f5fd2d376452446ecda57f535cbf"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-19",
+      "language": "typescript",
+      "behavior": "generic typed wrapper unknown selector",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.ts",
+          "source": "import * as c from \"node:crypto\";\nfunction run<T extends string>(a:T){return c.createHash(a);}\nrun(dynamic);\n",
+          "sha256": "a153c82ffa595306026259fd9156c01404541720b04b9ebb502146653fecf5b5"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-TYPESCRIPT-20",
+      "language": "typescript",
+      "behavior": "object spread typed interface not actual value",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.ts",
+          "source": "import * as c from \"node:crypto\";\ndeclare const opts:{digest:string};\nconst x={...opts};c.createHash(x.digest);\n",
+          "sha256": "8230b37f9c153f0d82ea8c6f0d394c6034ac4d523353eac1ea56ab62cf4fb163"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-GO-01",
+      "language": "go",
+      "behavior": "stdlib digest alias explicit provider",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.go",
+          "source": "package p\nimport s \"crypto/sha256\"\nfunc f(data []byte){ _=s.Sum256(data) }\n",
+          "sha256": "09b0e1810bba94e87b33b077ea72cb92af1f7f7bcd29570e97f5d01413dda717"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-GO-02",
+      "language": "go",
+      "behavior": "short declaration shadows imported package inside block",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.go",
+          "source": "package p\nimport s \"crypto/sha256\"\nfunc f(){ s:=other; s.Sum256(data) }\n",
+          "sha256": "7eef67a649cdde1065365457f14d7e8e888e9b50f3db3b6042039be0de603020"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-GO-03",
+      "language": "go",
+      "behavior": "local fake package function method lookalike",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.go",
+          "source": "package p\nfunc f(other Fake){ other.Sum256(data) }\n",
+          "sha256": "035d949da057bd38e594288aae9a9c75322592b460b82cbc530d07fe38390508"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-GO-04",
+      "language": "go",
+      "behavior": "blank import provider declaration no operation",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.go",
+          "source": "package p\nimport _ \"crypto/sha256\"\n",
+          "sha256": "1ace5f048577593f9f66794e8e7d5e5919dbe9c019b0bce42aeacc86852f02ad"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-GO-05",
+      "language": "go",
+      "behavior": "HMAC constructor bound stdlib role",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.go",
+          "source": "package p\nimport (\"crypto/hmac\";\"crypto/sha256\")\nfunc f(){ _=hmac.New(sha256.New,material) }\n",
+          "sha256": "374776798a945f2adebdf483ca4cf45f7e9f27c90b2a7d6fa03a64515a77922f"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-GO-06",
+      "language": "go",
+      "behavior": "TLS struct configuration not connection",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.go",
+          "source": "package p\nimport \"crypto/tls\"\nvar opts=tls.Config{InsecureSkipVerify:false}\n",
+          "sha256": "8a777c475e9e419fdf9a029a2bbda0a39d59c94fdfea0c4a97d340b05406c232"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-GO-07",
+      "language": "go",
+      "behavior": "unrelated TLS lookalike struct no authority",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.go",
+          "source": "package p\ntype Config struct{InsecureSkipVerify bool}\nvar opts=Config{InsecureSkipVerify:false}\n",
+          "sha256": "47fcd0c0d533536e5b57fda92c9230e8be5817f72cd8d08dcde806e860aac308"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-GO-08",
+      "language": "go",
+      "behavior": "error guard preserves constructor role",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.go",
+          "source": "package p\nimport \"crypto/aes\"\nfunc f(){ b,err:=aes.NewCipher(material); if err!=nil{return}; _=b }\n",
+          "sha256": "cb4bf638fef28e7c996580e213c113bb8af69712ce71022cd66d6b404c536882"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-GO-09",
+      "language": "go",
+      "behavior": "cipher receiver unknown despite method name",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.go",
+          "source": "package p\nfunc f(b Unknown){ b.Encrypt(dst,src) }\n",
+          "sha256": "77626d7995d588df64aa2e0775dc29b66b0c7489ae271c803be0ca0357404954"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-GO-10",
+      "language": "go",
+      "behavior": "X509 parse call distinct from TLS negotiation",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.go",
+          "source": "package p\nimport \"crypto/x509\"\nfunc f(){ _,_=x509.ParseCertificate(raw) }\n",
+          "sha256": "b82f840c9d035259f248371a4fb7f48db55e209a817b0491ea37fb56face4776"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-GO-11",
+      "language": "go",
+      "behavior": "random read role not key-generation claim",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.go",
+          "source": "package p\nimport \"crypto/rand\"\nfunc f(){ _,_=rand.Read(buf) }\n",
+          "sha256": "63ae32f141b942f2ee63167286a7ae41f9e2715fa5d867677cc8a38f566e0008"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-GO-12",
+      "language": "go",
+      "behavior": "same package wrapper two files operation body",
+      "family": "general",
+      "files": [
+        {
+          "path": "entry.go",
+          "source": "package p\nfunc run(){ digest(payload) }\n",
+          "sha256": "2c6bc132e9d18573d433aec9d1a88049fba029616cf08de385aa24b39ba86c94"
+        },
+        {
+          "path": "provider.go",
+          "source": "package p\nimport \"crypto/sha256\"\nfunc digest(data []byte){ _=sha256.Sum256(data) }\n",
+          "sha256": "5cd81a1e1a765a13c7235a6ae3601c9280fd9ee57d3fbdf9c4bc5f895a401075"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-GO-13",
+      "language": "go",
+      "behavior": "build tag conditional compilation cannot prove active runtime",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.go",
+          "source": "//go:build special\npackage p\nimport \"crypto/sha256\"\nfunc f(){ _=sha256.Sum256(data) }\n",
+          "sha256": "ae348514c521f0ca58b5cdf068dde91db86868a6b431bcf712fa785eeb1a96ed"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-GO-14",
+      "language": "go",
+      "behavior": "malformed syntax retains parser failure",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.go",
+          "source": "package p\nfunc f(\n",
+          "sha256": "bb0ff75796ae8d1dfad9a6566ed74f6cf46c8d991312f069e6193e20f20ba4a2"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-GO-15",
+      "language": "go",
+      "behavior": "unsupported dynamic algorithm opaque wrapper",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.go",
+          "source": "package p\nfunc f(){ provider.New(selected) }\n",
+          "sha256": "ca7b449e39135268aefb846b6bbf37191d8670cb3519560bb43886298f335d62"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVA-01",
+      "language": "java",
+      "behavior": "JCA MessageDigest literal selection",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.security.MessageDigest;\nclass Main { void f(){ MessageDigest.getInstance(\"SHA-256\"); } }\n",
+          "sha256": "2c165c8e1b4a81f3756d22bdad0df9a9e4fb047d41b796ea28e7330ce220170c"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVA-02",
+      "language": "java",
+      "behavior": "local class named MessageDigest shadows provider",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "class MessageDigest { static Object getInstance(String s){return null;} }\nclass Main { void f(){ MessageDigest.getInstance(\"SHA-256\"); } }\n",
+          "sha256": "1c8d27f8a51162159e5c644fb07ccc8db6d99aff00a0fef72cca2c6d685a56b5"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVA-03",
+      "language": "java",
+      "behavior": "fully qualified provider unaffected by local class",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "class MessageDigest {}\nclass Main { void f(){ java.security.MessageDigest.getInstance(\"SHA-512\"); } }\n",
+          "sha256": "840da6cf8a3b531625ed6cc36030891a39178fa832eae69628256db7e2d96995"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVA-04",
+      "language": "java",
+      "behavior": "static import exact getInstance provider",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import static java.security.MessageDigest.getInstance;\nclass Main { void f(){ getInstance(\"SHA-256\"); } }\n",
+          "sha256": "fc09273e43fc74577807f47fbf4343b93814ef10579cebf535bdd705f7f39513"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVA-05",
+      "language": "java",
+      "behavior": "static final literal algorithm propagation",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.security.MessageDigest;\nclass Main { static final String ALG=\"SHA-256\"; void f(){ MessageDigest.getInstance(ALG); } }\n",
+          "sha256": "03fea80aa3bc57fd77e64fd722c40d16891d2738d925918fb3dcdde151f6c05d"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVA-06",
+      "language": "java",
+      "behavior": "mutable field selection not definite",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.security.MessageDigest;\nclass Main { String alg=unknown; void f(){ MessageDigest.getInstance(alg); } }\n",
+          "sha256": "9e5472046796a859b7b0b3695b62401f7a060235d3da6aa174ae9b63c61504a5"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVA-07",
+      "language": "java",
+      "behavior": "Mac initialization role distinct from digest",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import javax.crypto.Mac;\nclass Main { void f(){ Mac.getInstance(\"HmacSHA256\"); } }\n",
+          "sha256": "18e072681217230ca0f861705cdff40ace8c24c350d5be2df9bccbb332fcae8f"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVA-08",
+      "language": "java",
+      "behavior": "Cipher transformation parameter explicit configuration",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import javax.crypto.Cipher;\nclass Main { void f(){ Cipher.getInstance(\"AES/GCM/NoPadding\"); } }\n",
+          "sha256": "85d7a080cf9db74aa364c3457eb33ee9be5a373ee39f424e1465fe40af3007ad"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVA-09",
+      "language": "java",
+      "behavior": "opaque receiver doFinal no provider certainty",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "class Main { void f(Object x){ x.doFinal(data); } }\n",
+          "sha256": "24105439b8417cba1bf679b23d933867cbae1c72dc3d5732129081d1e276ee07"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVA-10",
+      "language": "java",
+      "behavior": "Signature getInstance and initVerify separate roles",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import java.security.Signature;\nclass Main { void f(){ Signature s=Signature.getInstance(\"SHA256withRSA\");s.initVerify(key); } }\n",
+          "sha256": "d37ca0de96f0ea6d1d1eef68f13058ddb264a303e2aba510048e82338a2727ef"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVA-11",
+      "language": "java",
+      "behavior": "SSLContext construction policy not negotiation",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import javax.net.ssl.SSLContext;\nclass Main { void f(){ SSLContext.getInstance(\"TLS\"); } }\n",
+          "sha256": "4fb3ece210aefc810c28fafd389c0a1473ba209b324b6500d50e10025317c67a"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVA-12",
+      "language": "java",
+      "behavior": "reflection-loaded unknown provider no authority",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "class Main { void f(){ Class.forName(name).getMethod(method).invoke(target); } }\n",
+          "sha256": "226b72c0a21a54ff85dcbffebaa7e138f277d29cd481b5ed2b0a4d6994984ac4"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVA-13",
+      "language": "java",
+      "behavior": "Spring injected TLS factory provider unknown",
+      "family": "spring",
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "import org.springframework.beans.factory.annotation.Autowired;\nclass Main { @Autowired Object provider; void f(){ provider.connect(opts); } }\n",
+          "sha256": "db5a535a9e515c6ff1f743550455be77e909769e3037a194e99f64465b837b68"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVA-14",
+      "language": "java",
+      "behavior": "Spring local annotation lookalike no framework authority",
+      "family": "spring",
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "@interface Autowired{}\nclass Main { @Autowired Object provider; void f(){ provider.connect(opts); } }\n",
+          "sha256": "259d4044513c51a30f078e8ae35a659b6daf2cb11295387c54c4583bbe299fc1"
+        }
+      ],
+      "requirements": []
+    },
+    {
+      "id": "DEPTH-JAVA-15",
+      "language": "java",
+      "behavior": "malformed class syntax explicit unsupported",
+      "family": "general",
+      "files": [
+        {
+          "path": "Main.java",
+          "source": "class Main { void f( }\n",
+          "sha256": "c481a3c4928ffb6d34b01eeab399fddeb877e74880fdeb82fd8783ccf3bdfc44"
+        }
+      ],
+      "requirements": []
+    }
+  ]
+}

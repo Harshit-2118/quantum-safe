@@ -1,0 +1,3718 @@
+{
+  "version": 1,
+  "planType": "synthetic-fieldaccuracy",
+  "preregistered": true,
+  "matchingPolicy": "Exact multiset of bound static occurrences per case, original file/line and family/callee/role. Explicit duplicate cardinality; where column is optional match exact line multiset and do not call it source-column precision. Unknown or absent parser never proves negative. Only known digest/MAC role may be inferred from exact trusted callable when old worker omits operation label; separate fidelity. Unknown accepted only as explicit abstention, not positive success. No runtime or recommendation accuracy from binding alone.",
+  "decision_units": [
+    {
+      "id": "FIELD-PY-01",
+      "partition": "PY",
+      "behavior": "direct digest with keyword usedforsecurity false",
+      "files": {
+        "main.py": "import hashlib as h\nlabel=h.sha256(payload, usedforsecurity=False)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-02",
+      "partition": "PY",
+      "behavior": "imported callable through tuple-free alias",
+      "files": {
+        "main.py": "from hashlib import sha512 as original\ncopy=original\nvalue=copy(payload)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 3,
+          "algorithm": "SHA-512",
+          "callee": "hashlib.sha512",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-03",
+      "partition": "PY",
+      "behavior": "factory algorithm local immutable alias",
+      "files": {
+        "main.py": "import hashlib as h\nselected=\"sha224\"\ncreator=h.new\ncreator(selected,payload)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 4,
+          "algorithm": "SHA-224",
+          "callee": "hashlib.new",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-04",
+      "partition": "PY",
+      "behavior": "dynamic factory algorithm no precise claim",
+      "files": {
+        "main.py": "import hashlib as h\nselected=choose_algorithm()\nh.new(selected,payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unresolved-algorithm"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-05",
+      "partition": "PY",
+      "behavior": "HMAC digest callable role distinguished",
+      "files": {
+        "main.py": "from hmac import new as mac\nfrom hashlib import sha1 as digest\nmac(material,message,digestmod=digest)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 3,
+          "algorithm": "HMAC-SHA1",
+          "callee": "hmac.new",
+          "role": "mac",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-06",
+      "partition": "PY",
+      "behavior": "HMAC literal algorithm role distinguished",
+      "files": {
+        "main.py": "import hmac as m\nm.new(material,message,\"md5\")\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "algorithm": "HMAC-MD5",
+          "callee": "hmac.new",
+          "role": "mac",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-07",
+      "partition": "PY",
+      "behavior": "HMAC dynamic algorithm unknown",
+      "files": {
+        "main.py": "import hmac as m\nm.new(material,message,selected)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unresolved-algorithm"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-08",
+      "partition": "PY",
+      "behavior": "late local assignment shadows imported name whole function",
+      "files": {
+        "main.py": "import hashlib as h\ndef summarize(data):\n    h.sha256(data)\n    h=other\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-09",
+      "partition": "PY",
+      "behavior": "parameter shadows imported alias",
+      "files": {
+        "main.py": "import hashlib as h\ndef summarize(h):\n    return h.sha256(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-10",
+      "partition": "PY",
+      "behavior": "local function name collides with provider",
+      "files": {
+        "main.py": "def md5(data): return data\nmd5(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-11",
+      "partition": "PY",
+      "behavior": "exception target shadows namespace after handler",
+      "files": {
+        "main.py": "import hashlib as h\ntry:\n    action()\nexcept Exception as h:\n    h.sha256(payload)\nh.sha256(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unsupported-control-flow"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-12",
+      "partition": "PY",
+      "behavior": "provider namespace mutation before call",
+      "files": {
+        "main.py": "import hashlib as h\nh.sha256=other\nh.sha256(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "ambiguous-binding"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-13",
+      "partition": "PY",
+      "behavior": "unknown conditional alias merge",
+      "files": {
+        "main.py": "import hashlib as h\nif flag: selected=\"md5\"\nelse: selected=\"sha512\"\nh.new(selected,payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unresolved-algorithm"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-14",
+      "partition": "PY",
+      "behavior": "same algorithm both branches",
+      "files": {
+        "main.py": "import hashlib as h\nif flag: selected=\"sha256\"\nelse: selected=\"sha256\"\nh.new(selected,payload)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 4,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.new",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-15",
+      "partition": "PY",
+      "behavior": "conditional call presence not runtime",
+      "files": {
+        "main.py": "import hashlib as h\nif flag:\n    h.sha224(payload)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 3,
+          "algorithm": "SHA-224",
+          "callee": "hashlib.sha224",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-16",
+      "partition": "PY",
+      "behavior": "comprehension local provider-like variable",
+      "files": {
+        "main.py": "import hashlib as h\nvalues=[h.sha256(item) for h in others]\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unsupported-control-flow"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-17",
+      "partition": "PY",
+      "behavior": "class method body direct imported API",
+      "files": {
+        "main.py": "import hashlib as h\nclass DigestJob:\n    def produce(self,data):\n        return h.sha512(data)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 4,
+          "algorithm": "SHA-512",
+          "callee": "hashlib.sha512",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unsupported-method-body"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-18",
+      "partition": "PY",
+      "behavior": "decorated body directly bound provider (presence only)",
+      "files": {
+        "main.py": "import hashlib as h\nclass DigestJob:\n    @unreviewed\n    def produce(self,data):\n        return h.sha256(data)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 5,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unsupported-decorator"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-19",
+      "partition": "PY",
+      "behavior": "decorated body local shadow not authority",
+      "files": {
+        "main.py": "import hashlib as h\nclass DigestJob:\n    @unreviewed\n    def produce(self,h):\n        return h.sha256(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unsupported-decorator"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-20",
+      "partition": "PY",
+      "behavior": "inherited method direct static occurrence once",
+      "files": {
+        "main.py": "import hashlib as h\nclass Base:\n    def produce(self,data): return h.sha224(data)\nclass Child(Base): pass\nChild().produce(payload)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 3,
+          "algorithm": "SHA-224",
+          "callee": "hashlib.sha224",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unsupported-inheritance"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-21",
+      "partition": "PY",
+      "behavior": "overridden local receiver method no extra provider call",
+      "files": {
+        "main.py": "class Worker:\n    def sha256(self,value): return value\nWorker().sha256(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-22",
+      "partition": "PY",
+      "behavior": "RSA bound key generation declaration site",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import rsa as r\ndef prepare():\n    return r.generate_private_key(public_exponent=65537,key_size=size)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 3,
+          "algorithm": "RSA key generation",
+          "callee": "cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key",
+          "role": "key-generation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-23",
+      "partition": "PY",
+      "behavior": "classical EC direct bound constructor",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import ec as e\ne.generate_private_key(curve)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "algorithm": "EC key generation",
+          "callee": "cryptography.hazmat.primitives.asymmetric.ec.generate_private_key",
+          "role": "key-generation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-24",
+      "partition": "PY",
+      "behavior": "RSA lookalike local provider no authority",
+      "files": {
+        "main.py": "class LocalRSA:\n    def generate_private_key(self,**kwargs): return None\nr=LocalRSA()\nr.generate_private_key(key_size=size)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-25",
+      "partition": "PY",
+      "behavior": "Ed25519 class alias exact provider",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey as SigningType\nSigningType.generate()\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "algorithm": "Ed25519",
+          "callee": "cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.generate",
+          "role": "key-generation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-26",
+      "partition": "PY",
+      "behavior": "X25519 class reference alone not operation",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey\nType=X25519PrivateKey\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-27",
+      "partition": "PY",
+      "behavior": "PBKDF2 API role not digest",
+      "files": {
+        "main.py": "import hashlib as h\nh.pbkdf2_hmac(\"sha256\",material,salt,rounds)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "algorithm": "PBKDF2 API",
+          "callee": "hashlib.pbkdf2_hmac",
+          "role": "key-derivation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-28",
+      "partition": "PY",
+      "behavior": "scrypt API role not digest",
+      "files": {
+        "main.py": "import hashlib as h\nh.scrypt(material,salt=salt,n=cost,r=block,p=parallel)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "algorithm": "scrypt API",
+          "callee": "hashlib.scrypt",
+          "role": "key-derivation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-29",
+      "partition": "PY",
+      "behavior": "import only and quoted crypto no actual invocation",
+      "files": {
+        "main.py": "import hashlib as h\n\"\"\"hashlib.sha256(payload)\"\"\"\n# h.sha256(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-PY-30",
+      "partition": "PY",
+      "behavior": "malformed syntax explicitly non-semantic",
+      "files": {
+        "main.py": "import hashlib as h\nh.sha256(\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "parse-error"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-01",
+      "partition": "JS",
+      "behavior": "named ESM hashing import alias",
+      "files": {
+        "main.ts": "import {createHash as makeDigest} from \"node:crypto\";\nmakeDigest(\"sha256\");\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-02",
+      "partition": "JS",
+      "behavior": "namespace literal hash",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nc.createHash(\"sha224\");\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "algorithm": "SHA-224",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-03",
+      "partition": "JS",
+      "behavior": "CommonJS destructured local alias",
+      "files": {
+        "main.cjs": "const {createHash: make}=require(\"node:crypto\");\nmake(\"sha512\");\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.cjs",
+          "line": 2,
+          "algorithm": "SHA-512",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-04",
+      "partition": "JS",
+      "behavior": "default import local digest alias",
+      "files": {
+        "main.ts": "import crypto from \"node:crypto\";\nconst make=crypto.createHash;\nmake(\"sha1\");\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.ts",
+          "line": 3,
+          "algorithm": "SHA-1",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unsupported-default-binding"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-05",
+      "partition": "JS",
+      "behavior": "dynamic digest unknown algorithm",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nc.createHash(userChoice);\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unresolved-algorithm"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-06",
+      "partition": "JS",
+      "behavior": "unknown library matching createHash",
+      "files": {
+        "main.ts": "import {createHash} from \"unrelated\";\ncreateHash(\"sha256\");\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-07",
+      "partition": "JS",
+      "behavior": "shadowed imported namespace function argument",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nfunction f(c:any){return c.createHash(\"sha256\");}\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-08",
+      "partition": "JS",
+      "behavior": "rebound require prevents provider authority",
+      "files": {
+        "main.cjs": "function f(require){const c=require(\"crypto\");c.createHash(\"sha256\");}\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-09",
+      "partition": "JS",
+      "behavior": "type-only import no call",
+      "files": {
+        "main.ts": "import type {createHash} from \"node:crypto\";\ntype T=typeof createHash;\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-10",
+      "partition": "JS",
+      "behavior": "comment and example string no operation",
+      "files": {
+        "main.ts": "const sample=\"createHash(sha256)\";\n// createHash(\"md5\")\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-11",
+      "partition": "JS",
+      "behavior": "literal HMAC role distinct",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nc.createHmac(\"sha1\",material);\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "algorithm": "HMAC-SHA1",
+          "callee": "node:crypto.createHmac",
+          "role": "mac",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-12",
+      "partition": "JS",
+      "behavior": "HMAC dynamic role algorithm unknown",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nc.createHmac(chosen,material);\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unresolved-algorithm"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-13",
+      "partition": "JS",
+      "behavior": "unknown namespace computed method",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nc[method](\"sha256\");\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unsupported-dynamic"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-14",
+      "partition": "JS",
+      "behavior": "literal const TS assertion",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nconst selected=\"sha512\" as const;\nc.createHash(selected);\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.ts",
+          "line": 3,
+          "algorithm": "SHA-512",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-15",
+      "partition": "JS",
+      "behavior": "conflicting branch algorithm",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nlet selected=flag?\"sha1\":\"sha512\";\nc.createHash(selected);\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unresolved-algorithm"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-16",
+      "partition": "JS",
+      "behavior": "post-assignment mutation invalidates alias",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nlet selected=\"sha224\";\nselected=unknown;\nc.createHash(selected);\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unresolved-algorithm"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-17",
+      "partition": "JS",
+      "behavior": "local wrapper called with fixed selection",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nfunction run(a:string){return c.createHash(a);}\nrun(\"sha256\");\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-18",
+      "partition": "JS",
+      "behavior": "local wrapper unknown selection",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nfunction run(a:string){return c.createHash(a);}\nrun(dynamic);\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unresolved-algorithm"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-19",
+      "partition": "JS",
+      "behavior": "two callers disagree at same helper site",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nfunction run(a:string){return c.createHash(a);}\nrun(\"sha256\");run(\"sha512\");\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "ambiguous-caller"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-20",
+      "partition": "JS",
+      "behavior": "explicit standalone hash API",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nc.hash(\"sha256\",data);\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "node:crypto.hash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unsupported-provider-version"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-21",
+      "partition": "JS",
+      "behavior": "asymmetric family selected literal",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"rsa\",options);\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "algorithm": "RSA key generation",
+          "callee": "node:crypto.generateKeyPairSync",
+          "role": "key-generation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-22",
+      "partition": "JS",
+      "behavior": "unrelated object generator no binding",
+      "files": {
+        "main.ts": "const c={generateKeyPairSync(a:any){return a;}};\nc.generateKeyPairSync(\"rsa\");\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-23",
+      "partition": "JS",
+      "behavior": "generic sign invocation algorithm unknown",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nc.sign(null,message,handle);\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unresolved-key-type"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-24",
+      "partition": "JS",
+      "behavior": "PBKDF2 role",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nc.pbkdf2Sync(material,salt,work,size,\"sha256\");\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "algorithm": "PBKDF2 API",
+          "callee": "node:crypto.pbkdf2Sync",
+          "role": "key-derivation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-25",
+      "partition": "JS",
+      "behavior": "scrypt options role",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nc.scryptSync(material,salt,size,{N:cost});\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "algorithm": "scrypt API",
+          "callee": "node:crypto.scryptSync",
+          "role": "key-derivation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-26",
+      "partition": "JS",
+      "behavior": "HKDF role",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nc.hkdfSync(\"sha256\",material,salt,info,size);\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "algorithm": "HKDF API",
+          "callee": "node:crypto.hkdfSync",
+          "role": "key-derivation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-27",
+      "partition": "JS",
+      "behavior": "promisify exact provider callback adaptation",
+      "files": {
+        "main.ts": "import {scrypt} from \"node:crypto\";\nimport {promisify} from \"node:util\";\nconst run=promisify(scrypt);\nrun(material,salt,size);\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.ts",
+          "line": 4,
+          "algorithm": "scrypt API",
+          "callee": "node:crypto.scrypt",
+          "role": "key-derivation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unsupported-promise-flow"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-28",
+      "partition": "JS",
+      "behavior": "promisify unrelated provider no authority",
+      "files": {
+        "main.ts": "import {promisify} from \"node:util\";\nconst run=promisify(other);\nrun(material,salt,size);\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-29",
+      "partition": "JS",
+      "behavior": "declaration-only module has no observed invocation",
+      "files": {
+        "main.d.ts": "declare function createHash(name:string):unknown;\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-JS-30",
+      "partition": "JS",
+      "behavior": "malformed TypeScript non-semantic",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nc.createHash(\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "parse-error"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-X-01",
+      "partition": "X",
+      "behavior": "regular relative package digest re-export",
+      "files": {
+        "pkg/__init__.py": "",
+        "pkg/digest.py": "from hashlib import sha256 as digest\n",
+        "pkg/worker.py": "from .digest import digest\nvalue=digest(payload)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "pkg/worker.py",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-X-02",
+      "partition": "X",
+      "behavior": "package __init__ absolute re-export",
+      "files": {
+        "area/__init__.py": "from .digest import run\n",
+        "area/digest.py": "from hashlib import sha512 as run\n",
+        "entry.py": "from area import run\nrun(payload)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "entry.py",
+          "line": 2,
+          "algorithm": "SHA-512",
+          "callee": "hashlib.sha512",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-X-03",
+      "partition": "X",
+      "behavior": "explicit src root selected for PQ-only precise binding",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem\nKey=mlkem.MLKEM768PrivateKey\n",
+        "src/entry.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "src/entry.py",
+          "line": 2,
+          "algorithm": "ML-KEM-768",
+          "callee": "python-cryptography",
+          "role": "key-generation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "analyzer": "pq",
+        "projectRoots": [
+          "src"
+        ]
+      }
+    },
+    {
+      "id": "FIELD-X-04",
+      "partition": "X",
+      "behavior": "src root omitted no suffix transfer",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem\nKey=mlkem.MLKEM768PrivateKey\n",
+        "src/entry.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unresolved-module"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "analyzer": "pq"
+      }
+    },
+    {
+      "id": "FIELD-X-05",
+      "partition": "X",
+      "behavior": "local hashlib module shadows upstream provider",
+      "files": {
+        "hashlib.py": "def sha256(data): return data\n",
+        "app.py": "import hashlib\nhashlib.sha256(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-X-06",
+      "partition": "X",
+      "behavior": "local package provider collision no authority",
+      "files": {
+        "hashlib/__init__.py": "def sha256(data):return data\n",
+        "app.py": "from hashlib import sha256\nsha256(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-X-07",
+      "partition": "X",
+      "behavior": "independent Python caller helper one source occurrence",
+      "files": {
+        "helper.py": "from hashlib import sha256\ndef run(data): return sha256(data)\n",
+        "a.py": "from helper import run\nrun(payload)\n",
+        "b.py": "from helper import run\nrun(other)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "helper.py",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-X-08",
+      "partition": "X",
+      "behavior": "diamond import same source operation not duplicated",
+      "files": {
+        "base.py": "from hashlib import sha224\ndef run(data):return sha224(data)\n",
+        "left.py": "from base import run\n",
+        "right.py": "from base import run\n",
+        "app.py": "from left import run as a\nfrom right import run as b\na(payload);b(other)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "base.py",
+          "line": 2,
+          "algorithm": "SHA-224",
+          "callee": "hashlib.sha224",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-X-09",
+      "partition": "X",
+      "behavior": "module cycle safe uncertainty",
+      "files": {
+        "a.py": "from b import run\nrun(payload)\n",
+        "b.py": "from a import run\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unresolved-module"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-X-10",
+      "partition": "X",
+      "behavior": "same line separate digest occurrences exact cardinality",
+      "files": {
+        "main.py": "import hashlib as h\nh.sha256(a); h.sha256(b)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        },
+        {
+          "path": "main.py",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 2,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-X-11",
+      "partition": "X",
+      "behavior": "nested package relative parent binding",
+      "files": {
+        "pkg/__init__.py": "",
+        "pkg/sub/__init__.py": "",
+        "pkg/tools.py": "from hashlib import sha512 as run\n",
+        "pkg/sub/job.py": "from ..tools import run\nrun(payload)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "pkg/sub/job.py",
+          "line": 2,
+          "algorithm": "SHA-512",
+          "callee": "hashlib.sha512",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-X-12",
+      "partition": "X",
+      "behavior": "imported provider callable rebound after module export",
+      "files": {
+        "helper.py": "from hashlib import sha256 as run\nrun=other\n",
+        "app.py": "from helper import run\nrun(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-X-13",
+      "partition": "X",
+      "behavior": "ESM barrel exports imported hashing function",
+      "files": {
+        "src/crypto.mts": "export {createHash as hash} from \"node:crypto\";\n",
+        "src/index.mts": "export {hash} from \"./crypto.mjs\";\n",
+        "src/job.mts": "import {hash} from \"./index.mjs\";\nhash(\"sha256\");\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "src/job.mts",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unsupported-module"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-X-14",
+      "partition": "X",
+      "behavior": "CommonJS separate consumers same helper static site",
+      "files": {
+        "helper.cts": "const c=require(\"node:crypto\");\nmodule.exports.run=(a:string)=>c.createHash(a);\n",
+        "a.cjs": "const {run}=require(\"./helper.cjs\");\nrun(\"sha256\");\n",
+        "b.cjs": "const {run}=require(\"./helper.cjs\");\nrun(\"sha256\");\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "helper.cts",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [
+        "unsupported-module"
+      ],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-X-15",
+      "partition": "X",
+      "behavior": "mixed Python real digest and JS docs only",
+      "files": {
+        "api/main.py": "import hashlib as h\nh.sha256(payload)\n",
+        "web/readme.ts": "// createHash(\"sha256\")\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "api/main.py",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-X-16",
+      "partition": "X",
+      "behavior": "mixed Python text and actual JS operation",
+      "files": {
+        "api/main.py": "# hashlib.sha256(payload)\n",
+        "web/main.ts": "import * as c from \"node:crypto\";\nc.createHash(\"sha512\");\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "web/main.ts",
+          "line": 2,
+          "algorithm": "SHA-512",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-X-17",
+      "partition": "X",
+      "behavior": "mixed valid Python and unrelated JS names",
+      "files": {
+        "api/main.py": "import hashlib as h\nh.sha224(payload)\n",
+        "web/main.ts": "const c=other;\nc.createHash(\"sha224\");\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "api/main.py",
+          "line": 2,
+          "algorithm": "SHA-224",
+          "callee": "hashlib.sha224",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-X-18",
+      "partition": "X",
+      "behavior": "generated declaration file not source operation",
+      "files": {
+        "api/main.py": "import hashlib as h\nh.sha256(payload)\n",
+        "web/generated.d.ts": "declare function hash(value:string):unknown;\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "api/main.py",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {}
+    },
+    {
+      "id": "FIELD-X-19",
+      "partition": "X",
+      "behavior": "ignored docs directory not admitted by CLI",
+      "files": {
+        "src/main.py": "import hashlib as h\nh.sha256(payload)\n",
+        "ignored/sample.py": "import hashlib as h\nh.md5(payload)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "analyzer": "cli",
+        "exclude": [
+          "ignored"
+        ]
+      }
+    },
+    {
+      "id": "FIELD-X-20",
+      "partition": "X",
+      "behavior": "mixed unsupported language plus bounded Python",
+      "files": {
+        "src/main.py": "import hashlib as h\nh.sha256(payload)\n",
+        "other/tool.rb": "# SHA-256\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "requiredEvidence": "bound-static",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "analyzer": "cli",
+        "coverage": "partial"
+      }
+    },
+    {
+      "id": "FIELD-P-01",
+      "partition": "P",
+      "behavior": "cache key digest requests review not blanket migration",
+      "files": {
+        "main.py": "import hashlib as h\ncache_id=h.md5(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "context": "cache-or-identifier",
+        "recommendation": "none-or-review",
+        "no-runtime-credit": true
+      }
+    },
+    {
+      "id": "FIELD-P-02",
+      "partition": "P",
+      "behavior": "validator digest no production readiness claim",
+      "files": {
+        "main.py": "import hashlib as h\nchecksum=h.sha256(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "context": "validation",
+        "recommendation": "none-or-review",
+        "no-runtime-credit": true
+      }
+    },
+    {
+      "id": "FIELD-P-03",
+      "partition": "P",
+      "behavior": "test assertion not deployed operation",
+      "files": {
+        "main.py": "import hashlib as h\nassert h.sha256(data).digest()==expected\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "context": "test-only",
+        "recommendation": "none-or-review",
+        "no-runtime-credit": true
+      }
+    },
+    {
+      "id": "FIELD-P-04",
+      "partition": "P",
+      "behavior": "example code label not production proof",
+      "files": {
+        "main.py": "import hashlib as h\nexample=h.sha1(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "context": "example",
+        "recommendation": "none-or-review",
+        "no-runtime-credit": true
+      }
+    },
+    {
+      "id": "FIELD-P-05",
+      "partition": "P",
+      "behavior": "workload synthetic operation inventory retained",
+      "files": {
+        "main.py": "import hashlib as h\nfor item in workload: h.sha256(item)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "context": "workload",
+        "recommendation": "none-or-review",
+        "no-runtime-credit": true
+      }
+    },
+    {
+      "id": "FIELD-P-06",
+      "partition": "P",
+      "behavior": "HMAC request evidence operation not algorithm replacement",
+      "files": {
+        "main.py": "import hmac as m\nmac=m.new(material,request,\"sha1\")\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "context": "authentication",
+        "recommendation": "none-or-review",
+        "no-runtime-credit": true
+      }
+    },
+    {
+      "id": "FIELD-P-07",
+      "partition": "P",
+      "behavior": "body-local decorated method no runtime execution claim",
+      "files": {
+        "main.py": "import hashlib as h\n@unknown\ndef sample(): return h.sha256(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "context": "unknown",
+        "recommendation": "none-or-review",
+        "no-runtime-credit": true
+      }
+    },
+    {
+      "id": "FIELD-P-08",
+      "partition": "P",
+      "behavior": "import-only capability no migration advice",
+      "files": {
+        "main.py": "import hashlib as h\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "context": "reference",
+        "recommendation": "none-or-review",
+        "no-runtime-credit": true
+      }
+    },
+    {
+      "id": "FIELD-P-09",
+      "partition": "P",
+      "behavior": "configuration digest name no migration",
+      "files": {
+        "main.py": "algorithm=\"sha1\"\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "context": "configuration",
+        "recommendation": "none-or-review",
+        "no-runtime-credit": true
+      }
+    },
+    {
+      "id": "FIELD-P-10",
+      "partition": "P",
+      "behavior": "TODO mentions no concrete advice",
+      "files": {
+        "main.py": "# TODO migrate MD5 to PQC someday\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "context": "comment",
+        "recommendation": "none-or-review",
+        "no-runtime-credit": true
+      }
+    },
+    {
+      "id": "FIELD-P-11",
+      "partition": "P",
+      "behavior": "standalone quoted API not observation",
+      "files": {
+        "main.py": "description=\"hashlib.md5(data)\"\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "context": "text",
+        "recommendation": "none-or-review",
+        "no-runtime-credit": true
+      }
+    },
+    {
+      "id": "FIELD-P-12",
+      "partition": "P",
+      "behavior": "unknown digest selection asks verification",
+      "files": {
+        "main.py": "import hashlib as h\nh.new(chosen,payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "context": "unknown",
+        "recommendation": "none-or-review",
+        "no-runtime-credit": true
+      }
+    },
+    {
+      "id": "FIELD-P-13",
+      "partition": "P",
+      "behavior": "local lookalike must not produce provider recommendation",
+      "files": {
+        "main.py": "class L:\n    def md5(self,x): return x\nL().md5(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "context": "shadowed",
+        "recommendation": "none-or-review",
+        "no-runtime-credit": true
+      }
+    },
+    {
+      "id": "FIELD-P-14",
+      "partition": "P",
+      "behavior": "explicit key-generation evidence not deployment",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import rsa as r\nr.generate_private_key(65537,size)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "context": "static-operation",
+        "recommendation": "none-or-review",
+        "no-runtime-credit": true
+      }
+    },
+    {
+      "id": "FIELD-P-15",
+      "partition": "P",
+      "behavior": "unknown purpose precise label not remediation",
+      "files": {
+        "main.py": "import hashlib as h\nh.md5(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "context": "unknown",
+        "recommendation": "none-or-review",
+        "no-runtime-credit": true
+      }
+    },
+    {
+      "id": "FIELD-P-16",
+      "partition": "P",
+      "behavior": "unavailable parser cannot reduce readiness",
+      "files": {
+        "main.py": "import hashlib as h\nh.sha256(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "context": "unavailable",
+        "recommendation": "none-or-review",
+        "no-runtime-credit": true
+      }
+    },
+    {
+      "id": "FIELD-C-01",
+      "partition": "C",
+      "behavior": "restricted output source canary",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "boundary": "actual-CLI-or-projection"
+      }
+    },
+    {
+      "id": "FIELD-C-02",
+      "partition": "C",
+      "behavior": "restricted output path canary",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "boundary": "actual-CLI-or-projection"
+      }
+    },
+    {
+      "id": "FIELD-C-03",
+      "partition": "C",
+      "behavior": "raw arbitrary symbols excluded",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "boundary": "actual-CLI-or-projection"
+      }
+    },
+    {
+      "id": "FIELD-C-04",
+      "partition": "C",
+      "behavior": "malformed parser error cannot reveal source",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "boundary": "actual-CLI-or-projection"
+      }
+    },
+    {
+      "id": "FIELD-C-05",
+      "partition": "C",
+      "behavior": "missing Python executable explicit receipt",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "boundary": "actual-CLI-or-projection"
+      }
+    },
+    {
+      "id": "FIELD-C-06",
+      "partition": "C",
+      "behavior": "missing JS parser explicit receipt",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "boundary": "actual-CLI-or-projection"
+      }
+    },
+    {
+      "id": "FIELD-C-07",
+      "partition": "C",
+      "behavior": "dropped files do not improve readiness",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "boundary": "actual-CLI-or-projection"
+      }
+    },
+    {
+      "id": "FIELD-C-08",
+      "partition": "C",
+      "behavior": "excluded paths remain private",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "boundary": "actual-CLI-or-projection"
+      }
+    },
+    {
+      "id": "FIELD-C-09",
+      "partition": "C",
+      "behavior": "Unicode path and spaces",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "boundary": "actual-CLI-or-projection"
+      }
+    },
+    {
+      "id": "FIELD-C-10",
+      "partition": "C",
+      "behavior": "same input deterministic restricted export",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "boundary": "actual-CLI-or-projection"
+      }
+    },
+    {
+      "id": "FIELD-C-11",
+      "partition": "C",
+      "behavior": "invalid output path rejected",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "boundary": "actual-CLI-or-projection"
+      }
+    },
+    {
+      "id": "FIELD-C-12",
+      "partition": "C",
+      "behavior": "local-to-restricted comparison no approval continuity",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "boundary": "actual-CLI-or-projection"
+      }
+    },
+    {
+      "id": "FIELD-E-01",
+      "partition": "E",
+      "behavior": "duplicate source digest does not double count",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "consumer": "actual-evaluator-or-reviewer"
+      }
+    },
+    {
+      "id": "FIELD-E-02",
+      "partition": "E",
+      "behavior": "duplicate candidate ID rejected",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "consumer": "actual-evaluator-or-reviewer"
+      }
+    },
+    {
+      "id": "FIELD-E-03",
+      "partition": "E",
+      "behavior": "two expected sites one finding cannot satisfy both",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "consumer": "actual-evaluator-or-reviewer"
+      }
+    },
+    {
+      "id": "FIELD-E-04",
+      "partition": "E",
+      "behavior": "empty queue rejected against declared membership",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "consumer": "actual-evaluator-or-reviewer"
+      }
+    },
+    {
+      "id": "FIELD-E-05",
+      "partition": "E",
+      "behavior": "missing label rejected",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "consumer": "actual-evaluator-or-reviewer"
+      }
+    },
+    {
+      "id": "FIELD-E-06",
+      "partition": "E",
+      "behavior": "contradictory exact and relaxed metrics rejected",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "consumer": "actual-evaluator-or-reviewer"
+      }
+    },
+    {
+      "id": "FIELD-E-07",
+      "partition": "E",
+      "behavior": "wrong project identity rejected",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "consumer": "actual-evaluator-or-reviewer"
+      }
+    },
+    {
+      "id": "FIELD-E-08",
+      "partition": "E",
+      "behavior": "stale digest rejected",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "consumer": "actual-evaluator-or-reviewer"
+      }
+    },
+    {
+      "id": "FIELD-E-09",
+      "partition": "E",
+      "behavior": "missing capability is unavailable not pass",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "consumer": "actual-evaluator-or-reviewer"
+      }
+    },
+    {
+      "id": "FIELD-E-10",
+      "partition": "E",
+      "behavior": "zero-exit partial receipt not green",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "consumer": "actual-evaluator-or-reviewer"
+      }
+    },
+    {
+      "id": "FIELD-E-11",
+      "partition": "E",
+      "behavior": "changed reference identity rejected",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "consumer": "actual-evaluator-or-reviewer"
+      }
+    },
+    {
+      "id": "FIELD-E-12",
+      "partition": "E",
+      "behavior": "one-to-one duplicate site extras counted",
+      "files": {},
+      "expectedFacts": [],
+      "cardinality": 0,
+      "requiredEvidence": "actual-product-consumer",
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ],
+      "requirements": {
+        "consumer": "actual-evaluator-or-reviewer"
+      }
+    }
+  ],
+  "mini_projects": [
+    {
+      "id": "FIELD-MINI-01",
+      "parent": "FIELD-PY-17",
+      "files": {
+        "main.py": "import hashlib as h\nclass DigestJob:\n    def produce(self,data):\n        return h.sha512(data)\n",
+        "aux/notes.py": "# unrelated inert module\n",
+        "aux/__init__.py": ""
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 4,
+          "algorithm": "SHA-512",
+          "callee": "hashlib.sha512",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [
+        "unsupported-method-body"
+      ],
+      "requirements": {},
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-MINI-02",
+      "parent": "FIELD-PY-18",
+      "files": {
+        "main.py": "import hashlib as h\nclass DigestJob:\n    @unreviewed\n    def produce(self,data):\n        return h.sha256(data)\n",
+        "aux/notes.py": "# unrelated inert module\n",
+        "aux/__init__.py": ""
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 5,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [
+        "unsupported-decorator"
+      ],
+      "requirements": {},
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-MINI-03",
+      "parent": "FIELD-PY-22",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric import rsa as r\ndef prepare():\n    return r.generate_private_key(public_exponent=65537,key_size=size)\n",
+        "aux/notes.py": "# unrelated inert module\n",
+        "aux/__init__.py": ""
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 3,
+          "algorithm": "RSA key generation",
+          "callee": "cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key",
+          "role": "key-generation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "requirements": {},
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-MINI-04",
+      "parent": "FIELD-PY-25",
+      "files": {
+        "main.py": "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey as SigningType\nSigningType.generate()\n",
+        "aux/notes.py": "# unrelated inert module\n",
+        "aux/__init__.py": ""
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "algorithm": "Ed25519",
+          "callee": "cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.generate",
+          "role": "key-generation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "requirements": {},
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-MINI-05",
+      "parent": "FIELD-PY-27",
+      "files": {
+        "main.py": "import hashlib as h\nh.pbkdf2_hmac(\"sha256\",material,salt,rounds)\n",
+        "aux/notes.py": "# unrelated inert module\n",
+        "aux/__init__.py": ""
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "algorithm": "PBKDF2 API",
+          "callee": "hashlib.pbkdf2_hmac",
+          "role": "key-derivation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "requirements": {},
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-MINI-06",
+      "parent": "FIELD-PY-28",
+      "files": {
+        "main.py": "import hashlib as h\nh.scrypt(material,salt=salt,n=cost,r=block,p=parallel)\n",
+        "aux/notes.py": "# unrelated inert module\n",
+        "aux/__init__.py": ""
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "algorithm": "scrypt API",
+          "callee": "hashlib.scrypt",
+          "role": "key-derivation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "requirements": {},
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-MINI-07",
+      "parent": "FIELD-JS-01",
+      "files": {
+        "main.ts": "import {createHash as makeDigest} from \"node:crypto\";\nmakeDigest(\"sha256\");\n",
+        "aux/notes.ts": "// unrelated inert module\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "requirements": {},
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-MINI-08",
+      "parent": "FIELD-JS-03",
+      "files": {
+        "main.cjs": "const {createHash: make}=require(\"node:crypto\");\nmake(\"sha512\");\n",
+        "aux/notes.ts": "// unrelated inert module\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.cjs",
+          "line": 2,
+          "algorithm": "SHA-512",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "requirements": {},
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-MINI-09",
+      "parent": "FIELD-JS-17",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nfunction run(a:string){return c.createHash(a);}\nrun(\"sha256\");\n",
+        "aux/notes.ts": "// unrelated inert module\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "requirements": {},
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-MINI-10",
+      "parent": "FIELD-JS-21",
+      "files": {
+        "main.ts": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"rsa\",options);\n",
+        "aux/notes.ts": "// unrelated inert module\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "algorithm": "RSA key generation",
+          "callee": "node:crypto.generateKeyPairSync",
+          "role": "key-generation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "requirements": {},
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-MINI-11",
+      "parent": "FIELD-JS-27",
+      "files": {
+        "main.ts": "import {scrypt} from \"node:crypto\";\nimport {promisify} from \"node:util\";\nconst run=promisify(scrypt);\nrun(material,salt,size);\n",
+        "aux/notes.ts": "// unrelated inert module\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.ts",
+          "line": 4,
+          "algorithm": "scrypt API",
+          "callee": "node:crypto.scrypt",
+          "role": "key-derivation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [
+        "unsupported-promise-flow"
+      ],
+      "requirements": {},
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-MINI-12",
+      "parent": "FIELD-JS-29",
+      "files": {
+        "main.d.ts": "declare function createHash(name:string):unknown;\n",
+        "aux/notes.ts": "// unrelated inert module\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "allowedAbstentions": [],
+      "requirements": {},
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-MINI-13",
+      "parent": "FIELD-X-01",
+      "files": {
+        "pkg/__init__.py": "",
+        "pkg/digest.py": "from hashlib import sha256 as digest\n",
+        "pkg/worker.py": "from .digest import digest\nvalue=digest(payload)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "pkg/worker.py",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "requirements": {},
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-MINI-14",
+      "parent": "FIELD-X-03",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem\nKey=mlkem.MLKEM768PrivateKey\n",
+        "src/entry.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "src/entry.py",
+          "line": 2,
+          "algorithm": "ML-KEM-768",
+          "callee": "python-cryptography",
+          "role": "key-generation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "requirements": {
+        "analyzer": "pq",
+        "projectRoots": [
+          "src"
+        ]
+      },
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-MINI-15",
+      "parent": "FIELD-X-06",
+      "files": {
+        "hashlib/__init__.py": "def sha256(data):return data\n",
+        "app.py": "from hashlib import sha256\nsha256(payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "allowedAbstentions": [],
+      "requirements": {},
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-MINI-16",
+      "parent": "FIELD-X-13",
+      "files": {
+        "src/crypto.mts": "export {createHash as hash} from \"node:crypto\";\n",
+        "src/index.mts": "export {hash} from \"./crypto.mjs\";\n",
+        "src/job.mts": "import {hash} from \"./index.mjs\";\nhash(\"sha256\");\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "src/job.mts",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [
+        "unsupported-module"
+      ],
+      "requirements": {},
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-MINI-17",
+      "parent": "FIELD-X-15",
+      "files": {
+        "api/main.py": "import hashlib as h\nh.sha256(payload)\n",
+        "web/readme.ts": "// createHash(\"sha256\")\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "api/main.py",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "requirements": {},
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-MINI-18",
+      "parent": "FIELD-X-17",
+      "files": {
+        "api/main.py": "import hashlib as h\nh.sha224(payload)\n",
+        "web/main.ts": "const c=other;\nc.createHash(\"sha224\");\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "api/main.py",
+          "line": 2,
+          "algorithm": "SHA-224",
+          "callee": "hashlib.sha224",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "requirements": {},
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": "FIELD-V-01",
+      "parent": "FIELD-PY-01",
+      "seed": 41001,
+      "transform": "rename alias h to z preserving import binding",
+      "files": {
+        "main.py": "import hashlib as z\nlabel=z.sha256(payload, usedforsecurity=False)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-V-02",
+      "parent": "FIELD-PY-05",
+      "seed": 41002,
+      "transform": "reorder independent imports",
+      "files": {
+        "main.py": "from hashlib import sha1 as digest\nfrom hmac import new as mac\nmac(material,message,digestmod=digest)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 3,
+          "algorithm": "HMAC-SHA1",
+          "callee": "hmac.new",
+          "role": "mac",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-V-03",
+      "parent": "FIELD-PY-14",
+      "seed": 41003,
+      "transform": "insert inert comment before call",
+      "files": {
+        "main.py": "import hashlib as h\nif flag: selected=\"sha256\"\nelse: selected=\"sha256\"\n# inert\nh.new(selected,payload)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 5,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.new",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-V-04",
+      "parent": "FIELD-X-03",
+      "seed": 41004,
+      "transform": "relocate source prefix and adjust explicit root",
+      "files": {
+        "pkgsrc/pkg/__init__.py": "",
+        "pkgsrc/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem\nKey=mlkem.MLKEM768PrivateKey\n",
+        "pkgsrc/entry.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "pkgsrc/entry.py",
+          "line": 2,
+          "algorithm": "ML-KEM-768",
+          "callee": "python-cryptography",
+          "role": "key-generation",
+          "evidence": "bound-static"
+        }
+      ],
+      "requirements": {
+        "analyzer": "pq",
+        "projectRoots": [
+          "pkgsrc"
+        ]
+      },
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-V-05",
+      "parent": "FIELD-X-01",
+      "seed": 41005,
+      "transform": "consistent package directory relocation",
+      "files": {
+        "moved/__init__.py": "",
+        "moved/digest.py": "from hashlib import sha256 as digest\n",
+        "moved/worker.py": "from .digest import digest\nvalue=digest(payload)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "moved/worker.py",
+          "line": 2,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-V-06",
+      "parent": "FIELD-PY-02",
+      "seed": 41006,
+      "transform": "introduce redundant local binding",
+      "files": {
+        "main.py": "from hashlib import sha512 as original\ncopy=original\nredundant=copy\nvalue=redundant(payload)\n"
+      },
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 4,
+          "algorithm": "SHA-512",
+          "callee": "hashlib.sha512",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-V-07",
+      "parent": "FIELD-PY-01",
+      "seed": 41007,
+      "transform": "shadow provider before call",
+      "files": {
+        "main.py": "import hashlib as h\nh=other\nlabel=h.sha256(payload, usedforsecurity=False)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-V-08",
+      "parent": "FIELD-PY-14",
+      "seed": 41008,
+      "transform": "conflicting branch alias",
+      "files": {
+        "main.py": "import hashlib as h\nif flag: selected=\"sha256\"\nelse: selected=\"sha512\"\nh.new(selected,payload)\n"
+      },
+      "expectedFacts": [],
+      "cardinality": 0,
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "FIELD-V-09",
+      "parent": "FIELD-X-03",
+      "seed": 41009,
+      "transform": "remove explicit source root",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem\nKey=mlkem.MLKEM768PrivateKey\n",
+        "src/entry.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "expectedFacts": [],
+      "requirements": {
+        "analyzer": "pq"
+      },
+      "cardinality": 0,
+      "allowedAbstentions": [],
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    }
+  ]
+}

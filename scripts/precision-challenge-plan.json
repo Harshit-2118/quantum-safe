@@ -1,0 +1,771 @@
+{
+  "version": 1,
+  "profile": "precision-xl-internal-development",
+  "preregistered": true,
+  "matchingPolicy": "Expected exact operational multiset by path, original one-based UTF16 call-start line+column, normalized family, bound callable and role. Compare semantic key without column separately from display; extra/missing rows fail. Unknown/unsupported abstentions never counted as true negatives; absent parser skipped even for negative oracle. No runtime evidence or recommendation credit. All source strings inert authored development snippets. No predictions inspected before seal.",
+  "cases": [
+    {
+      "id": "PREC-PYTHON-01",
+      "language": "python",
+      "behavior": "regex anchor differs from qualified digest call",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\nresult = d.sha256(payload)\n",
+          "sha256": "ae81a2a648fd2acf0ef6538cbd1bda3776563d22360b2fa344460a67aa997c51"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-02",
+      "language": "python",
+      "behavior": "multiline native hash factory call starts before algorithm string",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\nvalue = d.new(\n    \"sha512\",\n    payload,\n)\n",
+          "sha256": "606c934f50e481d69b51625b11474b7aa93245802a25b544e5d7581b7d34a4f6"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-03",
+      "language": "python",
+      "behavior": "astral prefix preserves UTF-16 call start",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\ntag=\"🧭\"; result=d.sha224(payload)\n",
+          "sha256": "6738bbd3176fdf9b84abc35fca5fcb0eb61e2df1e09da8aa6d3442d3453ba126"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-04",
+      "language": "python",
+      "behavior": "tab indentation is one source code unit",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\nif flag:\n\tvalue=d.sha512(payload)\n",
+          "sha256": "6386a1b0d4aec5510d801b3fa5ed83d9940e44a2a37e7451e778366fedbf90e5"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-05",
+      "language": "python",
+      "behavior": "CRLF does not change line-column semantics",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\r\n  # comment\r\nvalue=d.sha1(payload)\r\n",
+          "sha256": "f85ac1749ca5aa64857d019d5e18609e03eb148f0f5058dd36b6cd6d2ca9b44e"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-06",
+      "language": "python",
+      "behavior": "nested call anchored to inner qualified call",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\nconsume(d.sha256(payload))\n",
+          "sha256": "c4ac2c9bc889c4662131ccb0d3253d8e8d98a1c98e4d5f6da20b2402ebbdca53"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-07",
+      "language": "python",
+      "behavior": "two same-line digest invocations have distinct starts",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\na=d.sha256(x); b=d.sha256(y)\n",
+          "sha256": "c072599c0c8d6d42bb8414e472603fe1eac668f76d6f677a99ce400438c40e71"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-08",
+      "language": "python",
+      "behavior": "method alias invocation starts at local alias not import",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\nfn=d.sha224\nresult=fn(payload)\n",
+          "sha256": "a0e446e6c42d26b2b93344a2745c8971a5ecb19b53dd9d8acdad1be46eacacf5"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-09",
+      "language": "python",
+      "behavior": "digest function imported name shadows unrelated variable only",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "from hashlib import sha384 as hash_fn\nsha384=other\nhash_fn(payload)\n",
+          "sha256": "9745d4c99afc59056a5cefb121f0f68ece633f0a5ec17764b8bbbb3719915994"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-10",
+      "language": "python",
+      "behavior": "late rebinding local alias removes authority",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\nfn=d.sha256\nfn=unknown\nfn(payload)\n",
+          "sha256": "e2ea362e6d9b70f0e25c2a3f928c64b36abffcb1e2aeac3c06b32d5fa60d60dd"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-11",
+      "language": "python",
+      "behavior": "namespace reassignment before digest call",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\nd=other\nd.sha256(payload)\n",
+          "sha256": "54c205bbbb63f8ba1f93b6152cdeb686ee6f3f6be473b9645aa92a14c1c6104a"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-12",
+      "language": "python",
+      "behavior": "function-local assignment shadows earlier global use",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\ndef work():\n    result=d.sha256(payload)\n    d=other\n    return result\n",
+          "sha256": "5243e4d0b78ed52c0c8e62b8f12f57ff83d47ed6f83c863f1497ce3b2444ee04"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-13",
+      "language": "python",
+      "behavior": "nested lexical scope parameter named provider",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\ndef outer():\n    def inner(d): return d.sha256(payload)\n    return inner(other)\n",
+          "sha256": "256748ffa4cf16c1086aaddfd2fe028e6971373ff090ead75030d70a6c84e4fd"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-14",
+      "language": "python",
+      "behavior": "unrelated fake hashlib module local package",
+      "files": [
+        {
+          "path": "consumer.py",
+          "source": "import hashlib\nhashlib.new(\"sha256\",payload)\n",
+          "sha256": "10a0c716fdaadcf60aee7291a72f2218d9112394318cedd73b19e94ace3489d3"
+        },
+        {
+          "path": "hashlib.py",
+          "source": "def new(name,data): return data\n",
+          "sha256": "06dc6428f4382abd448fbaa24b2b4efe96f19b9393b3cc78483cfa7358a8dbc9"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-15",
+      "language": "python",
+      "behavior": "ambiguous branch digest family",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\nselected=\"sha256\" if condition else \"sha512\"\nd.new(selected,payload)\n",
+          "sha256": "533d7c88ca920f435045587811280ec538ec8ab60791ea1045e36ac506807fbb"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-16",
+      "language": "python",
+      "behavior": "dynamic getattr name unproven",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\nfn=getattr(d,method)\nfn(payload)\n",
+          "sha256": "5a753f12e289a18c86a221a3f3c4ee784767262498307a15e255f7bc1eeff670"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-17",
+      "language": "python",
+      "behavior": "unsupported computed option spread not literal selection",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\nd.new(**opts)\n",
+          "sha256": "b25e007a9e7c2cd8ffd5f1671496e112d0541d62e91e833407399b2b1aeee7f9"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-18",
+      "language": "python",
+      "behavior": "HMAC role does not collapse into digest",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hmac as m\nfrom hashlib import sha256 as h\nvalue=m.new(material,message,digestmod=h)\n",
+          "sha256": "ba1351813a0437e00b56076326f43313d1ab98881652a6871ac5d983faf2f7ad"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-19",
+      "language": "python",
+      "behavior": "HMAC multiline role and call start",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hmac as m\nvalue=m.new(\n    material, message,\n    \"sha512\",\n)\n",
+          "sha256": "8d899a25b40a28c8727a5d5726fb0e7d7265de5b9d6118ad95558efdbd35c960"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-20",
+      "language": "python",
+      "behavior": "HMAC lookalike class no upstream binding",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "class Fake:\n    def new(self,material,message,digestmod): return None\nm=Fake()\nm.new(material,message,\"sha256\")\n",
+          "sha256": "928724c66a6b38ad88e3139174a913e0f31067486cf9b3037aa0194890c08a7c"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-21",
+      "language": "python",
+      "behavior": "reference/import text alone not a bound operation",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\ndescription=\"d.sha256(payload)\"\n# d.sha256(payload)\nfn=d.sha256\n",
+          "sha256": "c8e08ff37b11f650819a5f51814f01da12b7e43491328025fd39c7569eed7b97"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-22",
+      "language": "python",
+      "behavior": "RSA key-generation role static presence not runtime",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "from cryptography.hazmat.primitives.asymmetric import rsa as r\ndef fixture():\n    return r.generate_private_key(public_exponent=exp,key_size=bits)\n",
+          "sha256": "1ed295bfa49905111670a3d2ca599a3f7b4732035a503ae65496d39e96dbd8b0"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-23",
+      "language": "python",
+      "behavior": "RSA local lookalike no exact provider",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "class R:\n    def generate_private_key(self,**kw): return None\nr=R()\nr.generate_private_key(public_exponent=exp,key_size=bits)\n",
+          "sha256": "f948f0758d722516917ea1dafad2320940f5490973f4775b860d5fffb9b4c4fe"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-24",
+      "language": "python",
+      "behavior": "decorated direct digest body observed not executed",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\nclass Example:\n    @opaque\n    def check(self):\n        return d.sha256(payload)\n",
+          "sha256": "ce3c423613439a2ac30f5ef831d4708c6d60692d8b4f28910e24ba583af947b0"
+        }
+      ],
+      "notes": "Only static body occurrence; no invocation or purpose claim."
+    },
+    {
+      "id": "PREC-PYTHON-25",
+      "language": "python",
+      "behavior": "decorated shadow argument no definite operation",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\nclass Example:\n    @opaque\n    def check(self,d):\n        return d.sha256(payload)\n",
+          "sha256": "2491004aac17d7befc89f6cee728aed2faa7a36415d11d16256fa239d24f56bc"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-26",
+      "language": "python",
+      "behavior": "nested package re-export and multiline call",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "from pkg import digest\nvalue=digest(\n    payload\n)\n",
+          "sha256": "403072a662992a9025e23493699165cf4b4ff1066dcf990b4a8f2c89242f7ea4"
+        },
+        {
+          "path": "pkg/__init__.py",
+          "source": "from .util import digest\n",
+          "sha256": "e0ae53cfeed7d47ee67aba3a7fcd2c32d32bf05aad96c78ee27fe6511637cb83"
+        },
+        {
+          "path": "pkg/util.py",
+          "source": "from hashlib import sha512 as digest\n",
+          "sha256": "540eacf6ad75055d8cc73000e4d0df235e33ee4b87cdd8fa0fd9f35793754743"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-27",
+      "language": "python",
+      "behavior": "unsupported lambda whose parameter shadows provider",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\nf=lambda d: d.sha256(payload)\n",
+          "sha256": "61b41dc41fde214369a96bdd31165dc5a908d8c3d7b150e1c319b4ff86639da3"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-PYTHON-28",
+      "language": "python",
+      "behavior": "malformed source unavailable semantics not negative",
+      "files": [
+        {
+          "path": "main.py",
+          "source": "import hashlib as d\nd.sha256(\n",
+          "sha256": "7ee0e764f5f75d573b2ae66aa4864a7295c64e9ce0d0816c807cf9694ca54d17"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-01",
+      "language": "javascript",
+      "behavior": "named alias createHash call begins at alias",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import {createHash as digest} from \"node:crypto\";\nconst x=digest(\"sha256\");\n",
+          "sha256": "1f8ee8b7ad05a9305d6998d025bf79fddd9ed6399de9e3f8f9f8b81c5685f530"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-02",
+      "language": "javascript",
+      "behavior": "namespace multiline hash factory call start",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import * as c from \"node:crypto\";\nconst x=c.createHash(\n  \"sha512\"\n);\n",
+          "sha256": "88ba457c34f47c9cd6bfddfe4170da3c3d9669c886186d7a24b86c892e9b862d"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-03",
+      "language": "javascript",
+      "behavior": "astral and Unicode prefix coordinate",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import * as c from \"node:crypto\";\nconst tag=\"🧭\"; const x=c.createHash(\"sha224\");\n",
+          "sha256": "b9f85e2e079762f0c390bd749e410820f7ebffb312c6abf2ba87ba31c1a54fdf"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-04",
+      "language": "javascript",
+      "behavior": "CRLF and tab call position",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import * as c from \"node:crypto\";\r\nif (flag) {\r\n\tc.createHash(\"sha1\");\r\n}\r\n",
+          "sha256": "5b008f209e509486e763aac76f89f3a425260fb020eb3815246068ad01feecd4"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-05",
+      "language": "javascript",
+      "behavior": "nested hash invocation in caller expression",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import * as c from \"node:crypto\";\nconsume(c.createHash(\"sha256\"));\n",
+          "sha256": "3bf30dc87af96447cdf28a0c78eaf25f1e55a2333c26e93fe04960d3e4117827"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-06",
+      "language": "javascript",
+      "behavior": "same-line separate bound operations",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import * as c from \"node:crypto\";\nconst a=c.createHash(\"sha512\"); const b=c.createHash(\"sha512\");\n",
+          "sha256": "27c472cc3ce72af3bc7bc1fdf869c545613356ea2d7fa5e582b6aeeabd548674"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-07",
+      "language": "javascript",
+      "behavior": "HMAC SHA256 role not digest",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import * as c from \"node:crypto\";\nconst mac=c.createHmac(\"sha256\",material);\n",
+          "sha256": "2f17ae54da66292947c0bbcf36cc33fcfcfdfc3ff1e9f1bea49149a392bb0e5a"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-08",
+      "language": "javascript",
+      "behavior": "HMAC multiline and role",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import * as c from \"node:crypto\";\nconst mac=c.createHmac(\n  \"sha512\",\n  material\n);\n",
+          "sha256": "952361987b755992c777062348448c225ec08755269d15a63e7d41282a0834e5"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-09",
+      "language": "javascript",
+      "behavior": "createVerify concrete operation role not sign",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import * as c from \"node:crypto\";\nconst v=c.createVerify(\"RSA-SHA256\");\n",
+          "sha256": "1c0996e696d5212f47a9bf15e64a86a07e6f7eb20fa0131da878834348144ee4"
+        }
+      ],
+      "notes": "Family normalization may be explicit in product; role must stay verification, never signing."
+    },
+    {
+      "id": "PREC-JAVASCRIPT-10",
+      "language": "javascript",
+      "behavior": "createSign counterpart",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import * as c from \"node:crypto\";\nconst s=c.createSign(\"RSA-SHA256\");\n",
+          "sha256": "bdbf90d4b550e70b8d723155443c349fa5d82ac78507a0bf9bb150c197ee7400"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-11",
+      "language": "javascript",
+      "behavior": "unknown sign parameter no concrete family",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import * as c from \"node:crypto\";\nc.sign(null,data,keyHandle);\n",
+          "sha256": "e8f85fe5febe1f24b1b1077d5b5d99ac44799fccc4cc7c3faa117ddf136d79c7"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-12",
+      "language": "javascript",
+      "behavior": "WebCrypto digest native global static evidence only",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "globalThis.crypto.subtle.digest(\"SHA-256\", payload);\n",
+          "sha256": "d57f54f717775c6e04420418a3e936101febf92c9e3a029eed1b11e31e51475e"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-13",
+      "language": "javascript",
+      "behavior": "WebCrypto bare global shadowed parameter",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "function inspect(crypto:any){ return crypto.subtle.digest(\"SHA-256\",payload); }\n",
+          "sha256": "8221573cc44c7c49865c9db112b5d9517064c70d67172592af62bc70116685e0"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-14",
+      "language": "javascript",
+      "behavior": "local globalThis binding shadows intrinsic global",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "const globalThis={crypto:{subtle:other}};\nglobalThis.crypto.subtle.digest(\"SHA-256\",payload);\n",
+          "sha256": "c4daa6b6eb2be0fe703d29ef34aefeffb240bf7130c30ece87a2fb2b241fcff3"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-15",
+      "language": "javascript",
+      "behavior": "same method name imported unrelated provider",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import {createHmac as mac} from \"other\";\nmac(\"sha512\",material);\n",
+          "sha256": "56b5311c01121bb56349093b947b9ed2ac880273a7be8a4185e29b4ea4baf9b2"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-16",
+      "language": "javascript",
+      "behavior": "CommonJS require shadowed locally",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "function f(require:any){const c=require(\"node:crypto\"); c.createHash(\"sha1\");}\n",
+          "sha256": "3928dfee5a2d0bb588b3791c7a65b0fb67c20f287216e69f91af4330ee9d71aa"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-17",
+      "language": "javascript",
+      "behavior": "type declaration and quoted API no operation",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import type {createHash} from \"node:crypto\";\nconst s=\"createHash(sha256)\";\n",
+          "sha256": "b41c57b2f8bfdf55b70f6bfe7fcc4c3a7c0cfd2e2da598b4a756a52a69e449bc"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-18",
+      "language": "javascript",
+      "behavior": "mutable alias overwritten before use",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import * as c from \"node:crypto\";\nlet fn=c.createHash; fn=other; fn(\"sha224\");\n",
+          "sha256": "9c1fb39a701fb2347207257c98e352681de43213281a29c37548686dcae99ed9"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-19",
+      "language": "javascript",
+      "behavior": "computed method name unknown",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import * as c from \"node:crypto\";\nc[method](\"sha256\");\n",
+          "sha256": "50f9490093efb31bdbf33ee88c140371e73fc4b5a731c0ac7192ffdf9fff0904"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-20",
+      "language": "javascript",
+      "behavior": "branch-selected ambiguous digest algorithm",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import * as c from \"node:crypto\";\nconst a=condition?\"sha256\":\"sha512\";\nc.createHash(a);\n",
+          "sha256": "e66cf370fb14b5c7966c0dc4f0889e19128fa4c725df543ed2df6787137e37ee"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-21",
+      "language": "javascript",
+      "behavior": "imported source barrel extension mapping .mts",
+      "files": [
+        {
+          "path": "lib.mts",
+          "source": "export {createHash as digest} from \"node:crypto\";\n",
+          "sha256": "55b942e884e55bdadcf59313d52932056457249f48630b9e347609da54d3e1ef"
+        },
+        {
+          "path": "main.ts",
+          "source": "import {digest} from \"./lib.mjs\";\ndigest(\"sha512\");\n",
+          "sha256": "24e456be0c64a9760c7fd6b2cd16775eb20136b52da7d72cbedd9424069c1717"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-22",
+      "language": "javascript",
+      "behavior": "local barrel unrelated provider same name",
+      "files": [
+        {
+          "path": "lib.ts",
+          "source": "export const digest=other;\n",
+          "sha256": "1164561642b98970340d3b84969a37be5fe9bfb6a673306a1ded1512ae68a7ac"
+        },
+        {
+          "path": "main.ts",
+          "source": "import {digest} from \"./lib\";\ndigest(\"sha512\");\n",
+          "sha256": "e8a3d3dcd18a9190d2d4a0633696680af72f18c2e61ddb994f755660d8ae0400"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-23",
+      "language": "javascript",
+      "behavior": "CommonJS explicit exported provider alias",
+      "files": [
+        {
+          "path": "lib.cjs",
+          "source": "const c=require(\"node:crypto\");\nmodule.exports.digest=c.createHash;\n",
+          "sha256": "cb7f96ad5ef7c01e4016be49571d8fe309e45ba9294c07658cdcc80e03de4305"
+        },
+        {
+          "path": "main.cjs",
+          "source": "const {digest}=require(\"./lib.cjs\");\ndigest(\"sha256\");\n",
+          "sha256": "578f1e2561ee562dd3631ff3a48453b5cf6eab33c753aa7fb5d2f41bcc6f609b"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-24",
+      "language": "javascript",
+      "behavior": "CommonJS mutated export unknown",
+      "files": [
+        {
+          "path": "lib.cjs",
+          "source": "const c=require(\"node:crypto\");\nmodule.exports.digest=c.createHash;\nmodule.exports.digest=other;\n",
+          "sha256": "1fbdd8807d720a79a14600658eca3e8d8731fce0fdc610177b41664c95685614"
+        },
+        {
+          "path": "main.cjs",
+          "source": "const {digest}=require(\"./lib.cjs\");\ndigest(\"sha256\");\n",
+          "sha256": "578f1e2561ee562dd3631ff3a48453b5cf6eab33c753aa7fb5d2f41bcc6f609b"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-25",
+      "language": "javascript",
+      "behavior": "wrapper with constant argument retains role",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import * as c from \"node:crypto\";\nfunction digest(a:string){return c.createHash(a);}\ndigest(\"sha224\");\n",
+          "sha256": "a1fc84f673c1a2e2d2a5d1ea94d5fc14cd6af00c13dfc9f2364f2518c23f0215"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-26",
+      "language": "javascript",
+      "behavior": "two conflicting wrapper callers one body cannot fabricate definite",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import * as c from \"node:crypto\";\nfunction digest(a:string){return c.createHash(a);}\ndigest(\"sha224\"); digest(\"sha512\");\n",
+          "sha256": "602d0f7ab2dfa3fe93aefb6314380e63f4d60c2ac5a1bcdb85f04ceacdd1b5ba"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-27",
+      "language": "javascript",
+      "behavior": "unavailable Promise receiver does not establish key role",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import * as c from \"node:crypto\";\nload().then(x=>c.sign(null,payload,x));\n",
+          "sha256": "1c5c3b20d7833268d733183c3a03dd7038fbdad9b277c3f986e2847665fc1d5f"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "PREC-JAVASCRIPT-28",
+      "language": "javascript",
+      "behavior": "malformed TS source cannot count negative",
+      "files": [
+        {
+          "path": "main.ts",
+          "source": "import * as c from \"node:crypto\";\nc.createHash(\n",
+          "sha256": "fb14f01e84315b347342a0a408877f7c48fb4bd255f90ac8c255f6aac0e4a8a8"
+        }
+      ],
+      "notes": ""
+    }
+  ]
+}

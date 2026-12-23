@@ -1,0 +1,789 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://quantumsafe.invalid/schemas/source-tls-1.0.schema.json",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "tls-source-1"
+    },
+    "evidenceKind": {
+      "const": "static-configuration"
+    },
+    "scope": {
+      "enum": [
+        "local-project",
+        "web-upload"
+      ]
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "python": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "enum": [
+                "bounded",
+                "partial",
+                "not-inspected"
+              ]
+            },
+            "inputs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "input-omitted",
+                  "input-budget",
+                  "parser-not-enabled",
+                  "analysis-failed",
+                  "bounded-analysis",
+                  "web-upload-only"
+                ]
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "mode",
+            "inputs",
+            "reasons"
+          ],
+          "additionalProperties": false
+        },
+        "node": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "enum": [
+                "bounded",
+                "partial",
+                "not-inspected"
+              ]
+            },
+            "inputs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "input-omitted",
+                  "input-budget",
+                  "parser-not-enabled",
+                  "analysis-failed",
+                  "bounded-analysis",
+                  "web-upload-only"
+                ]
+              },
+              "minItems": 0,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "mode",
+            "inputs",
+            "reasons"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "python",
+        "node"
+      ],
+      "additionalProperties": false
+    },
+    "boundaries": {
+      "type": "object",
+      "properties": {
+        "providerCapability": {
+          "const": "not-assessed"
+        },
+        "observedNegotiation": {
+          "const": "not-observed"
+        },
+        "hostnameValidation": {
+          "const": "not-observed"
+        },
+        "certificateAttribution": {
+          "const": "not-observed"
+        },
+        "deploymentProof": {
+          "const": "not-observed"
+        },
+        "readinessCredit": {
+          "const": "none"
+        }
+      },
+      "required": [
+        "providerCapability",
+        "observedNegotiation",
+        "hostnameValidation",
+        "certificateAttribution",
+        "deploymentProof",
+        "readinessCredit"
+      ],
+      "additionalProperties": false
+    },
+    "projectGraph": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "tls-project-1"
+        },
+        "inputs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "python": {
+          "type": "object",
+          "properties": {
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "minItems": 0,
+              "maxItems": 128,
+              "uniqueItems": true
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "local-missing",
+                  "local-ambiguous",
+                  "local-unsupported",
+                  "parse-failure",
+                  "graph-budget",
+                  "cycle"
+                ]
+              },
+              "minItems": 0,
+              "maxItems": 6,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "members",
+            "reasons"
+          ],
+          "additionalProperties": false
+        },
+        "node": {
+          "type": "object",
+          "properties": {
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "minItems": 0,
+              "maxItems": 64,
+              "uniqueItems": true
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "local-missing",
+                  "local-ambiguous",
+                  "local-unsupported",
+                  "parse-failure",
+                  "graph-budget",
+                  "cycle"
+                ]
+              },
+              "minItems": 0,
+              "maxItems": 6,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "members",
+            "reasons"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "inputs",
+        "python",
+        "node"
+      ],
+      "additionalProperties": false
+    },
+    "admission": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "tls-admission-1"
+        },
+        "python": {
+          "type": "object",
+          "properties": {
+            "discovered": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "eligible": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "admitted": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 128
+            },
+            "parsed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "analyzed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "unsupported": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "skipped": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "notParsed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "notAnalyzed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "input-omitted",
+                  "input-budget",
+                  "parser-not-enabled",
+                  "analysis-failed",
+                  "bounded-analysis"
+                ]
+              },
+              "minItems": 0,
+              "uniqueItems": true,
+              "maxItems": 5
+            }
+          },
+          "required": [
+            "discovered",
+            "eligible",
+            "admitted",
+            "parsed",
+            "analyzed",
+            "unsupported",
+            "skipped",
+            "failed",
+            "notParsed",
+            "notAnalyzed",
+            "reasons"
+          ],
+          "additionalProperties": false
+        },
+        "node": {
+          "type": "object",
+          "properties": {
+            "discovered": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "eligible": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "admitted": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 64
+            },
+            "parsed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "analyzed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "unsupported": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "skipped": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "notParsed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "notAnalyzed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "input-omitted",
+                  "input-budget",
+                  "parser-not-enabled",
+                  "analysis-failed",
+                  "bounded-analysis"
+                ]
+              },
+              "minItems": 0,
+              "uniqueItems": true,
+              "maxItems": 5
+            }
+          },
+          "required": [
+            "discovered",
+            "eligible",
+            "admitted",
+            "parsed",
+            "analyzed",
+            "unsupported",
+            "skipped",
+            "failed",
+            "notParsed",
+            "notAnalyzed",
+            "reasons"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "python",
+        "node"
+      ],
+      "additionalProperties": false
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "input": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "invocation": {
+            "type": "object",
+            "properties": {
+              "input": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "column": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "line",
+              "column"
+            ],
+            "additionalProperties": false
+          },
+          "consumer": {
+            "enum": [
+              "python.ssl.context",
+              "python.ssl.wrap-socket",
+              "python.requests.request",
+              "python.requests.session",
+              "python.httpx.request",
+              "python.httpx.client",
+              "python.urllib.urlopen",
+              "python.urllib.opener",
+              "node.tls.connect",
+              "node.tls.context",
+              "node.https.request",
+              "node.https.get",
+              "node.https.agent",
+              "node.tls.environment",
+              "node.https.global-agent"
+            ]
+          },
+          "role": {
+            "enum": [
+              "client",
+              "server",
+              "unknown",
+              "configuration-only"
+            ]
+          },
+          "confidence": {
+            "enum": [
+              "high",
+              "conditional"
+            ]
+          },
+          "settings": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "trust-chain"
+                    },
+                    "value": {
+                      "enum": [
+                        "enabled",
+                        "disabled",
+                        "default",
+                        "custom-ca",
+                        "optional",
+                        "unknown"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "hostname-check"
+                    },
+                    "value": {
+                      "enum": [
+                        "enabled",
+                        "disabled",
+                        "default",
+                        "custom",
+                        "unknown"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "server-hostname"
+                    },
+                    "value": {
+                      "enum": [
+                        "present",
+                        "omitted",
+                        "unknown"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "min-version"
+                    },
+                    "value": {
+                      "enum": [
+                        "tls1",
+                        "tls1.1",
+                        "tls1.2",
+                        "tls1.3",
+                        "default",
+                        "unknown"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "max-version"
+                    },
+                    "value": {
+                      "enum": [
+                        "tls1",
+                        "tls1.1",
+                        "tls1.2",
+                        "tls1.3",
+                        "default",
+                        "unknown"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "ca-source"
+                    },
+                    "value": {
+                      "enum": [
+                        "custom",
+                        "default",
+                        "unknown"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "context"
+                    },
+                    "value": {
+                      "enum": [
+                        "supplied",
+                        "default",
+                        "unknown"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "agent"
+                    },
+                    "value": {
+                      "enum": [
+                        "supplied",
+                        "default",
+                        "unknown"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "environment-policy"
+                    },
+                    "value": {
+                      "enum": [
+                        "explicit-disable",
+                        "explicit-enable",
+                        "unknown"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "const": "configuration-conflict"
+                    },
+                    "value": {
+                      "enum": [
+                        "present",
+                        "unknown"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 10,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "line",
+          "column",
+          "input",
+          "consumer",
+          "role",
+          "confidence",
+          "settings"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 2048
+    }
+  },
+  "required": [
+    "version",
+    "evidenceKind",
+    "scope",
+    "coverage",
+    "boundaries",
+    "observations"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "scope": {
+            "const": "web-upload"
+          }
+        },
+        "required": [
+          "scope"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "projectGraph"
+              ]
+            },
+            {
+              "required": [
+                "admission"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "not": {
+          "required": [
+            "projectGraph"
+          ]
+        }
+      },
+      "then": {
+        "properties": {
+          "observations": {
+            "items": {
+              "properties": {
+                "invocation": {
+                  "not": {
+                    "required": [
+                      "input"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

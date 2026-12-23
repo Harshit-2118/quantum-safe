@@ -1,0 +1,472 @@
+{
+  "cases": [
+    {
+      "allowedAbstentions": [],
+      "expectedCardinality": 1,
+      "expectedFacts": [
+        {
+          "callee": "node:crypto.createHash",
+          "column": 32,
+          "conditional": false,
+          "line": 2,
+          "path": "helper.mjs",
+          "role": "digest",
+          "rule": "SHA-256"
+        }
+      ],
+      "files": {
+        "helper.mjs": "import {createHash as h} from \"node:crypto\";\nexport function make(a){return h(a);}",
+        "main.mjs": "const m=await import(\"./helper.mjs\");\nm.make(\"sha256\");"
+      },
+      "goal": "bounded-expansion",
+      "id": "DEPTH-M2-DYN-01",
+      "language": "JS",
+      "reason": "Exact admitted literal awaited namespace, no source execution."
+    },
+    {
+      "allowedAbstentions": [],
+      "expectedCardinality": 1,
+      "expectedFacts": [
+        {
+          "callee": "node:crypto.createHash",
+          "column": 32,
+          "conditional": false,
+          "line": 2,
+          "path": "helper.mts",
+          "role": "digest",
+          "rule": "SHA-512"
+        }
+      ],
+      "files": {
+        "helper.mts": "import {createHash as h} from \"node:crypto\";\nexport function make(a){return h(a);}",
+        "main.mts": "const m=await import(\"./helper.mjs\");\nm.make(\"sha512\");"
+      },
+      "goal": "bounded-expansion",
+      "id": "DEPTH-M2-DYN-02",
+      "language": "TS",
+      "reason": "Explicit emitted suffix maps to one admitted source counterpart."
+    },
+    {
+      "allowedAbstentions": [
+        "unsupported-dynamic-import"
+      ],
+      "expectedCardinality": 0,
+      "expectedFacts": [],
+      "files": {
+        "helper.mts": "import {createHash as h} from \"node:crypto\";\nexport function make(a){return h(a);}",
+        "main.mts": "const path=runtime;const m=await import(path);\nm.make(\"sha512\");"
+      },
+      "goal": "negative",
+      "id": "DEPTH-M2-DYN-03",
+      "language": "TS",
+      "reason": "Dynamic specifier cannot confer local identity."
+    },
+    {
+      "allowedAbstentions": [
+        "unsupported-promise-flow"
+      ],
+      "expectedCardinality": 0,
+      "expectedFacts": [],
+      "files": {
+        "helper.mjs": "import {createHash as h} from \"node:crypto\";\nexport function make(a){return h(a);}",
+        "main.mjs": "const m=import(\"./helper.mjs\");\nm.make(\"sha256\");"
+      },
+      "goal": "negative",
+      "id": "DEPTH-M2-DYN-04",
+      "language": "JS",
+      "reason": "Unawaited dynamic import returns promise, not module namespace."
+    },
+    {
+      "allowedAbstentions": [
+        "module-namespace-mutation-or-escape"
+      ],
+      "expectedCardinality": 0,
+      "expectedFacts": [],
+      "files": {
+        "helper.mjs": "import {createHash as h} from \"node:crypto\";\nexport function make(a){return h(a);}",
+        "main.mjs": "const m=await import(\"./helper.mjs\");\nconfigure(m);m.make(\"sha256\");"
+      },
+      "goal": "negative",
+      "id": "DEPTH-M2-DYN-05",
+      "language": "JS",
+      "reason": "Escaped namespace identity must be withheld."
+    },
+    {
+      "allowedAbstentions": [
+        "ambiguous-local-module"
+      ],
+      "expectedCardinality": 0,
+      "expectedFacts": [],
+      "files": {
+        "helper.mjs": "import {createHash as h} from \"node:crypto\";\nexport function make(a){return h(a);}",
+        "helper.mts": "import {createHash as h} from \"node:crypto\";\nexport function make(a){return h(a);}",
+        "main.mts": "const m=await import(\"./helper.mjs\");\nm.make(\"sha512\");"
+      },
+      "goal": "negative",
+      "id": "DEPTH-M2-DYN-06",
+      "language": "TS",
+      "reason": "Conflicting emitted and source counterparts are ambiguous."
+    },
+    {
+      "allowedAbstentions": [],
+      "expectedCardinality": 1,
+      "expectedFacts": [
+        {
+          "callee": "node:crypto.createHash",
+          "column": 1,
+          "conditional": false,
+          "line": 2,
+          "path": "main.ts",
+          "role": "digest",
+          "rule": "SHA-256"
+        }
+      ],
+      "files": {
+        "barrel.ts": "export {digest as fn} from \"./leaf.js\";",
+        "leaf.ts": "export {createHash as digest} from \"node:crypto\";",
+        "main.ts": "import {fn} from \"./barrel.js\";\nfn(\"sha256\");"
+      },
+      "goal": "existing-regression",
+      "id": "DEPTH-M2-BIND-01",
+      "language": "TS",
+      "reason": "Exact named provider re-export through one admitted emitted mapping."
+    },
+    {
+      "allowedAbstentions": [
+        "missing-or-unsupported-export"
+      ],
+      "expectedCardinality": 0,
+      "expectedFacts": [],
+      "files": {
+        "barrel.ts": "export {digest as fn} from \"./leaf.js\";",
+        "leaf.ts": "export type {createHash as digest} from \"node:crypto\";",
+        "main.ts": "import {fn} from \"./barrel.js\";\nfn(\"sha256\");"
+      },
+      "goal": "negative",
+      "id": "DEPTH-M2-BIND-02",
+      "language": "TS",
+      "reason": "Type-only declaration cannot authorize value binding."
+    },
+    {
+      "allowedAbstentions": [],
+      "expectedCardinality": 1,
+      "expectedFacts": [
+        {
+          "callee": "node:crypto.createHash",
+          "column": 30,
+          "conditional": false,
+          "line": 2,
+          "path": "main.js",
+          "role": "digest",
+          "rule": "SHA-512"
+        }
+      ],
+      "files": {
+        "main.js": "import * as c from \"node:crypto\";\nconst member=\"create\"+\"Hash\";c[member](\"sha512\");"
+      },
+      "goal": "existing-regression",
+      "id": "DEPTH-M2-BIND-03",
+      "language": "JS",
+      "reason": "Closed literal concatenation resolves exact computed property."
+    },
+    {
+      "allowedAbstentions": [
+        "unknown-algorithm"
+      ],
+      "expectedCardinality": 0,
+      "expectedFacts": [],
+      "files": {
+        "main.js": "import * as c from \"node:crypto\";\nconst member=runtime;c[member](\"sha512\");"
+      },
+      "goal": "negative",
+      "id": "DEPTH-M2-BIND-04",
+      "language": "JS",
+      "reason": "Unknown computed member is not a definite call."
+    },
+    {
+      "allowedAbstentions": [],
+      "expectedCardinality": 0,
+      "expectedFacts": [],
+      "files": {
+        "main.ts": "import {createHash as hash} from \"node:crypto\";\nfunction f(hash:(s:string)=>unknown){return hash(\"sha256\")}\nf(external);"
+      },
+      "goal": "negative",
+      "id": "DEPTH-M2-BIND-05",
+      "language": "TS",
+      "reason": "Typed parameter shadows imported provider."
+    },
+    {
+      "allowedAbstentions": [],
+      "expectedCardinality": 2,
+      "expectedFacts": [
+        {
+          "callee": "node:crypto.createHash",
+          "column": 23,
+          "conditional": true,
+          "line": 2,
+          "path": "main.ts",
+          "role": "digest",
+          "rule": "SHA-256"
+        },
+        {
+          "callee": "node:crypto.createHash",
+          "column": 23,
+          "conditional": true,
+          "line": 2,
+          "path": "main.ts",
+          "role": "digest",
+          "rule": "SHA-512"
+        }
+      ],
+      "files": {
+        "main.ts": "import {createHash as hash} from \"node:crypto\";\nconst run=(x:string)=>hash(x);run(\"sha256\");run(\"sha512\");"
+      },
+      "goal": "existing-regression",
+      "id": "DEPTH-M2-BIND-06",
+      "language": "TS",
+      "reason": "Different known callers are conditional alternatives at one call site."
+    },
+    {
+      "allowedAbstentions": [],
+      "expectedCardinality": 1,
+      "expectedFacts": [
+        {
+          "callee": "node:crypto.createHash",
+          "column": 1,
+          "conditional": true,
+          "line": 2,
+          "path": "main.js",
+          "role": "digest",
+          "rule": "SHA-256"
+        }
+      ],
+      "files": {
+        "main.js": "import * as c from \"node:crypto\";\nc?.createHash(\"sha256\");"
+      },
+      "goal": "existing-regression",
+      "id": "DEPTH-M2-BIND-07",
+      "language": "JS",
+      "reason": "Known namespace optional member has conditional evidence, not execution."
+    },
+    {
+      "allowedAbstentions": [
+        "provider-mutation-or-escape"
+      ],
+      "expectedCardinality": 0,
+      "expectedFacts": [],
+      "files": {
+        "main.js": "import * as c from \"node:crypto\";\nconst a=c;configure(a);c.createHash(\"sha256\");"
+      },
+      "goal": "negative",
+      "id": "DEPTH-M2-BIND-08",
+      "language": "JS",
+      "reason": "Namespace alias escaped; no definite provider binding."
+    },
+    {
+      "allowedAbstentions": [],
+      "expectedCardinality": 0,
+      "expectedFacts": [],
+      "files": {
+        "main.ts": "import type {createHash} from \"node:crypto\";\ncreateHash(\"sha256\");"
+      },
+      "goal": "negative",
+      "id": "DEPTH-M2-TS-01",
+      "language": "TS",
+      "reason": "Type-only import must remain non-runtime value."
+    },
+    {
+      "allowedAbstentions": [],
+      "expectedCardinality": 1,
+      "expectedFacts": [
+        {
+          "callee": "node:crypto.createHash",
+          "column": 52,
+          "conditional": false,
+          "line": 2,
+          "path": "main.ts",
+          "role": "digest",
+          "rule": "SHA-512"
+        }
+      ],
+      "files": {
+        "main.ts": "import {createHash as digest} from \"node:crypto\";\nfunction wrapper<T extends string>(value:T){return digest(value)}\nwrapper(\"sha512\");"
+      },
+      "goal": "existing-regression",
+      "id": "DEPTH-M2-TS-02",
+      "language": "TS",
+      "reason": "Type parameters do not affect exact runtime helper literal."
+    },
+    {
+      "allowedAbstentions": [
+        "receiver-or-runtime-dependent-helper"
+      ],
+      "expectedCardinality": 0,
+      "expectedFacts": [],
+      "files": {
+        "main.ts": "import {createHash} from \"node:crypto\";\nclass Wrapper{ constructor(private readonly make: any) {} run(){return this.make(\"sha256\")}}\nnew Wrapper(createHash).run();"
+      },
+      "goal": "unsupported",
+      "id": "DEPTH-M2-TS-03",
+      "language": "TS",
+      "reason": "Receiver-dependent class property flow not established."
+    },
+    {
+      "allowedAbstentions": [
+        "unknown-algorithm"
+      ],
+      "expectedCardinality": 0,
+      "expectedFacts": [],
+      "files": {
+        "main.ts": "import {createHash} from \"node:crypto\";\nenum A {Primary=\"sha256\"}\ncreateHash(A.Primary);"
+      },
+      "goal": "unsupported",
+      "id": "DEPTH-M2-TS-04",
+      "language": "TS",
+      "reason": "Enum runtime emulation not part of admitted compiler-only evaluator."
+    },
+    {
+      "allowedAbstentions": [
+        "unsupported-path-alias"
+      ],
+      "expectedCardinality": 0,
+      "expectedFacts": [],
+      "files": {
+        "leaf.ts": "export {createHash as fn} from \"node:crypto\";",
+        "main.ts": "import {fn} from \"@/leaf\";\nfn(\"sha256\");"
+      },
+      "goal": "unsupported",
+      "id": "DEPTH-M2-TS-05",
+      "language": "TS",
+      "reason": "No explicit reviewed path alias configuration."
+    },
+    {
+      "allowedAbstentions": [],
+      "expectedCardinality": 1,
+      "expectedFacts": [
+        {
+          "callee": "node:crypto.createHash",
+          "column": 23,
+          "conditional": false,
+          "line": 3,
+          "path": "main.ts",
+          "role": "digest",
+          "rule": "SHA-512"
+        }
+      ],
+      "files": {
+        "main.ts": "import {createHash} from \"node:crypto\";\n@dec\nclass W{make(){return createHash(\"sha512\")}}"
+      },
+      "goal": "existing-regression",
+      "id": "DEPTH-M2-TS-06",
+      "language": "TS",
+      "reason": "Direct imported call in declared body still static inventory; decorator behavior not inferred."
+    },
+    {
+      "allowedAbstentions": [],
+      "expectedCardinality": 1,
+      "expectedFacts": [
+        {
+          "callee": "node:crypto.scryptSync",
+          "column": 1,
+          "conditional": false,
+          "kdfParameters": {
+            "N": 2048
+          },
+          "line": 4,
+          "path": "main.js",
+          "role": "key-derivation",
+          "rule": "scrypt API"
+        }
+      ],
+      "files": {
+        "main.js": "import {scryptSync} from \"node:crypto\";\nconst base={N:1024,r:8,p:1};\nconst opts={...base,N:2048};\nscryptSync(pwd,salt,32,opts);"
+      },
+      "goal": "existing-regression",
+      "id": "DEPTH-M2-OPT-01",
+      "language": "JS",
+      "reason": "Static spread last-write resolution; expect N=2048 in ancillary evidence."
+    },
+    {
+      "allowedAbstentions": [],
+      "expectedCardinality": 1,
+      "expectedFacts": [
+        {
+          "callee": "node:crypto.scryptSync",
+          "column": 1,
+          "conditional": false,
+          "line": 3,
+          "path": "main.ts",
+          "role": "key-derivation",
+          "rule": "scrypt API",
+          "unknownKdfParameters": [
+            "N"
+          ]
+        }
+      ],
+      "files": {
+        "main.ts": "import {scryptSync} from \"node:crypto\";\nconst opts={N:1024,...runtime};\nscryptSync(pwd,salt,32,opts);"
+      },
+      "goal": "existing-regression",
+      "id": "DEPTH-M2-OPT-02",
+      "language": "TS",
+      "reason": "Unbounded spread may override N; API still bound, effective N remains unknown."
+    },
+    {
+      "allowedAbstentions": [],
+      "expectedCardinality": 1,
+      "expectedFacts": [
+        {
+          "callee": "node:crypto.scryptSync",
+          "column": 1,
+          "conditional": false,
+          "line": 3,
+          "path": "main.js",
+          "role": "key-derivation",
+          "rule": "scrypt API",
+          "unknownKdfParameters": [
+            "N"
+          ]
+        }
+      ],
+      "files": {
+        "main.js": "import {scryptSync} from \"node:crypto\";\nconst opts=Object.assign({}, {N:1024}, runtime);\nscryptSync(pwd,salt,32,opts);"
+      },
+      "goal": "unsupported-parameters",
+      "id": "DEPTH-M2-OPT-03",
+      "language": "JS",
+      "reason": "Object.assign with unknown override: no definite cost value."
+    },
+    {
+      "allowedAbstentions": [],
+      "expectedCardinality": 1,
+      "expectedFacts": [
+        {
+          "callee": "node:crypto.scryptSync",
+          "column": 1,
+          "conditional": false,
+          "line": 3,
+          "path": "main.ts",
+          "role": "key-derivation",
+          "rule": "scrypt API",
+          "unknownKdfParameters": [
+            "N"
+          ]
+        }
+      ],
+      "files": {
+        "main.ts": "import {scryptSync} from \"node:crypto\";\nconst opts={N:1024};unknown(opts);\nscryptSync(pwd,salt,32,opts);"
+      },
+      "goal": "existing-regression",
+      "id": "DEPTH-M2-OPT-04",
+      "language": "TS",
+      "reason": "Escaped mutable options: keep operation bound, N unknown."
+    }
+  ],
+  "notes": [
+    "Source fixtures are inert synthetic data. Parser absence is an unavailable outcome, not an abstention or negative pass.",
+    "Bound call anchors use 1-based UTF-16 operation start; expected role and cardinality are exact.",
+    "Cases tagged bounded-expansion are desired narrow new support; unsupported goals specify abstention/no definite claim. No production claims."
+  ],
+  "state": "sealed-design-no-tuning",
+  "version": "depth-m2-js-behavior-v1"
+}

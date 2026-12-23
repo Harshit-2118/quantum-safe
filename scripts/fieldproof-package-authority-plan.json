@@ -1,0 +1,34 @@
+{
+  "version":"fieldproof04-package-authority-v1",
+  "contract":"Explicit virtual exact package metadata only, default disabled, import/require modes, no filesystem or package execution.",
+  "cases":[
+    {"id":"FP04-PKG-DEFAULT-OFF","expect":"disabled"},
+    {"id":"FP04-PKG-ESM","expect":"resolved"},
+    {"id":"FP04-PKG-CJS","expect":"resolved"},
+    {"id":"FP04-PKG-SUBPATH","expect":"resolved"},
+    {"id":"FP04-PKG-DEFAULT-ORDER","expect":"resolved"},
+    {"id":"FP04-PKG-UNSUPPORTED-CONDITION","expect":"unsupported"},
+    {"id":"FP04-PKG-UNEXPORTED-SUBPATH","expect":"missing"},
+    {"id":"FP04-PKG-WORKSPACE-A","expect":"resolved"},
+    {"id":"FP04-PKG-WORKSPACE-B","expect":"resolved"},
+    {"id":"FP04-PKG-WORKSPACE-FOREIGN","expect":"external"},
+    {"id":"FP04-PKG-SAME-SCOPE-COLLISION","expect":"ambiguous"},
+    {"id":"FP04-PKG-CASE-COLLISION","expect":"ambiguous"},
+    {"id":"FP04-PKG-ROOT-ESCAPE","expect":"unsupported"},
+    {"id":"FP04-PKG-ROOT-REENTRY","expect":"unsupported"},
+    {"id":"FP04-PKG-MISSING-TARGET","expect":"missing"},
+    {"id":"FP04-PKG-UNSUPPORTED-WILDCARD","expect":"unsupported"},
+    {"id":"FP04-PKG-BARE-BUILTIN","expect":"external"},
+    {"id":"FP04-PKG-INVALID-MODE","expect":"unsupported"}
+  ],
+  "nativeCases":[
+    {"id":"FP04-PKG-TS-ESM","expect":"exact-symbol-target"},
+    {"id":"FP04-PKG-TS-CJS","expect":"exact-symbol-target"},
+    {"id":"FP04-PKG-TS-SUBPATH","expect":"exact-symbol-target"},
+    {"id":"FP04-PKG-TS-DEFAULT-OFF","expect":"no-linked-symbol"},
+    {"id":"FP04-PKG-TS-COLLISION","expect":"no-linked-symbol"},
+    {"id":"FP04-PKG-TS-ESCAPE","expect":"no-linked-symbol"},
+    {"id":"FP04-PKG-TS-FOREIGN-SCOPE","expect":"no-linked-symbol"},
+    {"id":"FP04-PKG-TS-FAKE-BUILTIN","expect":"no-linked-symbol"}
+  ]
+}

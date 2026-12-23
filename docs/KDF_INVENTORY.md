@@ -364,3 +364,25 @@ conditional returns, async factories, calls inside the factory, getters,
 mutation and unknown consumers can leave configuration unknown. An unsupported
 use in another captured importer can suppress the entire module summary.
 No readiness credit is added. Independent review remains pending.
+
+## Bounded Python control-flow coverage
+
+The CLI inventory contract remains 1.13. If optional Python analysis indicates an
+unresolved provider binding at a continuing control-flow join, the existing
+`skippedCalls` map carries the bounded reason `control-flow-binding-join`.
+When an unsupported compound exit prevents safe continuation, the map instead
+carries `control-flow-unmodeled-exit`. When bounded loop paths cannot justify a
+modeled provider binding the map can carry `control-flow-loop-state`. A bounded
+homogeneous iterable of justified provider aliases can retain one bound operation
+site; mixed/unsupported iterable targets that lose modeled evidence carry
+`control-flow-iterator-target`. No iteration count or execution is inferred. Any of
+these reasons makes the CLI use its existing
+incomplete coverage status and exit 2. It does not
+turn a regex-only finding into a resolved operation, and old analyzer reports
+are not retroactively relabeled.
+
+Ambiguous general helper/class/module bindings can be reported as
+`control-flow-unresolved-binding` without by themselves making the CLI
+incomplete. These are outside the trusted provider binding summary; neither
+the absence of an operation nor a regex-only match proves runtime behavior.
+The analyzer version changes; existing Python reviews may need renewal on rerun.

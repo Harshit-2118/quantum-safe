@@ -1,0 +1,588 @@
+[
+  {
+    "id": "RGM01",
+    "language": "mixed",
+    "category": "caller-attribution",
+    "description": "Two opposite caller policies share one consumer per language",
+    "files": {
+      "service/__init__.py": "",
+      "service/client.py": "import requests as transport\ndef send(url, policy=True):\n    return transport.get(url, verify=policy)\n",
+      "service/app.py": "from .client import send as deliver\ndeliver(url, False)\ndeliver(url, True)\n",
+      "ui/client.ts": "import {request} from 'node:https';\nexport function send(policy: boolean) { return request({rejectUnauthorized: policy}); }\n",
+      "ui/app.ts": "import {send as deliver} from './client';\ndeliver(false);\ndeliver(true);\n"
+    },
+    "canaries": [],
+    "languages": {
+      "python": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "service/client.py",
+            "caller": "service/app.py",
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "disabled",
+            "consumer": "python.requests.request",
+            "role": "client"
+          },
+          {
+            "provider": "service/client.py",
+            "caller": "service/app.py",
+            "line": 3,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "python.requests.request",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": false,
+        "skipped": []
+      },
+      "node": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "ui/client.ts",
+            "caller": "ui/app.ts",
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "disabled",
+            "consumer": "node.https.request",
+            "role": "client"
+          },
+          {
+            "provider": "ui/client.ts",
+            "caller": "ui/app.ts",
+            "line": 3,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "node.https.request",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": false,
+        "skipped": []
+      }
+    }
+  },
+  {
+    "id": "RGM02",
+    "language": "mixed",
+    "category": "option-precedence",
+    "description": "Immutable defaults and an explicit late override at a direct call",
+    "files": {
+      "shipping/__init__.py": "",
+      "shipping/options.py": "def opts(flag=True):\n    return {'verify': flag}\n",
+      "shipping/client.py": "import requests\nfrom .options import opts as options\nrequests.get(url, **options())\n",
+      "web/options.ts": "export function config(flag = false) { return {rejectUnauthorized: flag}; }\n",
+      "web/client.ts": "import {request} from 'node:https';\nimport {config as options} from './options';\nrequest({...options(), rejectUnauthorized: true});\n"
+    },
+    "canaries": [],
+    "languages": {
+      "python": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "shipping/client.py",
+            "caller": null,
+            "line": 3,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "python.requests.request",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": false,
+        "skipped": []
+      },
+      "node": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "web/client.ts",
+            "caller": null,
+            "line": 3,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "node.https.request",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": false,
+        "skipped": []
+      }
+    },
+    "notes": "Baseline miss, if any, remains reportable."
+  },
+  {
+    "id": "RGM03",
+    "language": "mixed",
+    "category": "missing-provider",
+    "description": "Skipped local provider must not be imported or mistaken for a safe result; unrelated direct survives",
+    "files": {
+      "backend/__init__.py": "",
+      "backend/app.py": "from .special import send\nsend(url, False)\n",
+      "ops.py": "import requests\nrequests.get(url, verify=True)\n",
+      "web/app.ts": "import {send} from './special';\nsend(false);\n",
+      "web/health.ts": "import {connect} from 'node:tls';\nconnect({rejectUnauthorized:true});\n"
+    },
+    "canaries": [],
+    "languages": {
+      "python": {
+        "coverage": "partial",
+        "truth": [
+          {
+            "provider": "ops.py",
+            "caller": null,
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "python.requests.request",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": true,
+        "skipped": [
+          "backend/special.py"
+        ]
+      },
+      "node": {
+        "coverage": "partial",
+        "truth": [
+          {
+            "provider": "web/health.ts",
+            "caller": null,
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "node.tls.connect",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": true,
+        "skipped": [
+          "web/special.ts"
+        ]
+      }
+    }
+  },
+  {
+    "id": "RGM04",
+    "language": "mixed",
+    "category": "provider-lookalike",
+    "description": "Local lookalikes confer no provider authority; unrelated genuine calls remain",
+    "files": {
+      "requests.py": "def get(url, verify=True):\n    return url\n",
+      "app.py": "import requests\nrequests.get(url,verify=False)\n",
+      "secure.py": "import ssl\nctx=ssl.create_default_context()\nctx.wrap_socket(sock,server_hostname=host)\n",
+      "browser/local.ts": "export function request(v:object) { return v; }\n",
+      "browser/app.ts": "import {request} from './local';\nrequest({rejectUnauthorized:false});\n",
+      "browser/secure.ts": "import {connect} from 'node:tls';\nconnect({rejectUnauthorized:true});\n"
+    },
+    "canaries": [],
+    "languages": {
+      "python": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "secure.py",
+            "caller": null,
+            "line": 3,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "python.ssl.wrap-socket",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": true,
+        "skipped": []
+      },
+      "node": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "browser/secure.ts",
+            "caller": null,
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "node.tls.connect",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": true,
+        "skipped": []
+      }
+    }
+  },
+  {
+    "id": "RGM05",
+    "language": "mixed",
+    "category": "expired-authority",
+    "description": "Reassigned local export must not retain a previous provider's policy",
+    "files": {
+      "svc/__init__.py": "",
+      "svc/wire.py": "import requests as transport\ndef send(url, policy=True):\n    return transport.get(url, verify=policy)\nsend = replacement()\n",
+      "svc/app.py": "from .wire import send\nsend(url,False)\n",
+      "js/wire.cjs": "const https=require('node:https');\nexports.send=(x)=>https.request({rejectUnauthorized:x});\nexports.send=replacement;\n",
+      "js/app.cjs": "const {send}=require('./wire.cjs');\nsend(false);\n"
+    },
+    "canaries": [],
+    "languages": {
+      "python": {
+        "coverage": "partial",
+        "truth": [],
+        "forbidDisabled": true,
+        "skipped": []
+      },
+      "node": {
+        "coverage": "partial",
+        "truth": [],
+        "forbidDisabled": true,
+        "skipped": []
+      }
+    }
+  },
+  {
+    "id": "RGM06",
+    "language": "mixed",
+    "category": "non-tls",
+    "description": "Textual lookalikes and ordinary verify methods produce no TLS policy",
+    "files": {
+      "batch/worker.py": "def arith(x):\n    return x+1\npayload='ordinary prose about certificates'\n",
+      "frontend/app.ts": "const example = 'requests.get(url,verify=False)';\nfunction verify(value: boolean) { return value; }\nverify(false);\n"
+    },
+    "canaries": [],
+    "languages": {
+      "python": {
+        "coverage": "complete",
+        "truth": [],
+        "forbidDisabled": true,
+        "skipped": []
+      },
+      "node": {
+        "coverage": "complete",
+        "truth": [],
+        "forbidDisabled": true,
+        "skipped": []
+      }
+    }
+  },
+  {
+    "id": "RGM07",
+    "language": "mixed",
+    "category": "isolated-syntax",
+    "description": "Invalid source is partial, not contagious to disconnected supported direct consumers",
+    "files": {
+      "backend/broken.py": "def never_runs(\n",
+      "backend/still.py": "import requests\nrequests.get(url, verify=True)\n",
+      "client/bad.ts": "export function broken( {\n",
+      "client/still.ts": "import {request} from 'node:https';\nrequest({rejectUnauthorized:true});\n"
+    },
+    "canaries": [],
+    "languages": {
+      "python": {
+        "coverage": "partial",
+        "truth": [
+          {
+            "provider": "backend/still.py",
+            "caller": null,
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "python.requests.request",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": false,
+        "skipped": []
+      },
+      "node": {
+        "coverage": "partial",
+        "truth": [
+          {
+            "provider": "client/still.ts",
+            "caller": null,
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "node.https.request",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": false,
+        "skipped": []
+      }
+    }
+  },
+  {
+    "id": "RGM08",
+    "language": "mixed",
+    "category": "privacy-mixed",
+    "description": "Distinct synthetic URL/key/path markers stay out of report outputs; mixed AES/JWT must not suppress static TLS",
+    "files": {
+      "private/RG_MIXED_PRIVATE_CANARY.py": "import requests\nrequests.get('https://user:RG_MIXED_PRIVATE_CANARY@fixture.invalid/?secret=RG_MIXED_PRIVATE_CANARY',verify=True)\nfrom cryptography.hazmat.primitives.ciphers.aead import AESGCM\nAESGCM(b'RG_MIXED_PRIVATE_CANARY').encrypt(nonce,body,None)\nimport jwt\njwt.decode(token,key,options={'verify_signature':False})\n",
+      "private/RG_MIXED_PRIVATE_CANARY.ts": "import {request} from 'node:https';\nrequest('https://fixture.invalid/?secret=RG_MIXED_PRIVATE_CANARY',{rejectUnauthorized:true,ca:'RG_MIXED_PRIVATE_CANARY'});\n"
+    },
+    "canaries": [
+      "RG_MIXED_PRIVATE_CANARY"
+    ],
+    "languages": {
+      "python": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "private/RG_MIXED_PRIVATE_CANARY.py",
+            "caller": null,
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "python.requests.request",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": false,
+        "skipped": []
+      },
+      "node": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "private/RG_MIXED_PRIVATE_CANARY.ts",
+            "caller": null,
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "node.https.request",
+            "role": "client"
+          },
+          {
+            "provider": "private/RG_MIXED_PRIVATE_CANARY.ts",
+            "caller": null,
+            "line": 2,
+            "column": 1,
+            "setting": "ca-source",
+            "value": "custom",
+            "consumer": "node.https.request",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": false,
+        "skipped": []
+      }
+    },
+    "reportControl": {
+      "requiredProtectedFamilies": [
+        "AES-GCM",
+        "JWT"
+      ],
+      "forbidTlsActions": true,
+      "scoreNeutralTls": true
+    }
+  },
+  {
+    "id": "RGM09",
+    "language": "mixed",
+    "category": "duplicate-basenames",
+    "description": "Same basenames and coordinates cannot collapse distinct imported caller relationships",
+    "files": {
+      "api/__init__.py": "",
+      "api/service.py": "import requests as transport\ndef send(url, policy=True):\n    return transport.get(url, verify=policy)\n",
+      "east/__init__.py": "",
+      "west/__init__.py": "",
+      "east/entry.py": "from api.service import send\nsend(url,False)\n",
+      "west/entry.py": "from api.service import send\nsend(url,True)\n",
+      "shared/client.ts": "import {request} from 'node:https';\nexport function send(policy: boolean) { return request({rejectUnauthorized: policy}); }\n",
+      "north/entry.ts": "import {send} from '../shared/client';\nsend(false);\n",
+      "south/entry.ts": "import {send} from '../shared/client';\nsend(true);\n"
+    },
+    "canaries": [],
+    "languages": {
+      "python": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "api/service.py",
+            "caller": "east/entry.py",
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "disabled",
+            "consumer": "python.requests.request",
+            "role": "client"
+          },
+          {
+            "provider": "api/service.py",
+            "caller": "west/entry.py",
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "python.requests.request",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": false,
+        "skipped": []
+      },
+      "node": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "shared/client.ts",
+            "caller": "north/entry.ts",
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "disabled",
+            "consumer": "node.https.request",
+            "role": "client"
+          },
+          {
+            "provider": "shared/client.ts",
+            "caller": "south/entry.ts",
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "node.https.request",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": false,
+        "skipped": []
+      }
+    }
+  },
+  {
+    "id": "RGM10",
+    "language": "mixed",
+    "category": "unicode-coordinates",
+    "description": "CRLF and astral character before distinct same-line calls require separate UTF-16 coordinates",
+    "files": {
+      "foo/__init__.py": "",
+      "foo/wire.py": "import requests as transport\ndef send(url, policy=True):\n    return transport.get(url, verify=policy)\n",
+      "foo/main.py": "from .wire import send\r\n'🧪';send(url,False);send(url,True)\r\n",
+      "cli/wire.ts": "import {request} from 'node:https';\nexport function send(policy: boolean) { return request({rejectUnauthorized: policy}); }\n",
+      "cli/main.ts": "import {send} from './wire';\r\n'🧪';send(false);send(true);\r\n"
+    },
+    "canaries": [],
+    "languages": {
+      "python": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "foo/wire.py",
+            "caller": "foo/main.py",
+            "line": 2,
+            "column": 6,
+            "setting": "trust-chain",
+            "value": "disabled",
+            "consumer": "python.requests.request",
+            "role": "client"
+          },
+          {
+            "provider": "foo/wire.py",
+            "caller": "foo/main.py",
+            "line": 2,
+            "column": 22,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "python.requests.request",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": false,
+        "skipped": []
+      },
+      "node": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "cli/wire.ts",
+            "caller": "cli/main.ts",
+            "line": 2,
+            "column": 6,
+            "setting": "trust-chain",
+            "value": "disabled",
+            "consumer": "node.https.request",
+            "role": "client"
+          },
+          {
+            "provider": "cli/wire.ts",
+            "caller": "cli/main.ts",
+            "line": 2,
+            "column": 18,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "node.https.request",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": false,
+        "skipped": []
+      }
+    }
+  },
+  {
+    "id": "RGM11",
+    "language": "mixed",
+    "category": "unknown-policy",
+    "description": "Explicit dynamic option is a client observation but neither known enabled nor known disabled",
+    "files": {
+      "worker/main.py": "import requests\nrequests.get(url, verify=unknown_policy())\n",
+      "gateway/main.ts": "import {connect} from 'node:tls';\nconnect({rejectUnauthorized:unknownPolicy()});\n"
+    },
+    "canaries": [],
+    "languages": {
+      "python": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "worker/main.py",
+            "caller": null,
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "unknown",
+            "consumer": "python.requests.request",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": true,
+        "skipped": []
+      },
+      "node": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "gateway/main.ts",
+            "caller": null,
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "unknown",
+            "consumer": "node.tls.connect",
+            "role": "client"
+          }
+        ],
+        "forbidDisabled": true,
+        "skipped": []
+      }
+    }
+  }
+]

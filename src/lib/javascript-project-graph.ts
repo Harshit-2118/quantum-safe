@@ -1,22 +1,32 @@
 // Copyright (c) 2026 QuantumSafe Scanner Contributors
 // SPDX-License-Identifier: MIT
 import ts from "typescript";
-import path from "node:path";
+import { JavaScriptProjectResolver } from "./javascript-project-resolver";
 
 export type ModuleIssue = { path: string; module: string; reason: string };
-export type ExportTarget = { node?: ts.Node; binding?: ts.Symbol; module?: string };
+export type ExportTarget = { node?: ts.Node; binding?: ts.Symbol; module?: string; provider?: "node:crypto" | "node:util"; providerName?: string };
 export type JavaScriptGraph = { sources: ts.SourceFile[]; checker: ts.TypeChecker; issues: ModuleIssue[];
   resolve: (from: string, specifier: string) => string | undefined;
-  exported: (file: string, name: string) => ExportTarget | undefined; hash: string };
-const extensions = [".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs", ".cts", ".cjs"];
+  exported: (file: string, name: string) => ExportTarget | undefined; awaitedImport:(node:ts.AwaitExpression)=>string|undefined; experimentalAwaitedLiteralImport:boolean; commonJs: (file:string)=>boolean; hash: string };
+const nodeProvider = (specifier:string) => ["crypto","node:crypto"].includes(specifier) ? "node:crypto" as const :
+  ["util","node:util"].includes(specifier) ? "node:util" as const : undefined;
+const extension = (file:string) => file.endsWith(".mts") ? ts.Extension.Mts : file.endsWith(".mjs") ? ts.Extension.Mjs :
+  file.endsWith(".cts") ? ts.Extension.Cts : file.endsWith(".cjs") ? ts.Extension.Cjs :
+  file.endsWith(".tsx") ? ts.Extension.Tsx : file.endsWith(".jsx") ? ts.Extension.Jsx :
+  file.endsWith(".js") ? ts.Extension.Js : ts.Extension.Ts;
 
 /** Resolve only source text supplied by the caller. No filesystem/module loading. */
-export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string): JavaScriptGraph {
+export type JavaScriptGraphOptions = {experimentalAwaitedLiteralImport?: boolean; rootTsconfig?: string};
+export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, options:JavaScriptGraphOptions={}): JavaScriptGraph {
   const files = new Map(sources.map(source => [source.fileName, source]));
   const issues: ModuleIssue[] = [];
   const links = new Map<string, string>();
+  const resolver = new JavaScriptProjectResolver([...files.keys()]);
   const edges = new Map<string, Set<string>>();
   const blocked = new Set<string>();
+  const commonJsModules = new Map<string,Map<string,ts.Node>>();
+  const awaitedImports = new Map<ts.AwaitExpression,string>();
+  const commonJsRequests: {from:string;specifier:string;target?:string}[]=[];
   const issue = (file: string, module: string, reason: string) => {
     module=module.slice(0,256);
     if(issues.length>=256) {
@@ -25,26 +35,40 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string): Ja
     }
     if (!issues.some(i => i.path === file && i.module === module && i.reason === reason)) issues.push({ path:file, module, reason });
   };
+  // One explicitly supplied, root-relative path mapping. No disk lookup,
+  // extends, plugins, fallback arrays, wildcard overlap or package takeover.
+  const alias=options.rootTsconfig && options.rootTsconfig.length<=4096
+    ? /^\s*\{\s*"compilerOptions"\s*:\s*\{\s*"paths"\s*:\s*\{\s*"(@[\w-]+\/)\*"\s*:\s*\[\s*"((?:[\w-]+\/)+)\*"\s*\]\s*\}\s*\}\s*\}\s*$/.exec(options.rootTsconfig)
+    : null;
   const resolve = (from: string, specifier: string): string | undefined => {
     if(/^(?:@\/|~\/|#)/.test(specifier)) {issue(from,specifier,"unsupported-path-alias");return;}
-    if (!specifier.startsWith(".")) return;
+    let request=specifier;
+    if(alias && specifier.startsWith(alias[1]) && /\.[cm]?tsx?$/.test(from)){
+      const suffix=specifier.slice(alias[1].length);
+      if(!/^[\w-]+(?:\/[\w-]+)*$/.test(suffix)){issue(from,specifier,"unsupported-path-alias");return;}
+      request="./"+"../".repeat(from.split("/").length-1)+alias[2]+suffix;
+    }
+    if(!request.startsWith("."))return;
     const key = from + "\0" + specifier;
     if (links.has(key)) return links.get(key);
-    if (specifier.length>512 || /[\\?#%\0]/.test(specifier)) { issue(from,specifier,"unsupported-specifier"); return; }
-    const base = path.posix.normalize(path.posix.join(path.posix.dirname(from),specifier));
-    if (base === ".." || base.startsWith("../") || path.posix.isAbsolute(base)) { issue(from,specifier,"outside-root-module"); return; }
-    let candidates: string[];
-    if (files.has(base)) candidates = [base];
-    else if (/\.[cm]?js$/.test(base)) {
-      const stem = base.replace(/\.[cm]?js$/, "");
-      const suffixes = base.endsWith(".mjs") ? [".mts"] : base.endsWith(".cjs") ? [".cts"] : [".ts",".tsx"];
-      candidates = suffixes.map(suffix=>stem+suffix).filter(candidate=>files.has(candidate));
-    } else candidates = [...extensions.map(ext=>base+ext),...extensions.map(ext=>base+"/index"+ext)].filter(candidate=>files.has(candidate));
-    if (candidates.length !== 1) { issue(from,specifier,candidates.length ? "ambiguous-local-module" : "missing-or-excluded-module"); return; }
-    links.set(key,candidates[0]);
+    const resolved = resolver.resolve(from,request);
+    if (resolved.status !== "resolved") {
+      // Distinguish an explicit root escape from unsupported syntax.
+      let depth=from.split("/").length-1, outsideRoot=false;
+      for (const segment of specifier.split("/")) {
+        if (segment==="..") { if(depth===0){outsideRoot=true;break;} depth--; }
+        else if(segment&&segment!==".") depth++;
+      }
+      issue(from,specifier,resolved.status==="ambiguous"?"ambiguous-local-module":
+        resolved.status==="missing"?"missing-or-excluded-module":resolved.status==="budget"?"module-resolution-limit":
+          outsideRoot?"outside-root-module":"unsupported-specifier");
+      return;
+    }
+    if(!files.has(resolved.path)) {issue(from,specifier,"missing-or-excluded-module");return;}
+    links.set(key,resolved.path);
     if (!edges.has(from)) edges.set(from,new Set());
-    edges.get(from)!.add(candidates[0]);
-    return candidates[0];
+    edges.get(from)!.add(resolved.path);
+    return resolved.path;
   };
   const typeOnly = (node: ts.ImportDeclaration | ts.ExportDeclaration) => ts.isImportDeclaration(node)
     ? Boolean(node.importClause?.isTypeOnly || (node.importClause && !node.importClause.name &&
@@ -60,10 +84,28 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string): Ja
     const visit = (node: ts.Node) => {
       if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "require" &&
         node.arguments[0] && ts.isStringLiteral(node.arguments[0]) && node.arguments[0].text.startsWith(".")) {
-        resolve(source.fileName,node.arguments[0].text);
-        issue(source.fileName,node.arguments[0].text,"unsupported-commonjs-module");
+        commonJsRequests.push({from:source.fileName,specifier:node.arguments[0].text,target:resolve(source.fileName,node.arguments[0].text)});
       }
-      if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) issue(source.fileName,"<dynamic>","unsupported-dynamic-import");
+      if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+        // Experimental and off by default; parser integration needs native review.
+        // A promise, computed argument, import attributes, parentheses around
+        // the import call and arbitrary package specifiers do not authorize a namespace.
+        if(ts.isAwaitExpression(node.parent)&&node.parent.expression===node&&!node.questionDotToken&&
+           node.arguments.length===1&&ts.isStringLiteral(node.arguments[0])&&node.arguments[0].text==="node:crypto")return;
+        if(options.experimentalAwaitedLiteralImport===true && ts.isAwaitExpression(node.parent) &&
+           node.parent.expression===node && !node.questionDotToken && node.arguments.length===1 &&
+           ts.isStringLiteral(node.arguments[0])){
+          const specifier=node.arguments[0].text;
+          const target=resolver.resolveAwaitedLiteral(source.fileName,specifier);
+          if(target.status==="resolved"&&files.has(target.path)){
+            awaitedImports.set(node.parent,target.path);
+            links.set(source.fileName+"\0"+specifier,target.path);
+            if(!edges.has(source.fileName))edges.set(source.fileName,new Set());
+            edges.get(source.fileName)!.add(target.path);
+          }else issue(source.fileName,"<dynamic>",target.status==="ambiguous"?"ambiguous-local-module":
+            target.status==="missing"?"missing-or-excluded-module":target.status==="budget"?"module-resolution-limit":"unsupported-dynamic-import");
+        }else issue(source.fileName,"<dynamic>","unsupported-dynamic-import");
+      }
       ts.forEachChild(node,visit);
     };
     visit(source);
@@ -83,8 +125,58 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string): Ja
       // The binder may ask about type-only imports too. Only runtime links
       // discovered above are eligible, without adding new graph edges/issues.
       const target = links.get(from+"\0"+name);
-      return target ? {resolvedFileName:target,extension:ts.Extension.Ts} : undefined;
+      return target ? {resolvedFileName:target,extension:extension(target)} : undefined;
     }) };
+  // A deliberately small CommonJS subset: explicit named exports from
+  // .cts/.cjs files whose top-level declarations are Node crypto imports,
+  // literal aliases, or function declarations. No dynamic export inference.
+  for(const source of sources) if(/\.(?:cts|cjs)$/.test(source.fileName)&&!blocked.has(source.fileName)){
+    const allowedSpecial=new Set<ts.Node>(), names=new Set<string>(), exported=new Map<string,ts.Node>();
+    let valid=true;
+    const safeName=(name:string)=>!["module","exports","require"].includes(name)&&!names.has(name);
+    for(const statement of source.statements){
+      if(ts.isExpressionStatement(statement)&&ts.isStringLiteral(statement.expression))continue;
+      if(ts.isVariableStatement(statement)&&!statement.modifiers?.length&&(statement.declarationList.flags&ts.NodeFlags.Const)){
+        for(const d of statement.declarationList.declarations){
+          if(!ts.isIdentifier(d.name)||!safeName(d.name.text)||!d.initializer){valid=false;break;}
+          names.add(d.name.text);
+          const n=d.initializer;
+          if(ts.isCallExpression(n)&&ts.isIdentifier(n.expression)&&n.expression.text==="require"&&
+            n.arguments.length===1&&ts.isStringLiteral(n.arguments[0])&&["crypto","node:crypto"].includes(n.arguments[0].text)){
+            allowedSpecial.add(n.expression);
+            continue;
+          }
+          // Explicit static alias/function or literal only; no arbitrary top-level calls.
+          if(ts.isIdentifier(n)||ts.isPropertyAccessExpression(n)&&ts.isIdentifier(n.expression)||
+             ts.isFunctionExpression(n)||ts.isArrowFunction(n)||ts.isStringLiteralLike(n)||ts.isNumericLiteral(n))continue;
+          valid=false;break;
+        }
+        if(!valid)break;else continue;
+      }
+      if(ts.isFunctionDeclaration(statement)&&statement.name&&safeName(statement.name.text)&&statement.body&&!statement.modifiers?.length){
+        names.add(statement.name.text);continue;
+      }
+      if(ts.isExpressionStatement(statement)&&ts.isBinaryExpression(statement.expression)&&statement.expression.operatorToken.kind===ts.SyntaxKind.EqualsToken){
+        const {left,right}=statement.expression;
+        if(ts.isPropertyAccessExpression(left)&&ts.isPropertyAccessExpression(left.expression)&&
+           ts.isIdentifier(left.expression.expression)&&left.expression.expression.text==="module"&&left.expression.name.text==="exports"&&
+           !["__proto__","prototype","constructor"].includes(left.name.text)&&!exported.has(left.name.text)&&
+           (ts.isArrowFunction(right)||ts.isFunctionExpression(right)||ts.isIdentifier(right))){
+          allowedSpecial.add(left.expression.expression);allowedSpecial.add(left.expression.name);
+          exported.set(left.name.text,right);continue;
+        }
+      }
+      valid=false;break;
+    }
+    const check=(node:ts.Node)=>{
+      if(ts.isIdentifier(node)&&["module","exports","require","eval"].includes(node.text)&&!allowedSpecial.has(node))valid=false;
+      if(ts.isWithStatement(node))valid=false;
+      ts.forEachChild(node,check);
+    };
+    if(valid&&exported.size){check(source);if(valid)commonJsModules.set(source.fileName,exported);}
+  }
+  for(const request of commonJsRequests)if(!request.target||!/\.(?:cts|cjs)$/.test(request.from)||!commonJsModules.has(request.target))
+    issue(request.from,request.specifier,"unsupported-commonjs-module");
   const checker = ts.createProgram([...files.keys()],{ noLib:true,allowJs:true,target:ts.ScriptTarget.Latest,module:ts.ModuleKind.ESNext },host).getTypeChecker();
   const explicit = new Map<string,Map<string,ExportTarget>>();
   const stars = new Map<string,string[]>();
@@ -94,14 +186,17 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string): Ja
       if (exports.has(name)) { blocked.add(source.fileName);issue(source.fileName,name,"duplicate-export"); }
       exports.set(name,target);
     };
+    for(const [name,node] of commonJsModules.get(source.fileName)||[])add(name,{node});
     for (const statement of source.statements) {
       if (ts.isExportAssignment(statement) && !statement.isExportEquals) add("default",{node:statement.expression});
       else if (ts.isExportDeclaration(statement) && !typeOnly(statement)) {
         const target = statement.moduleSpecifier && ts.isStringLiteral(statement.moduleSpecifier) ? resolve(source.fileName,statement.moduleSpecifier.text) : undefined;
+        const provider = statement.moduleSpecifier && ts.isStringLiteral(statement.moduleSpecifier) ? nodeProvider(statement.moduleSpecifier.text) : undefined;
         if (!statement.exportClause) { if(target) stars.set(source.fileName,[...(stars.get(source.fileName)||[]),target]); }
         else if (ts.isNamespaceExport(statement.exportClause)) { if(target) add(statement.exportClause.name.text,{module:target}); }
         else for (const member of statement.exportClause.elements) if (!member.isTypeOnly) {
           if (target) add(member.name.text,{module:target,node:member});
+          else if (provider) add(member.name.text,{provider,providerName:(member.propertyName||member.name).text,node:member});
           else if (!statement.moduleSpecifier) add(member.name.text,{binding:checker.getExportSpecifierLocalTargetSymbol(member)});
         }
       } else if (ts.canHaveModifiers(statement) && ts.getModifiers(statement)?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)) {
@@ -121,7 +216,7 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string): Ja
     if(own) return own;
     if(name==="default") return;
     const matches=(stars.get(file)||[]).map(target=>findExport(target,name,next)).filter((target):target is ExportTarget=>Boolean(target));
-    const unique=[...new Set(matches.map(target=>target.binding||target.node||target.module))];
+    const unique=[...new Set(matches.map(target=>target.provider ? target.provider+":"+target.providerName : target.binding||target.node||target.module))];
     if(unique.length>1) {issue(file,name,"ambiguous-star-export");return;}
     return matches[0];
   };
@@ -132,5 +227,8 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string): Ja
   };
   return {sources,checker,issues,hash,resolve:(from,specifier)=>{
     const target=resolve(from,specifier);return target&&!blocked.has(target)&&!blocked.has(from)?target:undefined;
-  },exported};
+  },exported,experimentalAwaitedLiteralImport:options.experimentalAwaitedLiteralImport===true,awaitedImport:node=>{
+    const target=awaitedImports.get(node);
+    return target&&!blocked.has(target)&&!blocked.has(node.getSourceFile().fileName)?target:undefined;
+  },commonJs:file=>commonJsModules.has(file)&&!blocked.has(file)};
 }

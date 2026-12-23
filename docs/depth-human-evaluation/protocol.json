@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "status": "locked-future-human-study",
+  "actualHoldoutAccess": false,
+  "humanReview": "pending",
+  "authorizationRequired": true,
+  "syntheticOnly": true,
+  "fictitiousProjectSlots": {"python": 20, "javascript-typescript": 20},
+  "reviewersPerProject": 2,
+  "adjudicatorIndependent": true,
+  "labelingSourceOnly": true,
+  "sealBeforePredictions": true,
+  "postLabelTuningForbidden": true,
+  "dispositions": ["positive", "negative", "uncertain", "unsupported", "unreviewable", "disputed"],
+  "exactUnit": ["sourceDigest", "startLine", "startUtf16Column", "endLine", "endUtf16Column", "family", "provider", "role", "evidence", "context"],
+  "bootstrap": {"unit": "project", "stratify": "language", "replicates": 2000, "seed": 314159, "interval": "95-percentile", "minimumIndependentProjects": 10, "minimumValidReplicates": 1000},
+  "claims": "within-study descriptive estimates only; unavailable or disputed evidence explicit; no production maturity or population claim",
+  "futureAdditionalLanguages": "separate undisclosed sample and separate authorization"
+}

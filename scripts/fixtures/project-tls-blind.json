@@ -1,0 +1,1738 @@
+[
+  {
+    "id": "PJC01",
+    "language": "python",
+    "category": "absolute",
+    "expected": {
+      "goal": "known",
+      "description": "unambiguous admitted root import",
+      "values": {
+        "entry.py": "disabled"
+      }
+    },
+    "files": [
+      {
+        "path": "entry.py",
+        "source": "from helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC02",
+    "language": "python",
+    "category": "relative",
+    "expected": {
+      "goal": "known",
+      "description": "named relative import under a real virtual package",
+      "values": {
+        "pkg/entry.py": "disabled"
+      }
+    },
+    "files": [
+      {
+        "path": "pkg/__init__.py",
+        "source": ""
+      },
+      {
+        "path": "pkg/entry.py",
+        "source": "from .helper import send as go\ngo('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',verify=False)\n"
+      },
+      {
+        "path": "pkg/helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC03",
+    "language": "python",
+    "category": "qualified",
+    "expected": {
+      "goal": "known",
+      "description": "qualified module alias",
+      "values": {
+        "main.py": "disabled"
+      }
+    },
+    "files": [
+      {
+        "path": "pkg/__init__.py",
+        "source": ""
+      },
+      {
+        "path": "main.py",
+        "source": "import pkg.helper as api\napi.send('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "pkg/helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC04",
+    "language": "python",
+    "category": "reexport",
+    "expected": {
+      "goal": "known",
+      "description": "explicit package re-export",
+      "values": {
+        "main.py": "disabled"
+      }
+    },
+    "files": [
+      {
+        "path": "pkg/__init__.py",
+        "source": "from .helper import send as public\n"
+      },
+      {
+        "path": "main.py",
+        "source": "from pkg import public\npublic('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "pkg/helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC05",
+    "language": "python",
+    "category": "call-binding",
+    "expected": {
+      "goal": "known",
+      "description": "assignment alias preserves named argument binding",
+      "values": {
+        "entry.py": "disabled"
+      }
+    },
+    "files": [
+      {
+        "path": "entry.py",
+        "source": "from helper import send\nf=send\nf(verify=False,endpoint='https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY')\n"
+      },
+      {
+        "path": "helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC06",
+    "language": "python",
+    "category": "forwarded",
+    "expected": {
+      "goal": "known",
+      "description": "multiple files and keyword-only explicit override",
+      "values": {
+        "entry.py": "disabled"
+      }
+    },
+    "files": [
+      {
+        "path": "entry.py",
+        "source": "from gate import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',permit=False)\n"
+      },
+      {
+        "path": "gate.py",
+        "source": "from leaf import send as f\ndef send(endpoint,*,permit=True):\n    return f(endpoint,verify=permit)\n"
+      },
+      {
+        "path": "leaf.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC07",
+    "language": "python",
+    "category": "options",
+    "expected": {
+      "goal": "direct",
+      "description": "factory result refines caller's direct provider site, not a separate invocation",
+      "values": {
+        "app.py": "enabled"
+      }
+    },
+    "files": [
+      {
+        "path": "app.py",
+        "source": "import requests as rq\nfrom factory import options\nrq.get('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',**options(True))\n"
+      },
+      {
+        "path": "factory.py",
+        "source": "def options(value):\n    return {**{'verify':False},'verify':value}\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC08",
+    "language": "python",
+    "category": "call-identity",
+    "expected": {
+      "goal": "known",
+      "description": "same caller line/column and basename in different files do not merge",
+      "values": {
+        "alpha/app.py": "disabled",
+        "beta/app.py": "enabled"
+      }
+    },
+    "files": [
+      {
+        "path": "alpha/app.py",
+        "source": "from helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "beta/app.py",
+        "source": "from helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',True)\n"
+      },
+      {
+        "path": "helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC09",
+    "language": "python",
+    "category": "provider-shadow",
+    "expected": {
+      "goal": "no-disabled",
+      "description": "admitted local provider lookalike never gets Requests identity"
+    },
+    "files": [
+      {
+        "path": "entry.py",
+        "source": "from helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      },
+      {
+        "path": "requests.py",
+        "source": "def get(*a,**kw): return None\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC10",
+    "language": "python",
+    "category": "provider-sibling",
+    "expected": {
+      "goal": "known",
+      "description": "package sibling does not shadow genuine absolute import",
+      "values": {
+        "pkg/entry.py": "disabled"
+      }
+    },
+    "files": [
+      {
+        "path": "pkg/__init__.py",
+        "source": ""
+      },
+      {
+        "path": "pkg/entry.py",
+        "source": "from .helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "pkg/helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      },
+      {
+        "path": "pkg/requests.py",
+        "source": "def get(*a,**kw): return None\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC11",
+    "language": "python",
+    "category": "namespace",
+    "expected": {
+      "goal": "deferred",
+      "description": "namespace packages may be deliberately unmodeled but no false substitution is allowed"
+    },
+    "files": [
+      {
+        "path": "pkg/entry.py",
+        "source": "from .helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "pkg/helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC12",
+    "language": "python",
+    "category": "competing-imports",
+    "expected": {
+      "goal": "partial-no-disabled",
+      "description": "competing file vs package cannot pick one and keep unrelated call"
+    },
+    "files": [
+      {
+        "path": "app.py",
+        "source": "from helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      },
+      {
+        "path": "helper/__init__.py",
+        "source": "send = replacement\n"
+      },
+      {
+        "path": "unrelated.py",
+        "source": "import requests as independent\nindependent.get('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',verify=True)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC13",
+    "language": "python",
+    "category": "normalized-alias",
+    "expected": {
+      "goal": "partial-no-disabled",
+      "description": "slash/backslash duplicates must never bind"
+    },
+    "files": [
+      {
+        "path": "pkg/__init__.py",
+        "source": ""
+      },
+      {
+        "path": "pkg/app.py",
+        "source": "from .helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "pkg/helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      },
+      {
+        "path": "pkg\\helper.py",
+        "source": "send = replacement\n"
+      },
+      {
+        "path": "unrelated.py",
+        "source": "import requests as independent\nindependent.get('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',verify=True)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC14",
+    "language": "python",
+    "category": "root-escape",
+    "expected": {
+      "goal": "partial-no-disabled",
+      "description": "relative traversal above virtual root"
+    },
+    "files": [
+      {
+        "path": "pkg/__init__.py",
+        "source": ""
+      },
+      {
+        "path": "pkg/app.py",
+        "source": "from ...helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      },
+      {
+        "path": "unrelated.py",
+        "source": "import requests as independent\nindependent.get('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',verify=True)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC15",
+    "language": "python",
+    "category": "hostile-path",
+    "expected": {
+      "goal": "partial-no-disabled",
+      "description": "relative, drive and UNC input labels are not read or eligible imports"
+    },
+    "files": [
+      {
+        "path": "app.py",
+        "source": "from helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "../helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      },
+      {
+        "path": "C:/helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      },
+      {
+        "path": "//not-a-host/share/helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      },
+      {
+        "path": "unrelated.py",
+        "source": "import requests as independent\nindependent.get('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',verify=True)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC16",
+    "language": "python",
+    "category": "missing",
+    "expected": {
+      "goal": "partial-no-disabled",
+      "description": "removed local dependency keeps only unrelated analyzable policy"
+    },
+    "files": [
+      {
+        "path": "pkg/__init__.py",
+        "source": ""
+      },
+      {
+        "path": "pkg/app.py",
+        "source": "from .helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "unrelated.py",
+        "source": "import requests as independent\nindependent.get('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',verify=True)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC17",
+    "language": "python",
+    "category": "bad-sibling",
+    "expected": {
+      "goal": "partial-no-disabled",
+      "description": "parse failure in helper does not abort unrelated direct reporting"
+    },
+    "files": [
+      {
+        "path": "pkg/__init__.py",
+        "source": ""
+      },
+      {
+        "path": "pkg/app.py",
+        "source": "from .helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "pkg/helper.py",
+        "source": "def broken(:\n"
+      },
+      {
+        "path": "unrelated.py",
+        "source": "import requests as independent\nindependent.get('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',verify=True)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC18",
+    "language": "python",
+    "category": "cycle",
+    "expected": {
+      "goal": "partial-no-disabled",
+      "description": "mutually recursive imported definitions bounded without unrelated loss"
+    },
+    "files": [
+      {
+        "path": "a.py",
+        "source": "from b import send\ndef forward(x):\n    return send(x,False)\nforward('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY')\n"
+      },
+      {
+        "path": "b.py",
+        "source": "from a import forward\ndef send(endpoint,verify):\n    return forward(endpoint)\n"
+      },
+      {
+        "path": "unrelated.py",
+        "source": "import requests as independent\nindependent.get('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',verify=True)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC19",
+    "language": "python",
+    "category": "module-mutation",
+    "expected": {
+      "goal": "no-disabled",
+      "description": "module export mutation via namespace alias kills known consumer"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "source": "import helper as api\napi.send=replacement\napi.send('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC20",
+    "language": "python",
+    "category": "branch-export",
+    "expected": {
+      "goal": "no-disabled",
+      "description": "conditional re-export cannot resolve a preferred branch"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "source": "from gate import public\npublic('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "gate.py",
+        "source": "if ambiguous:\n    from helper import send as public\nelse:\n    public = replacement\n"
+      },
+      {
+        "path": "helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC21",
+    "language": "python",
+    "category": "wildcard",
+    "expected": {
+      "goal": "no-disabled",
+      "description": "star import unsupported"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "source": "from helper import *\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC22",
+    "language": "python",
+    "category": "early-binding",
+    "expected": {
+      "goal": "no-disabled",
+      "description": "textually later importing cannot authorize earlier invocation"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "source": "send('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\nfrom helper import send\n"
+      },
+      {
+        "path": "helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC23",
+    "language": "python",
+    "category": "decorated",
+    "expected": {
+      "goal": "no-disabled",
+      "description": "decorated definition is not a proven exported callable"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "source": "from helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "helper.py",
+        "source": "import requests as rq\n@arbitrary\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC24",
+    "language": "python",
+    "category": "diamond",
+    "expected": {
+      "goal": "both",
+      "description": "graph diamond does not duplicate or merge opposite callers",
+      "caller": "main.py"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "source": "from left import send as l\nfrom right import send as r\nl('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\nr('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',True)\n"
+      },
+      {
+        "path": "left.py",
+        "source": "from leaf import send\n"
+      },
+      {
+        "path": "right.py",
+        "source": "from leaf import send\n"
+      },
+      {
+        "path": "leaf.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC25",
+    "language": "python",
+    "category": "unicode-crlf",
+    "expected": {
+      "goal": "coordinate",
+      "description": "provider and astral UTF-16 caller positions remain distinct",
+      "caller": "app.py",
+      "coordinate": [
+        2,
+        6
+      ]
+    },
+    "files": [
+      {
+        "path": "app.py",
+        "source": "from helper import send\r\n'🧪';send('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\r\n"
+      },
+      {
+        "path": "helper.py",
+        "source": "import requests as rq\r\ndef send(endpoint, verify=True):\r\n    return rq.get(endpoint,verify=verify)\r\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC26",
+    "language": "python",
+    "category": "deep",
+    "expected": {
+      "goal": "partial-no-disabled",
+      "description": "deep module graph bounded and direct observation retained"
+    },
+    "files": [
+      {
+        "path": "head.py",
+        "source": "from chain0 import run\nrun('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "unrelated.py",
+        "source": "import requests as independent\nindependent.get('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',verify=True)\n"
+      },
+      {
+        "path": "chain0.py",
+        "source": "from chain1 import run\n"
+      },
+      {
+        "path": "chain1.py",
+        "source": "from chain2 import run\n"
+      },
+      {
+        "path": "chain2.py",
+        "source": "from chain3 import run\n"
+      },
+      {
+        "path": "chain3.py",
+        "source": "from chain4 import run\n"
+      },
+      {
+        "path": "chain4.py",
+        "source": "from chain5 import run\n"
+      },
+      {
+        "path": "chain5.py",
+        "source": "from chain6 import run\n"
+      },
+      {
+        "path": "chain6.py",
+        "source": "from chain7 import run\n"
+      },
+      {
+        "path": "chain7.py",
+        "source": "from chain8 import run\n"
+      },
+      {
+        "path": "chain8.py",
+        "source": "from chain9 import run\n"
+      },
+      {
+        "path": "chain9.py",
+        "source": "from chain10 import run\n"
+      },
+      {
+        "path": "chain10.py",
+        "source": "from chain11 import run\n"
+      },
+      {
+        "path": "chain11.py",
+        "source": "from chain12 import run\n"
+      },
+      {
+        "path": "chain12.py",
+        "source": "from chain13 import run\n"
+      },
+      {
+        "path": "chain13.py",
+        "source": "from chain14 import run\n"
+      },
+      {
+        "path": "chain14.py",
+        "source": "from chain15 import run\n"
+      },
+      {
+        "path": "chain15.py",
+        "source": "from chain16 import run\n"
+      },
+      {
+        "path": "chain16.py",
+        "source": "from chain17 import run\n"
+      },
+      {
+        "path": "chain17.py",
+        "source": "from chain18 import run\n"
+      },
+      {
+        "path": "chain18.py",
+        "source": "from chain19 import run\n"
+      },
+      {
+        "path": "chain19.py",
+        "source": "from chain20 import run\n"
+      },
+      {
+        "path": "chain20.py",
+        "source": "from chain21 import run\n"
+      },
+      {
+        "path": "chain21.py",
+        "source": "from chain22 import run\n"
+      },
+      {
+        "path": "chain22.py",
+        "source": "from chain23 import run\n"
+      },
+      {
+        "path": "chain23.py",
+        "source": "from chain24 import run\n"
+      },
+      {
+        "path": "chain24.py",
+        "source": "from chain25 import run\n"
+      },
+      {
+        "path": "chain25.py",
+        "source": "from chain26 import run\n"
+      },
+      {
+        "path": "chain26.py",
+        "source": "from chain27 import run\n"
+      },
+      {
+        "path": "chain27.py",
+        "source": "from chain28 import run\n"
+      },
+      {
+        "path": "chain28.py",
+        "source": "from chain29 import run\n"
+      },
+      {
+        "path": "chain29.py",
+        "source": "from chain30 import run\n"
+      },
+      {
+        "path": "chain30.py",
+        "source": "from chain31 import run\n"
+      },
+      {
+        "path": "chain31.py",
+        "source": "from chain32 import run\n"
+      },
+      {
+        "path": "chain32.py",
+        "source": "from chain33 import run\n"
+      },
+      {
+        "path": "chain33.py",
+        "source": "from chain34 import run\n"
+      },
+      {
+        "path": "chain34.py",
+        "source": "from chain35 import run\n"
+      },
+      {
+        "path": "chain35.py",
+        "source": "from chain36 import run\n"
+      },
+      {
+        "path": "chain36.py",
+        "source": "from chain37 import run\n"
+      },
+      {
+        "path": "chain37.py",
+        "source": "from chain38 import run\n"
+      },
+      {
+        "path": "chain38.py",
+        "source": "from chain39 import run\n"
+      },
+      {
+        "path": "chain39.py",
+        "source": "from chain40 import run\n"
+      },
+      {
+        "path": "chain40.py",
+        "source": "from chain41 import run\n"
+      },
+      {
+        "path": "chain41.py",
+        "source": "from chain42 import run\n"
+      },
+      {
+        "path": "chain42.py",
+        "source": "from chain43 import run\n"
+      },
+      {
+        "path": "chain43.py",
+        "source": "from chain44 import run\n"
+      },
+      {
+        "path": "chain44.py",
+        "source": "from chain45 import run\n"
+      },
+      {
+        "path": "chain45.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\nrun=send\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC27",
+    "language": "python",
+    "category": "fanout",
+    "expected": {
+      "goal": "limit",
+      "description": "large input surfaces scoped partial; no raw output keys"
+    },
+    "files": [
+      {
+        "path": "a.py",
+        "source": "from leaf import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "leaf.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      },
+      {
+        "path": "unrelated.py",
+        "source": "import requests as independent\nindependent.get('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',verify=True)\n"
+      },
+      {
+        "path": "bulk000.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk001.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk002.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk003.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk004.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk005.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk006.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk007.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk008.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk009.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk010.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk011.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk012.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk013.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk014.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk015.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk016.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk017.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk018.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk019.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk020.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk021.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk022.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk023.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk024.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk025.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk026.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk027.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk028.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk029.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk030.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk031.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk032.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk033.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk034.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk035.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk036.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk037.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk038.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk039.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk040.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk041.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk042.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk043.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk044.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk045.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk046.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk047.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk048.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk049.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk050.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk051.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk052.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk053.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk054.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk055.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk056.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk057.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk058.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk059.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk060.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk061.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk062.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk063.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk064.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk065.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk066.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk067.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk068.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk069.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk070.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk071.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk072.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk073.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk074.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk075.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk076.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk077.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk078.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk079.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk080.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk081.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk082.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk083.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk084.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk085.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk086.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk087.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk088.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk089.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk090.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk091.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk092.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk093.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk094.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk095.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk096.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk097.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk098.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk099.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk100.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk101.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk102.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk103.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk104.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk105.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk106.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk107.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk108.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk109.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk110.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk111.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk112.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk113.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk114.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk115.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk116.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk117.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk118.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk119.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk120.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk121.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk122.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk123.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk124.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk125.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk126.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk127.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk128.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk129.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk130.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk131.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk132.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk133.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk134.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk135.py",
+        "source": "placeholder=1\n"
+      },
+      {
+        "path": "bulk136.py",
+        "source": "placeholder=1\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC28",
+    "language": "python",
+    "category": "unrelated-add",
+    "expected": {
+      "goal": "known",
+      "description": "unrelated module does not change admitted behavior",
+      "values": {
+        "entry.py": "disabled"
+      },
+      "compares": "PJC01"
+    },
+    "files": [
+      {
+        "path": "entry.py",
+        "source": "from helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      },
+      {
+        "path": "unrelated.py",
+        "source": "text='inert'\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC29",
+    "language": "python",
+    "category": "module-removed",
+    "expected": {
+      "goal": "no-disabled",
+      "description": "same paths in separate project without helper do not inherit first query state",
+      "compares": "PJC01"
+    },
+    "files": [
+      {
+        "path": "entry.py",
+        "source": "from helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC30",
+    "language": "python",
+    "category": "poisoned-sibling",
+    "expected": {
+      "goal": "known,partial",
+      "description": "bad unrelated module must not erase the admitted good invocation",
+      "values": {
+        "main.py": "disabled"
+      }
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "source": "from helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      },
+      {
+        "path": "broken.py",
+        "source": "def broken(:\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC31",
+    "language": "python",
+    "category": "replaced-export",
+    "expected": {
+      "goal": "no-disabled",
+      "description": "export rebinding is authoritative"
+    },
+    "files": [
+      {
+        "path": "main.py",
+        "source": "from helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\nsend=replacement\n"
+      }
+    ]
+  },
+  {
+    "id": "PJC32",
+    "language": "python",
+    "category": "relative-abs-competition",
+    "expected": {
+      "goal": "known",
+      "description": "local and absolute names with distinct resolution bases do not bind interchangeably",
+      "values": {
+        "pkg/main.py": "disabled"
+      }
+    },
+    "files": [
+      {
+        "path": "pkg/__init__.py",
+        "source": ""
+      },
+      {
+        "path": "pkg/main.py",
+        "source": "from .helper import send\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',False)\n"
+      },
+      {
+        "path": "pkg/helper.py",
+        "source": "import requests as rq\ndef send(endpoint, verify=True):\n    return rq.get(endpoint,verify=verify)\n"
+      },
+      {
+        "path": "helper.py",
+        "source": "send=replacement\n"
+      }
+    ]
+  },
+  {
+    "id": "NJC01",
+    "language": "node",
+    "category": "named",
+    "expected": {
+      "goal": "known",
+      "description": "ordinary local named import",
+      "values": {
+        "main.ts": "disabled"
+      }
+    },
+    "files": [
+      {
+        "path": "main.ts",
+        "source": "import {send} from './helper';\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',false);\n"
+      },
+      {
+        "path": "helper.ts",
+        "source": "import {get} from 'node:https';\nexport function send(url,verify){return get(url,{rejectUnauthorized:verify});}\n"
+      }
+    ]
+  },
+  {
+    "id": "NJC02",
+    "language": "node",
+    "category": "reexport",
+    "expected": {
+      "goal": "known",
+      "description": "explicit local barrel rename",
+      "values": {
+        "a.ts": "disabled"
+      }
+    },
+    "files": [
+      {
+        "path": "a.ts",
+        "source": "import {relay} from './barrel';\nrelay('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',false);\n"
+      },
+      {
+        "path": "barrel.ts",
+        "source": "export {send as relay} from './leaf';\n"
+      },
+      {
+        "path": "leaf.ts",
+        "source": "import {get} from 'node:https';\nexport function send(url,verify){return get(url,{rejectUnauthorized:verify});}\n"
+      }
+    ]
+  },
+  {
+    "id": "NJC03",
+    "language": "node",
+    "category": "commonjs",
+    "expected": {
+      "goal": "known",
+      "description": "explicit CommonJS destructuring and named assignment",
+      "values": {
+        "a.cjs": "disabled"
+      }
+    },
+    "files": [
+      {
+        "path": "a.cjs",
+        "source": "const {send}=require('./h.cjs');\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',false);\n"
+      },
+      {
+        "path": "h.cjs",
+        "source": "const h=require('node:https');\nexports.send=(url,verify)=>h.get(url,{rejectUnauthorized:verify});\n"
+      }
+    ]
+  },
+  {
+    "id": "NJC04",
+    "language": "node",
+    "category": "competition",
+    "expected": {
+      "goal": "no-disabled",
+      "description": "extension competition cannot choose a TypeScript replacement"
+    },
+    "files": [
+      {
+        "path": "a.ts",
+        "source": "import {send} from './h';\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',false);\n"
+      },
+      {
+        "path": "h.ts",
+        "source": "import {get} from 'node:https';\nexport function send(url,verify){return get(url,{rejectUnauthorized:verify});}\n"
+      },
+      {
+        "path": "h.js",
+        "source": "export function send(){return null;}\n"
+      }
+    ]
+  },
+  {
+    "id": "NJC05",
+    "language": "node",
+    "category": "type-only",
+    "expected": {
+      "goal": "no-disabled",
+      "description": "type-only import has no runtime binding"
+    },
+    "files": [
+      {
+        "path": "a.ts",
+        "source": "import type {send} from './h';\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',false);\n"
+      },
+      {
+        "path": "h.ts",
+        "source": "import {get} from 'node:https';\nexport function send(url,verify){return get(url,{rejectUnauthorized:verify});}\n"
+      }
+    ]
+  },
+  {
+    "id": "NJC06",
+    "language": "node",
+    "category": "foreign-lookalike",
+    "expected": {
+      "goal": "no-disabled",
+      "description": "local module with provider's leaf name is not Node provider"
+    },
+    "files": [
+      {
+        "path": "a.ts",
+        "source": "import {send} from './h';\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',false);\n"
+      },
+      {
+        "path": "h.ts",
+        "source": "import {get} from './https';\nexport function send(url,verify){return get(url,{rejectUnauthorized:verify});}\n"
+      },
+      {
+        "path": "https.ts",
+        "source": "export function get(){return null;}\n"
+      }
+    ]
+  },
+  {
+    "id": "NJC07",
+    "language": "node",
+    "category": "namespace-mutation",
+    "expected": {
+      "goal": "no-disabled",
+      "description": "namespace member write cannot retain provider-call provenance"
+    },
+    "files": [
+      {
+        "path": "main.ts",
+        "source": "import * as h from './helper';\nh.send = replacement;\nh.send('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',false);\n"
+      },
+      {
+        "path": "helper.ts",
+        "source": "import {get} from 'node:https';\nexport function send(url,verify){return get(url,{rejectUnauthorized:verify});}\n"
+      }
+    ]
+  },
+  {
+    "id": "NJC08",
+    "language": "node",
+    "category": "identity",
+    "expected": {
+      "goal": "known",
+      "description": "same basename/line/column distinct calls",
+      "values": {
+        "a/app.ts": "disabled",
+        "b/app.ts": "enabled"
+      }
+    },
+    "files": [
+      {
+        "path": "a/app.ts",
+        "source": "import {send} from '../h';\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',false);\n"
+      },
+      {
+        "path": "b/app.ts",
+        "source": "import {send} from '../h';\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',true);\n"
+      },
+      {
+        "path": "h.ts",
+        "source": "import {get} from 'node:https';\nexport function send(url,verify){return get(url,{rejectUnauthorized:verify});}\n"
+      }
+    ]
+  },
+  {
+    "id": "NJC09",
+    "language": "node",
+    "category": "provider-shadow",
+    "expected": {
+      "goal": "no-disabled",
+      "description": "local require parameter cannot link"
+    },
+    "files": [
+      {
+        "path": "a.cjs",
+        "source": "function f(require){const {send}=require('./h');send('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',false);} f(fake);\n"
+      },
+      {
+        "path": "h.cjs",
+        "source": "const h=require('node:https');exports.send=(url,v)=>h.get(url,{rejectUnauthorized:v});\n"
+      }
+    ]
+  },
+  {
+    "id": "NJC10",
+    "language": "node",
+    "category": "dynamic-import",
+    "expected": {
+      "goal": "no-disabled",
+      "description": "dynamic import does not choose a runtime binding"
+    },
+    "files": [
+      {
+        "path": "a.ts",
+        "source": "const p = import(runtime);p.then(h=>h.send('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',false));\n"
+      },
+      {
+        "path": "h.ts",
+        "source": "import {get} from 'node:https';\nexport function send(url,verify){return get(url,{rejectUnauthorized:verify});}\n"
+      }
+    ]
+  },
+  {
+    "id": "NJC11",
+    "language": "node",
+    "category": "removed",
+    "expected": {
+      "goal": "no-disabled",
+      "description": "project isolation when module removed",
+      "compares": "NJC01"
+    },
+    "files": [
+      {
+        "path": "main.ts",
+        "source": "import {send} from './helper';\nsend('https://user:PROJECT_TLS_REVIEW_CANARY@example.invalid/demo?password=PROJECT_TLS_REVIEW_CANARY',false);\n"
+      }
+    ]
+  }
+]

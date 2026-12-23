@@ -1,0 +1,257 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "id": "EVD-N01",
+      "language": "node",
+      "provider": "jsonwebtoken",
+      "operation": "verify",
+      "scope": "single-file",
+      "sourceProperty": "unsupported-claim-options",
+      "callerPolicy": "direct",
+      "expected": "unknown",
+      "capability": "jwt",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-node.json",
+        "sha256": "c8ac7a2be3d9c5f5c6375304c1da6ab417c9dc95c3fb8bfea5cb43a03ed27ae4"
+      },
+      "harness": {
+        "path": "scripts/test-evidence-node.ts",
+        "sha256": "67169d7da781828a61f9f77ad7648b0c1efb4891a81bbc882406bb63eca149af"
+      },
+      "testCase": "EVD-N01",
+      "review": "pending"
+    },
+    {
+      "id": "EVD-N02",
+      "language": "node",
+      "provider": "bcrypt",
+      "operation": "compare",
+      "scope": "single-file",
+      "sourceProperty": "unsupported-bound-comparison",
+      "callerPolicy": "direct",
+      "expected": "unknown",
+      "capability": "password-kdf",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-node.json",
+        "sha256": "c8ac7a2be3d9c5f5c6375304c1da6ab417c9dc95c3fb8bfea5cb43a03ed27ae4"
+      },
+      "harness": {
+        "path": "scripts/test-evidence-node.ts",
+        "sha256": "67169d7da781828a61f9f77ad7648b0c1efb4891a81bbc882406bb63eca149af"
+      },
+      "testCase": "EVD-N02",
+      "review": "pending"
+    },
+    {
+      "id": "EVD-N03",
+      "language": "node",
+      "provider": "argon2",
+      "operation": "hash",
+      "scope": "single-file",
+      "sourceProperty": "unsupported-runtime-options",
+      "callerPolicy": "direct",
+      "expected": "unknown",
+      "capability": "password-kdf",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-node.json",
+        "sha256": "c8ac7a2be3d9c5f5c6375304c1da6ab417c9dc95c3fb8bfea5cb43a03ed27ae4"
+      },
+      "harness": {
+        "path": "scripts/test-evidence-node.ts",
+        "sha256": "67169d7da781828a61f9f77ad7648b0c1efb4891a81bbc882406bb63eca149af"
+      },
+      "testCase": "EVD-N03",
+      "review": "pending"
+    },
+    {
+      "id": "EVD-N04",
+      "language": "node",
+      "provider": "node.crypto",
+      "operation": "scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "opaque-parallelization",
+      "callerPolicy": "direct",
+      "expected": "known cost and unknown parallelization",
+      "capability": "password-kdf",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-node.json",
+        "sha256": "c8ac7a2be3d9c5f5c6375304c1da6ab417c9dc95c3fb8bfea5cb43a03ed27ae4"
+      },
+      "harness": {
+        "path": "scripts/test-evidence-node.ts",
+        "sha256": "67169d7da781828a61f9f77ad7648b0c1efb4891a81bbc882406bb63eca149af"
+      },
+      "testCase": "EVD-N04",
+      "review": "pending"
+    },
+    {
+      "id": "EVD-N05",
+      "language": "node",
+      "provider": "node.crypto",
+      "operation": "hkdfSync",
+      "scope": "single-file",
+      "sourceProperty": "expansion-not-password",
+      "callerPolicy": "direct",
+      "expected": "key-expansion without password iterations",
+      "capability": "password-kdf",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-node.json",
+        "sha256": "c8ac7a2be3d9c5f5c6375304c1da6ab417c9dc95c3fb8bfea5cb43a03ed27ae4"
+      },
+      "harness": {
+        "path": "scripts/test-evidence-node.ts",
+        "sha256": "67169d7da781828a61f9f77ad7648b0c1efb4891a81bbc882406bb63eca149af"
+      },
+      "testCase": "EVD-N05",
+      "review": "pending"
+    },
+    {
+      "id": "EVD-N06",
+      "language": "node",
+      "provider": "node.crypto",
+      "operation": "scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "late-override-after-opaque-spread",
+      "callerPolicy": "direct",
+      "expected": "known cost and unknown block size",
+      "capability": "password-kdf",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-node.json",
+        "sha256": "c8ac7a2be3d9c5f5c6375304c1da6ab417c9dc95c3fb8bfea5cb43a03ed27ae4"
+      },
+      "harness": {
+        "path": "scripts/test-evidence-node.ts",
+        "sha256": "67169d7da781828a61f9f77ad7648b0c1efb4891a81bbc882406bb63eca149af"
+      },
+      "testCase": "EVD-N06",
+      "review": "pending"
+    },
+    {
+      "id": "EVD-N07",
+      "language": "node",
+      "provider": "node.crypto",
+      "operation": "scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "parameter-shadows-alias",
+      "callerPolicy": "shadowing",
+      "expected": "no provider evidence",
+      "capability": "password-kdf",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-node.json",
+        "sha256": "c8ac7a2be3d9c5f5c6375304c1da6ab417c9dc95c3fb8bfea5cb43a03ed27ae4"
+      },
+      "harness": {
+        "path": "scripts/test-evidence-node.ts",
+        "sha256": "67169d7da781828a61f9f77ad7648b0c1efb4891a81bbc882406bb63eca149af"
+      },
+      "testCase": "EVD-N07",
+      "review": "pending"
+    },
+    {
+      "id": "EVD-N08",
+      "language": "node",
+      "provider": "node.crypto",
+      "operation": "createCipheriv",
+      "scope": "single-file",
+      "sourceProperty": "bound-draw-with-custom-tag",
+      "callerPolicy": "direct",
+      "expected": "GCM random nonce and explicit lengths",
+      "capability": "aes",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-node.json",
+        "sha256": "c8ac7a2be3d9c5f5c6375304c1da6ab417c9dc95c3fb8bfea5cb43a03ed27ae4"
+      },
+      "harness": {
+        "path": "scripts/test-evidence-node.ts",
+        "sha256": "67169d7da781828a61f9f77ad7648b0c1efb4891a81bbc882406bb63eca149af"
+      },
+      "testCase": "EVD-N08",
+      "review": "pending"
+    },
+    {
+      "id": "EVD-N09",
+      "language": "node",
+      "provider": "node.crypto",
+      "operation": "createCipheriv",
+      "scope": "single-file",
+      "sourceProperty": "dynamic-nonce-known-mode",
+      "callerPolicy": "direct",
+      "expected": "unknown nonce and known configured bits",
+      "capability": "aes",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-node.json",
+        "sha256": "c8ac7a2be3d9c5f5c6375304c1da6ab417c9dc95c3fb8bfea5cb43a03ed27ae4"
+      },
+      "harness": {
+        "path": "scripts/test-evidence-node.ts",
+        "sha256": "67169d7da781828a61f9f77ad7648b0c1efb4891a81bbc882406bb63eca149af"
+      },
+      "testCase": "EVD-N09",
+      "review": "pending"
+    },
+    {
+      "id": "EVD-N10",
+      "language": "node",
+      "provider": "node.crypto",
+      "operation": "scryptSync",
+      "scope": "project",
+      "sourceProperty": "missing-disconnected-graph-edge",
+      "callerPolicy": "direct",
+      "expected": "partial with unrelated direct KDF",
+      "capability": "module-graph",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-node.json",
+        "sha256": "c8ac7a2be3d9c5f5c6375304c1da6ab417c9dc95c3fb8bfea5cb43a03ed27ae4"
+      },
+      "harness": {
+        "path": "scripts/test-evidence-node.ts",
+        "sha256": "67169d7da781828a61f9f77ad7648b0c1efb4891a81bbc882406bb63eca149af"
+      },
+      "testCase": "EVD-N10",
+      "review": "pending"
+    },
+    {
+      "id": "EVD-N11",
+      "language": "node",
+      "provider": "node.crypto",
+      "operation": "createCipheriv",
+      "scope": "single-file",
+      "sourceProperty": "comment-only-pq-signal",
+      "callerPolicy": "direct",
+      "expected": "unchanged readiness",
+      "capability": "score-neutrality",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-node.json",
+        "sha256": "c8ac7a2be3d9c5f5c6375304c1da6ab417c9dc95c3fb8bfea5cb43a03ed27ae4"
+      },
+      "harness": {
+        "path": "scripts/test-evidence-node.ts",
+        "sha256": "67169d7da781828a61f9f77ad7648b0c1efb4891a81bbc882406bb63eca149af"
+      },
+      "testCase": "EVD-N11",
+      "review": "pending"
+    },
+    {
+      "id": "EVD-N12",
+      "language": "node",
+      "provider": "node.crypto",
+      "operation": "pbkdf2Sync",
+      "scope": "single-file",
+      "sourceProperty": "unknown-digest-known-number-options",
+      "callerPolicy": "direct",
+      "expected": "known work factor and output length",
+      "capability": "password-kdf",
+      "fixture": {
+        "path": "scripts/fixtures/evidence-node.json",
+        "sha256": "c8ac7a2be3d9c5f5c6375304c1da6ab417c9dc95c3fb8bfea5cb43a03ed27ae4"
+      },
+      "harness": {
+        "path": "scripts/test-evidence-node.ts",
+        "sha256": "67169d7da781828a61f9f77ad7648b0c1efb4891a81bbc882406bb63eca149af"
+      },
+      "testCase": "EVD-N12",
+      "review": "pending"
+    }
+  ]
+}

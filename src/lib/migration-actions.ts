@@ -1,7 +1,9 @@
+import {auditFieldFinding} from "./field-purpose";
 import { readFile } from "node:fs/promises";
-import { digest, type Review } from "./cli-evidence";
+import { compareReviewEvidence, digest, evidenceScopeOf, resolveFindingReview, type EvidenceScope, type RecordStatus, type Review } from "./cli-evidence";
 import type { Finding } from "./crypto-rules";
 import { assertContract } from "./report-contracts";
+import { isVerifiedHybridProbe } from "./tls-inventory";
 
 export const ACTION_STATES = ["inventory-observation", "review-required", "migration-planned", "change-implemented", "blocked"] as const;
 export type RequestedActionState = typeof ACTION_STATES[number];
@@ -11,7 +13,7 @@ export type ActionPlan = {
   dataSensitivity: string; retentionAssumptions: string;
 };
 export type ActionRecord = {
-  actionId: string; evidenceHash: string; requestedState: RequestedActionState | null;
+  actionId: string; evidenceHash: string; evidenceScope?: EvidenceScope; requestedState: RequestedActionState | null;
   owner: string; reason: string; updatedBy: string; updatedAt: string | null; plan: ActionPlan | null;
 };
 export type ActionStore = { schemaVersion: "1.0"; projectIdentity: string; records: ActionRecord[] };
@@ -19,7 +21,7 @@ export type MigrationAction = ActionPlan & {
   id: string; subject: { kind: "source-finding" | "tls-connection"; findingId: string | null; origin: string | null };
   evidenceHash: string; title: string; state: RequestedActionState | "verified-for-stated-scope";
   evidenceStatus: "observed" | "inferred" | "reviewer-confirmed" | "verified" | "unknown";
-  recordStatus: "unreviewed" | "current" | "stale"; operatorRecord: ActionRecord | null;
+  recordStatus: RecordStatus; evidenceScope?: EvidenceScope; recordApplied?: boolean; operatorRecord: ActionRecord | null;
   priority: "none" | "high" | "medium"; owner: string; component: string; reason: string;
   planReadiness: "not-required" | "needs-operator-input" | "operator-supplied";
   verification: { status: "unverified" | "verified"; scope: string; observedAt: string | null; changeAttribution: string };
@@ -49,26 +51,33 @@ export async function loadActions(file: string | undefined, projectIdentity: str
   return parsed;
 }
 
-export function sourceAction(finding: Finding & { evidenceHash: string }, review: { status: string; record: Review | null }, record?: ActionRecord): MigrationAction {
-  const observation = finding.assessment === "inventory-only" || (review.status === "current" && review.record?.decision === "dismissed");
-  const current = record?.evidenceHash === finding.evidenceHash;
-  const declared = current && record.requestedState !== null;
+export function sourceAction(finding: Finding & { evidenceHash: string; evidenceScope?: EvidenceScope },
+  review: { status: string; record: Review | null }, record?: ActionRecord): MigrationAction {
+  const evidenceScope = evidenceScopeOf(finding);
+  const currentReview = resolveFindingReview(finding, review.record);
+  const sourceReview = currentReview.decisionApplied;
+  const observation = finding.assessment === "inventory-only" || (sourceReview && review.record?.decision === "dismissed");
+  const actionId = "qsa1-" + digest("source:" + finding.id);
+  const match = !record || record.requestedState === null ? "unreviewed" :
+    record.actionId === actionId ? compareReviewEvidence(finding, record) : "scope-unknown";
+  const declared = record !== undefined && match === "current" && record.requestedState !== null;
   const supplied = declared && record.plan;
   const state = declared ? record.requestedState! : observation ? "inventory-observation" : "review-required";
   const effectiveObservation = state === "inventory-observation";
   return {
-    id: "qsa1-" + digest("source:" + finding.id), subject: { kind: "source-finding", findingId: finding.id, origin: null },
+    id: actionId, subject: { kind: "source-finding", findingId: finding.id, origin: null },
     evidenceHash: finding.evidenceHash, title: finding.rule.name,
     state,
-    recordStatus: record ? current ? record.requestedState ? "current" : "unreviewed" : "stale" : "unreviewed",
+    ...(evidenceScope ? { evidenceScope, recordApplied: declared } : {}),
+    recordStatus: match === "current" && !declared ? "unreviewed" : match,
     operatorRecord: record ?? null, priority: effectiveObservation ? "none" : finding.rule.severity === "Medium" ? "medium" : "high",
-    evidenceStatus: declared || (review.status === "current" && review.record && review.record.decision !== "unreviewed") ? "reviewer-confirmed" : finding.dataFlow ? "inferred" : "observed",
+    evidenceStatus: declared || (sourceReview && review.record && review.record.decision !== "unreviewed") ? "reviewer-confirmed" : finding.dataFlow ? "inferred" : "observed",
     owner: declared ? record.owner : "unassigned", component: "Application code or configuration owner",
     reason: declared ? record.reason : finding.assessmentReason ?? finding.explanation,
     planReadiness: effectiveObservation ? "not-required" : supplied ? "operator-supplied" : "needs-operator-input",
     supportedVersions: supplied ? supplied.supportedVersions : ["Target library and runtime versions require operator confirmation."],
     prerequisites: supplied ? supplied.prerequisites : ["Confirm the security purpose, data sensitivity, and control owner.", "Record the target library/runtime and a supported migration recipe before implementing a change."],
-    proposedChange: supplied ? supplied.proposedChange : observation ? "Preserve this observation. No automatic cryptographic replacement is prescribed." : finding.rule.recommendation,
+    proposedChange: supplied ? supplied.proposedChange : observation ? "Preserve this observation. No automatic cryptographic replacement is prescribed." : auditFieldFinding(finding).guidance,
     compatibilityTests: supplied ? supplied.compatibilityTests : ["Run the application's tests and check protocol/stored-format compatibility in staging."],
     rollback: supplied ? supplied.rollback : ["Record the previous artifact/configuration and an owner-approved rollback procedure before applying a change."],
     verificationCommands: supplied ? supplied.verificationCommands : ["npm run scan -- <project> --format json", "Record and run the chosen recipe's authenticated runtime verification commands."],
@@ -79,16 +88,15 @@ export function sourceAction(finding: Finding & { evidenceHash: string }, review
   };
 }
 
-type ProbeEvidence = { target: { origin: string }; observedAt: string; hybrid: { outcome: string; certificateValidation: string; negotiatedGroup: string | null; verifiedHybridKeyExchange: boolean } };
+type ProbeEvidence = { target: { origin: string; host?: string; port?: string }; observedAt: string; hybrid: unknown };
 export function tlsAction(probe: ProbeEvidence): MigrationAction {
-  const verified = probe.hybrid.outcome === "validated" && probe.hybrid.certificateValidation === "valid" &&
-    probe.hybrid.negotiatedGroup === "X25519MLKEM768" && probe.hybrid.verifiedHybridKeyExchange;
+  const verified = isVerifiedHybridProbe(probe);
   return {
     id: "qsa1-" + digest("tls:" + probe.target.origin), subject: { kind: "tls-connection", findingId: null, origin: probe.target.origin },
     evidenceHash: digest(JSON.stringify(probe)), title: "Verify hybrid TLS key agreement", state: verified ? "verified-for-stated-scope" : "blocked",
     evidenceStatus: verified ? "verified" : "observed", recordStatus: "unreviewed", operatorRecord: null,
     priority: verified ? "none" : "high", owner: "TLS termination operator", component: "TLS termination endpoint",
-    reason: verified ? "This explicitly requested probe validated hybrid key agreement and endpoint authentication." : "Authenticated hybrid verification did not pass; inspect the probe outcome and local capabilities.",
+    reason: verified ? "This explicitly requested probe validated hybrid key agreement and conventional endpoint identity." : "Current authenticated hybrid verification was not established; inspect the probe evidence and local capabilities.",
     planReadiness: verified ? "not-required" : "needs-operator-input",
     supportedVersions: ["Probe runtime must support X25519MLKEM768; the reference recipe supports OpenSSL 3.5.x s_server only."],
     prerequisites: ["Establish deployment identity and control of TLS termination.", "Confirm the trusted CA, client capabilities, confidentiality target, and fallback policy."],
@@ -106,7 +114,7 @@ export function actionTemplate(projectIdentity: string, actions: MigrationAction
   const source = actions.filter(action => action.subject.kind === "source-finding");
   const ids = new Set(source.map(action => action.id));
   return { schemaVersion: "1.0", projectIdentity, records: source.map(action => action.operatorRecord ?? {
-    actionId: action.id, evidenceHash: action.evidenceHash, requestedState: null,
+    actionId: action.id, evidenceHash: action.evidenceHash, ...(action.evidenceScope ? { evidenceScope: action.evidenceScope } : {}), requestedState: null,
     owner: "", reason: "", updatedBy: "", updatedAt: null, plan: null,
   }).concat(previous.records.filter(record => !ids.has(record.actionId))) };
 }

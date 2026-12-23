@@ -1,0 +1,2 @@
+// Explicit allowlisted test-only entrypoints; real Node type stripping, not tsx.
+import {fileURLToPath,pathToFileURL} from 'node:url';import {join} from 'node:path';const root=fileURLToPath(new URL('../',import.meta.url));const [name,...args]=process.argv.slice(2);const allowed=new Set(['test-development-candidate-identity.ts']);if(!allowed.has(name))throw Error('unapproved scanner test entrypoint');const entry=join(root,'scripts',name);globalThis.__dirname=join(root,'src','lib');process.argv=[process.execPath,entry,...args];await import(pathToFileURL(entry).href);

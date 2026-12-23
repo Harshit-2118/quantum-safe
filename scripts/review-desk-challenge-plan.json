@@ -1,0 +1,410 @@
+{
+  "plan": "Desk independent preregistered cases before reading viewer output",
+  "cases": [
+    {
+      "id": "valid-measured",
+      "expect": "accept",
+      "why": "measured unchanged inventory; 2 independent signature distribution rows"
+    },
+    {
+      "id": "object-key-order",
+      "expect": "accept",
+      "why": "reversed object fields preserve same model"
+    },
+    {
+      "id": "trailing-whitespace",
+      "expect": "accept",
+      "why": "JSON grammar permits whitespace around root"
+    },
+    {
+      "id": "escaped-key-equivalent",
+      "expect": "accept",
+      "why": "single escaped key decodes and validates"
+    },
+    {
+      "id": "empty",
+      "expect": "reject",
+      "why": "empty byte array"
+    },
+    {
+      "id": "whitespace-only",
+      "expect": "reject",
+      "why": "no JSON value"
+    },
+    {
+      "id": "truncated",
+      "expect": "reject",
+      "why": "missing closing bracket"
+    },
+    {
+      "id": "trailing-document",
+      "expect": "reject",
+      "why": "multiple top-level values"
+    },
+    {
+      "id": "invalid-utf8",
+      "expect": "reject",
+      "why": "fatal UTF8 decoding"
+    },
+    {
+      "id": "utf8-overlong",
+      "expect": "reject",
+      "why": "fatal UTF8 decoding"
+    },
+    {
+      "id": "duplicate-root",
+      "expect": "reject",
+      "why": "same key duplicated"
+    },
+    {
+      "id": "duplicate-nested",
+      "expect": "reject",
+      "why": "same key duplicated under row"
+    },
+    {
+      "id": "duplicate-escaped",
+      "expect": "reject",
+      "why": "equivalent escaped field spelling"
+    },
+    {
+      "id": "unpaired-high",
+      "expect": "reject",
+      "why": "invalid UTF-16 code unit"
+    },
+    {
+      "id": "unpaired-low",
+      "expect": "reject",
+      "why": "invalid UTF-16 code unit"
+    },
+    {
+      "id": "raw-control",
+      "expect": "reject",
+      "why": "raw control byte in string"
+    },
+    {
+      "id": "depth-attack",
+      "expect": "reject",
+      "why": "very deeply nested JSON"
+    },
+    {
+      "id": "byte-oversize",
+      "expect": "reject",
+      "why": "input above specified cap"
+    },
+    {
+      "id": "long-string",
+      "expect": "reject",
+      "why": "unsupported massive text"
+    },
+    {
+      "id": "numeric-overflow",
+      "expect": "reject",
+      "why": "nonfinite count"
+    },
+    {
+      "id": "root-array",
+      "expect": "reject",
+      "why": "wrong root kind"
+    },
+    {
+      "id": "root-null",
+      "expect": "reject",
+      "why": "wrong root kind"
+    },
+    {
+      "id": "version-one",
+      "expect": "reject",
+      "why": "unsupported major version"
+    },
+    {
+      "id": "version-new",
+      "expect": "reject",
+      "why": "unsupported version"
+    },
+    {
+      "id": "unknown-format",
+      "expect": "reject",
+      "why": "unsupported format"
+    },
+    {
+      "id": "root-extra",
+      "expect": "reject",
+      "why": "closed root"
+    },
+    {
+      "id": "nested-extra",
+      "expect": "reject",
+      "why": "closed row"
+    },
+    {
+      "id": "proto-key",
+      "expect": "reject",
+      "why": "prototype-like extra key"
+    },
+    {
+      "id": "constructor-key",
+      "expect": "reject",
+      "why": "prototype-like extra key"
+    },
+    {
+      "id": "invalid-enum-unicode",
+      "expect": "reject",
+      "why": "misleading Unicode not recognized"
+    },
+    {
+      "id": "filename-markup",
+      "expect": "reject",
+      "why": "unexpected metadata never emitted"
+    },
+    {
+      "id": "negative-row",
+      "expect": "reject",
+      "why": "count domain"
+    },
+    {
+      "id": "fraction-row",
+      "expect": "reject",
+      "why": "count domain"
+    },
+    {
+      "id": "row-limit-one-past",
+      "expect": "reject",
+      "why": "count bound"
+    },
+    {
+      "id": "row-limit-exact",
+      "expect": "accept",
+      "why": "valid row count at 3000"
+    },
+    {
+      "id": "no-row-count",
+      "expect": "reject",
+      "why": "both sides zero"
+    },
+    {
+      "id": "wrong-delta",
+      "expect": "reject",
+      "why": "arithmetic mismatch"
+    },
+    {
+      "id": "null-comparable-delta",
+      "expect": "reject",
+      "why": "comparable requires number"
+    },
+    {
+      "id": "duplicate-row",
+      "expect": "reject",
+      "why": "duplicate fact"
+    },
+    {
+      "id": "reversed-rows",
+      "expect": "reject",
+      "why": "contract canonical row order"
+    },
+    {
+      "id": "swapped-provider",
+      "expect": "reject",
+      "why": "wrong provider for family"
+    },
+    {
+      "id": "swapped-operation",
+      "expect": "reject",
+      "why": "wrong operation for provider"
+    },
+    {
+      "id": "invalid-setting",
+      "expect": "reject",
+      "why": "unknown setting"
+    },
+    {
+      "id": "invalid-value",
+      "expect": "reject",
+      "why": "unknown value"
+    },
+    {
+      "id": "wrong-section-order",
+      "expect": "reject",
+      "why": "contract canonical section order"
+    },
+    {
+      "id": "duplicate-section",
+      "expect": "reject",
+      "why": "every family once"
+    },
+    {
+      "id": "comparable-partial",
+      "expect": "reject",
+      "why": "direction hidden when incomplete"
+    },
+    {
+      "id": "status-no-change",
+      "expect": "reject",
+      "why": "delta contradiction"
+    },
+    {
+      "id": "unavailable-side-nonzero",
+      "expect": "reject",
+      "why": "unavailable not measured"
+    },
+    {
+      "id": "coverage-change-no-direction",
+      "expect": "accept",
+      "why": "partial side, all row deltas null"
+    },
+    {
+      "id": "coverage-change-false-direction",
+      "expect": "reject",
+      "why": "non-comparable delta is null"
+    },
+    {
+      "id": "inventory-arithmetic",
+      "expect": "reject",
+      "why": "inventory delta inconsistent"
+    },
+    {
+      "id": "inventory-invalid-observations",
+      "expect": "reject",
+      "why": "invented tally"
+    },
+    {
+      "id": "inventory-negative-count",
+      "expect": "reject",
+      "why": "negative tally"
+    },
+    {
+      "id": "inventory-nonzero-metadata",
+      "expect": "reject",
+      "why": "metadata counts unsupported"
+    },
+    {
+      "id": "unknown-reason",
+      "expect": "reject",
+      "why": "closed reasons"
+    },
+    {
+      "id": "duplicate-reason",
+      "expect": "reject",
+      "why": "closed unique reasons"
+    },
+    {
+      "id": "restricted-clean",
+      "expect": "accept",
+      "why": "aggregate; no details"
+    },
+    {
+      "id": "restricted-leak-row",
+      "expect": "reject",
+      "why": "restricted sections must be empty"
+    },
+    {
+      "id": "site-transition-valid",
+      "expect": "accept",
+      "why": "paired signature transition with actual before/after row counts"
+    },
+    {
+      "id": "site-transition-self",
+      "expect": "reject",
+      "why": "same before/after value"
+    },
+    {
+      "id": "site-transition-overcount",
+      "expect": "reject",
+      "why": "count exceeds corresponding facts"
+    },
+    {
+      "id": "site-transition-unknown",
+      "expect": "reject",
+      "why": "unsupported site value"
+    },
+    {
+      "id": "site-transition-duplicate",
+      "expect": "reject",
+      "why": "duplicate transition"
+    },
+    {
+      "id": "empty-comparable",
+      "expect": "accept",
+      "why": "no changed details despite valid inventory"
+    },
+    {
+      "id": "state-read-reverse",
+      "expect": "accept",
+      "why": "later selection alone displayed"
+    },
+    {
+      "id": "state-clear-invalidates",
+      "expect": "accept",
+      "why": "clear invalidates pending completion"
+    },
+    {
+      "id": "state-failure-supersedes",
+      "expect": "accept",
+      "why": "invalid replacement never shows previous report"
+    },
+    {
+      "id": "state-empty-selection",
+      "expect": "accept",
+      "why": "cancel does not open file"
+    },
+    {
+      "id": "state-example-switch",
+      "expect": "accept",
+      "why": "example invalidates slow selection"
+    },
+    {
+      "id": "filter-sig-only-change",
+      "expect": "accept",
+      "why": "exact two changed distribution rows; global verdict unchanged"
+    },
+    {
+      "id": "filter-no-match",
+      "expect": "accept",
+      "why": "empty results not verdict"
+    },
+    {
+      "id": "filter-reset",
+      "expect": "accept",
+      "why": "full rows restored; same model"
+    },
+    {
+      "id": "privacy-errors",
+      "expect": "accept",
+      "why": "canary rejected without echo"
+    },
+    {
+      "id": "browser-file-local",
+      "expect": "accept",
+      "why": "user selected filename not disclosed, no external requests"
+    },
+    {
+      "id": "browser-restricted",
+      "expect": "accept",
+      "why": "no details from restricted sample"
+    },
+    {
+      "id": "browser-320",
+      "expect": "accept",
+      "why": "no page horizontal overflow; controls accessible"
+    },
+    {
+      "id": "browser-zoom",
+      "expect": "accept",
+      "why": "visual viewport/zoom check explicit capability"
+    },
+    {
+      "id": "browser-keyboard",
+      "expect": "accept",
+      "why": "native controls and visible focus"
+    },
+    {
+      "id": "browser-reset",
+      "expect": "accept",
+      "why": "clear and reload return empty"
+    },
+    {
+      "id": "browser-parity",
+      "expect": "accept",
+      "why": "measured sample rendered using production reader"
+    }
+  ]
+}

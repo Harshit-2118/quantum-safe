@@ -1,0 +1,719 @@
+{
+  "extraNegativeTwins": [
+    {
+      "files": [
+        {
+          "path": "Fake.java",
+          "sha256": "856bd0bf4151baeeaacee51844abcbe902f4e9e9be5c64b98abcee62c832a08e",
+          "source": "class Fake{String encode(String input){return input;}}\n"
+        },
+        {
+          "path": "Main.java",
+          "sha256": "da6c040ce8064fc01e1cac8e312ab5f071e34ae1757c9fe7e15bbab2f09b1a94",
+          "source": "class Main{void run(){new Fake().encode(\"x\");}}\n"
+        }
+      ],
+      "framework": "spring",
+      "id": "FP06-SP-NEG"
+    }
+  ],
+  "scope": "source-only authored framework transition mini-services, separate Track02 sealed challenge; no target execution",
+  "services": [
+    {
+      "framework": "django",
+      "id": "FP06-DJ1",
+      "states": [
+        {
+          "files": [
+            {
+              "path": "site/__init__.py",
+              "sha256": "7f9be344a5042334e14dea83a4a575c1a07d3936c7c661586c7cd84d298a9ec8",
+              "source": "# virtual package\n"
+            },
+            {
+              "path": "site/base.py",
+              "sha256": "10caebcec0e8c443c4e136ebf3e94c233d317ed9324a64bfcdc900896b599942",
+              "source": "PASSWORD_HASHERS=[\"django.contrib.auth.hashers.PBKDF2PasswordHasher\"]\nSECRET_KEY=\"FP06-CANARY-SECRET-A\"\n"
+            },
+            {
+              "path": "site/settings.py",
+              "sha256": "14477881dd5bd53df1c2901e4a2f44719dbfeab6948cc48c81759c8306e1eec3",
+              "source": "from .base import *\nDEBUG=False\n"
+            }
+          ],
+          "id": "FP06-DJ1-A",
+          "selection": {
+            "settingsModule": "site.settings"
+          }
+        },
+        {
+          "files": [
+            {
+              "path": "site/__init__.py",
+              "sha256": "7f9be344a5042334e14dea83a4a575c1a07d3936c7c661586c7cd84d298a9ec8",
+              "source": "# virtual package\n"
+            },
+            {
+              "path": "site/base.py",
+              "sha256": "10caebcec0e8c443c4e136ebf3e94c233d317ed9324a64bfcdc900896b599942",
+              "source": "PASSWORD_HASHERS=[\"django.contrib.auth.hashers.PBKDF2PasswordHasher\"]\nSECRET_KEY=\"FP06-CANARY-SECRET-A\"\n"
+            },
+            {
+              "path": "site/settings.py",
+              "sha256": "14477881dd5bd53df1c2901e4a2f44719dbfeab6948cc48c81759c8306e1eec3",
+              "source": "from .base import *\nDEBUG=False\n"
+            },
+            {
+              "path": "overlay.toml",
+              "sha256": "d6b7b69bd82b4db8a582a63cafd52abe9890bab3449538763d55d1c4ad925be9",
+              "source": "PASSWORD_HASHERS=[\"django.contrib.auth.hashers.Argon2PasswordHasher\"]\nSECRET_KEY=\"FP06-CANARY-SECRET-B\"\n"
+            }
+          ],
+          "id": "FP06-DJ1-B",
+          "selection": {
+            "configFiles": [
+              "overlay.toml"
+            ],
+            "settingsModule": "site.settings"
+          }
+        },
+        {
+          "files": [
+            {
+              "path": "site/__init__.py",
+              "sha256": "7f9be344a5042334e14dea83a4a575c1a07d3936c7c661586c7cd84d298a9ec8",
+              "source": "# virtual package\n"
+            },
+            {
+              "path": "site/base.py",
+              "sha256": "10caebcec0e8c443c4e136ebf3e94c233d317ed9324a64bfcdc900896b599942",
+              "source": "PASSWORD_HASHERS=[\"django.contrib.auth.hashers.PBKDF2PasswordHasher\"]\nSECRET_KEY=\"FP06-CANARY-SECRET-A\"\n"
+            },
+            {
+              "path": "site/settings.py",
+              "sha256": "14477881dd5bd53df1c2901e4a2f44719dbfeab6948cc48c81759c8306e1eec3",
+              "source": "from .base import *\nDEBUG=False\n"
+            }
+          ],
+          "id": "FP06-DJ1-C",
+          "selection": {
+            "configFiles": [
+              "unavailable.json"
+            ],
+            "settingsModule": "site.settings"
+          }
+        }
+      ]
+    },
+    {
+      "framework": "django",
+      "id": "FP06-DJ2",
+      "states": [
+        {
+          "files": [
+            {
+              "path": "settings.py",
+              "sha256": "e25a69d4a1825e7c7d1d71889c28b32168f4496791c89f76441feb2104942f7e",
+              "source": "SIGNING_BACKEND=\"django.core.signing.TimestampSigner\"\nMIDDLEWARE=[\"django.middleware.security.SecurityMiddleware\"]\n"
+            },
+            {
+              "path": "tests.py",
+              "sha256": "afec87cfd30b9dc84e540b3561e254c6fbb7280bf70b92d8a8a1bafc648d61a2",
+              "source": "from django.test import override_settings\n@override_settings(SESSION_COOKIE_SECURE=False)\ndef test_endpoint(): pass\n"
+            }
+          ],
+          "id": "FP06-DJ2-A",
+          "selection": {
+            "settingsModule": "settings"
+          }
+        },
+        {
+          "files": [
+            {
+              "path": "settings.py",
+              "sha256": "feffa394b829630d1863c5926862cc83a2a5b831148e360225042925d6b0f344",
+              "source": "SIGNING_BACKEND=\"django.core.signing.Signer\"\nMIDDLEWARE=[\"django.middleware.csrf.CsrfViewMiddleware\"]\n"
+            },
+            {
+              "path": "tests.py",
+              "sha256": "e43a15d5d33a611758d5bc3cfc0b30d55368e1134c55332e6a7d3a4d68247779",
+              "source": "from django.test import override_settings\n@override_settings(SESSION_COOKIE_SECURE=True)\ndef test_endpoint(): pass\n"
+            }
+          ],
+          "id": "FP06-DJ2-B",
+          "selection": {
+            "settingsModule": "settings"
+          }
+        },
+        {
+          "files": [
+            {
+              "path": "settings.py",
+              "sha256": "629f0ded948bda61543f8d1904d0567b8cf2ace372c069f82eeccb0ead787b56",
+              "source": "SIGNING_BACKEND=\"local.mock.Signer\"\n"
+            },
+            {
+              "path": "tests.py",
+              "sha256": "df7c9db92530cebadf5a112db59648f8260065a69f1c1a09fb024db14b1d827b",
+              "source": "def override_settings(**kw):return lambda f:f\n@override_settings(SESSION_COOKIE_SECURE=False)\ndef sample():pass\n"
+            }
+          ],
+          "id": "FP06-DJ2-C"
+        }
+      ]
+    },
+    {
+      "framework": "flask",
+      "id": "FP06-FL1",
+      "states": [
+        {
+          "files": [
+            {
+              "path": "config.py",
+              "sha256": "c1ec57c1d2add4d19094f48f8d59c97edcb9491a5ebaa26acdcea3a9402b85fe",
+              "source": "class Config:\n SESSION_COOKIE_SECURE=True\n SECRET_KEY=\"FP06-CANARY-SECRET-A\"\n"
+            },
+            {
+              "path": "app.py",
+              "sha256": "57a11d76c83b902c76572bb8988c365ab38954fe632a9f13f5bdbbf4615f7748",
+              "source": "from flask import Flask\nfrom config import Config\ndef factory():\n app=Flask(__name__)\n app.config.from_object(Config)\n return app\n"
+            }
+          ],
+          "id": "FP06-FL1-A"
+        },
+        {
+          "files": [
+            {
+              "path": "config.py",
+              "sha256": "b7f8644d5a74f5bf0ee8a6a430ff2588606e71643bbf38ffd5385e428973b5de",
+              "source": "class Config:\n SESSION_COOKIE_SECURE=False\n SECRET_KEY=\"FP06-CANARY-SECRET-B\"\n"
+            },
+            {
+              "path": "app.py",
+              "sha256": "57a11d76c83b902c76572bb8988c365ab38954fe632a9f13f5bdbbf4615f7748",
+              "source": "from flask import Flask\nfrom config import Config\ndef factory():\n app=Flask(__name__)\n app.config.from_object(Config)\n return app\n"
+            }
+          ],
+          "id": "FP06-FL1-B"
+        },
+        {
+          "files": [
+            {
+              "path": "config.py",
+              "sha256": "c896cf3037c38a8ab673d99455dab376630a5ca0e1b85c98766f4404d91833b1",
+              "source": "class Config:\n SESSION_COOKIE_SECURE=True\n"
+            },
+            {
+              "path": "app.py",
+              "sha256": "05fc94ff146a50fdd04de52a59293ea7a56a5ddf33b00cb2bb19a2c0b58dbacc",
+              "source": "from flask import Flask\nfrom config import Config\ndef factory():\n app=Flask(__name__)\n app.config.from_object(Config)\n app.config.update(**external)\n return app\n"
+            }
+          ],
+          "id": "FP06-FL1-C"
+        }
+      ]
+    },
+    {
+      "framework": "flask",
+      "id": "FP06-FL2",
+      "states": [
+        {
+          "files": [
+            {
+              "path": "routes.py",
+              "sha256": "b6f50f7534b98f8cad9cbcd60e72a74f2e5f973e16950a010e24b29c09946076",
+              "source": "from flask import Blueprint\nrouter=Blueprint(\"fp_route\",__name__)\n@router.get(\"/fp\")\ndef page():return None\n"
+            },
+            {
+              "path": "app.py",
+              "sha256": "4504bf23f9d16a2a904919ceef89793da4cddb3417ab55150f098252ae1153e1",
+              "source": "from flask import Flask\nfrom flask_login import LoginManager\nfrom routes import router\napp=Flask(__name__)\napp.config.update(WTF_CSRF_ENABLED=True)\napp.register_blueprint(router)\nplugin=LoginManager()\nplugin.init_app(app)\nother=Flask(__name__)\nother.config.update(WTF_CSRF_ENABLED=False)\n"
+            }
+          ],
+          "id": "FP06-FL2-A"
+        },
+        {
+          "files": [
+            {
+              "path": "routes.py",
+              "sha256": "b6f50f7534b98f8cad9cbcd60e72a74f2e5f973e16950a010e24b29c09946076",
+              "source": "from flask import Blueprint\nrouter=Blueprint(\"fp_route\",__name__)\n@router.get(\"/fp\")\ndef page():return None\n"
+            },
+            {
+              "path": "app.py",
+              "sha256": "daa44ebdfa63298b4e6d29610ca20965c432ccb959e52d8f07e48be2993f5e21",
+              "source": "from flask import Flask\nfrom flask_wtf.csrf import CSRFProtect\nfrom routes import router\napp=Flask(__name__)\napp.config.update(WTF_CSRF_ENABLED=False)\napp.register_blueprint(router)\nplugin=CSRFProtect()\nplugin.init_app(app)\nother=Flask(__name__)\nother.config.update(WTF_CSRF_ENABLED=False)\n"
+            }
+          ],
+          "id": "FP06-FL2-B"
+        },
+        {
+          "files": [
+            {
+              "path": "routes.py",
+              "sha256": "717bfb5a6a0a3bfa9246eaa0cdceee1b94b410d6f763327257b8e08cc2d053fc",
+              "source": "router=object()\n"
+            },
+            {
+              "path": "app.py",
+              "sha256": "86e6b23d95e63d396b4bda6e84760b9702b1148355477d39617fc775a95af7dc",
+              "source": "from routes import router\nclass Flask:\n def __init__(self,name):pass\napp=Flask(__name__)\n"
+            }
+          ],
+          "id": "FP06-FL2-C"
+        }
+      ]
+    },
+    {
+      "framework": "fastapi",
+      "id": "FP06-FA1",
+      "states": [
+        {
+          "files": [
+            {
+              "path": "routes.py",
+              "sha256": "8242a4b4adc1fb3919b95e6da18f760fdc9c4761fc39320c3ddbb01cd8108766",
+              "source": "from fastapi import APIRouter, Depends\nfrom httpx import AsyncClient\nrouter=APIRouter()\nasync def dep():return AsyncClient(verify=True)\n@router.get(\"/x\")\nasync def read(c=Depends(dep)):return c\n"
+            },
+            {
+              "path": "app.py",
+              "sha256": "e3e8c5f3c4774f266a7a3b5803cac7c4f8534d914047feb1187514e915f2317d",
+              "source": "from fastapi import FastAPI\nfrom routes import router\napp=FastAPI()\napp.include_router(router)\n"
+            }
+          ],
+          "id": "FP06-FA1-A"
+        },
+        {
+          "files": [
+            {
+              "path": "routes.py",
+              "sha256": "fc2026883edd78e9779e569fe2797ef6f7adab77769de295f4d80c3fc9ab2e7a",
+              "source": "from fastapi import APIRouter, Depends\nfrom httpx import AsyncClient\nrouter=APIRouter()\nasync def dep():return AsyncClient(verify=False)\n@router.get(\"/x\")\nasync def read(c=Depends(dep)):return c\n"
+            },
+            {
+              "path": "app.py",
+              "sha256": "e3e8c5f3c4774f266a7a3b5803cac7c4f8534d914047feb1187514e915f2317d",
+              "source": "from fastapi import FastAPI\nfrom routes import router\napp=FastAPI()\napp.include_router(router)\n"
+            }
+          ],
+          "id": "FP06-FA1-B"
+        },
+        {
+          "files": [
+            {
+              "path": "routes.py",
+              "sha256": "c62dd337f5166bea79bec04d55b4750b069e9621f48b3e6a1c672a2b47038a78",
+              "source": "from fastapi import APIRouter, Depends\nfrom httpx import AsyncClient\nrouter=APIRouter()\nasync def dep():return AsyncClient(verify=external)\n@router.get(\"/x\")\nasync def read(c=Depends(dep)):return c\n"
+            },
+            {
+              "path": "app.py",
+              "sha256": "e3e8c5f3c4774f266a7a3b5803cac7c4f8534d914047feb1187514e915f2317d",
+              "source": "from fastapi import FastAPI\nfrom routes import router\napp=FastAPI()\napp.include_router(router)\n"
+            }
+          ],
+          "id": "FP06-FA1-C"
+        }
+      ]
+    },
+    {
+      "framework": "fastapi",
+      "id": "FP06-FA2",
+      "states": [
+        {
+          "files": [
+            {
+              "path": "resources.py",
+              "sha256": "cd1a8f927f90212ffd85dd4b09e273e1d3627444d07ccd5d0d0ff8a2da1667b5",
+              "source": "from contextlib import asynccontextmanager\n@asynccontextmanager\nasync def life(app):yield\nfrom httpx import AsyncClient\nasync def replacement():return AsyncClient(verify=True)\nasync def dep():return None\n"
+            },
+            {
+              "path": "app.py",
+              "sha256": "e5026cabca9f695278a22acee4217932cd9016f1542762b093d0cf10c07d311f",
+              "source": "from fastapi import FastAPI,Depends\nfrom resources import life,dep,replacement\napp=FastAPI(lifespan=life)\napp.dependency_overrides[dep]=replacement\n@app.get(\"/test\")\nasync def x(c=Depends(dep)):return c\n"
+            }
+          ],
+          "id": "FP06-FA2-A"
+        },
+        {
+          "files": [
+            {
+              "path": "resources.py",
+              "sha256": "cf2d2c2131c37c9f02f64f7e8375c7616dc2bb67185e1ee48007651f8c6a36e6",
+              "source": "from contextlib import asynccontextmanager\n@asynccontextmanager\nasync def life(app):yield\nfrom httpx import AsyncClient\nasync def replacement():return AsyncClient(verify=False)\nasync def dep():return None\n"
+            },
+            {
+              "path": "app.py",
+              "sha256": "e5026cabca9f695278a22acee4217932cd9016f1542762b093d0cf10c07d311f",
+              "source": "from fastapi import FastAPI,Depends\nfrom resources import life,dep,replacement\napp=FastAPI(lifespan=life)\napp.dependency_overrides[dep]=replacement\n@app.get(\"/test\")\nasync def x(c=Depends(dep)):return c\n"
+            }
+          ],
+          "id": "FP06-FA2-B"
+        },
+        {
+          "files": [
+            {
+              "path": "resources.py",
+              "sha256": "15bb5143c063f43f0f77ba831bdd6975857a50726d8676efd60e066048823136",
+              "source": "def dep():return None\ndef replacement():return None\n"
+            },
+            {
+              "path": "app.py",
+              "sha256": "9eee1f94383f30be03caa76146bcc4f03f2aa25bfffb117fa6721f8208a615b3",
+              "source": "from resources import dep,replacement\nclass FastAPI:pass\ndef Depends(x):return x\napp=FastAPI()\n"
+            }
+          ],
+          "id": "FP06-FA2-C"
+        }
+      ]
+    },
+    {
+      "framework": "express",
+      "id": "FP06-EX1",
+      "states": [
+        {
+          "files": [
+            {
+              "path": "middleware.js",
+              "sha256": "d2faa61a91770883daa3bcefe8808389ba9413276a402a15990fc48ab3a40974",
+              "source": "import {createHash} from \"node:crypto\";\nexport function middleware(flag){return (req,res,next)=>{createHash(\"sha256\").digest(\"hex\");next();};}\n"
+            },
+            {
+              "path": "routes.js",
+              "sha256": "6287dc4989eb2723f04064492be321e1261a4fcef881c4596c3cfd9d0cd0661d",
+              "source": "import express from \"express\";\nexport const router=express.Router();\nrouter.get(\"/a\",(req,res)=>res.end());\n"
+            },
+            {
+              "path": "app.js",
+              "sha256": "f71f02c4071858224f41930a650155b53c74112d62d0c23203d7d50e1f859a10",
+              "source": "import express from \"express\";\nimport {router} from \"./routes.js\";\nimport {middleware} from \"./middleware.js\";\nconst app=express();\napp.use(middleware(true));\napp.use(\"/api\",router);\n"
+            }
+          ],
+          "id": "FP06-EX1-A"
+        },
+        {
+          "files": [
+            {
+              "path": "middleware.js",
+              "sha256": "30935cd6bfaf3b0854b8020faaf2d8fc27dd081c9835d2c2e02c5a52650329fc",
+              "source": "import {createHash} from \"node:crypto\";\nexport function middleware(flag){return (req,res,next)=>{createHash(\"sha512\").digest(\"hex\");next();};}\n"
+            },
+            {
+              "path": "routes.js",
+              "sha256": "6287dc4989eb2723f04064492be321e1261a4fcef881c4596c3cfd9d0cd0661d",
+              "source": "import express from \"express\";\nexport const router=express.Router();\nrouter.get(\"/a\",(req,res)=>res.end());\n"
+            },
+            {
+              "path": "app.js",
+              "sha256": "f71f02c4071858224f41930a650155b53c74112d62d0c23203d7d50e1f859a10",
+              "source": "import express from \"express\";\nimport {router} from \"./routes.js\";\nimport {middleware} from \"./middleware.js\";\nconst app=express();\napp.use(middleware(true));\napp.use(\"/api\",router);\n"
+            }
+          ],
+          "id": "FP06-EX1-B"
+        },
+        {
+          "files": [
+            {
+              "path": "middleware.js",
+              "sha256": "876c18150eb034585a03fd3a001ddffa2aa4d1dda85f93dfbd1fbacdc48de70c",
+              "source": "import {createHash} from \"node:crypto\";\nexport function middleware(flag){return (req,res,next)=>{createHash(flag).digest(\"hex\");next();};}\n"
+            },
+            {
+              "path": "routes.js",
+              "sha256": "6287dc4989eb2723f04064492be321e1261a4fcef881c4596c3cfd9d0cd0661d",
+              "source": "import express from \"express\";\nexport const router=express.Router();\nrouter.get(\"/a\",(req,res)=>res.end());\n"
+            },
+            {
+              "path": "app.js",
+              "sha256": "f71f02c4071858224f41930a650155b53c74112d62d0c23203d7d50e1f859a10",
+              "source": "import express from \"express\";\nimport {router} from \"./routes.js\";\nimport {middleware} from \"./middleware.js\";\nconst app=express();\napp.use(middleware(true));\napp.use(\"/api\",router);\n"
+            }
+          ],
+          "id": "FP06-EX1-C"
+        }
+      ]
+    },
+    {
+      "framework": "express",
+      "id": "FP06-EX2",
+      "states": [
+        {
+          "files": [
+            {
+              "path": "client.js",
+              "sha256": "8772b0b60c1f0afc6196a9b30830639e36d0effe0efd33b99d87f2ed7dbcfd70",
+              "source": "import https from \"node:https\";\nexport function request(){const client=new https.Agent({rejectUnauthorized:true});return https.request({agent:client});}\n"
+            },
+            {
+              "path": "app.js",
+              "sha256": "bb5ed528e9edd5db0e7a5660e8c6515296adf386baf4ac8cfabb56d287707301",
+              "source": "import express from \"express\";\nimport {request} from \"./client.js\";\nconst app=express();\napp.get(\"/a\",()=>request());\n"
+            }
+          ],
+          "id": "FP06-EX2-A"
+        },
+        {
+          "files": [
+            {
+              "path": "client.js",
+              "sha256": "a977518509f70acc9d046b557e11a1d55d5489e3e39908ee851cd04e0ec7d731",
+              "source": "import https from \"node:https\";\nexport function request(){const client=new https.Agent({rejectUnauthorized:false});return https.request({agent:client});}\n"
+            },
+            {
+              "path": "app.js",
+              "sha256": "bb5ed528e9edd5db0e7a5660e8c6515296adf386baf4ac8cfabb56d287707301",
+              "source": "import express from \"express\";\nimport {request} from \"./client.js\";\nconst app=express();\napp.get(\"/a\",()=>request());\n"
+            }
+          ],
+          "id": "FP06-EX2-B"
+        },
+        {
+          "files": [
+            {
+              "path": "client.js",
+              "sha256": "3dd16e1138b739827587f08fdb516d8325b71a1e74d0b16db147f556608a4eea",
+              "source": "export function request(){return {agent:{rejectUnauthorized:false}};}\n"
+            },
+            {
+              "path": "app.js",
+              "sha256": "3beaf08090bfc855fe56be10481be195f64cfd89392e76110204ca30183944ae",
+              "source": "import {request} from \"./client.js\";\nfunction express(){return {get(){}};}\nconst app=express();\napp.get(\"/a\",()=>request());\n"
+            }
+          ],
+          "id": "FP06-EX2-C"
+        }
+      ]
+    },
+    {
+      "framework": "next",
+      "id": "FP06-NX1",
+      "states": [
+        {
+          "files": [
+            {
+              "path": "app/actions.ts",
+              "sha256": "e1357dcccf9eb675f0e2c4dca25ce5b31ace8380daba53f25e1a4b0eec070598",
+              "source": "\"use server\";\nimport {createHash} from \"node:crypto\";\nexport async function action(data:string){return createHash(\"sha256\").update(data).digest(\"hex\");}\n"
+            },
+            {
+              "path": "app/client.ts",
+              "sha256": "77fb8c5b7f252658f1228d51753e45629ff5b946882d28b183c9cfd8f2c2a9f3",
+              "source": "\"use client\";\nimport {action} from \"./actions\";\nexport function click(){return action(\"local\");}\n"
+            }
+          ],
+          "id": "FP06-NX1-A"
+        },
+        {
+          "files": [
+            {
+              "path": "app/actions.ts",
+              "sha256": "5cf938548d7e05412071ffae44d2dab0aceeeb35b93870edb142719ed7d42ebb",
+              "source": "\"use server\";\nimport {createHash} from \"node:crypto\";\nexport async function action(data:string){return createHash(\"sha512\").update(data).digest(\"hex\");}\n"
+            },
+            {
+              "path": "app/client.ts",
+              "sha256": "77fb8c5b7f252658f1228d51753e45629ff5b946882d28b183c9cfd8f2c2a9f3",
+              "source": "\"use client\";\nimport {action} from \"./actions\";\nexport function click(){return action(\"local\");}\n"
+            }
+          ],
+          "id": "FP06-NX1-B"
+        },
+        {
+          "files": [
+            {
+              "path": "app/actions.ts",
+              "sha256": "489902621a07db0c53bf3f977e44c2c30f690961d9c1415fb96267a58b351c1d",
+              "source": "\"use server\";\nimport {createHash} from \"node:crypto\";\nexport async function action(data:string){return createHash(data).update(data).digest(\"hex\");}\n"
+            },
+            {
+              "path": "app/client.ts",
+              "sha256": "77fb8c5b7f252658f1228d51753e45629ff5b946882d28b183c9cfd8f2c2a9f3",
+              "source": "\"use client\";\nimport {action} from \"./actions\";\nexport function click(){return action(\"local\");}\n"
+            }
+          ],
+          "id": "FP06-NX1-C"
+        }
+      ]
+    },
+    {
+      "framework": "next",
+      "id": "FP06-NX2",
+      "states": [
+        {
+          "files": [
+            {
+              "path": "app/api/route.ts",
+              "sha256": "f1a1d7b07de9854beec5bc00db35d100af3d4c61451c12696f413097fd4292d5",
+              "source": "import {createHash} from \"node:crypto\";\nexport async function GET(){return createHash(\"sha1\").digest(\"hex\");}\n"
+            },
+            {
+              "path": "next.config.ts",
+              "sha256": "a76b8ca79f973c9dcb3d84b1a5f9d2157cf3b16a47a93824411e5d974e67ea08",
+              "source": "export default {env:{FEATURE:\"test-only\"}};\n"
+            },
+            {
+              "path": "lib/unused.ts",
+              "sha256": "c95114d89642996aa4364c4ae6fa73575244ff5ca2ba2c3ead77caaf01d05e64",
+              "source": "export function unused(){return 1;}\n"
+            }
+          ],
+          "id": "FP06-NX2-A"
+        },
+        {
+          "files": [
+            {
+              "path": "app/api/route.ts",
+              "sha256": "b47a2ddc6f06030e67bde3505645a9a108a95e1646d7f667d02562b8c114da75",
+              "source": "import {createHash} from \"node:crypto\";\nexport async function GET(){return createHash(\"sha384\").digest(\"hex\");}\n"
+            },
+            {
+              "path": "next.config.ts",
+              "sha256": "a76b8ca79f973c9dcb3d84b1a5f9d2157cf3b16a47a93824411e5d974e67ea08",
+              "source": "export default {env:{FEATURE:\"test-only\"}};\n"
+            },
+            {
+              "path": "lib/unused.ts",
+              "sha256": "c95114d89642996aa4364c4ae6fa73575244ff5ca2ba2c3ead77caaf01d05e64",
+              "source": "export function unused(){return 1;}\n"
+            }
+          ],
+          "id": "FP06-NX2-B"
+        },
+        {
+          "files": [
+            {
+              "path": "app/api/route.ts",
+              "sha256": "e83bd16a9c0c08c1fb4872dffeffd3dc85c4d36b598cfa55292fe233aa15f775",
+              "source": "const local={createHash:(x:string)=>x};\nexport async function GET(){return local.createHash(\"sha1\");}\n"
+            },
+            {
+              "path": "next.config.ts",
+              "sha256": "20f8c82c2682265759febd3ba226ce77e6eebf9d8430444992232cdf14c75484",
+              "source": "export default {env:{FEATURE: process.env.FEATURE}};\n"
+            },
+            {
+              "path": "lib/unused.ts",
+              "sha256": "c95114d89642996aa4364c4ae6fa73575244ff5ca2ba2c3ead77caaf01d05e64",
+              "source": "export function unused(){return 1;}\n"
+            }
+          ],
+          "id": "FP06-NX2-C"
+        }
+      ]
+    },
+    {
+      "framework": "spring",
+      "id": "FP06-SP1",
+      "states": [
+        {
+          "files": [
+            {
+              "path": "Config.java",
+              "sha256": "e4e8b0e339073cf6d1f92a59021f949fe108bb5d3186a32536e7e0f1128fa32a",
+              "source": "import org.springframework.beans.factory.annotation.Value;\nimport javax.crypto.Cipher;\nclass Config { @Value(\"${fieldproof.mode}\") String mode; void make()throws Exception{Cipher.getInstance(mode);} }\n"
+            },
+            {
+              "path": "Service.java",
+              "sha256": "df6a4d4483160cb2581c9751e43cbcc39468744fa0e42f24fcf659f20ee8d59d",
+              "source": "class Service { Config config; }\n"
+            }
+          ],
+          "id": "FP06-SP1-A",
+          "syntheticProfile": {
+            "explicitSynthetic": true,
+            "properties": {
+              "fieldproof.mode": "AES/GCM/NoPadding"
+            }
+          }
+        },
+        {
+          "files": [
+            {
+              "path": "Config.java",
+              "sha256": "e4e8b0e339073cf6d1f92a59021f949fe108bb5d3186a32536e7e0f1128fa32a",
+              "source": "import org.springframework.beans.factory.annotation.Value;\nimport javax.crypto.Cipher;\nclass Config { @Value(\"${fieldproof.mode}\") String mode; void make()throws Exception{Cipher.getInstance(mode);} }\n"
+            },
+            {
+              "path": "Service.java",
+              "sha256": "df6a4d4483160cb2581c9751e43cbcc39468744fa0e42f24fcf659f20ee8d59d",
+              "source": "class Service { Config config; }\n"
+            }
+          ],
+          "id": "FP06-SP1-B",
+          "syntheticProfile": {
+            "explicitSynthetic": true,
+            "properties": {
+              "fieldproof.mode": "AES/CBC/PKCS5Padding"
+            }
+          }
+        },
+        {
+          "files": [
+            {
+              "path": "Config.java",
+              "sha256": "e4e8b0e339073cf6d1f92a59021f949fe108bb5d3186a32536e7e0f1128fa32a",
+              "source": "import org.springframework.beans.factory.annotation.Value;\nimport javax.crypto.Cipher;\nclass Config { @Value(\"${fieldproof.mode}\") String mode; void make()throws Exception{Cipher.getInstance(mode);} }\n"
+            },
+            {
+              "path": "Service.java",
+              "sha256": "df6a4d4483160cb2581c9751e43cbcc39468744fa0e42f24fcf659f20ee8d59d",
+              "source": "class Service { Config config; }\n"
+            }
+          ],
+          "id": "FP06-SP1-C"
+        }
+      ]
+    },
+    {
+      "framework": "spring",
+      "id": "FP06-SP2",
+      "states": [
+        {
+          "files": [
+            {
+              "path": "Config.java",
+              "sha256": "e0760d95c867017ba412f26d22952157ced332929057e68ef30d81e87e7a266d",
+              "source": "import org.springframework.context.annotation.Configuration;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Primary;\nimport org.springframework.context.annotation.Profile;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;\n@Configuration class Config{ @Bean PasswordEncoder alpha(){return new BCryptPasswordEncoder();} @Bean PasswordEncoder beta(){return new BCryptPasswordEncoder();}}\n"
+            },
+            {
+              "path": "Consumer.java",
+              "sha256": "6ba2a4f6fa9cd4a7b08d5aa8087e2e56eeca00c52eeded0d75d17375b8279c5f",
+              "source": "import org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.beans.factory.annotation.Qualifier;\nclass Consumer{private final PasswordEncoder encoder;Consumer(@Qualifier(\"alpha\") PasswordEncoder encoder){this.encoder=encoder;}void run(){encoder.encode(data);}}\n"
+            }
+          ],
+          "id": "FP06-SP2-A"
+        },
+        {
+          "files": [
+            {
+              "path": "Config.java",
+              "sha256": "2b8d90bcf3c05a2056ddc2b6a6172079b1f2d1ee4b608dbbd6255d1e34f638b4",
+              "source": "import org.springframework.context.annotation.Configuration;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Primary;\nimport org.springframework.context.annotation.Profile;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;\n@Configuration class Config{ @Bean @Primary PasswordEncoder alpha(){return new BCryptPasswordEncoder();} @Bean PasswordEncoder beta(){return new BCryptPasswordEncoder();}}\n"
+            },
+            {
+              "path": "Consumer.java",
+              "sha256": "02a185a8bb6cb7c07c169e9eeab85ea9f4b0a2627df1024330e717fe1d62ddb0",
+              "source": "import org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.beans.factory.annotation.Qualifier;\nclass Consumer{private final PasswordEncoder encoder;Consumer(PasswordEncoder encoder){this.encoder=encoder;}void run(){encoder.encode(data);}}\n"
+            }
+          ],
+          "id": "FP06-SP2-B"
+        },
+        {
+          "files": [
+            {
+              "path": "Config.java",
+              "sha256": "36a049a712a4275cabc267aa3ef3b2b7155d90e2817965f03e69f7a536859e87",
+              "source": "import org.springframework.context.annotation.Configuration;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Primary;\nimport org.springframework.context.annotation.Profile;\nimport org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;\n@Configuration class Config{ @Bean @Profile(\"alpha\") PasswordEncoder alpha(){return new BCryptPasswordEncoder();} @Bean @Profile(\"beta\") PasswordEncoder beta(){return new BCryptPasswordEncoder();}}\n"
+            },
+            {
+              "path": "Consumer.java",
+              "sha256": "02a185a8bb6cb7c07c169e9eeab85ea9f4b0a2627df1024330e717fe1d62ddb0",
+              "source": "import org.springframework.security.crypto.password.PasswordEncoder;\nimport org.springframework.beans.factory.annotation.Qualifier;\nclass Consumer{private final PasswordEncoder encoder;Consumer(PasswordEncoder encoder){this.encoder=encoder;}void run(){encoder.encode(data);}}\n"
+            }
+          ],
+          "id": "FP06-SP2-C"
+        }
+      ]
+    }
+  ],
+  "version": 1
+}

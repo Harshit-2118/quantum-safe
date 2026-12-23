@@ -1,0 +1,153 @@
+{
+  "cases": [
+    {
+      "expect": {
+        "rules": [
+          "SHA-256"
+        ]
+      },
+      "id": "FP04-FLOW-ASYNC-BODY",
+      "reason": "Bound caller reaches simple async body; no internal await or promise return binding.",
+      "source": "import {createHash} from \"node:crypto\";\nasync function run(name){return createHash(name)}\nawait run(\"sha256\");"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "id": "FP04-FLOW-ASYNC-DECLARATION",
+      "reason": "Uncalled helper has unknown literal parameter.",
+      "source": "import {createHash} from \"node:crypto\";\nasync function run(name){return createHash(name)}"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "id": "FP04-FLOW-ASYNC-INNER-AWAIT",
+      "reason": "Suspension and unknown async continuation unsupported.",
+      "source": "import {createHash} from \"node:crypto\";\nasync function run(name){await external();return createHash(name)}\nawait run(\"sha256\");"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "id": "FP04-FLOW-ASYNC-RETURN-PROMISE",
+      "reason": "Promise result never treated as a raw provider function.",
+      "source": "import {createHash} from \"node:crypto\";\nasync function make(){return createHash}\nconst f=make();f(\"sha256\");"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "id": "FP04-FLOW-ASYNC-UNKNOWN-CALLBACK",
+      "reason": "Opaque promise callback argument not a resolved exact digest.",
+      "source": "import {createHash} from \"node:crypto\";\nPromise.resolve(runtime).then(async(name)=>createHash(name));"
+    },
+    {
+      "expect": {
+        "kdf": {
+          "N": 2048,
+          "p": 1,
+          "r": 8
+        },
+        "rules": [
+          "scrypt API"
+        ]
+      },
+      "id": "FP04-FLOW-ASSIGN-LAST-WRITE",
+      "reason": "Exact builtin and fresh target, last source wins.",
+      "source": "import {scryptSync} from \"node:crypto\";\nconst opts=Object.assign({}, {N:1024,r:8,p:1}, {N:2048});\nscryptSync(password,salt,32,opts);"
+    },
+    {
+      "expect": {
+        "rules": [
+          "scrypt API"
+        ],
+        "unknown": [
+          "N"
+        ]
+      },
+      "id": "FP04-FLOW-ASSIGN-UNKNOWN",
+      "reason": "Unknown source may override.",
+      "source": "import {scryptSync} from \"node:crypto\";\nconst opts=Object.assign({}, {N:1024}, unknown);\nscryptSync(password,salt,32,opts);"
+    },
+    {
+      "expect": {
+        "rules": [
+          "scrypt API"
+        ],
+        "unknown": [
+          "N"
+        ]
+      },
+      "id": "FP04-FLOW-ASSIGN-SHADOW",
+      "reason": "Shadowed Object must not confer built-in identity.",
+      "source": "import {scryptSync} from \"node:crypto\";\nfunction f(Object){const opts=Object.assign({}, {N:1024});scryptSync(password,salt,32,opts)}"
+    },
+    {
+      "expect": {
+        "rules": [
+          "scrypt API"
+        ],
+        "unknown": [
+          "N"
+        ]
+      },
+      "id": "FP04-FLOW-ASSIGN-MUTATION",
+      "reason": "Mutated assign method invalidates literal ordering.",
+      "source": "import {scryptSync} from \"node:crypto\";\nObject.assign=custom;const opts=Object.assign({}, {N:1024});\nscryptSync(password,salt,32,opts);"
+    },
+    {
+      "expect": {
+        "rules": [
+          "scrypt API"
+        ],
+        "unknown": [
+          "N"
+        ]
+      },
+      "id": "FP04-FLOW-ASSIGN-ESCAPE",
+      "reason": "Escaped built-in namespace may be modified.",
+      "source": "import {scryptSync} from \"node:crypto\";\nconfigure(Object);const opts=Object.assign({}, {N:1024});\nscryptSync(password,salt,32,opts);"
+    },
+    {
+      "expect": {
+        "rules": [
+          "scrypt API"
+        ],
+        "unknown": [
+          "N"
+        ]
+      },
+      "id": "FP04-FLOW-ASSIGN-SHARED-TARGET",
+      "reason": "Shared target mutation not modeled.",
+      "source": "import {scryptSync} from \"node:crypto\";\nconst target={N:1024};const opts=Object.assign(target,{N:2048});\nscryptSync(password,salt,32,opts);"
+    },
+    {
+      "expect": {
+        "rules": [
+          "scrypt API"
+        ],
+        "unknown": [
+          "N"
+        ]
+      },
+      "id": "FP04-FLOW-ASSIGN-GLOBAL-MUTATION",
+      "reason": "Global property alias mutation invalidates built-in authority.",
+      "source": "import {scryptSync} from \"node:crypto\";\nglobalThis.Object.assign=custom;const opts=Object.assign({}, {N:1024});\nscryptSync(password,salt,32,opts);"
+    },
+    {
+      "expect": {
+        "rules": [
+          "scrypt API"
+        ],
+        "unknown": [
+          "N"
+        ]
+      },
+      "id": "FP04-FLOW-ASSIGN-PROTO",
+      "reason": "Prototype-sensitive property excluded.",
+      "source": "import {scryptSync} from \"node:crypto\";\nconst opts=Object.assign({}, {__proto__:custom,N:1024});\nscryptSync(password,salt,32,opts);"
+    }
+  ],
+  "version": "fieldproof04-flow-v1"
+}

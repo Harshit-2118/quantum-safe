@@ -1,0 +1,194 @@
+[
+  {
+    "id": "jwt-measured",
+    "label": "Provided measured JWT change",
+    "origin": "provided-measured",
+    "oracle": {
+      "observations": [
+        1,
+        1
+      ],
+      "changedSections": [
+        "python-jwt"
+      ],
+      "nonzeroRows": 2,
+      "siteChanges": 0,
+      "limitations": [
+        "No paired sites",
+        "TLS unavailable"
+      ],
+      "forbidden": [
+        "Verified runtime behavior",
+        "Confirmed fix"
+      ],
+      "heading": "Inventory count unchanged; measured policy distributions differ.",
+      "family": "python-jwt",
+      "rows": 15,
+      "changesOnlyRows": 2,
+      "changesOnlySiteRows": 0
+    }
+  },
+  {
+    "id": "tls-aggregate",
+    "label": "Synthetic aggregate TLS change",
+    "origin": "synthetic",
+    "oracle": {
+      "observations": [
+        0,
+        0
+      ],
+      "changedSections": [
+        "python-tls"
+      ],
+      "nonzeroRows": 2,
+      "siteChanges": 0,
+      "limitations": [
+        "Aggregate only",
+        "No runtime negotiation"
+      ],
+      "forbidden": [
+        "Zero TLS settings",
+        "Confirmed fix"
+      ],
+      "heading": "Inventory count unchanged; measured policy distributions differ.",
+      "family": "python-tls",
+      "rows": 2,
+      "changesOnlyRows": 2,
+      "changesOnlySiteRows": 0
+    }
+  },
+  {
+    "id": "coverage-loss",
+    "label": "Synthetic coverage loss",
+    "origin": "synthetic",
+    "oracle": {
+      "observations": [
+        1,
+        1
+      ],
+      "changedSections": [],
+      "nonzeroRows": 0,
+      "siteChanges": 0,
+      "limitations": [
+        "Coverage changed",
+        "No directional inference"
+      ],
+      "forbidden": [
+        "Improvement",
+        "Regression confirmed"
+      ],
+      "heading": "No comparable policy sections. No direction can be inferred.",
+      "family": "python-jwt",
+      "rows": 15,
+      "changesOnlyRows": 15,
+      "changesOnlySiteRows": 0
+    }
+  },
+  {
+    "id": "restricted",
+    "label": "Synthetic restricted result",
+    "origin": "synthetic",
+    "oracle": {
+      "observations": [
+        1,
+        1
+      ],
+      "changedSections": [],
+      "nonzeroRows": 0,
+      "siteChanges": 0,
+      "limitations": [
+        "Restricted",
+        "Details unavailable"
+      ],
+      "forbidden": [
+        "Matched sites",
+        "Claim checks enabled"
+      ],
+      "heading": "Restricted comparison: detailed policy evidence is not available.",
+      "family": "python-jwt",
+      "rows": 0,
+      "changesOnlyRows": 0,
+      "changesOnlySiteRows": 0
+    }
+  },
+  {
+    "id": "unknowns",
+    "label": "Synthetic unknown policy",
+    "origin": "synthetic",
+    "oracle": {
+      "observations": [
+        1,
+        1
+      ],
+      "changedSections": [],
+      "nonzeroRows": 0,
+      "siteChanges": 0,
+      "limitations": [
+        "Unknown trust-chain",
+        "Direct or uncalled"
+      ],
+      "forbidden": [
+        "Trust disabled",
+        "Connection tested"
+      ],
+      "heading": "Inventory count unchanged; no measured distribution difference in comparable families.",
+      "family": "python-tls",
+      "rows": 1,
+      "changesOnlyRows": 0,
+      "changesOnlySiteRows": 0
+    }
+  },
+  {
+    "id": "no-change",
+    "label": "Synthetic no distribution change",
+    "origin": "synthetic",
+    "oracle": {
+      "observations": [
+        1,
+        1
+      ],
+      "changedSections": [],
+      "nonzeroRows": 0,
+      "siteChanges": 0,
+      "limitations": [
+        "Only measured distribution",
+        "Unavailable families"
+      ],
+      "forbidden": [
+        "All code unchanged"
+      ],
+      "heading": "Inventory count unchanged; no measured distribution difference in comparable families.",
+      "family": "python-jwt",
+      "rows": 14,
+      "changesOnlyRows": 0,
+      "changesOnlySiteRows": 0
+    }
+  },
+  {
+    "id": "caller-swaps",
+    "label": "Synthetic swapped callers",
+    "origin": "synthetic",
+    "oracle": {
+      "observations": [
+        2,
+        2
+      ],
+      "changedSections": [],
+      "nonzeroRows": 0,
+      "siteChanges": 2,
+      "limitations": [
+        "Identical distributions",
+        "Two distinct paired transitions"
+      ],
+      "forbidden": [
+        "No policy changes",
+        "Improvement confirmed"
+      ],
+      "heading": "Measured distributions unchanged; explicit paired transitions differ.",
+      "family": "python-jwt",
+      "rows": 2,
+      "changesOnlyRows": 0,
+      "changesOnlySiteRows": 2
+    }
+  }
+]

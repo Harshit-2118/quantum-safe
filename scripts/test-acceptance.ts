@@ -4,6 +4,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { assertContract, type ContractName } from "../src/lib/report-contracts";
 import { redactReport } from "../src/lib/redacted-report";
+import { parseHandshake } from "../src/lib/tls-inventory";
 import { loadActions, sourceAction, tlsAction, type ActionStore } from "../src/lib/migration-actions";
 import { identifyFindings } from "../src/lib/cli-evidence";
 import { scanText } from "../src/lib/scanner";
@@ -65,10 +66,16 @@ async function main() {
       writeFileSync(storeFile, JSON.stringify(invalid));
       await assert.rejects(() => loadActions(storeFile, store.projectIdentity));
     }
-    const probe = { target: { origin: "https://fixture.invalid" }, observedAt: "2026-12-04T00:00:00Z",
-      hybrid: { outcome: "validated", certificateValidation: "valid", negotiatedGroup: "X25519MLKEM768", verifiedHybridKeyExchange: true } };
+    const target = { origin: "https://fixture.invalid", host: "fixture.invalid", port: "443" };
+    const diagnostic = "CONNECTION ESTABLISHED\nProtocol version: TLSv1.3\nCiphersuite: TLS_AES_256_GCM_SHA384\nPeer certificate: CN = fixture.invalid\n"
+      + "Verification: OK\nNegotiated TLS1.3 group: X25519MLKEM768";
+    const handshake = parseHandshake({ output: diagnostic, exitCode: 0, errorCode: null },
+      { identityVerification: { host: target.host, mode: "required" } });
+    const probe = { target, observedAt: "2026-12-04T00:00:00Z", baseline: handshake, hybrid: handshake };
     assert.equal(tlsAction(probe).state, "verified-for-stated-scope");
-    for (const patch of [{ outcome: "certificate-failure" }, { certificateValidation: "failed" }, { negotiatedGroup: "X25519" }, { verifiedHybridKeyExchange: false }]) {
+    for (const patch of [{ outcome: "certificate-failure" }, { certificateValidation: "failed" },
+      { negotiatedGroup: "X25519" }, { verifiedHybridKeyExchange: false },
+      { verificationTargetHost: "unrelated.invalid" }, { rawEvidence: diagnostic + "\nVerification: FAILED" }]) {
       assert.equal(tlsAction({ ...probe, hybrid: { ...probe.hybrid, ...patch } }).state, "blocked");
     }
     // Unknown/free-form fields across the report must never reach the projection.

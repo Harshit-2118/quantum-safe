@@ -1,0 +1,295 @@
+{
+  "cases": [
+    {
+      "expect": [
+        {
+          "anchor": [
+            2,
+            1
+          ],
+          "callee": "node:crypto.createHash",
+          "family": "SHA-256",
+          "role": "digest"
+        }
+      ],
+      "id": "PRECISION-JS-01",
+      "path": "fixture.ts",
+      "source": "import * as c from \"node:crypto\";\nc.createHash(\"sha256\");"
+    },
+    {
+      "expect": [
+        {
+          "anchor": [
+            2,
+            1
+          ],
+          "callee": "node:crypto.createHmac",
+          "family": "SHA-256",
+          "role": "mac"
+        }
+      ],
+      "id": "PRECISION-JS-02",
+      "path": "fixture.ts",
+      "source": "import * as c from \"node:crypto\";\nc.createHmac(\"sha256\",key);"
+    },
+    {
+      "expect": [],
+      "id": "PRECISION-JS-03",
+      "path": "fixture.ts",
+      "source": "import * as c from \"node:crypto\";\nfunction f(c){c.createHmac(\"sha256\",key)}"
+    },
+    {
+      "expect": [
+        {
+          "anchor": [
+            2,
+            1
+          ],
+          "callee": "node:crypto.createVerify",
+          "family": "Signature API",
+          "role": "verification-configuration"
+        }
+      ],
+      "id": "PRECISION-JS-04",
+      "path": "fixture.ts",
+      "source": "import * as c from \"node:crypto\";\nc.createVerify(\"RSA-SHA256\");"
+    },
+    {
+      "expect": [
+        {
+          "algorithmStatus": "unresolved-key-type",
+          "anchor": [
+            2,
+            1
+          ],
+          "callee": "node:crypto.verify",
+          "family": "Signature API",
+          "role": "verification"
+        }
+      ],
+      "id": "PRECISION-JS-05",
+      "path": "fixture.ts",
+      "source": "import * as c from \"node:crypto\";\nc.verify(null,message,key,sig);"
+    },
+    {
+      "expect": [],
+      "id": "PRECISION-JS-06",
+      "path": "fixture.ts",
+      "source": "import * as c from \"node:crypto\";\nfunction f(c){c.createVerify(\"RSA-SHA256\")}"
+    },
+    {
+      "expect": [
+        {
+          "aesRole": "configuration",
+          "anchor": [
+            2,
+            9
+          ],
+          "callee": "node:crypto.createCipheriv",
+          "family": "AES-GCM",
+          "role": "aead-configuration"
+        },
+        {
+          "aesRole": "update",
+          "anchor": [
+            3,
+            1
+          ],
+          "callee": "node:crypto.Cipheriv.update",
+          "family": "AES-GCM",
+          "role": "encryption"
+        },
+        {
+          "aesRole": "finalize",
+          "anchor": [
+            3,
+            17
+          ],
+          "callee": "node:crypto.Cipheriv.final",
+          "family": "AES-GCM",
+          "role": "aead-configuration"
+        }
+      ],
+      "id": "PRECISION-JS-07",
+      "path": "fixture.ts",
+      "source": "import * as c from \"node:crypto\";\nconst a=c.createCipheriv(\"aes-256-gcm\",key,iv);\na.update(data); a.final();"
+    },
+    {
+      "expect": [
+        {
+          "aesRole": "configuration",
+          "anchor": [
+            2,
+            9
+          ],
+          "callee": "node:crypto.createDecipheriv",
+          "family": "AES-GCM",
+          "role": "aead-configuration"
+        },
+        {
+          "aesRole": "tag-supply",
+          "anchor": [
+            3,
+            1
+          ],
+          "callee": "node:crypto.Decipheriv.setAuthTag",
+          "family": "AES-GCM",
+          "role": "aead-configuration"
+        },
+        {
+          "aesRole": "update",
+          "anchor": [
+            3,
+            19
+          ],
+          "callee": "node:crypto.Decipheriv.update",
+          "family": "AES-GCM",
+          "role": "decryption"
+        },
+        {
+          "aesRole": "finalize",
+          "anchor": [
+            3,
+            34
+          ],
+          "callee": "node:crypto.Decipheriv.final",
+          "family": "AES-GCM",
+          "role": "aead-configuration"
+        }
+      ],
+      "id": "PRECISION-JS-08",
+      "path": "fixture.ts",
+      "source": "import * as c from \"node:crypto\";\nconst a=c.createDecipheriv(\"aes-256-gcm\",key,iv);\na.setAuthTag(tag);a.update(data);a.final();"
+    },
+    {
+      "expect": [
+        {
+          "aesRole": "key-generate",
+          "anchor": [
+            2,
+            1
+          ],
+          "callee": "webcrypto.subtle.generateKey",
+          "family": "AES-GCM",
+          "role": "symmetric-key-generation"
+        }
+      ],
+      "id": "PRECISION-JS-09",
+      "path": "fixture.ts",
+      "source": "const subtle=globalThis.crypto.subtle;\nsubtle.generateKey({name:\"AES-GCM\",length:256},false,[\"encrypt\"]);"
+    },
+    {
+      "expect": [
+        {
+          "aesRole": "encrypt",
+          "anchor": [
+            2,
+            1
+          ],
+          "callee": "webcrypto.subtle.encrypt",
+          "family": "AES-GCM",
+          "role": "encryption"
+        }
+      ],
+      "id": "PRECISION-JS-10",
+      "path": "fixture.ts",
+      "source": "const subtle=globalThis.crypto.subtle;\nsubtle.encrypt({name:\"AES-GCM\",iv},key,data);"
+    },
+    {
+      "expect": [
+        {
+          "aesRole": "decrypt",
+          "anchor": [
+            2,
+            1
+          ],
+          "callee": "webcrypto.subtle.decrypt",
+          "family": "AES-GCM",
+          "role": "decryption"
+        }
+      ],
+      "id": "PRECISION-JS-11",
+      "path": "fixture.ts",
+      "source": "const subtle=globalThis.crypto.subtle;\nsubtle.decrypt({name:\"AES-GCM\",iv},key,data);"
+    },
+    {
+      "expect": [],
+      "id": "PRECISION-JS-12",
+      "path": "fixture.ts",
+      "source": "function f(globalThis){globalThis.crypto.subtle.encrypt({name:\"AES-GCM\",iv},key,data);}"
+    },
+    {
+      "expect": [],
+      "id": "PRECISION-JS-13",
+      "path": "fixture.ts",
+      "source": "const subtle=globalThis.crypto.subtle;\nsubtle.encrypt=custom;subtle.encrypt({name:\"AES-GCM\",iv},key,data);"
+    },
+    {
+      "expect": [
+        {
+          "anchor": [
+            2,
+            21
+          ],
+          "callee": "node:crypto.createHash",
+          "family": "SHA-256",
+          "role": "digest"
+        },
+        {
+          "anchor": [
+            2,
+            45
+          ],
+          "callee": "node:crypto.createHash",
+          "family": "SHA-512",
+          "role": "digest"
+        }
+      ],
+      "id": "PRECISION-JS-14",
+      "path": "fixture.ts",
+      "source": "import * as c from \"node:crypto\";\r\n\tconst marker=\"\ud83d\ude42\"; c.createHash(\"sha256\"); c.createHash(\"sha512\");\r\n"
+    },
+    {
+      "expect": [
+        {
+          "anchor": [
+            2,
+            1
+          ],
+          "callee": "node:crypto.createHash",
+          "family": "SHA-256",
+          "role": "digest"
+        }
+      ],
+      "id": "PRECISION-JS-15",
+      "path": "fixture.ts",
+      "source": "import * as c from \"node:crypto\";\nc.createHash(\n  \"sha256\"\n);"
+    },
+    {
+      "expect": [
+        {
+          "anchor": [
+            2,
+            1
+          ],
+          "callee": "node:crypto.createHash",
+          "family": "SHA-256",
+          "role": "digest"
+        },
+        {
+          "anchor": [
+            2,
+            31
+          ],
+          "callee": "node:crypto.createHash",
+          "family": "SHA-512",
+          "role": "digest"
+        }
+      ],
+      "id": "PRECISION-JS-16",
+      "path": "fixture.ts",
+      "source": "import * as c from \"node:crypto\";\nc.createHash(\"sha256\").update(c.createHash(\"sha512\").digest());"
+    }
+  ],
+  "version": "precision-js-development-v1"
+}

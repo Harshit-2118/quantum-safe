@@ -135,7 +135,8 @@ export function AiAnalystDialog({
           </DialogTitle>
           <DialogDescription>
             Offline analysis runs on the scanner server. Provider analysis shares the
-            file name, match, and surrounding code with the configured model endpoint.
+            supplied finding details with the configured model endpoint.{" "}
+            {contextText ? "The supplied code context is included." : "No surrounding code is attached."}
           </DialogDescription>
         </DialogHeader>
 
@@ -167,7 +168,7 @@ export function AiAnalystDialog({
         {loading && (
           <div className="py-10 flex flex-col items-center gap-3 text-muted-foreground">
             <Loader2 className="h-7 w-7 animate-spin text-violet-500" />
-            <p className="text-sm">Analyst is reading the code context…</p>
+            <p className="text-sm">Analyst is reviewing the supplied information…</p>
           </div>
         )}
 

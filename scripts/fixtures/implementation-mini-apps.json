@@ -1,0 +1,873 @@
+{
+  "projects": [
+    {
+      "after": {
+        "billing/__init__.py": "",
+        "billing/client.py": "import requests as client\nfrom .settings import settings as config\nclient.get(endpoint, **config(True))\nclient.get(fallback, **config(True))\nclient.get(injected, verify=policy)\nlocal.get(other, verify=False)\n",
+        "billing/settings.py": "def settings(trust=True):\n    return {\"verify\": trust}\n",
+        "notes.md": "TODO: Verify certificates in local test stacks.\n"
+      },
+      "before": {
+        "billing/__init__.py": "",
+        "billing/client.py": "import requests as client\nfrom .settings import settings as config\nclient.get(endpoint, **config(False))\nclient.get(fallback, **config(True))\nclient.get(injected, verify=policy)\nlocal.get(other, verify=False)\n",
+        "billing/settings.py": "def settings(trust=True):\n    return {\"verify\": trust}\n",
+        "notes.md": "TODO: Verify certificates in local test stacks.\n"
+      },
+      "boundary": "An ambient injected policy is not evaluable.",
+      "change": "Update the caller\u2019s explicit trust setting and leave fallback/configuration controls unchanged.",
+      "excluded": [],
+      "id": "MIN01",
+      "label": "Billing API client",
+      "rationale": "One settings factory is shared by separate request paths.",
+      "units": [
+        {
+          "after": "enabled",
+          "before": "disabled",
+          "callee": "python.requests.request",
+          "field": "trust-chain",
+          "file": "billing/client.py",
+          "id": "API-TRUST",
+          "lane": "python-tls",
+          "line": 3
+        },
+        {
+          "after": "enabled",
+          "before": "enabled",
+          "callee": "python.requests.request",
+          "field": "trust-chain",
+          "file": "billing/client.py",
+          "id": "API-FALLBACK",
+          "lane": "python-tls",
+          "line": 4
+        },
+        {
+          "after": "unknown",
+          "before": "unknown",
+          "callee": "python.requests.request",
+          "field": "trust-chain",
+          "file": "billing/client.py",
+          "id": "API-DYNAMIC",
+          "lane": "python-tls",
+          "line": 5
+        },
+        {
+          "after": false,
+          "before": false,
+          "callee": "python.requests.request",
+          "field": "present",
+          "file": "billing/client.py",
+          "id": "API-LOOKALIKE",
+          "lane": "python-tls",
+          "line": 6
+        },
+        {
+          "after": false,
+          "before": false,
+          "callee": "python.requests.request",
+          "field": "present",
+          "file": "notes.md",
+          "id": "API-COMMENT",
+          "lane": "python-tls",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "after": {
+        "verification/__init__.py": "",
+        "verification/read.py": "import jwt as tokens\noptions = {\"verify_signature\": True, \"verify_exp\": True}\ntokens.decode(first, key, options=options)\noptions[\"verify_signature\"] = True\ntokens.decode(second, key, options=options)\ntokens.decode(ambient, key, options=dynamic)\n",
+        "verification/routes.py": "from .read import tokens as router_binding\n"
+      },
+      "before": {
+        "verification/__init__.py": "",
+        "verification/read.py": "import jwt as tokens\noptions = {\"verify_signature\": True, \"verify_exp\": True}\ntokens.decode(first, key, options=options)\noptions[\"verify_signature\"] = False\ntokens.decode(second, key, options=options)\ntokens.decode(ambient, key, options=dynamic)\n",
+        "verification/routes.py": "from .read import tokens as router_binding\n"
+      },
+      "boundary": "The injected third options value stays unknown.",
+      "change": "The second token lane leaves signature checking enabled in the after snapshot.",
+      "excluded": [],
+      "id": "MIN02",
+      "label": "Token verification service",
+      "rationale": "Two token lanes read the same locally owned options; reports must retain source-time snapshots.",
+      "units": [
+        {
+          "after": "enabled",
+          "before": "enabled",
+          "callee": "jwt.decode",
+          "field": "jwt.verifySignature",
+          "file": "verification/read.py",
+          "id": "JWT-FIRST",
+          "lane": "python-flow",
+          "line": 3
+        },
+        {
+          "after": "enabled",
+          "before": "disabled",
+          "callee": "jwt.decode",
+          "field": "jwt.verifySignature",
+          "file": "verification/read.py",
+          "id": "JWT-SECOND",
+          "lane": "python-flow",
+          "line": 5
+        },
+        {
+          "after": "enabled",
+          "before": "enabled",
+          "callee": "jwt.decode",
+          "field": "jwt.claimChecks.exp",
+          "file": "verification/read.py",
+          "id": "JWT-PRESERVE-EXP",
+          "lane": "python-flow",
+          "line": 5
+        },
+        {
+          "after": "unknown",
+          "before": "unknown",
+          "callee": "jwt.decode",
+          "field": "jwt.verifySignature",
+          "file": "verification/read.py",
+          "id": "JWT-AMBIENT",
+          "lane": "python-flow",
+          "line": 6
+        },
+        {
+          "after": false,
+          "before": false,
+          "callee": "jwt.decode",
+          "field": "present",
+          "file": "verification/routes.py",
+          "id": "JWT-IMPORT",
+          "lane": "python-flow",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "after": {
+        "credentials/__init__.py": "",
+        "credentials/adapter.py": "from hashlib import pbkdf2_hmac as derive\nimport hashlib as h\ndef record(password, salt):\n    return derive(\"sha256\", password, salt, 300000)\ndef queue(password, salt, policy):\n    return derive(\"sha256\", password, salt, policy)\nh.scrypt(secret, salt=salt, n=16384, r=8, p=1)\n",
+        "credentials/backfill.py": "from .adapter import record\n"
+      },
+      "before": {
+        "credentials/__init__.py": "",
+        "credentials/adapter.py": "from hashlib import pbkdf2_hmac as derive\nimport hashlib as h\ndef record(password, salt):\n    return derive(\"sha256\", password, salt, 200000)\ndef queue(password, salt, policy):\n    return derive(\"sha256\", password, salt, policy)\nh.scrypt(secret, salt=salt, n=16384, r=8, p=1)\n",
+        "credentials/backfill.py": "from .adapter import record\n"
+      },
+      "boundary": "No effective count is inferred from an unresolved policy.",
+      "change": "Raise the explicit primary count. This is a declaration; no recommendation or security sufficiency is adjudicated.",
+      "excluded": [],
+      "id": "MIN03",
+      "label": "Credential-storage adapter",
+      "rationale": "A primary work-factor declaration coexists with an unresolved queue policy and a separate storage provider operation.",
+      "units": [
+        {
+          "after": 300000,
+          "before": 200000,
+          "callee": "hashlib.pbkdf2_hmac",
+          "field": "kdf.parameters.iterations",
+          "file": "credentials/adapter.py",
+          "id": "KDF-ITERATIONS",
+          "lane": "python-flow",
+          "line": 4
+        },
+        {
+          "after": "password-based-derivation",
+          "before": "password-based-derivation",
+          "callee": "hashlib.pbkdf2_hmac",
+          "field": "kdf.purpose",
+          "file": "credentials/adapter.py",
+          "id": "KDF-PURPOSE",
+          "lane": "python-flow",
+          "line": 4
+        },
+        {
+          "after": null,
+          "before": null,
+          "callee": "hashlib.pbkdf2_hmac",
+          "field": "kdf.parameters.iterations",
+          "file": "credentials/adapter.py",
+          "id": "KDF-OPAQUE",
+          "lane": "python-flow",
+          "line": 6
+        },
+        {
+          "after": 16384,
+          "before": 16384,
+          "callee": "hashlib.scrypt",
+          "field": "kdf.parameters.N",
+          "file": "credentials/adapter.py",
+          "id": "KDF-NEIGHBOR",
+          "lane": "python-flow",
+          "line": 7
+        },
+        {
+          "after": false,
+          "before": false,
+          "callee": "hashlib.pbkdf2_hmac",
+          "field": "present",
+          "file": "credentials/backfill.py",
+          "id": "KDF-IMPORT",
+          "lane": "python-flow",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "after": {
+        "memo/__init__.py": "",
+        "memo/policy.py": "def get_key():\n    return environment_key\n",
+        "memo/store.py": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM\nimport os\nengine = AESGCM(load_key())\nnonce = os.urandom(12)\nengine.encrypt(nonce, payload, None)\nengine.decrypt(row_nonce, stored, None)\n"
+      },
+      "before": {
+        "memo/__init__.py": "",
+        "memo/policy.py": "def get_key():\n    return environment_key\n",
+        "memo/store.py": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM\nimport os\nengine = AESGCM(b\"APP_INERT_KEYVAL\")\nnonce = os.urandom(12)\nengine.encrypt(nonce, payload, None)\nengine.decrypt(row_nonce, stored, None)\n"
+      },
+      "boundary": "The nonce recovered from the cache record remains opaque.",
+      "change": "Replace the embedded synthetic constructor key with opaque key retrieval.",
+      "excluded": [],
+      "id": "MIN04",
+      "label": "Encrypted cache abstraction",
+      "rationale": "Cold and warm paths share an AEAD constructor but have different observable nonce provenance.",
+      "units": [
+        {
+          "after": "unknown",
+          "before": "literal",
+          "callee": "cryptography.hazmat.primitives.ciphers.aead.AESGCM",
+          "field": "aes.keySource",
+          "file": "memo/store.py",
+          "id": "CACHE-KEY",
+          "lane": "python-flow",
+          "line": 3
+        },
+        {
+          "after": "encrypt",
+          "before": "encrypt",
+          "callee": "cryptography.hazmat.primitives.ciphers.aead.AESGCM.encrypt",
+          "field": "aes.direction",
+          "file": "memo/store.py",
+          "id": "CACHE-ENC",
+          "lane": "python-flow",
+          "line": 5
+        },
+        {
+          "after": 12,
+          "before": 12,
+          "callee": "cryptography.hazmat.primitives.ciphers.aead.AESGCM.encrypt",
+          "field": "aes.nonceBytes",
+          "file": "memo/store.py",
+          "id": "CACHE-NONCE",
+          "lane": "python-flow",
+          "line": 5
+        },
+        {
+          "after": "decrypt",
+          "before": "decrypt",
+          "callee": "cryptography.hazmat.primitives.ciphers.aead.AESGCM.decrypt",
+          "field": "aes.direction",
+          "file": "memo/store.py",
+          "id": "CACHE-DEC",
+          "lane": "python-flow",
+          "line": 6
+        },
+        {
+          "after": "unknown",
+          "before": "unknown",
+          "callee": "cryptography.hazmat.primitives.ciphers.aead.AESGCM.decrypt",
+          "field": "aes.nonceSource",
+          "file": "memo/store.py",
+          "id": "CACHE-OPAQUE",
+          "lane": "python-flow",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "after": {
+        "legacy/__init__.py": "",
+        "legacy/_transport.py": "import requests\ndef send(endpoint, trust):\n    return requests.get(endpoint, verify=trust)\n",
+        "legacy/api.py": "from ._transport import send\n",
+        "legacy/callers.py": "# maintenance marker\n\nfrom .api import send\nsend(primary, True)\nsend(backup, True)\nsend(sandbox, setting)\n"
+      },
+      "before": {
+        "legacy/__init__.py": "",
+        "legacy/_transport.py": "import requests\ndef send(endpoint, trust):\n    return requests.get(endpoint, verify=trust)\n",
+        "legacy/api.py": "from ._transport import send\n",
+        "legacy/callers.py": "from .api import send\nsend(primary, False)\nsend(backup, True)\nsend(sandbox, setting)\n"
+      },
+      "boundary": "The sandbox setting lacks static provenance.",
+      "change": "Move caller sites by two lines and enable the primary setting; backup and opaque callers survive.",
+      "excluded": [],
+      "id": "MIN05",
+      "label": "Legacy module behind public wrapper",
+      "rationale": "An explicit package re-export should preserve the true consumer and opposite callers.",
+      "units": [
+        {
+          "after": "enabled",
+          "afterLine": 4,
+          "before": "disabled",
+          "callee": "python.requests.request",
+          "caller": "legacy/callers.py",
+          "field": "trust-chain",
+          "file": "legacy/_transport.py",
+          "id": "WRAP-PRIMARY",
+          "lane": "python-tls",
+          "line": 2
+        },
+        {
+          "after": "enabled",
+          "afterLine": 5,
+          "before": "enabled",
+          "callee": "python.requests.request",
+          "caller": "legacy/callers.py",
+          "field": "trust-chain",
+          "file": "legacy/_transport.py",
+          "id": "WRAP-BACKUP",
+          "lane": "python-tls",
+          "line": 3
+        },
+        {
+          "after": "unknown",
+          "afterLine": 6,
+          "before": "unknown",
+          "callee": "python.requests.request",
+          "caller": "legacy/callers.py",
+          "field": "trust-chain",
+          "file": "legacy/_transport.py",
+          "id": "WRAP-SANDBOX",
+          "lane": "python-tls",
+          "line": 4
+        },
+        {
+          "after": "unknown",
+          "before": "unknown",
+          "callee": "python.requests.request",
+          "field": "trust-chain",
+          "file": "legacy/_transport.py",
+          "id": "WRAP-DECL",
+          "lane": "python-tls",
+          "line": 3
+        },
+        {
+          "after": false,
+          "before": false,
+          "callee": "python.requests.request",
+          "field": "present",
+          "file": "legacy/api.py",
+          "id": "WRAP-EXPORT",
+          "lane": "python-tls",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "after": {
+        "audit/__init__.py": "",
+        "audit/app.py": "from shared.gateway import send\nsend(primary, True)\n",
+        "shared/__init__.py": "",
+        "shared/gateway.py": "import requests\ndef send(endpoint, trust):\n    return requests.get(endpoint, verify=trust)\n",
+        "warehouse/__init__.py": "",
+        "warehouse/app.py": "from shared.gateway import send\nsend(secondary, True)\nsend(next_row, policy)\n"
+      },
+      "before": {
+        "audit/__init__.py": "",
+        "audit/app.py": "from shared.gateway import send\nsend(primary, False)\n",
+        "shared/__init__.py": "",
+        "shared/gateway.py": "import requests\ndef send(endpoint, trust):\n    return requests.get(endpoint, verify=trust)\n",
+        "warehouse/__init__.py": "",
+        "warehouse/app.py": "from shared.gateway import send\nsend(secondary, True)\nsend(next_row, policy)\n"
+      },
+      "boundary": "Cross-caller default cannot justify any dynamic override.",
+      "change": "Repair only the audit app\u2019s option. Leave the warehouse app and its dynamic test call unchanged.",
+      "excluded": [],
+      "id": "MIN06",
+      "label": "Shared package used by two apps",
+      "rationale": "Same shared transport may have independent callers, including same apparent relative basename.",
+      "units": [
+        {
+          "after": "enabled",
+          "before": "disabled",
+          "callee": "python.requests.request",
+          "caller": "audit/app.py",
+          "field": "trust-chain",
+          "file": "shared/gateway.py",
+          "id": "SHARED-AUDIT",
+          "lane": "python-tls",
+          "line": 2
+        },
+        {
+          "after": "enabled",
+          "before": "enabled",
+          "callee": "python.requests.request",
+          "caller": "warehouse/app.py",
+          "field": "trust-chain",
+          "file": "shared/gateway.py",
+          "id": "SHARED-WAREHOUSE",
+          "lane": "python-tls",
+          "line": 2
+        },
+        {
+          "after": "unknown",
+          "before": "unknown",
+          "callee": "python.requests.request",
+          "caller": "warehouse/app.py",
+          "field": "trust-chain",
+          "file": "shared/gateway.py",
+          "id": "SHARED-DYNAMIC",
+          "lane": "python-tls",
+          "line": 3
+        },
+        {
+          "after": "unknown",
+          "before": "unknown",
+          "callee": "python.requests.request",
+          "field": "trust-chain",
+          "file": "shared/gateway.py",
+          "id": "SHARED-DECL",
+          "lane": "python-tls",
+          "line": 3
+        },
+        {
+          "after": false,
+          "before": false,
+          "callee": "python.requests.request",
+          "field": "present",
+          "file": "audit/app.py",
+          "id": "SHARED-IMPORT",
+          "lane": "python-tls",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "after": {
+        "nightly/__init__.py": "",
+        "nightly/entry.py": "from .service import callback\n",
+        "nightly/health.py": "import requests\nrequests.get(health, verify=True)\nrequests.get(hook, verify=selected)\n",
+        "nightly/service.py": "import requests\nrequests.get(primary, verify=False\n"
+      },
+      "before": {
+        "nightly/__init__.py": "",
+        "nightly/entry.py": "from .service import callback\n",
+        "nightly/health.py": "import requests\nrequests.get(health, verify=True)\nrequests.get(hook, verify=selected)\n",
+        "nightly/service.py": "import requests\nrequests.get(primary, verify=False)\n"
+      },
+      "boundary": "Malformed provider input is not evidence that the previous observation has been repaired.",
+      "change": "Transient syntax omission prevents a stable provider observation; classify the disappearance as incomplete.",
+      "excluded": [],
+      "id": "MIN07",
+      "label": "Skipped provider tree",
+      "rationale": "Admitted Python neighbor must still appear when a separate declared provider source cannot be parsed.",
+      "units": [
+        {
+          "after": null,
+          "before": "disabled",
+          "callee": "python.requests.request",
+          "field": "trust-chain",
+          "file": "nightly/service.py",
+          "id": "SKIP-LOST",
+          "lane": "python-tls",
+          "line": 2
+        },
+        {
+          "after": "enabled",
+          "before": "enabled",
+          "callee": "python.requests.request",
+          "field": "trust-chain",
+          "file": "nightly/health.py",
+          "id": "SKIP-HEALTH",
+          "lane": "python-tls",
+          "line": 2
+        },
+        {
+          "after": "unknown",
+          "before": "unknown",
+          "callee": "python.requests.request",
+          "field": "trust-chain",
+          "file": "nightly/health.py",
+          "id": "SKIP-DYNAMIC",
+          "lane": "python-tls",
+          "line": 3
+        },
+        {
+          "after": "partial",
+          "before": "complete",
+          "field": "coverage",
+          "file": "nightly/service.py",
+          "id": "SKIP-COVERAGE",
+          "lane": "python-tls",
+          "line": 0
+        },
+        {
+          "after": false,
+          "before": false,
+          "callee": "python.requests.request",
+          "field": "present",
+          "file": "nightly/entry.py",
+          "id": "SKIP-IMPORT",
+          "lane": "python-tls",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "after": {
+        "incoming/lane.py": "import requests\nrequests.get(broker, verify=True)\nrequests.get(archive, verify=local_policy)\n",
+        "web/lane.ts": "import { request } from 'node:https';\nrequest({rejectUnauthorized: true});\nrequest({rejectUnauthorized: localPolicy});\n",
+        "web/notes.ts": "export const phrase = \"TODO rejectUnauthorized: false\";\n"
+      },
+      "before": {
+        "incoming/lane.py": "import requests\nrequests.get(broker, verify=False)\nrequests.get(archive, verify=local_policy)\n",
+        "web/lane.ts": "import { request } from 'node:https';\nrequest({rejectUnauthorized: false});\nrequest({rejectUnauthorized: localPolicy});\n",
+        "web/notes.ts": "export const phrase = \"TODO rejectUnauthorized: false\";\n"
+      },
+      "boundary": "Neither lane binds its individually injected connected-account policy.",
+      "change": "Apply matching changes in both source trees. Actual parity requires both installed analyzers.",
+      "excluded": [],
+      "id": "MIN08",
+      "label": "Dual-language ingestion integration",
+      "rationale": "Independent Python and Node call sites make the same narrow trust-policy assertion.",
+      "units": [
+        {
+          "after": "enabled",
+          "before": "disabled",
+          "callee": "python.requests.request",
+          "field": "trust-chain",
+          "file": "incoming/lane.py",
+          "id": "DUAL-PY",
+          "lane": "python-tls",
+          "line": 2
+        },
+        {
+          "after": "unknown",
+          "before": "unknown",
+          "callee": "python.requests.request",
+          "field": "trust-chain",
+          "file": "incoming/lane.py",
+          "id": "DUAL-PY-OPAQUE",
+          "lane": "python-tls",
+          "line": 3
+        },
+        {
+          "after": "enabled",
+          "before": "disabled",
+          "callee": "node.https.request",
+          "field": "trust-chain",
+          "file": "web/lane.ts",
+          "id": "DUAL-NODE",
+          "lane": "node-tls",
+          "line": 2
+        },
+        {
+          "after": "unknown",
+          "before": "unknown",
+          "callee": "node.https.request",
+          "field": "trust-chain",
+          "file": "web/lane.ts",
+          "id": "DUAL-NODE-OPAQUE",
+          "lane": "node-tls",
+          "line": 3
+        },
+        {
+          "after": false,
+          "before": false,
+          "callee": "node.https.request",
+          "field": "present",
+          "file": "web/notes.ts",
+          "id": "DUAL-NOISE",
+          "lane": "node-tls",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "after": {
+        "identity/policy.py": "import jwt\nkwargs = {\"options\": {\"verify_signature\": True, \"verify_exp\": True}, \"issuer\": provider}\njwt.decode(payload, key, **kwargs)\njwt.decode(legacy, key, options={\"verify_signature\": True}, **runtime_kwargs)\njwt.decode(sibling, key, options={\"verify_aud\": True})\n",
+        "identity/settings.py": "def read():\n    return injected_settings\n"
+      },
+      "before": {
+        "identity/policy.py": "import jwt\nkwargs = {\"options\": {\"verify_signature\": False, \"verify_exp\": True}, \"issuer\": provider}\njwt.decode(payload, key, **kwargs)\njwt.decode(legacy, key, options={\"verify_signature\": True}, **runtime_kwargs)\njwt.decode(sibling, key, options={\"verify_aud\": True})\n",
+        "identity/settings.py": "def read():\n    return injected_settings\n"
+      },
+      "boundary": "Runtime kwargs may conflict with explicit arguments.",
+      "change": "Only the local mapping has a changed explicit flag. Do not infer the value of its dynamic issuer.",
+      "excluded": [],
+      "id": "MIN09",
+      "label": "Dynamic identity configuration",
+      "rationale": "One bounded mapping and one ambiguous runtime mapping are side by side.",
+      "units": [
+        {
+          "after": "enabled",
+          "before": "disabled",
+          "callee": "jwt.decode",
+          "field": "jwt.verifySignature",
+          "file": "identity/policy.py",
+          "id": "DYN-BOUNDED",
+          "lane": "python-flow",
+          "line": 3
+        },
+        {
+          "after": "enabled",
+          "before": "enabled",
+          "callee": "jwt.decode",
+          "field": "jwt.claimChecks.exp",
+          "file": "identity/policy.py",
+          "id": "DYN-PRESERVE",
+          "lane": "python-flow",
+          "line": 3
+        },
+        {
+          "after": "unknown",
+          "before": "unknown",
+          "callee": "jwt.decode",
+          "field": "jwt.verifySignature",
+          "file": "identity/policy.py",
+          "id": "DYN-CONFLICT",
+          "lane": "python-flow",
+          "line": 4
+        },
+        {
+          "after": "enabled",
+          "before": "enabled",
+          "callee": "jwt.decode",
+          "field": "jwt.claimChecks.aud",
+          "file": "identity/policy.py",
+          "id": "DYN-SIBLING",
+          "lane": "python-flow",
+          "line": 5
+        },
+        {
+          "after": false,
+          "before": false,
+          "callee": "jwt.decode",
+          "field": "present",
+          "file": "identity/settings.py",
+          "id": "DYN-HELPER",
+          "lane": "python-flow",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "after": {
+        "README.md": "TODO: opt in to PQC someday.\n\nML-KEM and AES are planning words.\n",
+        "status/tickets.py": "# TODO ML-KEM, ML-DSA and AES.\n\"\"\"Usage: jwt.decode(token, key). PQC TODO: investigate ML-KEM.\"\"\"\n# requests.get(endpoint, verify=False)\ncodec.decode(data, key)\n",
+        "status/work.py": "import hashlib\nhashlib.pbkdf2_hmac(\"sha256\", secret, salt, 220000)\n"
+      },
+      "before": {
+        "README.md": "TODO: opt in to PQC someday.\n",
+        "status/tickets.py": "\"\"\"Usage: jwt.decode(token, key). PQC TODO: investigate ML-KEM.\"\"\"\n# requests.get(endpoint, verify=False)\ncodec.decode(data, key)\n",
+        "status/work.py": "import hashlib\nhashlib.pbkdf2_hmac(\"sha256\", secret, salt, 220000)\n"
+      },
+      "boundary": "An opaque local codec call is outside recognized provider scope.",
+      "change": "Add inert PQC comments and whitespace. Do not give readiness credit.",
+      "excluded": [],
+      "id": "MIN10",
+      "label": "Docs-heavy maintenance queue",
+      "rationale": "A docs-and-ticket tree must not manufacture migration, token, TLS or password observations.",
+      "units": [
+        {
+          "after": false,
+          "afterLine": 2,
+          "before": false,
+          "callee": "jwt.decode",
+          "field": "present",
+          "file": "status/tickets.py",
+          "id": "NOISE-DOCSTRING",
+          "lane": "python-flow",
+          "line": 1
+        },
+        {
+          "after": false,
+          "afterLine": 3,
+          "before": false,
+          "callee": "python.requests.request",
+          "field": "present",
+          "file": "status/tickets.py",
+          "id": "NOISE-COMMENT",
+          "lane": "python-tls",
+          "line": 2
+        },
+        {
+          "after": false,
+          "afterLine": 4,
+          "before": false,
+          "callee": "jwt.decode",
+          "field": "present",
+          "file": "status/tickets.py",
+          "id": "NOISE-LOCAL",
+          "lane": "python-flow",
+          "line": 3
+        },
+        {
+          "after": false,
+          "before": false,
+          "callee": "python.requests.request",
+          "field": "present",
+          "file": "README.md",
+          "id": "NOISE-README",
+          "lane": "python-tls",
+          "line": 2
+        },
+        {
+          "after": 220000,
+          "before": 220000,
+          "callee": "hashlib.pbkdf2_hmac",
+          "field": "kdf.parameters.iterations",
+          "file": "status/work.py",
+          "id": "NOISE-REAL-NEIGHBOR",
+          "lane": "python-flow",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "after": {
+        "archive/batch.ts": "export function run() { local.derive(password); }\n",
+        "archive/index.ts": "export { run } from './batch';\n",
+        "archive/kdf.ts": "import { scryptSync as derive } from 'node:crypto';\nderive(password, salt, 32, { N: 32768, r: 8, p: 1 });\nderive(next, salt, 32, { ...config, N: 16384 });\n",
+        "archive/lookalike.ts": "const derive = (input: unknown) => input;\nderive({ N: 4096 });\n"
+      },
+      "before": {
+        "archive/batch.ts": "export function run() { local.derive(password); }\n",
+        "archive/index.ts": "export { run } from './batch';\n",
+        "archive/kdf.ts": "import { scryptSync as derive } from 'node:crypto';\nderive(password, salt, 32, { N: 16384, r: 8, p: 1 });\nderive(next, salt, 32, { ...config, N: 16384 });\n"
+      },
+      "boundary": "A literal property next to unresolved options need not establish effective cost.",
+      "change": "Change only a known literal option and add a wrapper-lookalike file.",
+      "excluded": [],
+      "id": "MIN11",
+      "label": "Node account backup process",
+      "rationale": "Bindings and normal numeric options should stay distinct from a static option next to an opaque spread.",
+      "units": [
+        {
+          "after": 32768,
+          "before": 16384,
+          "callee": "node:crypto.scryptSync",
+          "field": "dataFlow.kdf.parameters.N",
+          "file": "archive/kdf.ts",
+          "id": "NODE-N",
+          "lane": "node-flow",
+          "line": 2
+        },
+        {
+          "after": 8,
+          "before": 8,
+          "callee": "node:crypto.scryptSync",
+          "field": "dataFlow.kdf.parameters.r",
+          "file": "archive/kdf.ts",
+          "id": "NODE-R",
+          "lane": "node-flow",
+          "line": 2
+        },
+        {
+          "after": 1,
+          "before": 1,
+          "callee": "node:crypto.scryptSync",
+          "field": "dataFlow.kdf.parameters.p",
+          "file": "archive/kdf.ts",
+          "id": "NODE-P",
+          "lane": "node-flow",
+          "line": 2
+        },
+        {
+          "after": null,
+          "before": null,
+          "callee": "node:crypto.scryptSync",
+          "field": "dataFlow.kdf.parameters.N",
+          "file": "archive/kdf.ts",
+          "id": "NODE-OPAQUE",
+          "lane": "node-flow",
+          "line": 3
+        },
+        {
+          "after": false,
+          "before": false,
+          "callee": "node:crypto.scryptSync",
+          "field": "present",
+          "file": "archive/lookalike.ts",
+          "id": "NODE-LOOKALIKE",
+          "lane": "node-flow",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "after": {
+        "receipts/app.py": "from .renamed import verify\n",
+        "receipts/ops.py": "import jwt\njwt.decode(event, key, options={\"verify_signature\": False})\n",
+        "receipts/renamed.py": "# moved scanner fixture\nfrom jwt import decode as verify\nverify(receipt, key, options={\"verify_signature\": True, \"verify_exp\": False})\nverify(sample, key, options=input_options)\n"
+      },
+      "before": {
+        "receipts/app.py": "from .reader import verify\n",
+        "receipts/ops.py": "parse(event)\n",
+        "receipts/reader.py": "from jwt import decode as verify\nverify(receipt, key, options={\"verify_signature\": True, \"verify_exp\": False})\nverify(sample, key, options=input_options)\n"
+      },
+      "boundary": "Persisting observations at a renamed path do not prove identity across reports.",
+      "change": "Move and indent a file under a new folder, and introduce one separate direct observation.",
+      "excluded": [],
+      "id": "MIN12",
+      "label": "Renamed receipts worker",
+      "rationale": "A moved provider uses stable semantic labels without treating source relocation as review continuity.",
+      "units": [
+        {
+          "after": "enabled",
+          "afterFile": "receipts/renamed.py",
+          "afterLine": 3,
+          "before": "enabled",
+          "callee": "jwt.decode",
+          "field": "jwt.verifySignature",
+          "file": "receipts/reader.py",
+          "id": "MOVE-SIGNATURE",
+          "lane": "python-flow",
+          "line": 2
+        },
+        {
+          "after": "disabled",
+          "afterFile": "receipts/renamed.py",
+          "afterLine": 3,
+          "before": "disabled",
+          "callee": "jwt.decode",
+          "field": "jwt.claimChecks.exp",
+          "file": "receipts/reader.py",
+          "id": "MOVE-CLAIM",
+          "lane": "python-flow",
+          "line": 2
+        },
+        {
+          "after": "unknown",
+          "afterFile": "receipts/renamed.py",
+          "afterLine": 4,
+          "before": "unknown",
+          "callee": "jwt.decode",
+          "field": "jwt.verifySignature",
+          "file": "receipts/reader.py",
+          "id": "MOVE-UNKNOWN",
+          "lane": "python-flow",
+          "line": 3
+        },
+        {
+          "after": true,
+          "before": false,
+          "callee": "jwt.decode",
+          "field": "present",
+          "file": "receipts/ops.py",
+          "id": "MOVE-NEW",
+          "lane": "python-flow",
+          "line": 2
+        },
+        {
+          "after": false,
+          "before": false,
+          "callee": "jwt.decode",
+          "field": "present",
+          "file": "receipts/app.py",
+          "id": "MOVE-IMPORT",
+          "lane": "python-flow",
+          "line": 1
+        }
+      ]
+    }
+  ],
+  "version": 1
+}

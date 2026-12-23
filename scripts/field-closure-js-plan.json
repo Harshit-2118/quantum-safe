@@ -1,0 +1,349 @@
+{
+  "cases": [
+    {
+      "expect": {
+        "chains": true,
+        "conditional": true,
+        "distinctCallerLines": [
+          3,
+          4
+        ],
+        "rules": [
+          "SHA-256",
+          "SHA-512"
+        ]
+      },
+      "files": {
+        "app.ts": "import {createHash} from \"node:crypto\";\nfunction digest(name){return createHash(name)}\ndigest(\"sha256\");\ndigest(\"sha512\");"
+      },
+      "id": "CLOSURE-JS-01",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "chains": true,
+        "rules": [
+          "SHA-256"
+        ]
+      },
+      "files": {
+        "app.ts": "import {createHash} from \"node:crypto\";\nfunction digest(name){return createHash(name)}\ndigest(\"sha256\");\ndigest(\"sha256\");"
+      },
+      "id": "CLOSURE-JS-02",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "app.ts": "import {createHash} from \"node:crypto\";\nfunction digest(name){return createHash(name)}\ndigest(runtime);"
+      },
+      "id": "CLOSURE-JS-03",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "algorithmStatus": "unresolved-key-type",
+        "operation": "signing",
+        "rules": [
+          "Signature API"
+        ]
+      },
+      "files": {
+        "app.ts": "import {sign as s} from \"node:crypto\";\ns(null, data, key);"
+      },
+      "id": "CLOSURE-JS-04",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "algorithmStatus": "unresolved-key-type",
+        "operation": "verification",
+        "rules": [
+          "Signature API"
+        ]
+      },
+      "files": {
+        "app.ts": "import {verify as v} from \"node:crypto\";\nv(null, data, key, sig);"
+      },
+      "id": "CLOSURE-JS-05",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "app.ts": "import {sign} from \"node:crypto\";\nfunction f(sign){sign(null,data,key)}"
+      },
+      "id": "CLOSURE-JS-06",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "operation": "key-generation",
+        "rules": [
+          "Ed25519"
+        ]
+      },
+      "files": {
+        "app.ts": "import {generateKeyPair as cb} from \"node:crypto\";import {promisify as p} from \"node:util\";\nconst gen=p(cb);gen(\"ed25519\");"
+      },
+      "id": "CLOSURE-JS-07",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "app.ts": "import {generateKeyPair as cb} from \"node:crypto\";import {promisify as p} from \"./fake\";\nconst gen=p(cb);gen(\"ed25519\");"
+      },
+      "id": "CLOSURE-JS-08",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "rules": [
+          "Ed25519"
+        ]
+      },
+      "files": {
+        "app.ts": "import {generateKeyPair as cb} from \"node:crypto\";import * as u from \"node:util\";\nconst gen=u.promisify(cb);gen(\"ed25519\");"
+      },
+      "id": "CLOSURE-JS-09",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "rules": [
+          "Ed25519"
+        ]
+      },
+      "files": {
+        "app.cjs": "const {generateKeyPair: cb}=require(\"crypto\");const {promisify:p}=require(\"util\");\nconst gen=p(cb);gen(\"ed25519\");"
+      },
+      "id": "CLOSURE-JS-10",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "app.ts": "import {generateKeyPair as cb} from \"node:crypto\";import {promisify as p} from \"node:util\";\nregister(cb);const gen=p(cb);gen(\"ed25519\");"
+      },
+      "id": "CLOSURE-JS-11",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "app.ts": "import {generateKeyPair as cb} from \"node:crypto\";import {promisify as p} from \"node:util\";\nconst box={cb};const gen=p(cb);gen(\"ed25519\");"
+      },
+      "id": "CLOSURE-JS-12",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "app.ts": "import {generateKeyPair as cb} from \"node:crypto\";import * as u from \"node:util\";\nu.promisify=custom;const gen=u.promisify(cb);gen(\"ed25519\");"
+      },
+      "id": "CLOSURE-JS-13",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "app.ts": "import {generateKeyPair as cb} from \"node:crypto\";import {promisify as p} from \"node:util\";\nconst gen=p(cb);gen(\"ed25519\");register(p);"
+      },
+      "id": "CLOSURE-JS-14",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "app.ts": "import {generateKeyPair as cb} from \"node:crypto\";import {promisify as p} from \"node:util\";\nconst gen=p(cb);gen(\"ed25519\");cb[custom]=fn;"
+      },
+      "id": "CLOSURE-JS-15",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "crossModule": true,
+        "rules": [
+          "SHA-256"
+        ]
+      },
+      "files": {
+        "app.mjs": "import {digest} from \"./helper.mjs\";digest(\"sha256\");",
+        "helper.mts": "import {createHash} from \"node:crypto\";\nexport function digest(name){return createHash(name)}"
+      },
+      "id": "CLOSURE-JS-16",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "crossModule": true,
+        "rules": [
+          "SHA-256"
+        ]
+      },
+      "files": {
+        "app.cjs": "import {digest} from \"./helper.cjs\";digest(\"sha256\");",
+        "helper.cts": "import {createHash} from \"node:crypto\";\nexport function digest(name){return createHash(name)}"
+      },
+      "id": "CLOSURE-JS-17",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "issue": "ambiguous-local-module",
+        "rules": []
+      },
+      "files": {
+        "app.mts": "import {digest} from \"./helper.mjs\";digest(\"sha256\");",
+        "helper.mjs": "import {createHash} from \"node:crypto\";\nexport function digest(name){return createHash(name)}",
+        "helper.mts": "import {createHash} from \"node:crypto\";\nexport function digest(name){return createHash(name)}"
+      },
+      "id": "CLOSURE-JS-18",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "issue": "ambiguous-local-module",
+        "rules": []
+      },
+      "files": {
+        "app.cts": "import {digest} from \"./helper.cjs\";digest(\"sha256\");",
+        "helper.cjs": "import {createHash} from \"node:crypto\";\nexport function digest(name){return createHash(name)}",
+        "helper.cts": "import {createHash} from \"node:crypto\";\nexport function digest(name){return createHash(name)}"
+      },
+      "id": "CLOSURE-JS-19",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "crossModule": true,
+        "rules": [
+          "SHA-512"
+        ]
+      },
+      "files": {
+        "app.mjs": "import {go} from \"./barrel.mjs\";go(\"sha512\");",
+        "barrel.mts": "export {digest as go} from \"./base.mjs\";",
+        "base.mts": "import {createHash} from \"node:crypto\";\nexport function digest(name){return createHash(name)}"
+      },
+      "id": "CLOSURE-JS-20",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "crossModule": true,
+        "rules": [
+          "SHA-512"
+        ]
+      },
+      "files": {
+        "app.cjs": "import {go} from \"./barrel.cjs\";go(\"sha512\");",
+        "barrel.cts": "export {digest as go} from \"./base.cjs\";",
+        "base.cts": "import {createHash} from \"node:crypto\";\nexport function digest(name){return createHash(name)}"
+      },
+      "id": "CLOSURE-JS-21",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "crossModule": true,
+        "rules": [
+          "Ed25519"
+        ]
+      },
+      "files": {
+        "app.mts": "import {cb,p} from \"./barrel.mjs\";const gen=p(cb);gen(\"ed25519\");",
+        "barrel.mts": "export {generateKeyPair as cb} from \"node:crypto\";export {promisify as p} from \"node:util\";"
+      },
+      "id": "CLOSURE-JS-22",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "crossModule": true,
+        "rules": [
+          "X448"
+        ]
+      },
+      "files": {
+        "app.cts": "import {cb,p} from \"./barrel.cjs\";const gen=p(cb);gen(\"x448\");",
+        "barrel.cts": "export {generateKeyPair as cb} from \"node:crypto\";export {promisify as p} from \"node:util\";"
+      },
+      "id": "CLOSURE-JS-23",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "app.mts": "import {cb,p} from \"./barrel.mjs\";const gen=p(cb);gen(\"ed25519\");",
+        "barrel.mts": "export {generateKeyPair as cb} from \"foreign\";export {promisify as p} from \"node:util\";"
+      },
+      "id": "CLOSURE-JS-24",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "app.mts": "import {cb,p} from \"./barrel.mjs\";const gen=p(cb);gen(\"ed25519\");",
+        "barrel.mts": "export type {generateKeyPair as cb} from \"node:crypto\";export {promisify as p} from \"node:util\";"
+      },
+      "id": "CLOSURE-JS-25",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "app.mts": "import {cb,p} from \"./barrel.mjs\";register(cb);const gen=p(cb);gen(\"ed25519\");",
+        "barrel.mts": "export {generateKeyPair as cb} from \"node:crypto\";export {promisify as p} from \"node:util\";"
+      },
+      "id": "CLOSURE-JS-26",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "app.mts": "import type {digest} from \"./helper.mjs\";digest(\"sha256\");",
+        "helper.mts": "import {createHash} from \"node:crypto\";\nexport function digest(name){return createHash(name)}"
+      },
+      "id": "CLOSURE-JS-27",
+      "kind": "general-parser"
+    },
+    {
+      "expect": {
+        "rules": []
+      },
+      "files": {
+        "app.mts": "import {digest} from \"./helper.mjs\";function run(digest){digest(\"sha256\");}",
+        "helper.mts": "import {createHash} from \"node:crypto\";\nexport function digest(name){return createHash(name)}"
+      },
+      "id": "CLOSURE-JS-28",
+      "kind": "general-parser"
+    }
+  ],
+  "version": "field-closure-js-v1"
+}

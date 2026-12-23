@@ -1,0 +1,434 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Opt-in static PQ API inventory 1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "version",
+    "disclosure",
+    "runtimeEvidence",
+    "scoreCredit",
+    "walkLimited",
+    "unsupportedSourceFiles",
+    "scope",
+    "receipts",
+    "rows",
+    "locations",
+    "totals"
+  ],
+  "properties": {
+    "kind": {
+      "const": "quantumsafe-pq-inventory"
+    },
+    "version": {
+      "const": "1.0"
+    },
+    "disclosure": {
+      "enum": [
+        "local",
+        "restricted"
+      ]
+    },
+    "runtimeEvidence": {
+      "const": "not-collected"
+    },
+    "scoreCredit": {
+      "const": 0
+    },
+    "walkLimited": {
+      "type": "boolean"
+    },
+    "unsupportedSourceFiles": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4096
+    },
+    "scope": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rootId",
+            "selectionId"
+          ],
+          "properties": {
+            "rootId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "selectionId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      ]
+    },
+    "receipts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "language",
+          "status",
+          "discovered",
+          "admitted",
+          "textSignalFiles",
+          "observed",
+          "reasons"
+        ],
+        "properties": {
+          "language": {
+            "enum": [
+              "python",
+              "javascript-typescript"
+            ]
+          },
+          "status": {
+            "enum": [
+              "bounded",
+              "partial",
+              "failed",
+              "unsupported",
+              "unavailable",
+              "not-applicable"
+            ]
+          },
+          "discovered": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4096
+          },
+          "admitted": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 128
+          },
+          "textSignalFiles": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 128
+          },
+          "observed": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 8192
+              }
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "unsupported-form",
+                "limit",
+                "ambiguous-binding",
+                "unknown-algorithm",
+                "unsupported-provider",
+                "missing-parser",
+                "experimental-provider",
+                "unverified-text",
+                "read-failed",
+                "omitted-input",
+                "worker-failed",
+                "timeout"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 12,
+            "uniqueItems": true
+          }
+        }
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "language",
+          "provider",
+          "provenance",
+          "family",
+          "parameter",
+          "operation",
+          "state",
+          "reason",
+          "count"
+        ],
+        "properties": {
+          "language": {
+            "enum": [
+              "python",
+              "javascript-typescript"
+            ]
+          },
+          "provider": {
+            "enum": [
+              "node-crypto",
+              "python-cryptography",
+              "experimental",
+              "unknown"
+            ]
+          },
+          "provenance": {
+            "enum": [
+              "documented",
+              "experimental",
+              "none"
+            ]
+          },
+          "family": {
+            "enum": [
+              "ML-KEM",
+              "ML-DSA",
+              "SLH-DSA",
+              "hybrid",
+              "legacy",
+              "generic",
+              "unknown"
+            ]
+          },
+          "parameter": {
+            "enum": [
+              "unknown",
+              "ML-KEM-512",
+              "ML-KEM-768",
+              "ML-KEM-1024",
+              "ML-DSA-44",
+              "ML-DSA-65",
+              "ML-DSA-87",
+              "SLH-DSA-SHA2-128s",
+              "SLH-DSA-SHA2-128f",
+              "SLH-DSA-SHA2-192s",
+              "SLH-DSA-SHA2-192f",
+              "SLH-DSA-SHA2-256s",
+              "SLH-DSA-SHA2-256f",
+              "SLH-DSA-SHAKE-128s",
+              "SLH-DSA-SHAKE-128f",
+              "SLH-DSA-SHAKE-192s",
+              "SLH-DSA-SHAKE-192f",
+              "SLH-DSA-SHAKE-256s",
+              "SLH-DSA-SHAKE-256f"
+            ]
+          },
+          "operation": {
+            "enum": [
+              "reference",
+              "configuration",
+              "key-generation",
+              "key-import",
+              "key-export",
+              "encapsulation",
+              "decapsulation",
+              "sign",
+              "verify",
+              "unknown"
+            ]
+          },
+          "state": {
+            "enum": [
+              "text",
+              "import",
+              "configured",
+              "resolved",
+              "operation-unknown",
+              "ambiguous",
+              "unsupported"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "none",
+              "experimental-provider",
+              "unsupported-provider",
+              "unknown-algorithm",
+              "ambiguous-binding",
+              "unsupported-form",
+              "limit",
+              "unverified-text",
+              "missing-parser"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8192
+          }
+        }
+      },
+      "minItems": 0,
+      "maxItems": 8192
+    },
+    "locations": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "row",
+              "input",
+              "line",
+              "column"
+            ],
+            "properties": {
+              "row": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 8191
+              },
+              "input": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 128
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              },
+              "column": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              }
+            }
+          },
+          "minItems": 0,
+          "maxItems": 8192
+        }
+      ]
+    },
+    "totals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "records",
+        "resolved",
+        "experimental",
+        "textSignalFiles"
+      ],
+      "properties": {
+        "records": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8192
+        },
+        "resolved": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8192
+        },
+        "experimental": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8192
+        },
+        "textSignalFiles": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "disclosure": {
+            "const": "restricted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "scope": {
+            "type": "null"
+          },
+          "locations": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rootId",
+              "selectionId"
+            ],
+            "properties": {
+              "rootId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "selectionId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "row",
+                "input",
+                "line",
+                "column"
+              ],
+              "properties": {
+                "row": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 8191
+                },
+                "input": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 128
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000000
+                },
+                "column": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000000
+                }
+              }
+            },
+            "minItems": 0,
+            "maxItems": 8192
+          }
+        }
+      }
+    }
+  ]
+}

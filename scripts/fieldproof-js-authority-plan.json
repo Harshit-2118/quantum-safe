@@ -1,0 +1,156 @@
+{
+  "cases": [
+    {
+      "files": {
+        "helper.ts": "import {createHash} from \"node:crypto\";\nexport function make(a){return createHash(a);}",
+        "main.ts": "import {make as run} from \"./helper.js\";run(\"sha256\");"
+      },
+      "id": "FP04-AUTH-NAMED-ESM",
+      "note": "Named imported alias exact",
+      "rules": [
+        "SHA-256"
+      ]
+    },
+    {
+      "files": {
+        "helper.ts": "import {createHash} from \"node:crypto\";\nexport function make(a){return createHash(a);}",
+        "main.ts": "import * as h from \"./helper.js\";h.make(\"sha256\");"
+      },
+      "id": "FP04-AUTH-NAMESPACE-ESM",
+      "note": "Namespace imported alias exact",
+      "rules": [
+        "SHA-256"
+      ]
+    },
+    {
+      "files": {
+        "a.ts": "export * from \"./b\";",
+        "b.ts": "export * from \"./a\";",
+        "main.ts": "import {make} from \"./a\";make(\"sha256\");"
+      },
+      "id": "FP04-AUTH-BARREL-CYCLE",
+      "issue": "import-cycle",
+      "note": "Cycles do not confer authority",
+      "rules": []
+    },
+    {
+      "files": {
+        "barrel.ts": "export * from \"./helper\";",
+        "helper.ts": "import {createHash} from \"node:crypto\";\nexport function make(a){return createHash(a);}",
+        "main.ts": "import {make} from \"./barrel\";make(\"sha256\");"
+      },
+      "id": "FP04-AUTH-BARREL-STAR",
+      "note": "",
+      "rules": [
+        "SHA-256"
+      ]
+    },
+    {
+      "files": {
+        "helper.cts": "const c=require(\"node:crypto\");module.exports.make=(a)=>c.createHash(a);module.exports.make=other;",
+        "main.cjs": "const {make}=require(\"./helper.cjs\");make(\"sha256\");"
+      },
+      "id": "FP04-AUTH-CJS-REASSIGNED-EXPORT",
+      "issue": "unsupported-commonjs-module",
+      "note": "",
+      "rules": []
+    },
+    {
+      "files": {
+        "main.cjs": "const {webcrypto:{subtle:s}}=require(\"node:crypto\");s.digest(\"SHA-256\",data);"
+      },
+      "id": "FP04-AUTH-NESTED-DESTRUCTURING",
+      "note": "Exact direct nested provider property chain",
+      "rules": [
+        "SHA-256"
+      ]
+    },
+    {
+      "files": {
+        "main.cjs": "const {webcrypto:{subtle:s}=fake}=require(\"node:crypto\");s.digest(\"SHA-256\",data);"
+      },
+      "id": "FP04-AUTH-NESTED-DEFAULT",
+      "note": "Default-bearing nested binding unsupported",
+      "rules": []
+    },
+    {
+      "files": {
+        "main.ts": "const {crypto:{subtle:s}}=globalThis;s.digest(\"SHA-256\",data);"
+      },
+      "id": "FP04-AUTH-NESTED-GLOBAL",
+      "note": "",
+      "rules": [
+        "SHA-256"
+      ]
+    },
+    {
+      "files": {
+        "main.ts": "function f(globalThis){const {crypto:{subtle:s}}=globalThis;s.digest(\"SHA-256\",data);}"
+      },
+      "id": "FP04-AUTH-NESTED-SHADOW",
+      "note": "",
+      "rules": []
+    },
+    {
+      "files": {
+        "main.ts": "const {crypto:{...s}}=globalThis;s.digest(\"SHA-256\",data);"
+      },
+      "id": "FP04-AUTH-NESTED-REST",
+      "note": "Rest binding not a provider",
+      "rules": []
+    },
+    {
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\";{const h=custom;h(\"sha256\");}h(\"sha512\");"
+      },
+      "id": "FP04-AUTH-BLOCK-SHADOW",
+      "note": "",
+      "rules": [
+        "SHA-512"
+      ]
+    },
+    {
+      "files": {
+        "main.ts": "import {createHash} from \"node:crypto\";function f(a){return f(a)}f(\"sha256\");"
+      },
+      "id": "FP04-AUTH-RECURSION-BOUND",
+      "note": "",
+      "rules": []
+    },
+    {
+      "files": {
+        "main.ts": "const crypto={subtle:{digest:(x)=>x}};crypto.subtle.digest(\"SHA-256\",data);"
+      },
+      "id": "FP04-AUTH-BROWSER-POLYFILL",
+      "note": "",
+      "rules": []
+    },
+    {
+      "files": {
+        "fake.ts": "export const createHash=custom;",
+        "main.ts": "import {createHash} from \"./fake\";createHash(\"sha256\");"
+      },
+      "id": "FP04-AUTH-FOREIGN-CRYPTO",
+      "note": "",
+      "rules": []
+    },
+    {
+      "files": {
+        "main.ts": "import jwt from \"jsonwebtoken\";jwt.sign(data,key,{algorithm:\"RS256\"});"
+      },
+      "id": "FP04-AUTH-JWT-UNKNOWN-PROVIDER",
+      "note": "No JS JWT provider adapter in current declared scope; no exact algorithm claim",
+      "rules": []
+    },
+    {
+      "files": {
+        "main.ts": "import {make} from \"pkg\";make(\"sha256\");",
+        "node_modules/pkg/index.ts": "import {createHash} from \"node:crypto\";\nexport function make(a){return createHash(a);}"
+      },
+      "id": "FP04-AUTH-PACKAGE-EXPORT-UNKNOWN",
+      "note": "Bare package resolution unsupported, even same-name admitted file",
+      "rules": []
+    }
+  ],
+  "version": "fieldproof04-authority-v1"
+}

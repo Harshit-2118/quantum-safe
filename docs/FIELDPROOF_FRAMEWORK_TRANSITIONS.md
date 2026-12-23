@@ -1,0 +1,33 @@
+# FieldProof06 framework and settings evidence
+
+Scope: offline native scanner-owned CPython / TypeScript 5.9.3 / JDK source parsers only; target fixtures inert, no application/framework execution, endpoint probes, build plugins, actual settings or environment values read. Source declarations, possible synthetic selection and runtime activation distinct. No product or deployment readiness credit.
+
+## Bounded settings AST repair
+
+Approved six Python source files total 20,940 AST nodes; former aggregate 18,000-node rejection lost every file. Baseline rejected envelope, admitted/parsed 0. New deterministic virtual-file partition keeps original 18,000-node per-file admission cap, caps total admitted AST nodes at 48,000 and total counted AST visits (including refused partitions) at 64,000. Separate traversal accounting caps 120,000 analysis visits/file and 360,000/project. Existing byte/file bounds retained. Refused partition explicit status; partially traversed file facts marked ambiguous and settings authority withheld; valid neighbors persist. No cap is disabled by input. New reason codes: ast-aggregate-limit, ast-traversal-file-limit, ast-traversal-aggregate-limit, ast-traversal-depth-limit. Existing ast-node-limit remains. Per-file astNodes/analysisSteps/reasonCodes and aggregate admittedAstNodes/visitedAstNodes/analysisTraversalSteps are explanatory.
+
+Native first/final budgets 0/6→6/6. Real six source files all admitted/AST parsed, 20,940 counted/admitted and 90,059 traversal steps; partial status remains because unrelated unsupported framework constructs/decorators/local-import authority. No invented settings records. All per-file/aggregate admission/traversal/visit caps checked with valid neighbor retained. Existing settings 96 paired cases+deterministic replay (97 total) and 15 prior adversaries green. Safe YAML optional PyYAML 6.0.3 under isolated -I -B; unsafe tags, aliases and duplicate keys rejected; no constructors.
+
+## Authored transition lab
+
+Separate from Track02 challenge: twelve multi-file mini-services, two per Django/Flask/FastAPI/Express/Next/Spring, three states each. Source-first plan/labels sealed before prediction (hashes in receipt), 36 directed comparisons A→B, B→C, C→A; independent Spring negative twin. Positive changes, negative and ambiguity variants distinct. Comparison is local source-policy projection, not installed production report comparator/CLI/schema/browser parity. Known policy changes with identical projection counts visible; unknown selection refuses direction. A source declaration may remain present when projection unknown.
+
+Reproduction from disposable approved trees; outputs fresh scratch paths:
+- python -I -B scripts/test-fieldproof-settings-budgets.py --approved-depth /approved/depth --out /scratch/budgets.json
+- python -I -B scripts/test-fieldproof-framework-transitions.py --python-worker src/lib/python-settings-context.py --output /scratch/python.json
+- python -I -B scripts/test-fieldproof-framework-transitions.py --java-root /approved/java/tree --output /scratch/java.json
+- node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import /approved/scanner/scripts/pq-test-register.mjs scripts/fieldproof-framework-js-runner.mjs --scanner-root /approved/scanner --output /scratch/js.json
+- python -I -B scripts/test-fieldproof-framework-transitions.py --js-receipt /scratch/js.json --output /scratch/js-eval.json
+- node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import /approved/scanner/scripts/pq-test-register.mjs scripts/test-fieldproof-framework-tls.mjs --scanner-root /approved/scanner --output /scratch/tls.json
+- python -I -B scripts/test-fieldproof-framework-supplement.py --worker src/lib/python-settings-context.py --js /scratch/js.json --output /scratch/supplement.json
+- python -I -B scripts/test-fieldproof-framework-python-extra.py src/lib/python-settings-context.py /scratch/extra.json
+
+Python native baseline/final 18/18 states and 18/18 comparisons; Django inherited settings and explicit overlay, known password hasher/signing/middleware and local test override declarations; Flask factory config updates, known extension registration and cross-module blueprint, distinct app scopes; FastAPI async route/dependency/router declarations and explicit local overrides/client verify configuration. Supplemental app-scoped booleans distinct, lifespan hook/client declarations present, fixture-scoped substitution source declaration present but test identity not normalized by settings worker, unknown decorator explicit. No request dispatch, runtime substitutions or lifespan resource link.
+
+Spring native JDK baseline/final 6/6 states, 6/6 comparisons and negative twin 1/1. Explicit synthetic @Value mode changes, qualifier/primary possible static candidates, unknown competing profiles. ConfigurationProperties mapping, proxies/conditional runtime injection intentionally unresolved, no JVM YAML binding assertion. Track07 owns Java worker; unchanged here.
+
+Express/Next actual TS compiler general bound crypto and separate native TLS inventory. Test-only declaration projection in runner parses fixture ASTs using native compiler, records bounded Express app/router mount order and local returned middleware factory declaration, Next directive server/client context, route-export convention and source build config literal/unknown declaration. No production Express/Next model or runtime activation; dynamic closure/DI/build behavior unresolved. JS/TS baseline/final 11/12 states, 10/12 comparisons. Frozen FP06-NX2-B explicit SHA-384 digest lacks shared rule catalog support, remains miss/unsupported with two comparison failures; no expectation edits. Initial cross-root loader command failed before predictions, resolved via actual scanner-root loader; recorded tooling setup failure.
+
+Supplement separate source plan: native TLS module-shared enabled vs factory-local disabled and fake negative 3/3; runtime ownership/activation unknown. Test-only mount order factory→router, build literal vs runtime unknown, and native secret-only config changes byte-identical redacted output 3/3. Four Python extra controls app scopes, lifespan declaration/resource constructor, test substitution source declaration pass with bounded caveats. No source text, secret values, raw property names or private paths emitted in receipts.
+
+Combined 35/36 state projections, 34/36 comparison assertions, all 36 attempted; Spring negative twin pass. Authored development regression lab, not population accuracy, held-out challenge score or release readiness. Rollback restore worker and remove only new framework lab fixtures/tests/docs; no shared JS/Java/type/schema changes.

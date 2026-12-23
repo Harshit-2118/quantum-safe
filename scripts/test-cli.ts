@@ -36,6 +36,94 @@ try {
   assert(report.coverage.skipped.some((item: { path: string }) => item.path === ".env.local"));
   assert.equal(run(project, "--fail-on", "high").status, 1);
   if (process.env.QS_TEST_PYTHON) {
+    const flowRoot = path.join(fixture, "python-flow");
+    mkdirSync(flowRoot);
+    const flowFile = path.join(flowRoot, "flow.py");
+    const flowRun = (...args: string[]) => run(flowRoot, "--format", "json",
+      "--python-syntax", process.env.QS_TEST_PYTHON!, ...args);
+    const kdf = "    return pbkdf2_hmac('sha256', secret, salt, 500000)\n";
+    for (const body of [
+      "    if flag:\n        return None\n",
+      "    for item in items:\n        if item:\n            break\n",
+      "    for item in items:\n        if item:\n            continue\n",
+    ]) {
+      writeFileSync(flowFile, "from hashlib import pbkdf2_hmac\ndef derive(flag, items, secret, salt):\n" + body + kdf);
+      const flow = flowRun();
+      assert.equal(flow.status, 0, flow.stderr);
+      const result = JSON.parse(flow.stdout);
+      assert.equal(result.summary.incomplete, false);
+      const operationLine = 3 + body.split("\n").length - 1;
+      assert(result.inventory.some((item: { algorithm: string; locations: { line: number; dataFlow?: { operation?: string } }[] }) =>
+        item.algorithm === "PBKDF2 API" && item.locations.some(location =>
+          location.line === operationLine && location.dataFlow?.operation === "key-derivation")));
+    }
+    for (const body of [
+      "    for item in [1]:\n        fn = provider\n        break\n",
+      "    for item in [1]:\n        fn = provider\n",
+      "    while True:\n        fn = provider\n        break\n",
+    ]) {
+      const source = "from hashlib import pbkdf2_hmac as provider\ndef demo(secret, salt):\n" + body
+        + "    return fn('sha256', secret, salt, 500000)\n";
+      writeFileSync(flowFile, source);
+      const loop = flowRun();
+      assert.equal(loop.status, 0, loop.stderr + loop.stdout);
+      const loopReport = JSON.parse(loop.stdout);
+      assert.equal(loopReport.summary.incomplete, false);
+      const site = source.trimEnd().split("\n").length;
+      assert(loopReport.inventory.some((item: { algorithm: string; locations: { line: number; dataFlow?: { operation?: string } }[] }) =>
+        item.algorithm === "PBKDF2 API" && item.locations.some(location =>
+          location.line === site && location.dataFlow?.operation === "key-derivation")));
+    }
+    const iterate = "from hashlib import pbkdf2_hmac as derive\ndef demo(p, s):\n";
+    for (const [elements, resolved] of [["derive, derive", true], ["derive, other", false], ["other, derive", false]] as const) {
+      writeFileSync(flowFile, iterate + "    for fn in [" + elements + "]:\n"
+        + "        fn('sha256', p, s, 200000)\n");
+      const loop = flowRun();
+      assert.equal(loop.status, resolved ? 0 : 2, loop.stderr + loop.stdout);
+      const loopReport = JSON.parse(loop.stdout);
+      assert.equal(loopReport.summary.incomplete, !resolved);
+      const finds = loopReport.inventory.find((item: {algorithm:string}) => item.algorithm === "PBKDF2 API");
+      assert.equal(finds?.locations.length ?? 0, resolved ? 1 : 0);
+      if (resolved) {
+        assert.equal(finds.locations[0].line, 4);
+        assert.equal(finds.locations[0].dataFlow?.conditional, true);
+      } else assert(loopReport.syntaxAnalysis.files.some((f: { flow?: { skippedCalls: Record<string,number> } }) =>
+        (f.flow?.skippedCalls["control-flow-iterator-target"] ?? 0) > 0));
+    }
+
+    writeFileSync(flowFile, "from hashlib import pbkdf2_hmac\n"
+      + "if flag:\n    derive = pbkdf2_hmac\nelse:\n    derive = other\n"
+      + "derive('sha256', secret, salt, 500000)\n");
+    const ambiguous = flowRun();
+    assert.equal(ambiguous.status, 2, ambiguous.stderr);
+    const unresolved = JSON.parse(ambiguous.stdout);
+    assert.equal(unresolved.summary.incomplete, true);
+    assert(unresolved.syntaxAnalysis.files.some((file: { flow?: { skippedCalls: Record<string, number> } }) =>
+      (file.flow?.skippedCalls["control-flow-binding-join"] ?? 0) > 0));
+    assert(!unresolved.inventory.some((item: { algorithm: string }) => item.algorithm === "PBKDF2 API"));
+    const ambiguousText = run(flowRoot, "--python-syntax", process.env.QS_TEST_PYTHON);
+    assert.equal(ambiguousText.status, 2, ambiguousText.stderr);
+    assert.match(ambiguousText.stdout, /control-flow-binding-join/);
+    writeFileSync(flowFile, "from hashlib import pbkdf2_hmac as provider\ndef demo(secret, salt):\n"
+      + "    fn = provider\n    while True:\n        fn('sha256', secret, salt, 500000)\n"
+      + "        fn = unrelated\n        continue\n");
+    const repeated = flowRun();
+    assert.equal(repeated.status, 2, repeated.stderr + repeated.stdout);
+    const repeatedReport = JSON.parse(repeated.stdout);
+    assert.equal(repeatedReport.summary.incomplete, true);
+    assert(repeatedReport.syntaxAnalysis.files.some((file: { flow?: { skippedCalls: Record<string, number> } }) =>
+      (file.flow?.skippedCalls["control-flow-loop-state"] ?? 0) > 0));
+    assert(!repeatedReport.inventory.some((item: { algorithm: string }) => item.algorithm === "PBKDF2 API"));
+
+    writeFileSync(flowFile, "from hashlib import pbkdf2_hmac\ndef derive(flag, secret, salt):\n"
+      + "    try:\n        if flag:\n            return None\n    finally:\n        pass\n" + kdf);
+    const unsupported = flowRun();
+    assert.equal(unsupported.status, 2, unsupported.stderr);
+    const unsupportedReport = JSON.parse(unsupported.stdout);
+    assert.equal(unsupportedReport.summary.incomplete, true);
+    assert(unsupportedReport.syntaxAnalysis.files.some((file: { flow?: { skippedCalls: Record<string, number> } }) =>
+      (file.flow?.skippedCalls["control-flow-unmodeled-exit"] ?? 0) > 0));
+
     writeFileSync(path.join(project, "app.ts"), "const value = 1;\n");
     writeFileSync(path.join(project, "app.py"), '"""MD5 documentation"""\n# MD5 note\nfrom hashlib import md5\n');
     const pythonSyntax = run(project, "--format", "json", "--python-syntax", process.env.QS_TEST_PYTHON, "--fail-on", "high");
@@ -140,6 +228,43 @@ try {
   assert.equal(run(project, "--exclude", "app.py").status, 2);
   assert.equal(run(project, "--max-file-mb", "NaN").status, 2);
   assert.equal(run(path.join(fixture, "missing")).status, 2);
+  const endingsRoot = path.join(fixture, "line-endings");
+  mkdirSync(endingsRoot);
+  for (const length of [1999, 2000, 2001]) {
+    for (const ending of ["", "\n", "\r\n"]) {
+      const content = ('const x = "😀"; ').padEnd(length - 4) + "MD5;";
+      assert.equal(content.length, length); // UTF-16 code units, including both units of the emoji.
+      writeFileSync(path.join(endingsRoot, "case.py"), content + ending);
+      const scan = run(endingsRoot, "--format", "json");
+      assert.equal(scan.status, length > 2000 ? 2 : 0, scan.stderr + scan.stdout);
+      const parsed = JSON.parse(scan.stdout);
+      assert.equal(parsed.summary.incomplete, length > 2000);
+      assert.equal(parsed.coverage.longLines[0]?.count ?? 0, length > 2000 ? 1 : 0);
+      const hits = parsed.inventory.find((item: { algorithm: string }) => item.algorithm === "MD5")?.locations ?? [];
+      assert.equal(hits.length, length > 2000 ? 0 : 1);
+      if (hits.length) assert.deepEqual([hits[0].line, hits[0].column], [1, length - 3]);
+    }
+  }
+  const omittedRoot = path.join(fixture, "omitted-grammar");
+  mkdirSync(omittedRoot);
+  writeFileSync(path.join(omittedRoot, "case.js"), "const first = 1;\u2028const second = 2;");
+  const mismatch = run(omittedRoot, "--format", "json");
+  assert.equal(mismatch.status, 2, mismatch.stderr);
+  assert.deepEqual(JSON.parse(mismatch.stdout).syntaxAnalysis.files,
+    [{ path: "file-0001", status: "syntax-line-break-mismatch" }]);
+  assert(!mismatch.stdout.includes("case.js"));
+  writeFileSync(path.join(omittedRoot, "case.js"),
+    '// https://omitted-canary.invalid/ ML-KEM-768 ' + 'x'.repeat(2001) + "\nconst value = 1;");
+  const omittedProbe = run(omittedRoot, "--format", "json");
+  assert.equal(omittedProbe.status, 2, omittedProbe.stderr);
+  const omittedReport = JSON.parse(omittedProbe.stdout);
+  assert.deepEqual(omittedReport.syntaxAnalysis.files, [{ path: "file-0001", status: "line-length-limit" }]);
+  assert(!omittedProbe.stdout.includes("case.js"));
+  assert.equal(omittedReport.coverage.longLines[0].count, 1);
+  assert.equal(omittedReport.connectionMap.references.length, 0);
+  assert.equal(omittedReport.pqcSignals.length, 0);
+  assert(!omittedProbe.stdout.includes("omitted-canary.invalid"));
+
   writeFileSync(path.join(project, "long.js"), "a".repeat(2001));
   assert.equal(run(project).status, 2);
   writeFileSync(path.join(project, "binary.py"), Buffer.from([0, 1, 2]));

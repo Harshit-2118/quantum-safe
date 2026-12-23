@@ -1,0 +1,310 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "EX-001",
+      "fixture": "jwt-measured",
+      "expected": "inventory:1,1"
+    },
+    {
+      "id": "EX-002",
+      "fixture": "jwt-measured",
+      "expected": "unequalRows:2"
+    },
+    {
+      "id": "EX-003",
+      "fixture": "jwt-measured",
+      "expected": "unequalSettings:1"
+    },
+    {
+      "id": "EX-004",
+      "fixture": "jwt-measured",
+      "expected": "distributionRows:15"
+    },
+    {
+      "id": "EX-005",
+      "fixture": "jwt-measured",
+      "expected": "pairedTransitionRows:0"
+    },
+    {
+      "id": "EX-006",
+      "fixture": "jwt-measured",
+      "expected": "changedFamilies:1"
+    },
+    {
+      "id": "EX-007",
+      "fixture": "jwt-measured",
+      "expected": "groups:1"
+    },
+    {
+      "id": "EX-008",
+      "fixture": "jwt-measured",
+      "expected": "direction:-1,+1"
+    },
+    {
+      "id": "EX-009",
+      "fixture": "coverage-loss",
+      "expected": "unequalRows:2"
+    },
+    {
+      "id": "EX-010",
+      "fixture": "coverage-loss",
+      "expected": "unequalSettings:1"
+    },
+    {
+      "id": "EX-011",
+      "fixture": "coverage-loss",
+      "expected": "changedFamilies:0"
+    },
+    {
+      "id": "EX-012",
+      "fixture": "coverage-loss",
+      "expected": "unmeasurableRows:15"
+    },
+    {
+      "id": "EX-013",
+      "fixture": "coverage-loss",
+      "expected": "direction:null,null"
+    },
+    {
+      "id": "EX-014",
+      "fixture": "coverage-loss",
+      "expected": "filter unequal:2"
+    },
+    {
+      "id": "EX-015",
+      "fixture": "coverage-loss",
+      "expected": "filter changes:15"
+    },
+    {
+      "id": "EX-016",
+      "fixture": "coverage-loss",
+      "expected": "filter both:2"
+    },
+    {
+      "id": "EX-017",
+      "fixture": "tls-aggregate",
+      "expected": "inventory:0,0"
+    },
+    {
+      "id": "EX-018",
+      "fixture": "tls-aggregate",
+      "expected": "unequalRows:2"
+    },
+    {
+      "id": "EX-019",
+      "fixture": "tls-aggregate",
+      "expected": "unequalSettings:1"
+    },
+    {
+      "id": "EX-020",
+      "fixture": "tls-aggregate",
+      "expected": "direction:-1,+1"
+    },
+    {
+      "id": "EX-021",
+      "fixture": "tls-aggregate",
+      "expected": "mode:aggregate"
+    },
+    {
+      "id": "EX-022",
+      "fixture": "tls-aggregate",
+      "expected": "pairedTransitionRows:0"
+    },
+    {
+      "id": "EX-023",
+      "fixture": "unknowns",
+      "expected": "unknownRows:1"
+    },
+    {
+      "id": "EX-024",
+      "fixture": "unknowns",
+      "expected": "unequalRows:0"
+    },
+    {
+      "id": "EX-025",
+      "fixture": "unknowns",
+      "expected": "omittedRows:0"
+    },
+    {
+      "id": "EX-026",
+      "fixture": "unknowns",
+      "expected": "filter changes:0"
+    },
+    {
+      "id": "EX-027",
+      "fixture": "no-change",
+      "expected": "unequalRows:0"
+    },
+    {
+      "id": "EX-028",
+      "fixture": "no-change",
+      "expected": "unequalSettings:0"
+    },
+    {
+      "id": "EX-029",
+      "fixture": "no-change",
+      "expected": "changedFamilies:0"
+    },
+    {
+      "id": "EX-030",
+      "fixture": "no-change",
+      "expected": "omittedRows:12"
+    },
+    {
+      "id": "EX-031",
+      "fixture": "no-change",
+      "expected": "distributionRows:14"
+    },
+    {
+      "id": "EX-032",
+      "fixture": "caller-swaps",
+      "expected": "pairedTransitionRows:2"
+    },
+    {
+      "id": "EX-033",
+      "fixture": "caller-swaps",
+      "expected": "pairedSettings:1"
+    },
+    {
+      "id": "EX-034",
+      "fixture": "caller-swaps",
+      "expected": "unequalRows:0"
+    },
+    {
+      "id": "EX-035",
+      "fixture": "caller-swaps",
+      "expected": "unequalSettings:0"
+    },
+    {
+      "id": "EX-036",
+      "fixture": "caller-swaps",
+      "expected": "groups:1"
+    },
+    {
+      "id": "EX-037",
+      "fixture": "caller-swaps",
+      "expected": "filter unequal transitions:2"
+    },
+    {
+      "id": "EX-038",
+      "fixture": "restricted",
+      "expected": "restricted:true"
+    },
+    {
+      "id": "EX-039",
+      "fixture": "restricted",
+      "expected": "distributionRows:0"
+    },
+    {
+      "id": "EX-040",
+      "fixture": "restricted",
+      "expected": "unequalRows:0"
+    },
+    {
+      "id": "EX-041",
+      "fixture": "restricted",
+      "expected": "limitedFamilies:9"
+    },
+    {
+      "id": "EX-042",
+      "fixture": "restricted",
+      "expected": "groups:0"
+    },
+    {
+      "id": "EX-043",
+      "fixture": "invalid",
+      "expected": "wrong schema version"
+    },
+    {
+      "id": "EX-044",
+      "fixture": "invalid",
+      "expected": "contradictory inventory delta"
+    },
+    {
+      "id": "EX-045",
+      "fixture": "invalid",
+      "expected": "unexpected property"
+    },
+    {
+      "id": "EX-046",
+      "fixture": "invalid",
+      "expected": "duplicate key"
+    },
+    {
+      "id": "EX-047",
+      "fixture": "invalid",
+      "expected": "oversized row cap"
+    },
+    {
+      "id": "EX-048",
+      "fixture": "invalid",
+      "expected": "wrong direction"
+    },
+    {
+      "id": "EX-049",
+      "fixture": "invalid",
+      "expected": "duplicate fact"
+    },
+    {
+      "id": "EX-050",
+      "fixture": "invalid",
+      "expected": "negative count"
+    },
+    {
+      "id": "EX-051",
+      "fixture": "invalid",
+      "expected": "forged explanation total"
+    },
+    {
+      "id": "EX-052",
+      "fixture": "invalid",
+      "expected": "forged explanation restriction"
+    },
+    {
+      "id": "EX-053",
+      "fixture": "invalid",
+      "expected": "forged explanation family status"
+    },
+    {
+      "id": "EX-054",
+      "fixture": "invalid",
+      "expected": "extra explanation field"
+    },
+    {
+      "id": "EX-055",
+      "fixture": "privacy",
+      "expected": "summary excludes provider"
+    },
+    {
+      "id": "EX-056",
+      "fixture": "privacy",
+      "expected": "summary excludes setting"
+    },
+    {
+      "id": "EX-057",
+      "fixture": "privacy",
+      "expected": "summary excludes bins"
+    },
+    {
+      "id": "EX-058",
+      "fixture": "privacy",
+      "expected": "projection deterministic"
+    },
+    {
+      "id": "EX-059",
+      "fixture": "privacy",
+      "expected": "filter global invariant"
+    },
+    {
+      "id": "EX-060",
+      "fixture": "privacy",
+      "expected": "descriptor collision context"
+    },
+    {
+      "id": "EX-061",
+      "fixture": "privacy",
+      "expected": "descriptor collision provider"
+    }
+  ]
+}

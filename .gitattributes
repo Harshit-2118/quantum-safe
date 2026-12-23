@@ -11,3 +11,6 @@ evaluation/calibration/cases/** text eol=lf
 
 tests/kdf-development/** text eol=lf
 tests/kdf-module-development/** text eol=lf
+
+# Pinned development plans are hashed as bytes on every platform.
+scripts/**/*.json text eol=lf

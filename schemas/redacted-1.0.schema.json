@@ -3,6 +3,353 @@
   "$id": "https://quantumsafe.invalid/schemas/redacted-1.0.schema.json",
   "type": "object",
   "properties": {
+    "sourceTls": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "tls-source-1"
+        },
+        "evidenceKind": {
+          "const": "static-configuration"
+        },
+        "scope": {
+          "const": "local-project"
+        },
+        "coverage": {
+          "type": "object",
+          "properties": {
+            "python": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "bounded",
+                    "partial",
+                    "not-inspected"
+                  ]
+                },
+                "inputs": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "input-omitted",
+                      "input-budget",
+                      "parser-not-enabled",
+                      "analysis-failed",
+                      "bounded-analysis",
+                      "web-upload-only"
+                    ]
+                  },
+                  "minItems": 0,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "mode",
+                "inputs",
+                "reasons"
+              ],
+              "additionalProperties": false
+            },
+            "node": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "bounded",
+                    "partial",
+                    "not-inspected"
+                  ]
+                },
+                "inputs": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "input-omitted",
+                      "input-budget",
+                      "parser-not-enabled",
+                      "analysis-failed",
+                      "bounded-analysis",
+                      "web-upload-only"
+                    ]
+                  },
+                  "minItems": 0,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "mode",
+                "inputs",
+                "reasons"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "python",
+            "node"
+          ],
+          "additionalProperties": false
+        },
+        "boundaries": {
+          "type": "object",
+          "properties": {
+            "providerCapability": {
+              "const": "not-assessed"
+            },
+            "observedNegotiation": {
+              "const": "not-observed"
+            },
+            "hostnameValidation": {
+              "const": "not-observed"
+            },
+            "certificateAttribution": {
+              "const": "not-observed"
+            },
+            "deploymentProof": {
+              "const": "not-observed"
+            },
+            "readinessCredit": {
+              "const": "none"
+            }
+          },
+          "required": [
+            "providerCapability",
+            "observedNegotiation",
+            "hostnameValidation",
+            "certificateAttribution",
+            "deploymentProof",
+            "readinessCredit"
+          ],
+          "additionalProperties": false
+        },
+        "admission": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "tls-admission-1"
+            },
+            "python": {
+              "type": "object",
+              "properties": {
+                "discovered": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "eligible": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "admitted": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 128
+                },
+                "parsed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "analyzed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "unsupported": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "skipped": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "failed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "notParsed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "notAnalyzed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "input-omitted",
+                      "input-budget",
+                      "parser-not-enabled",
+                      "analysis-failed",
+                      "bounded-analysis"
+                    ]
+                  },
+                  "minItems": 0,
+                  "uniqueItems": true,
+                  "maxItems": 5
+                }
+              },
+              "required": [
+                "discovered",
+                "eligible",
+                "admitted",
+                "parsed",
+                "analyzed",
+                "unsupported",
+                "skipped",
+                "failed",
+                "notParsed",
+                "notAnalyzed",
+                "reasons"
+              ],
+              "additionalProperties": false
+            },
+            "node": {
+              "type": "object",
+              "properties": {
+                "discovered": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "eligible": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "admitted": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 64
+                },
+                "parsed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "analyzed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "unsupported": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "skipped": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "failed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "notParsed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "notAnalyzed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "input-omitted",
+                      "input-budget",
+                      "parser-not-enabled",
+                      "analysis-failed",
+                      "bounded-analysis"
+                    ]
+                  },
+                  "minItems": 0,
+                  "uniqueItems": true,
+                  "maxItems": 5
+                }
+              },
+              "required": [
+                "discovered",
+                "eligible",
+                "admitted",
+                "parsed",
+                "analyzed",
+                "unsupported",
+                "skipped",
+                "failed",
+                "notParsed",
+                "notAnalyzed",
+                "reasons"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "version",
+            "python",
+            "node"
+          ],
+          "additionalProperties": false
+        },
+        "counts": {
+          "type": "object",
+          "properties": {
+            "observations": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2048
+            },
+            "explicitReview": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2048
+            },
+            "unknownOrConditional": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2048
+            }
+          },
+          "required": [
+            "observations",
+            "explicitReview",
+            "unknownOrConditional"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "evidenceKind",
+        "scope",
+        "coverage",
+        "boundaries",
+        "counts"
+      ],
+      "additionalProperties": false
+    },
     "schemaVersion": {
       "const": "1.0"
     },
@@ -78,6 +425,14 @@
         },
         "incomplete": {
           "type": "boolean"
+        },
+        "metadataMatchedReviews": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scopeUnknownReviews": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": [
@@ -146,7 +501,9 @@
                   "enum": [
                     "unreviewed",
                     "current",
-                    "stale"
+                    "stale",
+                    "metadata-match",
+                    "scope-unknown"
                   ]
                 },
                 "actionState": {
@@ -157,6 +514,28 @@
                     "change-implemented",
                     "blocked",
                     "verified-for-stated-scope"
+                  ]
+                },
+                "evidenceScope": {
+                  "enum": [
+                    "source-bound",
+                    "metadata-only",
+                    "unknown"
+                  ]
+                },
+                "decisionApplied": {
+                  "type": "boolean"
+                },
+                "recordApplied": {
+                  "type": "boolean"
+                },
+                "actionRecordStatus": {
+                  "enum": [
+                    "unreviewed",
+                    "current",
+                    "stale",
+                    "metadata-match",
+                    "scope-unknown"
                   ]
                 },
                 "evidenceStatus": {
@@ -184,7 +563,129 @@
                 "evidenceStatus",
                 "planReadiness"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+              "allOf": [
+                {
+                  "if": {
+                    "required": [
+                      "evidenceScope"
+                    ],
+                    "properties": {
+                      "evidenceScope": {
+                        "enum": [
+                          "metadata-only",
+                          "unknown"
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "decisionApplied": {
+                        "const": false
+                      },
+                      "recordApplied": {
+                        "const": false
+                      },
+                      "reviewStatus": {
+                        "not": {
+                          "const": "current"
+                        }
+                      },
+                      "actionRecordStatus": {
+                        "not": {
+                          "const": "current"
+                        }
+                      },
+                      "actionState": {
+                        "enum": [
+                          "inventory-observation",
+                          "review-required"
+                        ]
+                      },
+                      "evidenceStatus": {
+                        "enum": [
+                          "unknown",
+                          "observed",
+                          "inferred"
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "decisionApplied"
+                        ],
+                        "properties": {
+                          "decisionApplied": {
+                            "const": true
+                          }
+                        }
+                      },
+                      {
+                        "required": [
+                          "recordApplied"
+                        ],
+                        "properties": {
+                          "recordApplied": {
+                            "const": true
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "evidenceScope"
+                    ],
+                    "properties": {
+                      "evidenceScope": {
+                        "const": "source-bound"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "reviewStatus"
+                        ],
+                        "properties": {
+                          "reviewStatus": {
+                            "const": "metadata-match"
+                          }
+                        }
+                      },
+                      {
+                        "required": [
+                          "actionRecordStatus"
+                        ],
+                        "properties": {
+                          "actionRecordStatus": {
+                            "const": "metadata-match"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "evidenceScope"
+                    ],
+                    "properties": {
+                      "evidenceScope": {
+                        "const": "metadata-only"
+                      }
+                    }
+                  }
+                }
+              ]
             },
             "minItems": 0
           }
@@ -220,7 +721,8 @@
               "unsupported-client-group",
               "protocol-rejected",
               "network-failure",
-              "validated"
+              "validated",
+              "capability-query-failed"
             ]
           },
           "hybridOutcome": {
@@ -232,7 +734,8 @@
               "unsupported-client-group",
               "protocol-rejected",
               "network-failure",
-              "validated"
+              "validated",
+              "capability-query-failed"
             ]
           },
           "certificateValidation": {
@@ -244,6 +747,12 @@
           },
           "verifiedHybridKeyExchange": {
             "type": "boolean"
+          },
+          "evidenceVersion": {
+            "enum": [
+              "2.0",
+              "legacy-ambiguous"
+            ]
           }
         },
         "required": [
@@ -253,7 +762,27 @@
           "certificateValidation",
           "verifiedHybridKeyExchange"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "if": {
+          "required": [
+            "evidenceVersion"
+          ],
+          "properties": {
+            "evidenceVersion": {
+              "const": "legacy-ambiguous"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "certificateValidation": {
+              "const": "unknown"
+            },
+            "verifiedHybridKeyExchange": {
+              "const": false
+            }
+          }
+        }
       },
       "minItems": 0
     }

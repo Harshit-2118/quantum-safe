@@ -1,0 +1,1 @@
+study_id,reviewer_id,project_id,source_digest,region_id,site_id,start_line,start_utf16_column,end_line,end_utf16_column,family,provider,role,evidence_type,purpose_context,disposition,confidence,reason_code,reviewed_region_complete,notes_controlled

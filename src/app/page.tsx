@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useCallback, useRef, useMemo, Fragment } from "react";
+import { tlsSourceGuidance, tlsSourceSiteKey } from "@/lib/source-tls-report";
+import { useState, useCallback, useEffect, useRef, useMemo, Fragment } from "react";
 import {
   Shield,
   Upload,
@@ -58,11 +59,14 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
-import { type ScanResult, type Finding, type DetectionRule, DETECTION_RULES } from "@/lib/crypto-rules";
+import { type Finding, type DetectionRule, DETECTION_RULES } from "@/lib/crypto-rules";
 import type { QuantumScoreReport, Tone } from "@/lib/quantum-score";
 import { MigrationGuideDialog } from "@/components/migration-guide-dialog";
 import { AiAnalystDialog } from "@/components/ai-analyst-dialog";
+import { catalogAnalystFinding } from "./analyst-catalog";
 import { exportAsSARIF, exportAsCBOM } from "@/lib/export-formats";
+import { createWebScanSession, type WebScanState } from "@/lib/web-scan-session";
+import { buildWebJson, buildWebCsv, readWebReport, reportScope, type WebReportInput } from "@/lib/web-scan-report";
 import { KnowledgeBase } from "@/components/knowledge-base";
 
 // ======== Score v2 visuals ========
@@ -257,8 +261,8 @@ function categoryColor(category: string) {
 }
 
 // ======== Export Helpers ========
-function exportAsJSON(result: ScanResult) {
-  const data = JSON.stringify(result, null, 2);
+function exportAsJSON(result: WebReportInput) {
+  const data = JSON.stringify(buildWebJson(result), null, 2);
   const blob = new Blob([data], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -268,37 +272,8 @@ function exportAsJSON(result: ScanResult) {
   URL.revokeObjectURL(url);
 }
 
-function exportAsCSV(result: ScanResult) {
-  const headers = [
-    "File",
-    "Line",
-    "Detected Algorithm",
-    "Category",
-    "Severity",
-    "Matched Text",
-    "Recommendation",
-    "Real-World Attack",
-    "Migration Deadline",
-    "Common Location",
-    "Business Risk",
-    "Detection Confidence",
-  ];
-  const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-  const rows = result.findings.map((f) => [
-    f.file,
-    f.line,
-    f.rule.name,
-    f.rule.category,
-    f.rule.severity,
-    cell(f.matchedText),
-    cell(f.rule.recommendation),
-    cell(f.rule.realWorldAttack),
-    cell(f.rule.migrationDeadline),
-    cell(f.rule.commonLocation),
-    cell(f.rule.businessRisk),
-    cell(f.rule.detectionConfidence),
-  ]);
-  const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+function exportAsCSV(result: WebReportInput) {
+  const csv = buildWebCsv(result);
   const blob = new Blob([csv], { type: "text/csv" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -347,8 +322,8 @@ function ScoreDashboard({ readiness }: { readiness: QuantumScoreReport }) {
           {/* Level, advice & factor breakdown */}
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1">
-              <p className="text-sm font-semibold">Quantum Readiness Score</p>
-              <p className="text-xs text-muted-foreground">Estimate based on matching patterns in the scanned input.</p>
+              <p className="text-sm font-semibold">Detected-Pattern Score</p>
+              <p className="text-xs text-muted-foreground">A score for matched patterns within the stated scan modes, not a protection rating.</p>
               <Badge variant="outline" className={TONE_TEXT[tone] + " " + TONE_BORDER[tone]}>
                 {readiness.level}
               </Badge>
@@ -518,9 +493,12 @@ function SortHeader({ column, children, className, sortColumn, sortDirection, on
 export default function HomePage() {
   const [textInput, setTextInput] = useState("");
   const [files, setFiles] = useState<FileEntry[]>([]);
-  const [isScanning, setIsScanning] = useState(false);
-  const [result, setResult] = useState<ScanResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [scan, setScan] = useState<WebScanState<WebReportInput>>({ phase: "idle" });
+  const [scanSession] = useState(() => createWebScanSession<WebReportInput>(setScan));
+  const isScanning = scan.phase === "pending";
+  const [staticTls,setStaticTls]=useState(false);
+  const result = scan.phase === "complete" ? scan.result : null;
+  const error = scan.phase === "error" ? scan.message : null;
   const [expandedFinding, setExpandedFinding] = useState<string | null>(null);
   const [filterSeverity, setFilterSeverity] = useState<string>("all");
   const [filterCategory, setFilterCategory] = useState<string>("all");
@@ -531,60 +509,85 @@ export default function HomePage() {
   const [guideRule, setGuideRule] = useState<DetectionRule | null>(null);
   const [guideMatchedText, setGuideMatchedText] = useState<string | undefined>(undefined);
   const [analystFinding, setAnalystFinding] = useState<Finding | null>(null);
-  const [analystContext, setAnalystContext] = useState<string | undefined>(undefined);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleFileChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      if (e.target.files) {
-        const newFiles: FileEntry[] = Array.from(e.target.files).map(
-          (file) => ({
-            name: file.name,
-            size: file.size,
-            file,
-          })
-        );
-        setFiles((prev) => [...prev, ...newFiles]);
-      }
-      // Reset input so the same file can be re-selected
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-    },
-    []
-  );
+  useEffect(() => () => scanSession.dispose(), [scanSession]);
+
+  const clearFindingViews = useCallback(() => {
+    setExpandedFinding(null);
+    setGuideRule(null);
+    setGuideMatchedText(undefined);
+    setAnalystFinding(null);
+  }, []);
+
+  const invalidateScan = useCallback(() => {
+    scanSession.invalidate();
+    clearFindingViews();
+  }, [scanSession, clearFindingViews]);
+
+  const cancelScan = useCallback(() => {
+    scanSession.cancel();
+  }, [scanSession]);
+
+  const editText = useCallback((value: string) => {
+    invalidateScan();
+    setTextInput(value);
+  }, [invalidateScan]);
+
+  const changeTab = useCallback((value: string) => {
+    if (value === activeTab) return;
+    invalidateScan();
+    setActiveTab(value);
+  }, [activeTab, invalidateScan]);
+
+  const addFiles = useCallback((incoming: FileList | null) => {
+    if (!incoming?.length) return;
+    const newFiles: FileEntry[] = Array.from(incoming).map((file) => ({
+      name: file.name,
+      size: file.size,
+      file,
+    }));
+    invalidateScan();
+    setFiles((previous) => [...previous, ...newFiles]);
+  }, [invalidateScan]);
+
+  const handleFileChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    addFiles(event.currentTarget.files);
+    // Reset input so the same file can be re-selected.
+    event.currentTarget.value = "";
+  }, [addFiles]);
 
   const removeFile = useCallback((index: number) => {
-    setFiles((prev) => prev.filter((_, i) => i !== index));
-  }, []);
+    invalidateScan();
+    setFiles((previous) => previous.filter((_, i) => i !== index));
+  }, [invalidateScan]);
+
+  const clearFiles = useCallback(() => {
+    invalidateScan();
+    setFiles([]);
+  }, [invalidateScan]);
 
   const clearAll = useCallback(() => {
+    invalidateScan();
     setFiles([]);
     setTextInput("");
-    setResult(null);
-    setError(null);
-    setExpandedFinding(null);
-  }, []);
+  }, [invalidateScan]);
 
   const loadSample = useCallback((sample: string) => {
+    invalidateScan();
     setTextInput(sample);
     setActiveTab("text");
-    setResult(null);
-    setError(null);
-  }, []);
+  }, [invalidateScan]);
 
   const handleScan = useCallback(async () => {
-    if (!textInput.trim() && files.length === 0) {
-      setError("Please upload files or paste text to scan.");
-      return;
-    }
+    clearFindingViews();
+    await scanSession.run(async (signal) => {
+      if (!textInput.trim() && files.length === 0) {
+        throw new Error("Please upload files or paste text to scan.");
+      }
 
-    setIsScanning(true);
-    setError(null);
-    setResult(null);
-
-    try {
       const formData = new FormData();
+      if (staticTls) formData.append("sourceTls","1");
       if (textInput.trim()) {
         formData.append("text", textInput);
       }
@@ -595,6 +598,7 @@ export default function HomePage() {
       const response = await fetch("/api", {
         method: "POST",
         body: formData,
+        signal,
       });
 
       if (!response.ok) {
@@ -602,42 +606,18 @@ export default function HomePage() {
         throw new Error(data.error || "Scanning failed");
       }
 
-      const data: ScanResult = await response.json();
-      setResult(data);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "An unexpected error occurred."
-      );
-    } finally {
-      setIsScanning(false);
-    }
-  }, [textInput, files]);
+      const report = readWebReport(await response.json());
+      if (!report) throw new Error("The scan returned an invalid report.");
+      return report;
+    });
+  }, [scanSession, clearFindingViews, textInput, files, staticTls]);
 
-  // ======== AI Analyst: extract real code context around the finding ========
-  const openAnalyst = useCallback(
-    async (finding: Finding) => {
-      let context: string | undefined;
-      try {
-        const entry = files.find((f) => f.name === finding.file);
-        const source = entry ? await entry.file.text() : textInput || "";
-        if (source) {
-          const lines = source.split(/\r?\n/);
-          const idx = Math.min(Math.max(finding.line - 1, 0), Math.max(lines.length - 1, 0));
-          const start = Math.max(0, idx - 8);
-          const end = Math.min(lines.length, idx + 9);
-          context = lines
-            .slice(start, end)
-            .map((l, i) => `${start + i + 1}: ${l}`)
-            .join("\n");
-        }
-      } catch {
-        // context is best-effort — the analyst works without it
-      }
-      setAnalystContext(context);
-      setAnalystFinding(finding);
-    },
-    [files, textInput]
-  );
+  // Adjacent source is not safe to transmit: a finding can sit near AES
+  // material unrelated to its own match. Send only a canonical catalog entry.
+  const openAnalyst = useCallback((finding: Finding) => {
+    const catalogFinding = catalogAnalystFinding(finding);
+    if (catalogFinding) setAnalystFinding(catalogFinding);
+  }, []);
 
   const handleSort = useCallback(
     (column: string) => {
@@ -738,6 +718,8 @@ export default function HomePage() {
   const exportAsPDF = useCallback(() => {
     window.print();
   }, []);
+
+  const coverageScope = useMemo(() => result ? reportScope(result) : null, [result]);
 
   const CHART_COLORS_SEVERITY = ["#ef4444", "#f59e0b", "#0ea5e9"];
 
@@ -869,7 +851,7 @@ export default function HomePage() {
           <CardContent>
             <Tabs
               value={activeTab}
-              onValueChange={setActiveTab}
+              onValueChange={changeTab}
               className="w-full"
             >
               <TabsList className="grid w-full grid-cols-2 mb-4">
@@ -895,16 +877,7 @@ export default function HomePage() {
                   onDrop={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    if (e.dataTransfer.files) {
-                      const newFiles: FileEntry[] = Array.from(
-                        e.dataTransfer.files
-                      ).map((file) => ({
-                        name: file.name,
-                        size: file.size,
-                        file,
-                      }));
-                      setFiles((prev) => [...prev, ...newFiles]);
-                    }
+                    addFiles(e.dataTransfer.files);
                   }}
                 >
                   <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-3" />
@@ -935,7 +908,7 @@ export default function HomePage() {
                         variant="ghost"
                         size="sm"
                         className="text-xs text-destructive hover:text-destructive h-7"
-                        onClick={() => setFiles([])}
+                        onClick={clearFiles}
                       >
                         <Trash2 className="h-3 w-3 mr-1" />
                         Clear all
@@ -976,11 +949,17 @@ export default function HomePage() {
                   placeholder={`Paste your code, configuration, or any text containing cryptographic algorithm references here...\n\nExample:\n  cipher = DES.new(key)\n  hash = hashlib.md5(data)\n  ssl_context = SSLContext(TLSv1.0)`}
                   className="min-h-[200px] font-mono text-sm"
                   value={textInput}
-                  onChange={(e) => setTextInput(e.target.value)}
+                  onChange={(e) => editText(e.target.value)}
                 />
               </TabsContent>
             </Tabs>
 
+            <label className="mt-4 flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={staticTls} onChange={event=>{
+                setStaticTls(event.target.checked);invalidateScan();
+              }} />
+              Include single-file static TLS analysis for JavaScript and TypeScript uploads
+            </label>
             {/* Action buttons */}
             <div className="flex items-center gap-3 mt-4">
               <Button
@@ -1000,11 +979,8 @@ export default function HomePage() {
                   </>
                 )}
               </Button>
-              <Button
-                variant="outline"
-                onClick={clearAll}
-                disabled={isScanning}
-              >
+              {isScanning && <Button variant="outline" onClick={cancelScan}>Cancel scan</Button>}
+              <Button variant="outline" onClick={clearAll}>
                 <Trash2 className="h-4 w-4 mr-2" />
                 Clear
               </Button>
@@ -1020,8 +996,46 @@ export default function HomePage() {
         </Card>
 
         {/* Results Section */}
-        {result && (
+        {result && coverageScope && (
           <div className="space-y-4 animate-in fade-in-0 slide-in-from-bottom-4 duration-500">
+            <div role="status" className="rounded-md border border-border bg-muted/30 p-4 text-sm">
+              <p className="font-semibold">
+                {coverageScope.status === "complete" ? "Complete within scan mode" :
+                  coverageScope.status === "partial" ? "Partial scan" : "Coverage unknown"}
+              </p>
+              <p className="mt-1">{coverageScope.message}</p>
+              <p className="mt-1">Pasted text is regex-only. JavaScript and TypeScript uploads can include bounded AES evidence when syntax analysis succeeds. Browser scans do not inspect Python AES operations.
+                Use the CLI with Python syntax enabled for bounded Python AES inventory.</p>
+              {coverageScope.coverage && <p className="mt-1">
+                {coverageScope.coverage.inputsScanned} of {coverageScope.coverage.inputsAttempted} inputs scanned
+                {" · "}{coverageScope.coverage.omittedLines} known omitted lines
+                {" · "}{coverageScope.entryModes.join(", ")}
+              </p>}
+              {coverageScope.reasonCodes.length > 0 &&
+                <p className="mt-1">Coverage reasons: {coverageScope.reasonCodes.join(", ")}</p>}
+            </div>
+            {coverageScope.sourceTls && <section aria-label="Static TLS configuration" className="rounded-md border p-4 text-sm">
+              <h2 className="font-semibold">Static TLS configuration</h2>
+              <p>JavaScript and TypeScript uploads only, analyzed as separate files. The browser does not resolve imports between files or combine them into a project. No Python, pasted text, certificates, deployment, or runtime verification.</p>
+              <p>Coverage: {coverageScope.sourceTls.coverage.node.mode}
+                {coverageScope.sourceTls.coverage.node.reasons.length > 0 && ": " + coverageScope.sourceTls.coverage.node.reasons.join(", ")}</p>
+              {coverageScope.sourceTls.observations.length === 0 ? <p>No observations in this scope.</p> :
+                <ul className="list-disc pl-5">{coverageScope.sourceTls.observations.map(row=>
+                  <li key={tlsSourceSiteKey(row)}>
+                    <span className="font-medium">Input {row.input}:{row.line}:{row.column} {row.consumer}</span>
+                    {row.invocation && <>{" · called at "}{row.invocation.line}:{row.invocation.column}</>}
+                    {" · "}{row.role}{" · "}{row.confidence}<br/>
+                    {row.settings.map(setting=>setting.name + "=" + setting.value).join(", ")}<br/>
+                    {tlsSourceGuidance(row)}
+                  </li>)}</ul>}
+            </section>}
+            <div className="flex items-center gap-2 flex-wrap no-print" aria-label="Export scan report">
+              <Button variant="outline" size="sm" onClick={() => scanSession.withCurrentResult(result, exportAsJSON)}><Download className="h-3 w-3 mr-1" />JSON</Button>
+              <Button variant="outline" size="sm" onClick={() => scanSession.withCurrentResult(result, exportAsCSV)}><Download className="h-3 w-3 mr-1" />CSV</Button>
+              <Button variant="outline" size="sm" onClick={() => scanSession.withCurrentResult(result, exportAsPDF)}><FileDown className="h-3 w-3 mr-1" />PDF</Button>
+              <Button variant="outline" size="sm" onClick={() => scanSession.withCurrentResult(result, exportAsSARIF)}><FileJson className="h-3 w-3 mr-1" />SARIF</Button>
+              <Button variant="outline" size="sm" onClick={() => scanSession.withCurrentResult(result, exportAsCBOM)}><Boxes className="h-3 w-3 mr-1" />CBOM</Button>
+            </div>
             {/* Summary Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <Card className="shadow-sm">
@@ -1029,11 +1043,11 @@ export default function HomePage() {
                   <div className="flex items-center gap-2 mb-1">
                     <ScanSearch className="h-4 w-4 text-muted-foreground" />
                     <p className="text-xs text-muted-foreground">
-                      Files Scanned
+                      Inputs Scanned
                     </p>
                   </div>
                   <p className="text-2xl font-bold">
-                    {result.summary.totalFilesScanned}
+                    {coverageScope.coverage?.inputsScanned ?? "Unknown"}
                   </p>
                 </CardContent>
               </Card>
@@ -1082,14 +1096,14 @@ export default function HomePage() {
             </div>
 
             {/* Quantum Readiness Score v2 */}
-            {result.readiness && <ScoreDashboard readiness={result.readiness} />}
+            {coverageScope.readiness && <ScoreDashboard readiness={coverageScope.readiness} />}
 
             {/* Quantum Readiness Dashboard */}
             {result.summary.totalFindings > 0 && (
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
                   <BarChart3 className="h-5 w-5 text-emerald-600" />
-                  <h3 className="text-base font-semibold">Quantum Readiness Dashboard</h3>
+                  <h3 className="text-base font-semibold">Detected Findings Dashboard</h3>
                 </div>
                 <div className="grid sm:grid-cols-3 gap-4">
                   {/* Severity Donut */}
@@ -1309,53 +1323,6 @@ export default function HomePage() {
                           </SelectItem>
                         </SelectContent>
                       </Select>
-                      <div className="h-6 w-px bg-border hidden sm:block" />
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-xs h-8"
-                        onClick={() => exportAsJSON(result)}
-                      >
-                        <Download className="h-3 w-3 mr-1" />
-                        JSON
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-xs h-8"
-                        onClick={() => exportAsCSV(result)}
-                      >
-                        <Download className="h-3 w-3 mr-1" />
-                        CSV
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-xs h-8"
-                        onClick={exportAsPDF}
-                      >
-                        <FileDown className="h-3 w-3 mr-1" />
-                        PDF
-                      </Button>
-                      <div className="h-6 w-px bg-border hidden sm:block" />
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-xs h-8"
-                        onClick={() => exportAsSARIF(result)}
-                      >
-                        <FileJson className="h-3 w-3 mr-1" />
-                        SARIF
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-xs h-8"
-                        onClick={() => exportAsCBOM(result)}
-                      >
-                        <Boxes className="h-3 w-3 mr-1" />
-                        CBOM
-                      </Button>
                     </div>
                   </div>
                 </CardHeader>
@@ -1436,7 +1403,7 @@ export default function HomePage() {
                                   <div className="space-y-2 text-xs">
                                     <div>
                                       <span className="font-semibold text-muted-foreground">
-                                        Matched Text:{" "}
+                                        Reported token:{" "}
                                       </span>
                                       <code className="bg-muted px-1.5 py-0.5 rounded font-mono text-foreground">
                                         {finding.matchedText}
@@ -1451,7 +1418,7 @@ export default function HomePage() {
                                     <div className="flex items-center gap-1.5 pt-1">
                                       <ArrowRight className="h-3 w-3 text-emerald-600" />
                                       <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                                        Migrate to:{" "}
+                                        {finding.assessment === "inventory-only" ? "Review guidance:" : "Migrate to:"}{" "}
                                       </span>
                                       <span>
                                         {finding.rule.recommendation}
@@ -1477,7 +1444,7 @@ export default function HomePage() {
                                         className="h-7 text-xs border-violet-500/40 text-violet-700 dark:text-violet-400 hover:bg-violet-500/10"
                                         onClick={(e) => {
                                           e.stopPropagation();
-                                          void openAnalyst(finding);
+                                          openAnalyst(finding);
                                         }}
                                       >
                                         <Sparkles className="h-3 w-3 mr-1" />
@@ -1515,16 +1482,16 @@ export default function HomePage() {
             ) : (
               <Card className="shadow-sm">
                 <CardContent className="py-12 text-center">
-                  <div className="h-14 w-14 rounded-full bg-emerald-500/10 flex items-center justify-center mx-auto mb-3">
-                    <CheckCircle2 className="h-7 w-7 text-emerald-500" />
+                  <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center mx-auto mb-3">
+                    <Info className="h-7 w-7 text-muted-foreground" />
                   </div>
-                  <p className="font-semibold text-emerald-700 dark:text-emerald-400">
-                    No Detection Rules Matched
+                  <p className="font-semibold">
+                    {coverageScope.status === "complete" ? "No matches in the inspected scope" : "No findings in the work performed"}
                   </p>
                   <p className="text-sm text-muted-foreground mt-1">
-                    The scanner found no matching patterns in the supplied input.
-                    Review dependencies, configuration, and deployed connections
-                    to assess post-quantum coverage.
+                    {coverageScope.status === "complete"
+                      ? "No detection rules matched within the reported modes. This does not establish security or runtime protection."
+                      : "Coverage is incomplete or unknown. The absence of findings does not clear the skipped or unverified input."}
                   </p>
                 </CardContent>
               </Card>
@@ -1599,7 +1566,6 @@ export default function HomePage() {
       {analystFinding && (
         <AiAnalystDialog
           finding={analystFinding}
-          contextText={analystContext}
           open
           onOpenChange={(open) => {
             if (!open) setAnalystFinding(null);

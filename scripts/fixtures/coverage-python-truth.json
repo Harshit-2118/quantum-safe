@@ -1,0 +1,1132 @@
+[
+  {
+    "id": "COV-P01",
+    "provider": "pyjwt",
+    "sourceProperty": "JWS header algorithm overrides requested signing algorithm",
+    "source": "import jwt\njwt.encode(v,key,algorithm=\"HS256\",headers={\"alg\":\"RS256\"})",
+    "selector": {
+      "resolvedCallee": "jwt.encode"
+    },
+    "operation": "jwt.encode",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pyjwt-static",
+    "expected": {
+      "fields": {
+        "jwt.algorithms": [
+          "RS256"
+        ]
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P02",
+    "provider": "pyjwt",
+    "sourceProperty": "dynamic header algorithm blocks definitive choice",
+    "source": "import jwt\njwt.encode(v,key,algorithm=\"HS256\",headers={\"alg\":choose})",
+    "selector": {
+      "resolvedCallee": "jwt.encode"
+    },
+    "operation": "jwt.encode",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pyjwt-static",
+    "expected": {
+      "fields": {
+        "jwt.algorithmSelection": "unknown",
+        "jwt.algorithms": []
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P03",
+    "provider": "pyjwt",
+    "sourceProperty": "dynamic algorithm-list member preserves only known allowlisted member",
+    "source": "import jwt\njwt.decode(v,key,algorithms=[\"HS256\",choice])",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "operation": "jwt.decode",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pyjwt-static",
+    "expected": {
+      "fields": {
+        "jwt.algorithmSelection": "unknown",
+        "jwt.algorithms": [
+          "HS256"
+        ]
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P04",
+    "provider": "pyjwt",
+    "sourceProperty": "explicit disabled audience and omitted issuer are distinct",
+    "source": "import jwt\njwt.decode(v,key,options={\"verify_aud\":False})",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "operation": "jwt.decode",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pyjwt-static",
+    "expected": {
+      "fields": {
+        "jwt.claimChecks.aud": "disabled",
+        "jwt.claimChecks.iss": "omitted"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P05",
+    "provider": "pyjwt",
+    "sourceProperty": "explicit null JWT options do not enable signature or claims",
+    "source": "import jwt\njwt.decode(v,key,options=None)",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "operation": "jwt.decode",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pyjwt-static",
+    "expected": {
+      "fields": {
+        "jwt.verifySignature": "omitted",
+        "jwt.claimChecks.exp": "omitted"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P06",
+    "provider": "pyjwt",
+    "sourceProperty": "subject supplied without assuming subject verification",
+    "source": "import jwt\njwt.decode(v,key,subject=expected_identity)",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "operation": "jwt.decode",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pyjwt-static",
+    "expected": {
+      "fields": {
+        "jwt.claimArguments.subject": "supplied",
+        "jwt.claimChecks.sub": "omitted"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P07",
+    "provider": "pyjwt",
+    "sourceProperty": "audience and issuer disabled are different policy controls",
+    "source": "import jwt\njwt.decode(v,key,options={\"verify_aud\":True,\"verify_iss\":False})",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "operation": "jwt.decode",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pyjwt-static",
+    "expected": {
+      "fields": {
+        "jwt.claimChecks.aud": "enabled",
+        "jwt.claimChecks.iss": "disabled"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P08",
+    "provider": "pyjwt",
+    "sourceProperty": "required claims and explicit disabled checking are not conflated",
+    "source": "import jwt\njwt.decode(v,key,options={\"require\":[\"exp\"],\"verify_exp\":False})",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "operation": "jwt.decode",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pyjwt-static",
+    "expected": {
+      "fields": {
+        "jwt.requiredClaims": [
+          "exp"
+        ],
+        "jwt.claimChecks.exp": "disabled"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P09",
+    "provider": "pyjwt",
+    "sourceProperty": "repeat literal option key follows dictionary overwrite",
+    "source": "import jwt\njwt.decode(v,key,options={\"verify_signature\":False,\"verify_signature\":True})",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "operation": "jwt.decode",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pyjwt-static",
+    "expected": {
+      "fields": {
+        "jwt.verifySignature": "enabled"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P10",
+    "provider": "pyjwt",
+    "sourceProperty": "options dictionary loses definite settings after subscript mutation",
+    "source": "import jwt\nopts={\"verify_signature\":True}\nopts[\"verify_signature\"]=dynamic\njwt.decode(v,key,options=opts)",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "operation": "jwt.decode",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pyjwt-static",
+    "expected": {
+      "fields": {
+        "jwt.verifySignature": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P11",
+    "provider": "pyjwt",
+    "sourceProperty": "decode_complete retains token-decoding operation independently",
+    "source": "import jwt\njwt.decode_complete(v,key,options={\"verify_nbf\":True})",
+    "selector": {
+      "resolvedCallee": "jwt.decode_complete"
+    },
+    "operation": "jwt.decode_complete",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pyjwt-static",
+    "expected": {
+      "fields": {
+        "operation": "token-decoding",
+        "jwt.claimChecks.nbf": "enabled"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P12",
+    "provider": "pyjwt",
+    "sourceProperty": "issued-at option dynamic is unknown not omitted",
+    "source": "import jwt\njwt.decode(v,key,options={\"verify_iat\":policy})",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "operation": "jwt.decode",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pyjwt-static",
+    "expected": {
+      "fields": {
+        "jwt.claimChecks.iat": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P13",
+    "provider": "pynacl",
+    "sourceProperty": "detached bound decrypt retains embedded input classification",
+    "source": "from nacl.secret import SecretBox\nc=SecretBox(key)\nread=c.decrypt\nread(v)",
+    "selector": {
+      "resolvedCallee": "nacl.secret.SecretBox.decrypt"
+    },
+    "operation": "nacl.secret.SecretBox.decrypt",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pynacl-static",
+    "expected": {
+      "fields": {
+        "operation": "decryption",
+        "nacl.nonceSource": "embedded"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P14",
+    "provider": "pynacl",
+    "sourceProperty": "duplicate positional and named nonce must not imply provider-managed",
+    "source": "from nacl.secret import SecretBox\nc=SecretBox(key)\nc.encrypt(v,left,nonce=right)",
+    "selector": {
+      "resolvedCallee": "nacl.secret.SecretBox.encrypt"
+    },
+    "operation": "nacl.secret.SecretBox.encrypt",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pynacl-static",
+    "expected": {
+      "fields": {
+        "nacl.nonceSource": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P15",
+    "provider": "pynacl",
+    "sourceProperty": "unknown keyword expansion prevents definite omission semantics",
+    "source": "from nacl.secret import SecretBox\nc=SecretBox(key)\nc.decrypt(v,**options)",
+    "selector": {
+      "resolvedCallee": "nacl.secret.SecretBox.decrypt"
+    },
+    "operation": "nacl.secret.SecretBox.decrypt",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pynacl-static",
+    "expected": {
+      "fields": {
+        "nacl.nonceSource": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P16",
+    "provider": "pynacl",
+    "sourceProperty": "explicit null decrypt argument means embedded rather than separate bytes",
+    "source": "from nacl.secret import SecretBox\nc=SecretBox(key)\nc.decrypt(v,nonce=None)",
+    "selector": {
+      "resolvedCallee": "nacl.secret.SecretBox.decrypt"
+    },
+    "operation": "nacl.secret.SecretBox.decrypt",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pynacl-static",
+    "expected": {
+      "fields": {
+        "nacl.nonceSource": "embedded"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P17",
+    "provider": "pynacl",
+    "sourceProperty": "malformed duplicate nonce keywords leave configuration unknown",
+    "source": "from nacl.secret import SecretBox\nc=SecretBox(key)\nc.decrypt(v,nonce=left,nonce=right)",
+    "selector": {
+      "resolvedCallee": "nacl.secret.SecretBox.decrypt"
+    },
+    "operation": "nacl.secret.SecretBox.decrypt",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pynacl-static",
+    "expected": {
+      "fields": {
+        "nacl.nonceSource": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P18",
+    "provider": "pynacl",
+    "sourceProperty": "direct named bytes generator supplies random key class",
+    "source": "from nacl.secret import SecretBox\nfrom secrets import token_bytes as make\nc=SecretBox(make(32))\nc.decrypt(v)",
+    "selector": {
+      "resolvedCallee": "nacl.secret.SecretBox.decrypt"
+    },
+    "operation": "nacl.secret.SecretBox.decrypt",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pynacl-static",
+    "expected": {
+      "fields": {
+        "nacl.keySource": "random"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P19",
+    "provider": "pynacl",
+    "sourceProperty": "shadowed byte generator is not classified as random",
+    "source": "from nacl.secret import SecretBox\nfrom secrets import token_bytes as make\nmake=other\nc=SecretBox(make(32))\nc.encrypt(v)",
+    "selector": {
+      "resolvedCallee": "nacl.secret.SecretBox.encrypt"
+    },
+    "operation": "nacl.secret.SecretBox.encrypt",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pynacl-static",
+    "expected": {
+      "fields": {
+        "nacl.keySource": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P20",
+    "provider": "pynacl",
+    "sourceProperty": "caller-controlled context escape invalidates detached recognition",
+    "source": "from nacl.secret import SecretBox\nc=SecretBox(key)\nwrite=c.encrypt\nopaque(c)\nwrite(v)",
+    "selector": {
+      "resolvedCallee": "nacl.secret.SecretBox.encrypt"
+    },
+    "operation": "nacl.secret.SecretBox.encrypt",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pynacl-static",
+    "expected": {
+      "fields": {},
+      "absent": [],
+      "count": 0
+    }
+  },
+  {
+    "id": "COV-P21",
+    "provider": "pynacl",
+    "sourceProperty": "generated signing context remains generated after method alias",
+    "source": "from nacl.signing import SigningKey\nk=SigningKey.generate()\nsign=k.sign\nsign(document)",
+    "selector": {
+      "resolvedCallee": "nacl.signing.SigningKey.sign"
+    },
+    "operation": "nacl.signing.SigningKey.sign",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pynacl-static",
+    "expected": {
+      "fields": {
+        "nacl.keySource": "generated",
+        "operation": "signing"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P22",
+    "provider": "pynacl",
+    "sourceProperty": "verify_key property binds a verification-only operation",
+    "source": "from nacl.signing import SigningKey\nk=SigningKey.generate()\nv=k.verify_key\nv.verify(document)",
+    "selector": {
+      "resolvedCallee": "nacl.signing.VerifyKey.verify"
+    },
+    "operation": "nacl.signing.VerifyKey.verify",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pynacl-static",
+    "expected": {
+      "fields": {
+        "operation": "verification"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P23",
+    "provider": "pynacl",
+    "sourceProperty": "sealed-box decoder reports provider-managed nonce without key evidence",
+    "source": "from nacl.public import SealedBox\nc=SealedBox(key)\nc.decrypt(payload)",
+    "selector": {
+      "resolvedCallee": "nacl.public.SealedBox.decrypt"
+    },
+    "operation": "nacl.public.SealedBox.decrypt",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pynacl-static",
+    "expected": {
+      "fields": {
+        "nacl.nonceSource": "provider-managed",
+        "nacl.keySource": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P24",
+    "provider": "pynacl",
+    "sourceProperty": "independent public-key wrapper classifies receiver without recording its bytes",
+    "source": "from nacl.public import SealedBox, PublicKey\nc=SealedBox(PublicKey(material))\nc.encrypt(payload)",
+    "selector": {
+      "resolvedCallee": "nacl.public.SealedBox.encrypt"
+    },
+    "operation": "nacl.public.SealedBox.encrypt",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "pynacl-static",
+    "expected": {
+      "fields": {
+        "nacl.keySource": "public-key"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P25",
+    "provider": "hashlib",
+    "sourceProperty": "explicit derived length from immutable arithmetic",
+    "source": "import hashlib\nlength=16*2\nhashlib.pbkdf2_hmac(\"sha256\",p,s,12000,length)",
+    "selector": {
+      "resolvedCallee": "hashlib.pbkdf2_hmac"
+    },
+    "operation": "hashlib.pbkdf2_hmac",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "hashlib-static",
+    "expected": {
+      "fields": {
+        "kdfParameters.outputBytes": 32
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P26",
+    "provider": "hashlib",
+    "sourceProperty": "duplicate rounds positional and keyword stay unresolved",
+    "source": "import hashlib\nhashlib.pbkdf2_hmac(\"sha256\",p,s,12000,iterations=13000)",
+    "selector": {
+      "resolvedCallee": "hashlib.pbkdf2_hmac"
+    },
+    "operation": "hashlib.pbkdf2_hmac",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "hashlib-static",
+    "expected": {
+      "fields": {},
+      "absent": [
+        "kdfParameters.iterations"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P27",
+    "provider": "hashlib",
+    "sourceProperty": "separate arguments keep known derived length despite opaque rounds",
+    "source": "import hashlib\nhashlib.pbkdf2_hmac(\"sha256\",p,s,opaque,32)",
+    "selector": {
+      "resolvedCallee": "hashlib.pbkdf2_hmac"
+    },
+    "operation": "hashlib.pbkdf2_hmac",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "hashlib-static",
+    "expected": {
+      "fields": {
+        "kdfParameters.outputBytes": 32
+      },
+      "absent": [
+        "kdfParameters.iterations"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P28",
+    "provider": "hashlib",
+    "sourceProperty": "literal text salt with unpaired code point gives no byte count",
+    "source": "import hashlib\nhashlib.pbkdf2_hmac(\"sha256\",p,\"\\ud800\",10000)",
+    "selector": {
+      "resolvedCallee": "hashlib.pbkdf2_hmac"
+    },
+    "operation": "hashlib.pbkdf2_hmac",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "hashlib-static",
+    "expected": {
+      "fields": {
+        "kdfParameters.saltLiteral": true
+      },
+      "absent": [
+        "kdfParameters.saltBytes"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P29",
+    "provider": "hashlib",
+    "sourceProperty": "known same-key last dictionary assignment replaces earlier cost",
+    "source": "import hashlib\ncfg={\"iterations\":10000,\"iterations\":16000}\nhashlib.pbkdf2_hmac(\"sha256\",p,s,**cfg)",
+    "selector": {
+      "resolvedCallee": "hashlib.pbkdf2_hmac"
+    },
+    "operation": "hashlib.pbkdf2_hmac",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "hashlib-static",
+    "expected": {
+      "fields": {
+        "kdfParameters.iterations": 16000
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P30",
+    "provider": "hashlib",
+    "sourceProperty": "unknown earlier Python spread refuses effective named work factor",
+    "source": "import hashlib\ncfg={**unknown_options,\"iterations\":16000}\nhashlib.pbkdf2_hmac(\"sha256\",p,s,**cfg)",
+    "selector": {
+      "resolvedCallee": "hashlib.pbkdf2_hmac"
+    },
+    "operation": "hashlib.pbkdf2_hmac",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "hashlib-static",
+    "expected": {
+      "fields": {},
+      "absent": [
+        "kdfParameters.iterations"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P31",
+    "provider": "hashlib",
+    "sourceProperty": "known empty expansion preserves separate keyword arguments",
+    "source": "import hashlib\nhashlib.pbkdf2_hmac(\"sha256\",p,s,iterations=16000,**{})",
+    "selector": {
+      "resolvedCallee": "hashlib.pbkdf2_hmac"
+    },
+    "operation": "hashlib.pbkdf2_hmac",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "hashlib-static",
+    "expected": {
+      "fields": {
+        "kdfParameters.iterations": 16000
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P32",
+    "provider": "hashlib",
+    "sourceProperty": "independent valid scrypt factor survives another boolean",
+    "source": "import hashlib\nhashlib.scrypt(p,salt=s,n=1024,r=True,p=3)",
+    "selector": {
+      "resolvedCallee": "hashlib.scrypt"
+    },
+    "operation": "hashlib.scrypt",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "hashlib-static",
+    "expected": {
+      "fields": {
+        "kdfParameters.N": 1024,
+        "kdfParameters.p": 3
+      },
+      "absent": [
+        "kdfParameters.r"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P33",
+    "provider": "bcrypt",
+    "sourceProperty": "bcrypt default salt cost is not asserted",
+    "source": "import bcrypt\nbcrypt.gensalt()",
+    "selector": {
+      "resolvedCallee": "bcrypt.gensalt"
+    },
+    "operation": "bcrypt.gensalt",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "bcrypt-static",
+    "expected": {
+      "fields": {
+        "passwordParameters.saltSource": "generated"
+      },
+      "absent": [
+        "passwordParameters.rounds"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P34",
+    "provider": "bcrypt",
+    "sourceProperty": "bcrypt dynamic salt cost is not asserted through a generation alias",
+    "source": "import bcrypt\nf=bcrypt.gensalt\nbcrypt.hashpw(p,f(n))",
+    "selector": {
+      "resolvedCallee": "bcrypt.hashpw"
+    },
+    "operation": "bcrypt.hashpw",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "bcrypt-static",
+    "expected": {
+      "fields": {
+        "passwordParameters.saltSource": "generated"
+      },
+      "absent": [
+        "passwordParameters.rounds"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P35",
+    "provider": "argon2",
+    "sourceProperty": "Argon2 high-level custom output size independent of supplied salt",
+    "source": "from argon2 import PasswordHasher\nc=PasswordHasher(hash_len=24,time_cost=4)\nc.hash(p,salt=s)",
+    "selector": {
+      "resolvedCallee": "argon2.PasswordHasher.hash"
+    },
+    "operation": "argon2.PasswordHasher.hash",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "argon2-static",
+    "expected": {
+      "fields": {
+        "passwordParameters.outputBytes": 24,
+        "passwordParameters.timeCost": 4,
+        "passwordParameters.saltSource": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P36",
+    "provider": "argon2",
+    "sourceProperty": "Argon2 low-level salt length and memory unit provenance",
+    "source": "from argon2.low_level import hash_secret_raw, Type\nhash_secret_raw(p,b\"abcdefgh\",3,8192,2,24,Type.ID)",
+    "selector": {
+      "resolvedCallee": "argon2.low_level.hash_secret_raw"
+    },
+    "operation": "argon2.low_level.hash_secret_raw",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "argon2-static",
+    "expected": {
+      "fields": {
+        "passwordParameters.saltBytes": 8,
+        "passwordParameters.memoryKiB": 8192,
+        "passwordParameters.variant": "Argon2id"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P37",
+    "provider": "argon2",
+    "sourceProperty": "Argon2 explicit null salt classifies same default as provider supplied",
+    "source": "from argon2 import PasswordHasher\nc=PasswordHasher(parallelism=2)\nc.hash(p,salt=None)",
+    "selector": {
+      "resolvedCallee": "argon2.PasswordHasher.hash"
+    },
+    "operation": "argon2.PasswordHasher.hash",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "argon2-static",
+    "expected": {
+      "fields": {
+        "passwordParameters.saltSource": "provider-managed",
+        "passwordParameters.parallelism": 2
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P38",
+    "provider": "argon2",
+    "sourceProperty": "Argon2 verification encoded-hash origin independent of variant option",
+    "source": "from argon2.low_level import verify_secret, Type\nverify_secret(digest,p,Type.I)",
+    "selector": {
+      "resolvedCallee": "argon2.low_level.verify_secret"
+    },
+    "operation": "argon2.low_level.verify_secret",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "argon2-static",
+    "expected": {
+      "fields": {
+        "passwordParameters.saltSource": "encoded-hash"
+      },
+      "absent": [
+        "passwordParameters.variant"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P39",
+    "provider": "aes",
+    "sourceProperty": "GCM configured tag length and nonce origin stay independent",
+    "source": "from Crypto.Cipher import AES\nAES.new(key,AES.MODE_GCM,nonce=opaque,mac_len=13)",
+    "selector": {
+      "aes.role": "configuration"
+    },
+    "operation": "configuration",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "aes-static",
+    "expected": {
+      "fields": {
+        "aes.tagBytes": 13,
+        "aes.nonceSource": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P40",
+    "provider": "aes",
+    "sourceProperty": "GCM unsupported configured tag length is not guessed",
+    "source": "from Crypto.Cipher import AES\nAES.new(key,AES.MODE_GCM,nonce=opaque,mac_len=99)",
+    "selector": {
+      "aes.role": "configuration"
+    },
+    "operation": "configuration",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "aes-static",
+    "expected": {
+      "fields": {
+        "aes.nonceSource": "unknown"
+      },
+      "absent": [
+        "aes.tagBytes"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P41",
+    "provider": "aes",
+    "sourceProperty": "AEAD literal key size is metadata rather than actual provider validation",
+    "source": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM\nAESGCM(b\"abcdefghijklmnop\")",
+    "selector": {
+      "aes.role": "configuration"
+    },
+    "operation": "configuration",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "aes-static",
+    "expected": {
+      "fields": {
+        "aes.keyBytes": 16,
+        "aes.keySource": "literal"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P42",
+    "provider": "aes",
+    "sourceProperty": "unknown key length stays unresolved despite resolved provider",
+    "source": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM\nAESGCM(key)",
+    "selector": {
+      "aes.role": "configuration"
+    },
+    "operation": "configuration",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "aes-static",
+    "expected": {
+      "fields": {
+        "aes.keySource": "unknown"
+      },
+      "absent": [
+        "aes.keyBytes"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P43",
+    "provider": "aes",
+    "sourceProperty": "AES generation bit length kept separate from observed loaded key",
+    "source": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM\nAESGCM.generate_key(bit_length=192)",
+    "selector": {
+      "operation": "symmetric-key-generation"
+    },
+    "operation": "no attribution",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "aes-static",
+    "expected": {
+      "fields": {
+        "aes.keyBytes": 24
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P44",
+    "provider": "aes",
+    "sourceProperty": "scoped unsupported generated key size does not yield bytes",
+    "source": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM\nAESGCM.generate_key(bit_length=129)",
+    "selector": {
+      "operation": "symmetric-key-generation"
+    },
+    "operation": "no attribution",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "aes-static",
+    "expected": {
+      "fields": {},
+      "absent": [
+        "aes.keyBytes"
+      ],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P45",
+    "provider": "aes",
+    "sourceProperty": "counter provenance separates provider-chosen nonce from deterministic explicit counter",
+    "source": "from Crypto.Cipher import AES\nAES.new(key,AES.MODE_CTR,nonce=b\"\",initial_value=0)",
+    "selector": {
+      "aes.role": "configuration"
+    },
+    "operation": "configuration",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "aes-static",
+    "expected": {
+      "fields": {
+        "aes.counterArgument": "supplied",
+        "aes.counterSource": "deterministic"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P46",
+    "provider": "aes",
+    "sourceProperty": "untrusted async handoff after checking same branch stays unknown",
+    "source": "from Crypto.Cipher import AES\nc=AES.new(key,AES.MODE_GCM,nonce=nonce)\np=c.decrypt(ct)\ntry:\n    c.verify(tag)\nexcept ValueError:\n    pass\nsend(p)",
+    "selector": {
+      "aes.role": "decrypt"
+    },
+    "operation": "decrypt",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "aes-static",
+    "expected": {
+      "fields": {
+        "aes.authenticationOrder": "unknown"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P47",
+    "provider": "aes",
+    "sourceProperty": "CBC actual method remains decryption not configuration",
+    "source": "from Crypto.Cipher import AES\nc=AES.new(key,AES.MODE_CBC,iv=iv)\nf=c.decrypt\nf(ct)",
+    "selector": {
+      "aes.role": "decrypt"
+    },
+    "operation": "decrypt",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "aes-static",
+    "expected": {
+      "fields": {
+        "operation": "decryption",
+        "aes.mode": "CBC",
+        "aes.authentication": "not-applicable"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P48",
+    "provider": "aes",
+    "sourceProperty": "tag generation and tag verification are separate operations",
+    "source": "from Crypto.Cipher import AES\nc=AES.new(key,AES.MODE_GCM,nonce=nonce)\nc.digest()",
+    "selector": {
+      "aes.role": "tag-generate"
+    },
+    "operation": "tag-generate",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "aes-static",
+    "expected": {
+      "fields": {
+        "aes.tagFormat": "separate"
+      },
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P49",
+    "provider": "aes",
+    "sourceProperty": "unsupported mode does not acquire a definitive GCM method",
+    "source": "from Crypto.Cipher import AES\nc=AES.new(key,AES.MODE_CFB,iv=iv)\nc.encrypt(v)",
+    "selector": {
+      "aes.role": "encrypt"
+    },
+    "operation": "encrypt",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "aes-static",
+    "expected": {
+      "fields": {},
+      "absent": [],
+      "count": 0
+    }
+  },
+  {
+    "id": "COV-P50",
+    "provider": "binding",
+    "sourceProperty": "late local assignment shadows global PyJWT before a function body use",
+    "source": "import jwt\ndef f():\n    jwt.decode(v)\n    jwt=placeholder\nf()",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "operation": "jwt.decode",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "binding-static",
+    "expected": {
+      "fields": {},
+      "absent": [],
+      "count": 0
+    }
+  },
+  {
+    "id": "COV-P51",
+    "provider": "binding",
+    "sourceProperty": "literal if true retains imported provider on the live branch",
+    "source": "import jwt\nif True:\n    decode=jwt.decode\nelse:\n    decode=other\ndecode(v)",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "operation": "jwt.decode",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "binding-static",
+    "expected": {
+      "fields": {},
+      "absent": [],
+      "count": 1
+    }
+  },
+  {
+    "id": "COV-P52",
+    "provider": "binding",
+    "sourceProperty": "unreached function suffix is not a provider observation",
+    "source": "import jwt\ndef f():\n    return None\n    jwt.decode(v)\nf()",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "operation": "jwt.decode",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "binding-static",
+    "expected": {
+      "fields": {},
+      "absent": [],
+      "count": 0
+    }
+  },
+  {
+    "id": "COV-P53",
+    "provider": "binding",
+    "sourceProperty": "unrelated library name shape does not become bcrypt",
+    "source": "from util import bcrypt\nbcrypt.hashpw(p,s)",
+    "selector": {
+      "resolvedCallee": "bcrypt.hashpw"
+    },
+    "operation": "bcrypt.hashpw",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "binding-static",
+    "expected": {
+      "fields": {},
+      "absent": [],
+      "count": 0
+    }
+  },
+  {
+    "id": "COV-P54",
+    "provider": "binding",
+    "sourceProperty": "provider-named method in unrelated class is not hashlib",
+    "source": "class Fake:\n    def pbkdf2_hmac(self,*args): pass\na=Fake()\na.pbkdf2_hmac(p,s)",
+    "selector": {
+      "resolvedCallee": "hashlib.pbkdf2_hmac"
+    },
+    "operation": "hashlib.pbkdf2_hmac",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "binding-static",
+    "expected": {
+      "fields": {},
+      "absent": [],
+      "count": 0
+    }
+  },
+  {
+    "id": "COV-P55",
+    "provider": "binding",
+    "sourceProperty": "resolved class inheritance binds actual provider call inside inherited method",
+    "source": "import jwt\nclass Parent:\n    def parse(self):\n        jwt.decode(v)\nclass Child(Parent):\n    pass\nChild().parse()",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "operation": "jwt.decode",
+    "scope": "static Python AST",
+    "callerPolicy": "direct",
+    "capability": "binding-static",
+    "expected": {
+      "fields": {
+        "operation": "token-decoding"
+      },
+      "absent": [],
+      "count": 1
+    }
+  }
+]

@@ -46,6 +46,12 @@
                 "type": "null"
               }
             ]
+          },
+          "evidenceScope": {
+            "enum": [
+              "source-bound",
+              "metadata-only"
+            ]
           }
         },
         "required": [

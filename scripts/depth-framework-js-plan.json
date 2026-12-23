@@ -1,0 +1,89 @@
+{
+  "cases": [
+    {
+      "context": "direct provider call in async registered route, activation unknown",
+      "expected": [
+        {
+          "callee": "node:crypto.createHash",
+          "line": 4,
+          "path": "routes.js",
+          "role": "digest",
+          "rule": "SHA-256"
+        }
+      ],
+      "files": {
+        "app.js": "import express from \"express\";\nimport { router } from \"./routes.js\";\nconst app=express();app.use(\"/api\",router);",
+        "routes.js": "import express from \"express\";\nimport {createHash} from \"node:crypto\";\nexport const router=express.Router();\nrouter.get(\"/demo\",async(req,res)=>{const value=createHash(\"sha256\");res.send(value);});"
+      },
+      "framework": "Express",
+      "id": "DEPTH-FRAMEWORK-EXPRESS-POS",
+      "note": "Static import/call authority only. Express and handler activation are not executed or proven; no request data or runtime behavior claim."
+    },
+    {
+      "context": "unrelated local lookalike in async route",
+      "expected": [],
+      "files": {
+        "app.js": "import express from \"express\";\nimport { router } from \"./routes.js\";\nconst app=express();app.use(\"/api\",router);",
+        "routes.js": "import express from \"express\";\nexport const router=express.Router();\nrouter.get(\"/demo\",async(req,res)=>{const service={createHash:()=>res};service.createHash(\"sha256\");});"
+      },
+      "framework": "Express",
+      "id": "DEPTH-FRAMEWORK-EXPRESS-NEG",
+      "note": "A matching method name/algorithm string is not a provider binding."
+    },
+    {
+      "context": "request-injected provider unknown",
+      "expected": [],
+      "files": {
+        "app.js": "import express from \"express\";\nimport { router } from \"./routes.js\";\nconst app=express();app.use(\"/api\",router);",
+        "routes.js": "import express from \"express\";\nexport const router=express.Router();\nrouter.get(\"/demo\",async(req,res)=>{const provider=req.app.locals.crypto;provider.createHash(\"sha256\");});"
+      },
+      "framework": "Express",
+      "id": "DEPTH-FRAMEWORK-EXPRESS-AMB",
+      "note": "Application locals and DI are unverified; no guessed provider or migration."
+    },
+    {
+      "context": "direct provider call in async server-looking route",
+      "expected": [
+        {
+          "callee": "node:crypto.createHash",
+          "line": 2,
+          "path": "app/api/demo/route.ts",
+          "role": "digest",
+          "rule": "SHA-256"
+        }
+      ],
+      "files": {
+        "app/api/demo/route.ts": "import {createHash} from \"node:crypto\";\nexport async function GET(){const value=createHash(\"sha256\");return {value};}",
+        "app/page.tsx": "\"use client\";\nexport default function Page(){return null;}"
+      },
+      "framework": "Next.js",
+      "id": "DEPTH-FRAMEWORK-NEXT-POS",
+      "note": "Source layout and directive are context hints, not evidence of Next build, deployment, route activation or runtime environment."
+    },
+    {
+      "context": "client-looking unrelated local method",
+      "expected": [],
+      "files": {
+        "app/api/demo/route.ts": "export async function GET(){return {demo:true};}",
+        "app/page.tsx": "\"use client\";\nconst local={createHash:(value:string)=>value};\nexport default function Page(){local.createHash(\"sha256\");return null;}"
+      },
+      "framework": "Next.js",
+      "id": "DEPTH-FRAMEWORK-NEXT-NEG",
+      "note": "Client directive alone cannot confer WebCrypto or Node provider identity."
+    },
+    {
+      "context": "environment-selected digest family unknown",
+      "expected": [],
+      "files": {
+        "app/api/demo/route.ts": "import {createHash} from \"node:crypto\";\nexport async function GET(){const selected=process.env.DIGEST;const value=createHash(selected);return {value};}",
+        "app/page.tsx": "\"use client\";\nexport default function Page(){return null;}"
+      },
+      "framework": "Next.js",
+      "id": "DEPTH-FRAMEWORK-NEXT-AMB",
+      "note": "Provider operation candidate but no exact digest family under existing scope; no definite cryptographic algorithm, deployment or migration claim."
+    }
+  ],
+  "frameworkAvailability": "not-installed-or-not-executed",
+  "scope": "inert project context fixtures, not full framework modeling",
+  "version": "depth-framework-js-v1"
+}

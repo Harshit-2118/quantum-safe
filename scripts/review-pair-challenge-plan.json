@@ -1,0 +1,511 @@
+{
+  "version": 1,
+  "plan": "Independent expectations frozen before implementation inspection; no scanner registry credit.",
+  "cases": [
+    {
+      "id": "path-distinct",
+      "lane": "paths",
+      "expect": "distinct local roots and new destination admitted"
+    },
+    {
+      "id": "path-identical",
+      "lane": "paths",
+      "expect": "same root rejected"
+    },
+    {
+      "id": "path-dot-alias",
+      "lane": "paths",
+      "expect": "dot-segment aliases rejected"
+    },
+    {
+      "id": "path-nested-left",
+      "lane": "paths",
+      "expect": "after nested under before rejected"
+    },
+    {
+      "id": "path-nested-right",
+      "lane": "paths",
+      "expect": "before nested under after rejected"
+    },
+    {
+      "id": "path-output-before",
+      "lane": "paths",
+      "expect": "destination inside before rejected"
+    },
+    {
+      "id": "path-output-after",
+      "lane": "paths",
+      "expect": "destination inside after rejected"
+    },
+    {
+      "id": "path-output-parent",
+      "lane": "paths",
+      "expect": "existing ancestor destination rejected"
+    },
+    {
+      "id": "path-existing-dir",
+      "lane": "paths",
+      "expect": "existing empty destination rejected"
+    },
+    {
+      "id": "path-existing-file",
+      "lane": "paths",
+      "expect": "existing file destination rejected unchanged"
+    },
+    {
+      "id": "path-link-input",
+      "lane": "paths",
+      "expect": "linked input root rejected where supported"
+    },
+    {
+      "id": "path-link-output-parent",
+      "lane": "paths",
+      "expect": "linked output ancestor rejected"
+    },
+    {
+      "id": "path-link-output-target",
+      "lane": "paths",
+      "expect": "destination symlink rejected and target untouched"
+    },
+    {
+      "id": "path-space-unicode",
+      "lane": "paths",
+      "expect": "valid spaces and unicode admitted"
+    },
+    {
+      "id": "path-missing-input",
+      "lane": "paths",
+      "expect": "missing before rejected"
+    },
+    {
+      "id": "path-file-input",
+      "lane": "paths",
+      "expect": "file input rejected"
+    },
+    {
+      "id": "path-missing-parent",
+      "lane": "paths",
+      "expect": "missing destination parent rejected"
+    },
+    {
+      "id": "path-lexical-overlap-sibling",
+      "lane": "paths",
+      "expect": "sibling name prefixes do not imply overlap"
+    },
+    {
+      "id": "path-relative",
+      "lane": "paths",
+      "expect": "relative paths resolve safely on actual platform"
+    },
+    {
+      "id": "path-trailing-separator",
+      "lane": "paths",
+      "expect": "trailing separators cannot bypass overlap check"
+    },
+    {
+      "id": "help",
+      "lane": "cli",
+      "expect": "help exits normally without tool launch"
+    },
+    {
+      "id": "missing-input",
+      "lane": "cli",
+      "expect": "missing required root argument rejected"
+    },
+    {
+      "id": "unknown-option",
+      "lane": "cli",
+      "expect": "unsupported option rejected"
+    },
+    {
+      "id": "json-invalid",
+      "lane": "cli",
+      "expect": "invalid args JSON exactly one bounded value"
+    },
+    {
+      "id": "text-invalid",
+      "lane": "cli",
+      "expect": "invalid args text fixed safe status"
+    },
+    {
+      "id": "demo-conflict",
+      "lane": "cli",
+      "expect": "demo with explicit roots rejected"
+    },
+    {
+      "id": "unavailable-tools",
+      "lane": "cli",
+      "expect": "valid inputs but missing installed toolchain fail before scanning"
+    },
+    {
+      "id": "directory-as-tool",
+      "lane": "cli",
+      "expect": "never select program from input directory"
+    },
+    {
+      "id": "interrupted",
+      "lane": "cli",
+      "expect": "interrupt result distinct from partial"
+    },
+    {
+      "id": "partial",
+      "lane": "cli",
+      "expect": "valid partial result distinct from failure"
+    },
+    {
+      "id": "no-change",
+      "lane": "cli",
+      "expect": "no change is ordinary valid outcome"
+    },
+    {
+      "id": "equal-settings",
+      "lane": "pipeline",
+      "expect": "both scanner invocations use same explicit analysis config"
+    },
+    {
+      "id": "before-failure",
+      "lane": "pipeline",
+      "expect": "before stage failure prevents subsequent phases"
+    },
+    {
+      "id": "after-failure",
+      "lane": "pipeline",
+      "expect": "after stage failure prevents comparator"
+    },
+    {
+      "id": "malformed-receipt",
+      "lane": "pipeline",
+      "expect": "malformed receipt aborts publication"
+    },
+    {
+      "id": "inconsistent-receipt",
+      "lane": "pipeline",
+      "expect": "contradictory exit/coverage aborts publication"
+    },
+    {
+      "id": "compare-failure",
+      "lane": "pipeline",
+      "expect": "comparator failure leaves no public result"
+    },
+    {
+      "id": "viewer-failure",
+      "lane": "pipeline",
+      "expect": "build failure leaves no public result"
+    },
+    {
+      "id": "contract-failure",
+      "lane": "pipeline",
+      "expect": "reader rejection leaves no public result"
+    },
+    {
+      "id": "oversize-diagnostics",
+      "lane": "pipeline",
+      "expect": "subprocess diagnostic bounds and no raw echo"
+    },
+    {
+      "id": "cancel-before",
+      "lane": "pipeline",
+      "expect": "interrupt before scan leaves no output or owned temp"
+    },
+    {
+      "id": "cancel-after",
+      "lane": "pipeline",
+      "expect": "interrupt after initial scan leaves no output or owned temp"
+    },
+    {
+      "id": "cancel-compare",
+      "lane": "pipeline",
+      "expect": "interrupt during comparator leaves no output or owned temp"
+    },
+    {
+      "id": "cancel-publish",
+      "lane": "pipeline",
+      "expect": "interrupted publication never deletes others data"
+    },
+    {
+      "id": "retry-safe",
+      "lane": "pipeline",
+      "expect": "failure followed by clean retry works"
+    },
+    {
+      "id": "publish-success",
+      "lane": "publication",
+      "expect": "complete result includes only fixed names"
+    },
+    {
+      "id": "publish-no-clobber",
+      "lane": "publication",
+      "expect": "second attempt cannot replace existing folder"
+    },
+    {
+      "id": "publish-concurrent",
+      "lane": "publication",
+      "expect": "same destination concurrent attempts do not delete others data"
+    },
+    {
+      "id": "publish-diskerror",
+      "lane": "publication",
+      "expect": "simulated write error fails safe, no partial final"
+    },
+    {
+      "id": "publish-private",
+      "lane": "publication",
+      "expect": "private staging permissions as supported"
+    },
+    {
+      "id": "publish-cleanup",
+      "lane": "publication",
+      "expect": "raw inventories absent in final artifacts"
+    },
+    {
+      "id": "publish-viewer-identity",
+      "lane": "publication",
+      "expect": "viewer is byte identical across input pairs"
+    },
+    {
+      "id": "publish-manifest-determinism",
+      "lane": "publication",
+      "expect": "public digest verifies independently"
+    },
+    {
+      "id": "publish-manifest-missing",
+      "lane": "publication",
+      "expect": "missing public artifact rejected"
+    },
+    {
+      "id": "publish-manifest-unexpected",
+      "lane": "publication",
+      "expect": "extra sensitive artifact rejected"
+    },
+    {
+      "id": "publish-manifest-mutated",
+      "lane": "publication",
+      "expect": "modified public artifact rejected"
+    },
+    {
+      "id": "publish-manifest-wrong-version",
+      "lane": "publication",
+      "expect": "unsupported manifest version rejected"
+    },
+    {
+      "id": "publish-manifest-swapped",
+      "lane": "publication",
+      "expect": "swapped file hashes rejected"
+    },
+    {
+      "id": "publish-manifest-duplicate",
+      "lane": "publication",
+      "expect": "duplicate manifest keys rejected"
+    },
+    {
+      "id": "publish-manifest-path",
+      "lane": "publication",
+      "expect": "arbitrary path cannot be followed"
+    },
+    {
+      "id": "publish-manifest-count",
+      "lane": "publication",
+      "expect": "contradictory disclosed counts rejected"
+    },
+    {
+      "id": "privacy-restricted-default",
+      "lane": "privacy",
+      "expect": "default report restricted and no identifiers"
+    },
+    {
+      "id": "privacy-detailed-option",
+      "lane": "privacy",
+      "expect": "explicit detailed mode still closed vocabulary"
+    },
+    {
+      "id": "privacy-filename",
+      "lane": "privacy",
+      "expect": "selected directory and path canaries absent stdout/stderr/artifacts"
+    },
+    {
+      "id": "privacy-source",
+      "lane": "privacy",
+      "expect": "arbitrary source canaries absent stdout/stderr/artifacts"
+    },
+    {
+      "id": "privacy-child-error",
+      "lane": "privacy",
+      "expect": "child error canary absent"
+    },
+    {
+      "id": "privacy-ignored",
+      "lane": "privacy",
+      "expect": "ignored file contents never echoed"
+    },
+    {
+      "id": "privacy-summary",
+      "lane": "privacy",
+      "expect": "export count-only payload has no private settings or arbitrary text"
+    },
+    {
+      "id": "privacy-fixed-html",
+      "lane": "privacy",
+      "expect": "never inject input report JSON into viewer HTML"
+    },
+    {
+      "id": "contract-reader",
+      "lane": "contract",
+      "expect": "closed reader and viewer both accept actual result"
+    },
+    {
+      "id": "contract-arithmetic",
+      "lane": "contract",
+      "expect": "schema-valid contradictory arithmetic rejected"
+    },
+    {
+      "id": "contract-cap",
+      "lane": "contract",
+      "expect": "site transition cap enforced"
+    },
+    {
+      "id": "contract-aggregate-tls",
+      "lane": "contract",
+      "expect": "zero inventory aggregate TLS remains meaningful if detailed"
+    },
+    {
+      "id": "contract-caller-swaps",
+      "lane": "contract",
+      "expect": "unchanged histograms not treated as paired direction without evidence"
+    },
+    {
+      "id": "contract-reverse",
+      "lane": "contract",
+      "expect": "reverse direction changes signs only when supported"
+    },
+    {
+      "id": "browser-picker",
+      "lane": "browser",
+      "expect": "actual standalone file picker admits output report"
+    },
+    {
+      "id": "browser-offline",
+      "lane": "browser",
+      "expect": "no external requests or storage across load"
+    },
+    {
+      "id": "browser-filter",
+      "lane": "browser",
+      "expect": "global verdict persists after filter"
+    },
+    {
+      "id": "browser-download",
+      "lane": "browser",
+      "expect": "export revalidated by separate reader"
+    },
+    {
+      "id": "browser-keyboard",
+      "lane": "browser",
+      "expect": "keyboard focus and reset"
+    },
+    {
+      "id": "browser-320",
+      "lane": "browser",
+      "expect": "320 CSS pixel layout no overflow"
+    },
+    {
+      "id": "browser-zoom",
+      "lane": "browser",
+      "expect": "actual 200 percent zoom measured with temporary profile"
+    },
+    {
+      "id": "browser-clear",
+      "lane": "browser",
+      "expect": "clear removes model and stale async result"
+    },
+    {
+      "id": "integration-MIN01",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    },
+    {
+      "id": "integration-MIN02",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    },
+    {
+      "id": "integration-MIN03",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    },
+    {
+      "id": "integration-MIN04",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    },
+    {
+      "id": "integration-MIN05",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    },
+    {
+      "id": "integration-MIN06",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    },
+    {
+      "id": "integration-MIN07",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    },
+    {
+      "id": "integration-MIN08",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    },
+    {
+      "id": "integration-MIN09",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    },
+    {
+      "id": "integration-MIN10",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    },
+    {
+      "id": "integration-MIN11",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    },
+    {
+      "id": "integration-MIN12",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    },
+    {
+      "id": "integration-POL-M01",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    },
+    {
+      "id": "integration-POL-M02",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    },
+    {
+      "id": "integration-POL-M03",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    },
+    {
+      "id": "integration-POL-M04",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    },
+    {
+      "id": "integration-POL-M05",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    },
+    {
+      "id": "integration-POL-M06",
+      "lane": "installed-cli",
+      "expect": "Three independent forward/reverse/restricted workflow folders; each validated by production readers, no static detector credit; unavailable if installed stack absent"
+    }
+  ]
+}

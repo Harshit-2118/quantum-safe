@@ -1,0 +1,504 @@
+[
+  {
+    "after": {
+      "tls": [
+        [
+          "node",
+          "declaration",
+          "trust-chain",
+          "disabled"
+        ],
+        [
+          "node",
+          "wrapper",
+          "trust-chain",
+          "enabled"
+        ],
+        [
+          "node",
+          "wrapper",
+          "trust-chain",
+          "enabled"
+        ]
+      ]
+    },
+    "before": {
+      "tls": [
+        [
+          "node",
+          "declaration",
+          "trust-chain",
+          "disabled"
+        ],
+        [
+          "node",
+          "wrapper",
+          "trust-chain",
+          "disabled"
+        ],
+        [
+          "node",
+          "wrapper",
+          "trust-chain",
+          "enabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "after": {
+          "enabled": 2
+        },
+        "before": {
+          "disabled": 1,
+          "enabled": 1
+        }
+      },
+      "forbidden": [
+        "remediation",
+        "matched-by-ordinal",
+        "receiver-pseudonym",
+        "runtime-validation",
+        "path-or-credential"
+      ],
+      "state": "changed"
+    },
+    "family": "tls",
+    "id": "PD-H01",
+    "name": "Wrapper provider declaration duplicate excluded from two explicit opposite Node caller contexts"
+  },
+  {
+    "after": {
+      "tls": [
+        [
+          "python",
+          "client",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "before": {
+      "tls": [
+        [
+          "python",
+          "client",
+          "trust-chain",
+          "enabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "after": {
+          "disabled": 1
+        },
+        "before": {
+          "enabled": 1
+        }
+      },
+      "forbidden": [
+        "remediation",
+        "matched-by-ordinal",
+        "receiver-pseudonym",
+        "runtime-validation",
+        "path-or-credential"
+      ],
+      "state": "changed"
+    },
+    "family": "tls",
+    "id": "PD-H02",
+    "name": "Reverse snapshots exactly reverses supported enabled/disabled deltas independently"
+  },
+  {
+    "after": {
+      "tls": [
+        [
+          "node",
+          "client",
+          "trust-chain",
+          "enabled"
+        ],
+        [
+          "node",
+          "same-client",
+          "hostname-check",
+          "custom"
+        ]
+      ]
+    },
+    "before": {
+      "tls": [
+        [
+          "node",
+          "client",
+          "trust-chain",
+          "disabled"
+        ],
+        [
+          "node",
+          "same-client",
+          "hostname-check",
+          "custom"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "unchangedHostname": true
+      },
+      "forbidden": [
+        "remediation",
+        "matched-by-ordinal",
+        "receiver-pseudonym",
+        "runtime-validation",
+        "path-or-credential"
+      ],
+      "state": "changed"
+    },
+    "family": "tls",
+    "id": "PD-H03",
+    "name": "Hostname setting unchanged when trust changes within the same client"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "enabled"
+        ]
+      ],
+      "opaque": true,
+      "order": "reverse"
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "enabled"
+        ]
+      ],
+      "opaque": true,
+      "order": "forward"
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "matched-by-ordinal",
+        "receiver-pseudonym",
+        "runtime-validation",
+        "path-or-credential"
+      ],
+      "state": "unchanged-no-sites"
+    },
+    "family": "facts",
+    "id": "PD-H04",
+    "name": "Metadata-site ordinal exchange cannot assert continuity"
+  },
+  {
+    "after": {
+      "tls": [
+        [
+          "python",
+          "client",
+          "trust-chain",
+          "unknown"
+        ]
+      ]
+    },
+    "before": {
+      "tls": [
+        [
+          "python",
+          "client",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "after": {
+          "unknown": 1
+        },
+        "before": {
+          "disabled": 1
+        }
+      },
+      "forbidden": [
+        "remediation",
+        "matched-by-ordinal",
+        "receiver-pseudonym",
+        "runtime-validation",
+        "path-or-credential"
+      ],
+      "state": "changed"
+    },
+    "family": "tls",
+    "id": "PD-H05",
+    "name": "Transition to unknown from disabled remains visible, not resolved"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "kdf",
+          "r",
+          "unknown"
+        ],
+        [
+          "kdf",
+          "p",
+          2
+        ]
+      ]
+    },
+    "before": {
+      "facts": [
+        [
+          "kdf",
+          "r",
+          "unknown"
+        ],
+        [
+          "kdf",
+          "p",
+          1
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "unchangedR": true
+      },
+      "forbidden": [
+        "remediation",
+        "matched-by-ordinal",
+        "receiver-pseudonym",
+        "runtime-validation",
+        "path-or-credential"
+      ],
+      "state": "changed"
+    },
+    "family": "facts",
+    "id": "PD-H06",
+    "name": "Effective r missing while p known must not invent a transition"
+  },
+  {
+    "after": {
+      "corrupt": "extra-projection",
+      "restricted": true
+    },
+    "before": {
+      "restricted": true
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "matched-by-ordinal",
+        "receiver-pseudonym",
+        "runtime-validation",
+        "path-or-credential"
+      ],
+      "state": "reject"
+    },
+    "family": "privacy",
+    "id": "PD-H07",
+    "name": "Restricted protects even if someone appends policy-shaped metadata"
+  },
+  {
+    "after": {
+      "partial": "count-cap",
+      "tls": [
+        [
+          "node",
+          "client",
+          "trust-chain",
+          "enabled"
+        ]
+      ]
+    },
+    "before": {
+      "partial": "count-cap",
+      "tls": [
+        [
+          "node",
+          "client",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "matched-by-ordinal",
+        "receiver-pseudonym",
+        "runtime-validation",
+        "path-or-credential"
+      ],
+      "state": "coverage"
+    },
+    "family": "tls",
+    "id": "PD-H08",
+    "name": "Incomplete to incomplete is not resolved by same small counts"
+  },
+  {
+    "after": {
+      "corrupt": "same-row-conflict",
+      "tls": [
+        [
+          "node",
+          "client",
+          "trust-chain",
+          "enabled"
+        ]
+      ]
+    },
+    "before": {
+      "tls": [
+        [
+          "node",
+          "client",
+          "trust-chain",
+          "enabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "matched-by-ordinal",
+        "receiver-pseudonym",
+        "runtime-validation",
+        "path-or-credential"
+      ],
+      "state": "reject"
+    },
+    "family": "validation",
+    "id": "PD-H09",
+    "name": "Conflicting repeated canonical setting in one TLS consumer is rejected"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ],
+      "order": "reverse"
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ],
+      "order": "forward"
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "matched-by-ordinal",
+        "receiver-pseudonym",
+        "runtime-validation",
+        "path-or-credential"
+      ],
+      "state": "unchanged"
+    },
+    "family": "facts",
+    "id": "PD-H10",
+    "name": "Identical source-bound policy is stable under output record reordering"
+  },
+  {
+    "after": {
+      "canary": "privacy-marker",
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ],
+      "review": "nested-untrusted"
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "matched-by-ordinal",
+        "receiver-pseudonym",
+        "runtime-validation",
+        "path-or-credential"
+      ],
+      "state": "no-disclosure"
+    },
+    "family": "privacy",
+    "id": "PD-H11",
+    "name": "Nested free-text review/operator descriptions do not affect histogram nor leak"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ],
+      "missing": "node",
+      "tls": []
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ],
+      "tls": [
+        [
+          "node",
+          "client",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "matched-by-ordinal",
+        "receiver-pseudonym",
+        "runtime-validation",
+        "path-or-credential"
+      ],
+      "state": "coverage"
+    },
+    "family": "combined",
+    "id": "PD-H12",
+    "name": "Unrelated Node parser absence cannot create a favorable Python fact trend"
+  }
+]

@@ -1,0 +1,27 @@
+{
+  "version": "depth-random-plan-v1",
+  "cases": [
+    {"id":"RND-01","files":[["app.py","import secrets\nsecrets.token_bytes(16)\n"]],"resolved":[["secrets","token-bytes",2,1]],"unresolved":0},
+    {"id":"RND-02","files":[["app.py","import secrets as s\ns.token_hex()\n"]],"resolved":[["secrets","token-hex",2,1]],"unresolved":0},
+    {"id":"RND-03","files":[["app.py","from secrets import token_urlsafe as make\nmake()\n"]],"resolved":[["secrets","token-urlsafe",2,1]],"unresolved":0},
+    {"id":"RND-04","files":[["app.py","from os import urandom as draw\ndraw(n)\n"]],"resolved":[["os","random-bytes",2,1]],"unresolved":0},
+    {"id":"RND-05","files":[["app.py","def f():\n    import os as native\n    return native.urandom(12)\n"]],"resolved":[["os","random-bytes",3,12]],"unresolved":0},
+    {"id":"RND-06","files":[["app.py","import secrets as s\ndef f(s):\n    s.token_hex()\n"]],"resolved":[],"unresolved":1},
+    {"id":"RND-07","files":[["app.py","from secrets import token_hex as make\nmake = custom\nmake()\n"]],"resolved":[],"unresolved":1},
+    {"id":"RND-08","files":[["app.py","if flag:\n    import secrets as s\ns.token_hex()\n"]],"resolved":[],"unresolved":1},
+    {"id":"RND-09","files":[["app.py","s.token_hex()\nimport secrets as s\n"]],"resolved":[],"unresolved":1},
+    {"id":"RND-10","files":[["app.py","import secrets as s\ns.token_hex = fake\ns.token_hex()\n"]],"resolved":[],"unresolved":1},
+    {"id":"RND-11","files":[["app.py","import os as native\nconfigure(native)\nnative.urandom(4)\n"]],"resolved":[],"unresolved":1},
+    {"id":"RND-12","files":[["app.py","import secrets\nsecrets.token_bytes()\n"],["secrets.py","def token_bytes(): pass\n"]],"resolved":[],"unresolved":1},
+    {"id":"RND-13","files":[["app.py","import os\nos.urandom(4)\n"],["pkg/os/__init__.py","def urandom(n): pass\n"]],"resolved":[],"unresolved":1},
+    {"id":"RND-14","files":[["app.py","from unrelated import token_hex as make\nmake()\n"]],"resolved":[],"unresolved":1},
+    {"id":"RND-15","files":[["app.py","import secrets\ngetattr(secrets, 'token_bytes')()\n"]],"resolved":[],"unresolved":1},
+    {"id":"RND-16","files":[["app.py","import secrets\nif flag:\n    secrets.token_urlsafe()\n"]],"resolved":[["secrets","token-urlsafe",3,5]],"unresolved":0,"conditional":true},
+    {"id":"RND-17","files":[["app.py","import os\nx='🙂'; os.urandom(n)\n"]],"resolved":[["os","random-bytes",2,9]],"unresolved":0},
+    {"id":"RND-18","files":[["app.py","import os\nos.urandom(n)\n"],["bad.py","def (\n"]],"resolved":[["os","random-bytes",2,1]],"unresolved":0,"status":"partial"},
+    {"id":"RND-19","files":[["app.py","import os as native\ndef f():\n    global native\n    native=other\n    native.urandom(n)\n"]],"resolved":[],"unresolved":1},
+    {"id":"RND-20","files":[["app.py","from secrets import *\ntoken_hex()\n"]],"resolved":[],"unresolved":1},
+    {"id":"RND-21","files":[["app.py","import secrets\nclass C:\n    val=secrets.token_bytes()\n"]],"resolved":[],"unresolved":1},
+    {"id":"RND-22","files":[["app.py","from os import urandom as draw\nregister(draw)\ndraw(n)\n"]],"resolved":[],"unresolved":1}
+  ]
+}

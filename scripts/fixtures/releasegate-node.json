@@ -1,0 +1,226 @@
+[
+  {
+    "id": "RGN01",
+    "category": "node-development",
+    "description": "explicit boolean safe direct",
+    "files": {
+      "main.ts": "import { connect } from 'node:tls';\nconnect({rejectUnauthorized:true});"
+    },
+    "languages": {
+      "node": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "main.ts",
+            "caller": null,
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "node.tls.connect",
+            "role": "client"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "RGN02",
+    "category": "node-development",
+    "description": "local value wins over imported provider name",
+    "files": {
+      "main.ts": "function connect(x:object){return x}\nconnect({rejectUnauthorized:false});"
+    },
+    "languages": {
+      "node": {
+        "coverage": "complete",
+        "truth": []
+      }
+    }
+  },
+  {
+    "id": "RGN03",
+    "category": "node-development",
+    "description": "earlier false record option replaced by true spread",
+    "files": {
+      "main.ts": "import { request } from 'node:https';\nrequest({rejectUnauthorized:false,...{rejectUnauthorized:true}});"
+    },
+    "languages": {
+      "node": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "main.ts",
+            "caller": null,
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "node.https.request",
+            "role": "client"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "RGN04",
+    "category": "node-development",
+    "description": "nonliteral trust policy stays unknown",
+    "files": {
+      "main.ts": "import { connect } from 'node:tls';\nconnect({rejectUnauthorized:settings.verify});"
+    },
+    "languages": {
+      "node": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "main.ts",
+            "caller": null,
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "unknown",
+            "consumer": "node.tls.connect",
+            "role": "client"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "RGN05",
+    "category": "node-development",
+    "description": "imported ESM named wrapper; exact caller context",
+    "files": {
+      "lib.ts": "import { connect } from 'node:tls';\nexport function open(x:boolean){return connect({rejectUnauthorized:x});}",
+      "main.ts": "import {open} from './lib';\nopen(false);"
+    },
+    "languages": {
+      "node": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "lib.ts",
+            "caller": "main.ts",
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "disabled",
+            "consumer": "node.tls.connect",
+            "role": "client"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "RGN06",
+    "category": "node-development",
+    "description": "static namespace branch independent of no-TLS source",
+    "files": {
+      "lib.ts": "import { connect } from 'node:tls';\nexport function open(x:boolean){return connect({rejectUnauthorized:x});}",
+      "main.ts": "import * as svc from './lib';\nsvc.open(true);",
+      "irrelevant.ts": "export const data = 7;"
+    },
+    "languages": {
+      "node": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "lib.ts",
+            "caller": "main.ts",
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "node.tls.connect",
+            "role": "client"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "RGN07",
+    "category": "node-development",
+    "description": "CJS immutable exported arrow via literal require member",
+    "files": {
+      "lib.cjs": "const tls = require('node:tls');\nexports.open = (x) => tls.connect({rejectUnauthorized:x});",
+      "main.cjs": "const open = require('./lib.cjs').open;\nopen(false);"
+    },
+    "languages": {
+      "node": {
+        "coverage": "complete",
+        "truth": [
+          {
+            "provider": "lib.cjs",
+            "caller": "main.cjs",
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "disabled",
+            "consumer": "node.tls.connect",
+            "role": "client"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "RGN08",
+    "category": "node-development",
+    "description": "wrong path suffix remains unresolved rather than fallback",
+    "files": {
+      "lib.ts": "import { connect } from 'node:tls';\nexport function open(x:boolean){return connect({rejectUnauthorized:x});}",
+      "main.ts": "import {open} from './lib.cjs';\nopen(false);"
+    },
+    "languages": {
+      "node": {
+        "coverage": "partial",
+        "truth": []
+      }
+    }
+  },
+  {
+    "id": "RGN09",
+    "category": "node-development",
+    "description": "native parse failure retains separate direct evidence",
+    "files": {
+      "bad.ts": "export function x( {",
+      "main.ts": "import { connect } from 'node:tls';\nconnect({rejectUnauthorized:true});"
+    },
+    "languages": {
+      "node": {
+        "coverage": "partial",
+        "truth": [
+          {
+            "provider": "main.ts",
+            "caller": null,
+            "line": 2,
+            "column": 1,
+            "setting": "trust-chain",
+            "value": "enabled",
+            "consumer": "node.tls.connect",
+            "role": "client"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "RGN10",
+    "category": "node-development",
+    "description": "lexical shadow suppresses incoming namespace claim",
+    "files": {
+      "lib.ts": "import { connect } from 'node:tls';\nexport function open(x:boolean){return connect({rejectUnauthorized:x});}",
+      "main.ts": "import * as svc from './lib';\nfunction bridge(svc:{open:(b:boolean)=>void}){svc.open(false);}\nbridge(fake);"
+    },
+    "languages": {
+      "node": {
+        "coverage": "complete",
+        "truth": []
+      }
+    }
+  }
+]

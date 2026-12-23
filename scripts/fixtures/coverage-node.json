@@ -1,0 +1,1529 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "COV-K01",
+      "title": "Earlier opaque spread: named N literal observed; effective policy unknown",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.scryptSync(pw, salt, 32, {...defaults,N:16384});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.N": null,
+        "dataFlow.kdf.parameters.r": null,
+        "dataFlow.kdf.parameters.p": null,
+        "sourceWitness": [
+          {
+            "name": "N",
+            "literal": 16384
+          }
+        ]
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "Earlier opaque spread: named N literal observed; effective policy unknown",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.N": null,
+          "dataFlow.kdf.parameters.r": null,
+          "dataFlow.kdf.parameters.p": null,
+          "sourceWitness": [
+            {
+              "name": "N",
+              "literal": 16384
+            }
+          ]
+        },
+        "partial": false
+      },
+      "supersedes": "EVD-N06"
+    },
+    {
+      "id": "COV-N01",
+      "title": "Literal N does not infer storage purpose",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.scryptSync(pw, salt, 32, {N:4096});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.N": 4096
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "Literal N does not infer storage purpose",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.N": 4096
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N02",
+      "title": "Legacy cost alias maps to N only",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.scryptSync(pw, salt, 32, {cost:8192});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.N": 8192,
+        "dataFlow.kdf.parameters.r": null
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "Legacy cost alias maps to N only",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.N": 8192,
+          "dataFlow.kdf.parameters.r": null
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N03",
+      "title": "Clean spread yields independent cost and parallelism",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.scryptSync(pw, salt, 32, {...{N:8192,r:4},p:2});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.N": 8192,
+        "dataFlow.kdf.parameters.r": 4,
+        "dataFlow.kdf.parameters.p": 2
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "Clean spread yields independent cost and parallelism",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.N": 8192,
+          "dataFlow.kdf.parameters.r": 4,
+          "dataFlow.kdf.parameters.p": 2
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N04",
+      "title": "Trailing runtime spread erases named-source and effective N",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.scryptSync(pw, salt, 32, {N:16384,...runtime});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.N": null,
+        "sourceWitness": []
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "Trailing runtime spread erases named-source and effective N",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.N": null,
+          "sourceWitness": []
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N05",
+      "title": "Known simultaneous N and cost aliases conflict",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.scryptSync(pw, salt, 32, {N:4096,cost:8192});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.N": null,
+        "sourceWitness": [
+          {
+            "name": "N",
+            "literal": 4096
+          },
+          {
+            "name": "cost",
+            "literal": 8192
+          }
+        ]
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "Known simultaneous N and cost aliases conflict",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.N": null,
+          "sourceWitness": [
+            {
+              "name": "N",
+              "literal": 4096
+            },
+            {
+              "name": "cost",
+              "literal": 8192
+            }
+          ]
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N06",
+      "title": "Repeated explicit key remains an unknown effective value",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.scryptSync(pw, salt, 32, {N:4096,N:16384});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.N": null,
+        "sourceWitness": [
+          {
+            "name": "N",
+            "literal": 16384
+          }
+        ]
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "Repeated explicit key remains an unknown effective value",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.N": null,
+          "sourceWitness": [
+            {
+              "name": "N",
+              "literal": 16384
+            }
+          ]
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N07",
+      "title": "Nested known spread copies preserve later literal",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.scryptSync(pw, salt, 32, {...{...{N:8192},r:4}});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.N": 8192,
+        "dataFlow.kdf.parameters.r": 4
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "Nested known spread copies preserve later literal",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.N": 8192,
+          "dataFlow.kdf.parameters.r": 4
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N08",
+      "title": "Conditional options object does not choose branch",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.scryptSync(pw, salt, 32, flag?{N:4096}:{N:8192});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.N": null
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "Conditional options object does not choose branch",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.N": null
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N09",
+      "title": "Mutated base before spreading no longer proves N",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nconst base={N:4096}; base.N=8192;c.scryptSync(pw, salt, 32, {...base});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.N": null
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "Mutated base before spreading no longer proves N",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.N": null
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N10",
+      "title": "Escaped base before spreading no longer proves N",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nconst base={N:4096}; unknown(base);c.scryptSync(pw, salt, 32, {...base});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.N": null
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "Escaped base before spreading no longer proves N",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.N": null
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N11",
+      "title": "Computed key is not a named source witness",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.scryptSync(pw, salt, 32, {[runtime]:8192,N:16384});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.N": null,
+        "sourceWitness": [
+          {
+            "name": "N",
+            "literal": 16384
+          }
+        ]
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "Computed key is not a named source witness",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.N": null,
+          "sourceWitness": [
+            {
+              "name": "N",
+              "literal": 16384
+            }
+          ]
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N12",
+      "title": "Getter cannot establish literal cost",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.scryptSync(pw, salt, 32, {get N(){return 16384}});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.N": null,
+        "sourceWitness": []
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "Getter cannot establish literal cost",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.N": null,
+          "sourceWitness": []
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N13",
+      "title": "Plain local factory result has known scrypt cost",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nconst make=(n:number)=>({N:n,r:8,p:1});c.scryptSync(pw, salt, 32, make(8192));"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.N": 8192
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "Plain local factory result has known scrypt cost",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.N": 8192
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N14",
+      "title": "r and blockSize collide independently of known p",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.scryptSync(pw, salt, 32, {r:4,blockSize:8,p:2});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.r": null,
+        "dataFlow.kdf.parameters.p": 2
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "r and blockSize collide independently of known p",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.r": null,
+          "dataFlow.kdf.parameters.p": 2
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N15",
+      "title": "p and parallelization collide independently of known r",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.scryptSync(pw, salt, 32, {p:1,parallelization:2,r:4});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.p": null,
+        "dataFlow.kdf.parameters.r": 4
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "p and parallelization collide independently of known r",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.p": null,
+          "dataFlow.kdf.parameters.r": 4
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N16",
+      "title": "Late r/p syntax survives but earlier aliases keep both effective values unknown",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.scryptSync(pw, salt, 32, {...runtime,r:4,p:2});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.r": null,
+        "dataFlow.kdf.parameters.p": null,
+        "sourceWitness": [
+          {
+            "name": "r",
+            "literal": 4
+          },
+          {
+            "name": "p",
+            "literal": 2
+          }
+        ]
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "Late r/p syntax survives but earlier aliases keep both effective values unknown",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.r": null,
+          "dataFlow.kdf.parameters.p": null,
+          "sourceWitness": [
+            {
+              "name": "r",
+              "literal": 4
+            },
+            {
+              "name": "p",
+              "literal": 2
+            }
+          ]
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N17",
+      "title": "Known clean same-name spread overwrite follows object order",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.scryptSync(pw, salt, 32, {...{N:4096},N:8192});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.N": 8192,
+        "sourceWitness": [
+          {
+            "name": "N",
+            "literal": 8192
+          }
+        ]
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "Known clean same-name spread overwrite follows object order",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.N": 8192,
+          "sourceWitness": [
+            {
+              "name": "N",
+              "literal": 8192
+            }
+          ]
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N18",
+      "title": "Clone of object with rest removal is not a resolved options source",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nconst {unrelated,...rest}=fromRuntime;c.scryptSync(pw, salt, 32, rest);"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.N": null
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.scryptSync",
+      "scope": "single-file",
+      "sourceProperty": "Clone of object with rest removal is not a resolved options source",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.scryptSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.N": null
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N19",
+      "title": "Async PBKDF2 callback does not change positional output length",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.pbkdf2(p,s,8000,48,\"sha256\",cb);"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.pbkdf2"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.parameters.iterations": 8000,
+        "dataFlow.kdf.parameters.outputBytes": 48
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.pbkdf2",
+      "scope": "single-file",
+      "sourceProperty": "Async PBKDF2 callback does not change positional output length",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.pbkdf2"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.parameters.iterations": 8000,
+          "dataFlow.kdf.parameters.outputBytes": 48
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N20",
+      "title": "HKDF dynamic digest does not imply password-storage assessment",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.hkdfSync(d,k,s,i,48);"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.resolvedCallee": "node:crypto.hkdfSync"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.kdf.purpose": "key-expansion",
+        "dataFlow.kdf.parameters.digest": null
+      },
+      "provider": "node:crypto",
+      "operation": "node:crypto.hkdfSync",
+      "scope": "single-file",
+      "sourceProperty": "HKDF dynamic digest does not imply password-storage assessment",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "kdf-options",
+      "expected": {
+        "selector": {
+          "dataFlow.resolvedCallee": "node:crypto.hkdfSync"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.kdf.purpose": "key-expansion",
+          "dataFlow.kdf.parameters.digest": null
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N21",
+      "title": "Type-only native signature import is not executable",
+      "files": {
+        "app.ts": "import type {sign as local} from \"node:crypto\"; local(null,d,k);"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.operation": "signing"
+      },
+      "count": 0,
+      "provider": "node:crypto",
+      "operation": "signing",
+      "scope": "single-file",
+      "sourceProperty": "Type-only native signature import is not executable",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "crypto-api-authority",
+      "expected": {
+        "selector": {
+          "dataFlow.operation": "signing"
+        },
+        "count": 0,
+        "facts": {},
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N22",
+      "title": "Non-native signature lookalike remains policy neutral",
+      "files": {
+        "app.ts": "import {verify} from \"custom-provider\"; verify(\"sha256\",d,k,s);"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.operation": "verification"
+      },
+      "count": 0,
+      "provider": "unsupported-local",
+      "operation": "verification",
+      "scope": "single-file",
+      "sourceProperty": "Non-native signature lookalike remains policy neutral",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "crypto-api-authority",
+      "expected": {
+        "selector": {
+          "dataFlow.operation": "verification"
+        },
+        "count": 0,
+        "facts": {},
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N23",
+      "title": "CommonJS verification configuration separate from actual verification",
+      "files": {
+        "app.ts": "const {createVerify:make}=require(\"crypto\"); make(\"RSA-SHA256\");"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.operation": "verification-configuration"
+      },
+      "count": 1,
+      "check": {
+        "assessment": "inventory-only"
+      },
+      "provider": "node:crypto",
+      "operation": "verification-configuration",
+      "scope": "single-file",
+      "sourceProperty": "CommonJS verification configuration separate from actual verification",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "crypto-api-authority",
+      "expected": {
+        "selector": {
+          "dataFlow.operation": "verification-configuration"
+        },
+        "count": 1,
+        "facts": {
+          "assessment": "inventory-only"
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N24",
+      "title": "Promisified aliased native key constructor preserves operation",
+      "files": {
+        "app.ts": "import {generateKeyPair as gen} from \"node:crypto\"; import {promisify} from \"node:util\"; const make=promisify(gen); make(\"x25519\",options);"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.operation": "key-generation"
+      },
+      "count": 1,
+      "check": {
+        "rule.name": "X25519"
+      },
+      "provider": "node:crypto",
+      "operation": "key-generation",
+      "scope": "single-file",
+      "sourceProperty": "Promisified aliased native key constructor preserves operation",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "crypto-api-authority",
+      "expected": {
+        "selector": {
+          "dataFlow.operation": "key-generation"
+        },
+        "count": 1,
+        "facts": {
+          "rule.name": "X25519"
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N25",
+      "title": "Promisifier lookalike cannot create native key generation",
+      "files": {
+        "app.ts": "import {generateKeyPair as gen} from \"node:crypto\"; import {promisify} from \"./other\"; const make=promisify(gen); make(\"x25519\",options);"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.operation": "key-generation"
+      },
+      "count": 0,
+      "provider": "unsupported-local",
+      "operation": "key-generation",
+      "scope": "single-file",
+      "sourceProperty": "Promisifier lookalike cannot create native key generation",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "crypto-api-authority",
+      "expected": {
+        "selector": {
+          "dataFlow.operation": "key-generation"
+        },
+        "count": 0,
+        "facts": {},
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N26",
+      "title": "Algorithm type unknown does not inherit RSA literal",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(type,{modulusLength:1024});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.operation": "key-generation"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.keySizeBits": null,
+        "rule.name": "Key generation API"
+      },
+      "provider": "node:crypto",
+      "operation": "key-generation",
+      "scope": "single-file",
+      "sourceProperty": "Algorithm type unknown does not inherit RSA literal",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "crypto-api-authority",
+      "expected": {
+        "selector": {
+          "dataFlow.operation": "key-generation"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.keySizeBits": null,
+          "rule.name": "Key generation API"
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N27",
+      "title": "Cipher nonce not inferred after mutation of indexed bytes",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nconst iv=c.randomBytes(12); iv[0]=1; c.createCipheriv(\"aes-128-gcm\",k,iv);"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.aes.role": "configuration"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.aes.nonceSource": "unknown"
+      },
+      "provider": "node:crypto",
+      "operation": "aes-configuration",
+      "scope": "single-file",
+      "sourceProperty": "Cipher nonce not inferred after mutation of indexed bytes",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "crypto-api-authority",
+      "expected": {
+        "selector": {
+          "dataFlow.aes.role": "configuration"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.aes.nonceSource": "unknown"
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N28",
+      "title": "Actual AES key bytes and configured width are different dimensions",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.createCipheriv(\"aes-192-ecb\",Buffer.alloc(16),null);"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.aes.role": "configuration"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.aes.keyBytes": 16,
+        "dataFlow.aes.configuredKeyBits": 192
+      },
+      "provider": "node:crypto",
+      "operation": "aes-configuration",
+      "scope": "single-file",
+      "sourceProperty": "Actual AES key bytes and configured width are different dimensions",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "crypto-api-authority",
+      "expected": {
+        "selector": {
+          "dataFlow.aes.role": "configuration"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.aes.keyBytes": 16,
+          "dataFlow.aes.configuredKeyBits": 192
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N29",
+      "title": "AES configured decipher intent is not an encryption operation",
+      "files": {
+        "app.ts": "import * as c from \"node:crypto\";\nc.createDecipheriv(\"aes-256-gcm\",k,iv,{authTagLength:12});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.aes.role": "configuration"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.aes.direction": "decrypt",
+        "dataFlow.operation": "aead-configuration"
+      },
+      "provider": "node:crypto",
+      "operation": "aes-configuration",
+      "scope": "single-file",
+      "sourceProperty": "AES configured decipher intent is not an encryption operation",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "crypto-api-authority",
+      "expected": {
+        "selector": {
+          "dataFlow.aes.role": "configuration"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.aes.direction": "decrypt",
+          "dataFlow.operation": "aead-configuration"
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N30",
+      "title": "Function parameter named crypto does not become browser WebCrypto",
+      "files": {
+        "app.ts": "function f(crypto){crypto.subtle.encrypt({name:\"AES-GCM\",iv},key,data);}"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.aes.provider": "web-crypto"
+      },
+      "count": 0,
+      "provider": "web.crypto",
+      "operation": "aes-configuration",
+      "scope": "single-file",
+      "sourceProperty": "Function parameter named crypto does not become browser WebCrypto",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "crypto-api-authority",
+      "expected": {
+        "selector": {
+          "dataFlow.aes.provider": "web-crypto"
+        },
+        "count": 0,
+        "facts": {},
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N31",
+      "title": "WebCrypto window namespace yields explicit encrypt intent",
+      "files": {
+        "app.ts": "window.crypto.subtle.encrypt({name:\"AES-GCM\",iv:new Uint8Array(12)},key,payload);"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.aes.provider": "web-crypto"
+      },
+      "count": 1,
+      "check": {
+        "dataFlow.aes.role": "encrypt",
+        "dataFlow.aes.mode": "GCM"
+      },
+      "provider": "web.crypto",
+      "operation": "aes-configuration",
+      "scope": "single-file",
+      "sourceProperty": "WebCrypto window namespace yields explicit encrypt intent",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "crypto-api-authority",
+      "expected": {
+        "selector": {
+          "dataFlow.aes.provider": "web-crypto"
+        },
+        "count": 1,
+        "facts": {
+          "dataFlow.aes.role": "encrypt",
+          "dataFlow.aes.mode": "GCM"
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N32",
+      "title": "Local JWT library isn't Node signature verification",
+      "files": {
+        "app.ts": "import jwt from \"jsonwebtoken\"; jwt.verify(tok,key,{algorithms:[\"RS256\"]});"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.operation": "verification"
+      },
+      "count": 0,
+      "provider": "unsupported-local",
+      "operation": "verification",
+      "scope": "single-file",
+      "sourceProperty": "Local JWT library isn't Node signature verification",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "crypto-api-authority",
+      "expected": {
+        "selector": {
+          "dataFlow.operation": "verification"
+        },
+        "count": 0,
+        "facts": {},
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N33",
+      "title": "Foreign provider-specific bcrypt option not inferred",
+      "files": {
+        "app.ts": "import bcrypt from \"custom-bcrypt\"; bcrypt.hash(pass,2);"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.password": {
+          "exists": true
+        }
+      },
+      "count": 0,
+      "provider": "unsupported-local",
+      "operation": "no-attribution",
+      "scope": "single-file",
+      "sourceProperty": "Foreign provider-specific bcrypt option not inferred",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "crypto-api-authority",
+      "expected": {
+        "selector": {
+          "dataFlow.password": {
+            "exists": true
+          }
+        },
+        "count": 0,
+        "facts": {},
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N34",
+      "title": "Native AES term in comment is not binding evidence",
+      "files": {
+        "app.ts": "// node:crypto.createCipheriv(\"aes-128-cbc\", key, iv);\nexport const plan=\"AES-GCM\";"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.aes.role": "configuration"
+      },
+      "count": 0,
+      "provider": "node:crypto",
+      "operation": "aes-configuration",
+      "scope": "single-file",
+      "sourceProperty": "Native AES term in comment is not binding evidence",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "crypto-api-authority",
+      "expected": {
+        "selector": {
+          "dataFlow.aes.role": "configuration"
+        },
+        "count": 0,
+        "facts": {},
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N35",
+      "title": "Wrong cryptographic method on local namespace no AES authority",
+      "files": {
+        "app.ts": "const c={createCipheriv:fake}; c.createCipheriv(\"aes-128-gcm\",k,iv);"
+      },
+      "api": "crypto",
+      "match": {
+        "dataFlow.aes.role": "configuration"
+      },
+      "count": 0,
+      "provider": "unsupported-local",
+      "operation": "aes-configuration",
+      "scope": "single-file",
+      "sourceProperty": "Wrong cryptographic method on local namespace no AES authority",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "crypto-api-authority",
+      "expected": {
+        "selector": {
+          "dataFlow.aes.role": "configuration"
+        },
+        "count": 0,
+        "facts": {},
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N36",
+      "title": "Awaited direct TLS site preserves unknown state",
+      "files": {
+        "app.ts": "import {get} from \"node:https\"; await get({rejectUnauthorized:runtime});"
+      },
+      "api": "tls",
+      "match": {
+        "consumer": "node.https.get",
+        "setting": "trust-chain",
+        "value": "unknown"
+      },
+      "count": 1,
+      "provider": "node.https",
+      "operation": "node.https.get",
+      "scope": "single-file",
+      "sourceProperty": "Awaited direct TLS site preserves unknown state",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "tls-source-policy",
+      "expected": {
+        "selector": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain",
+          "value": "unknown"
+        },
+        "count": 1,
+        "facts": {},
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N37",
+      "title": "Optional native client call not accepted as definite configuration",
+      "files": {
+        "app.ts": "import {get} from \"node:https\"; get?.({rejectUnauthorized:false});"
+      },
+      "api": "tls",
+      "match": {
+        "consumer": "node.https.get",
+        "setting": "trust-chain",
+        "value": "disabled"
+      },
+      "count": 0,
+      "provider": "node.https",
+      "operation": "node.https.get",
+      "scope": "single-file",
+      "sourceProperty": "Optional native client call not accepted as definite configuration",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "tls-source-policy",
+      "expected": {
+        "selector": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain",
+          "value": "disabled"
+        },
+        "count": 0,
+        "facts": {},
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N38",
+      "title": "Uncalled provider declaration has no context-specific policy",
+      "files": {
+        "app.ts": "import {get} from \"node:https\"; export function never(){get({rejectUnauthorized:false});}"
+      },
+      "api": "tls",
+      "match": {
+        "consumer": "node.https.get",
+        "setting": "trust-chain",
+        "value": "disabled",
+        "invoked": true
+      },
+      "count": 0,
+      "provider": "node.https",
+      "operation": "node.https.get",
+      "scope": "single-file",
+      "sourceProperty": "Uncalled provider declaration has no context-specific policy",
+      "callerPolicy": "specific caller",
+      "capability": "tls-source-policy",
+      "expected": {
+        "selector": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain",
+          "value": "disabled",
+          "invoked": true
+        },
+        "count": 0,
+        "facts": {},
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N39",
+      "title": "Same-file immutable options factory gives caller-specific setting",
+      "files": {
+        "app.ts": "import {get} from \"node:https\"; const opts=ok=>({rejectUnauthorized:ok}); get(opts(true));"
+      },
+      "api": "tls",
+      "match": {
+        "consumer": "node.https.get",
+        "setting": "trust-chain",
+        "value": "enabled"
+      },
+      "count": 1,
+      "provider": "node.https",
+      "operation": "node.https.get",
+      "scope": "single-file",
+      "sourceProperty": "Same-file immutable options factory gives caller-specific setting",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "tls-source-policy",
+      "expected": {
+        "selector": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain",
+          "value": "enabled"
+        },
+        "count": 1,
+        "facts": {},
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N40",
+      "title": "Imported simple options factory governs native caller",
+      "files": {
+        "app.ts": "import {get} from \"node:https\"; import {opts} from \"./cfg\"; get(opts(false));",
+        "cfg.ts": "export const opts=(ok:boolean)=>({rejectUnauthorized:ok});"
+      },
+      "api": "tls-project",
+      "match": {
+        "consumer": "node.https.get",
+        "setting": "trust-chain",
+        "value": "disabled"
+      },
+      "count": 1,
+      "provider": "node.https",
+      "operation": "node.https.get",
+      "scope": "bounded-project",
+      "sourceProperty": "Imported simple options factory governs native caller",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "tls-source-policy",
+      "expected": {
+        "selector": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain",
+          "value": "disabled"
+        },
+        "count": 1,
+        "facts": {},
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N41",
+      "title": "Missing imported options keeps direct TLS policy unknown",
+      "files": {
+        "app.ts": "import {get} from \"node:https\"; import {opts} from \"./cfg\"; get(opts(false));"
+      },
+      "api": "tls-project",
+      "match": {
+        "consumer": "node.https.get",
+        "setting": "trust-chain",
+        "value": "unknown"
+      },
+      "count": 1,
+      "partial": true,
+      "provider": "node.https",
+      "operation": "node.https.get",
+      "scope": "bounded-project",
+      "sourceProperty": "Missing imported options keeps direct TLS policy unknown",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "tls-source-policy",
+      "expected": {
+        "selector": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain",
+          "value": "unknown"
+        },
+        "count": 1,
+        "facts": {},
+        "partial": true
+      }
+    },
+    {
+      "id": "COV-N42",
+      "title": "Competing explicit extension preserves exact JS provider choice",
+      "files": {
+        "app.ts": "import {get} from \"node:https\"; import {opts} from \"./cfg.js\"; get(opts(false));",
+        "cfg.ts": "export const opts=(ok:boolean)=>({rejectUnauthorized:ok});",
+        "cfg.js": "export const opts=()=>({rejectUnauthorized:true});"
+      },
+      "api": "tls-project",
+      "match": {
+        "consumer": "node.https.get",
+        "setting": "trust-chain",
+        "value": "enabled"
+      },
+      "count": 1,
+      "provider": "node.https",
+      "operation": "node.https.get",
+      "scope": "bounded-project",
+      "sourceProperty": "Competing explicit extension preserves exact JS provider choice",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "tls-source-policy",
+      "expected": {
+        "selector": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain",
+          "value": "enabled"
+        },
+        "count": 1,
+        "facts": {},
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N43",
+      "title": "Reassigned CommonJS export does not invent cross-file caller",
+      "files": {
+        "app.cjs": "const {issue}=require(\"./cfg.cjs\"); issue(false);",
+        "cfg.cjs": "const h=require(\"node:https\"); exports.issue=x=>h.get({rejectUnauthorized:x}); exports.issue=other;"
+      },
+      "api": "tls-project",
+      "match": {
+        "consumer": "node.https.get",
+        "setting": "trust-chain",
+        "value": "disabled",
+        "invoked": true
+      },
+      "count": 0,
+      "partial": true,
+      "provider": "node.https",
+      "operation": "node.https.get",
+      "scope": "bounded-project",
+      "sourceProperty": "Reassigned CommonJS export does not invent cross-file caller",
+      "callerPolicy": "specific caller",
+      "capability": "tls-source-policy",
+      "expected": {
+        "selector": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain",
+          "value": "disabled",
+          "invoked": true
+        },
+        "count": 0,
+        "facts": {},
+        "partial": true
+      }
+    },
+    {
+      "id": "COV-N44",
+      "title": "Two helper contexts stay separate by caller coordinate",
+      "files": {
+        "app.ts": "import {get} from \"node:https\"; function issue(ok){get({rejectUnauthorized:ok});} issue(true); issue(false);"
+      },
+      "api": "tls",
+      "match": {
+        "consumer": "node.https.get",
+        "setting": "trust-chain",
+        "invoked": true
+      },
+      "count": 2,
+      "check": {
+        "values": [
+          "disabled",
+          "enabled"
+        ]
+      },
+      "provider": "node.https",
+      "operation": "node.https.get",
+      "scope": "single-file",
+      "sourceProperty": "Two helper contexts stay separate by caller coordinate",
+      "callerPolicy": "specific caller",
+      "capability": "tls-source-policy",
+      "expected": {
+        "selector": {
+          "consumer": "node.https.get",
+          "setting": "trust-chain",
+          "invoked": true
+        },
+        "count": 2,
+        "facts": {
+          "values": [
+            "disabled",
+            "enabled"
+          ]
+        },
+        "partial": false
+      }
+    },
+    {
+      "id": "COV-N45",
+      "title": "Custom hostname callback not corresponding to trust bypass",
+      "files": {
+        "app.ts": "import {get} from \"node:https\"; get({checkServerIdentity:()=>null,rejectUnauthorized:true});"
+      },
+      "api": "tls",
+      "match": {
+        "consumer": "node.https.get",
+        "setting": "hostname-check",
+        "value": "custom"
+      },
+      "count": 1,
+      "provider": "node.https",
+      "operation": "node.https.get",
+      "scope": "single-file",
+      "sourceProperty": "Custom hostname callback not corresponding to trust bypass",
+      "callerPolicy": "static direct, not runtime",
+      "capability": "tls-source-policy",
+      "expected": {
+        "selector": {
+          "consumer": "node.https.get",
+          "setting": "hostname-check",
+          "value": "custom"
+        },
+        "count": 1,
+        "facts": {},
+        "partial": false
+      }
+    }
+  ]
+}

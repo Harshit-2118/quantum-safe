@@ -1,15 +1,27 @@
-import { loadActions, sourceAction, tlsAction, actionTemplate } from "../src/lib/migration-actions";
+import { TLS_ADMISSION_LIMITS, compareTlsPaths, fitsTlsAdmission, safePhysicalTlsPath, supportsProjectTlsFile,
+  tlsAdmissionLanguage, type AdmissionLanguage } from "../src/lib/tls-project-admission";
+import { TlsProjectGraph, canonicalTlsPath } from "../src/lib/tls-project-graph";
+import { analyzeJavaScriptTls } from "../src/lib/javascript-tls";
+import { checkedProjectReasons, pythonTlsObservations, type TlsProjectFailure } from "../src/lib/source-tls-analysis";
+import { canonicalizeTlsSourceSites, readTlsSourceObservation, readTlsSourceReport, TLS_SOURCE_RAW_LIMIT, TLS_SOURCE_UNVERIFIED,
+  tlsSourceGuidance, type TlsLanguageScope, type TlsSourceReport, type TlsSourceSite, type TlsSourceReason } from "../src/lib/source-tls-report";
+import { assertPrivateSiteLookupAllowed, writePrivateSiteLookup, assertTlsPairLookupAllowed, writeTlsPairLookup } from "../src/lib/private-site-lookup";
+import { loadActions, sourceAction, tlsAction, actionTemplate, type ActionRecord } from "../src/lib/migration-actions";
 import { assertContract } from "../src/lib/report-contracts";
 import { redactReport } from "../src/lib/redacted-report";
 import { parseArgs } from "node:util";
-import { readdir, lstat, readFile, realpath, writeFile, rename, unlink } from "node:fs/promises";
+import { constants as fsConstants } from "node:fs";
+import { opendir, open, readdir, lstat, readFile, realpath, writeFile, rename, unlink } from "node:fs/promises";
 import path from "node:path";
-import { scanText } from "../src/lib/scanner";
+import { scanText, scanTextWithCoverage } from "../src/lib/scanner";
+import {groupedPurposeAdvice,isUnsupportedSourceSyntax} from "../src/lib/closure-policy";
+import { hasPotentialAesSource } from "../src/lib/aes-evidence";
+import { hasNonScanLineBreak, logicalScanLines, MAX_SCAN_LINE_LENGTH } from "../src/lib/scan-lines";
 import { detectPqcSignals } from "../src/lib/quantum-score";
 import type { Finding } from "../src/lib/crypto-rules";
-import { digest, gitProvenance, identifyFindings, loadReviews, ruleSetVersion, toolVersion } from "../src/lib/cli-evidence";
+import { digest, gitProvenance, identifyFindings, identifyPrivateFindings, loadReviews, resolveFindingReview, ruleSetVersion, toolVersion, type EvidenceScope, type Review } from "../src/lib/cli-evidence";
 import { pythonDeclarations, collectPython, validateSnapshot, type PythonSnapshot } from "../src/lib/python-inventory";
-import { probeTLS, parseTarget, connectionReferences, type ConnectionReference } from "../src/lib/tls-inventory";
+import { probeTLS, parseTarget, connectionReferences, isVerifiedHybridProbe, type ConnectionReference } from "../src/lib/tls-inventory";
 import { annotateSource, SOURCE_CONTEXT_VERSION } from "../src/lib/source-context";
 import type { JavaScriptFlowSummary } from "../src/lib/javascript-flow";
 import { annotateJavaScriptProject, type JavaScriptInput } from "../src/lib/javascript-project";
@@ -23,6 +35,10 @@ const HELP = [
   "--max-file-mb <number>   Default 2, maximum 32",
   "--fail-on high|critical Exit 1 when the threshold is met",
   "--help                  Show help",
+  "--source-tls-project    Follow supported local imports; requires --source-tls (local CLI only)",
+  "--lookup-tls-pair <provider@caller>   Resolve one numeric cross-file evidence pair in a trusted terminal",
+  "--source-tls            Bounded static TLS configuration (no connections); Python needs --python-syntax",
+  "--lookup-private-site <qs1-id>  Resolve one fresh site on a trusted local terminal, no report",
   "--tls <https-origin>    Probe this endpoint (repeatable, maximum 8)",
   "--openssl <executable>  OpenSSL CLI (default openssl)",
   "--ca-file <file>        Trust bundle for certificate validation",
@@ -46,7 +62,7 @@ const EXCLUDED = new Set([
   ".env", ".npmrc", ".pypirc", ".netrc", ".aws", ".ssh", ".pytest_cache", ".ruff_cache",
 ]);
 const EXTENSIONS = new Set([
-  ".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".java", ".go", ".cs",
+  ".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts", ".java", ".go", ".cs",
   ".php", ".rb", ".rs", ".c", ".h", ".cc", ".cpp", ".hpp", ".kt", ".kts",
   ".swift", ".scala", ".sh", ".ps1", ".sql", ".yaml", ".yml", ".json", ".toml",
   ".xml", ".ini", ".conf", ".config", ".properties", ".gradle", ".tf", ".hcl",
@@ -58,7 +74,8 @@ type CoverageItem = { path: string; reason: string };
 const normalized = (value: string) => value.split(path.sep).join("/");
 
 async function main() {
-  const { values, positionals } = parseArgs({
+  const { values, positionals, tokens } = parseArgs({
+    tokens: true,
     allowPositionals: true,
     options: {
       help: { type: "boolean", short: "h" },
@@ -74,6 +91,10 @@ async function main() {
       "environment-id": { type: "string" },
       "python-snapshot": { type: "string" },
       "export-python-snapshot": { type: "string" },
+      "source-tls": { type: "boolean" },
+      "source-tls-project": { type: "boolean" },
+      "lookup-tls-pair": { type: "string" },
+      "lookup-private-site": { type: "string" },
       tls: { type: "string", multiple: true, default: [] },
       openssl: { type: "string", default: "openssl" },
       "ca-file": { type: "string" },
@@ -83,6 +104,25 @@ async function main() {
       "fail-on": { type: "string" },
     },
   });
+  const lookup = values["lookup-private-site"];
+  const pairLookup = values["lookup-tls-pair"];
+  const projectTls = values["source-tls-project"] === true;
+  if (projectTls && !values["source-tls"]) throw new Error("--source-tls-project requires --source-tls.");
+  if (pairLookup !== undefined && (!projectTls || lookup !== undefined)) throw new Error("TLS pair lookup needs only the local project TLS mode.");
+  const selectedLookup = pairLookup === undefined ? "lookup-private-site" : "lookup-tls-pair";
+  const lookupGuards = {stdinIsTTY:process.stdin.isTTY === true,stdoutIsTTY:process.stdout.isTTY === true,
+    stderrIsTTY:process.stderr.isTTY === true,
+    conflictingOptions:tokens.some(token=>token.kind === "option" &&
+      ![selectedLookup,"source-tls","source-tls-project","python-syntax","exclude","max-file-mb"].includes(token.name)) ||
+      tokens.filter(token=>token.kind === "option" && token.name === selectedLookup).length !== 1,
+    ci:["CI","GITHUB_ACTIONS","GITLAB_CI","TF_BUILD","BUILDKITE","TEAMCITY_VERSION","JENKINS_URL","CIRCLECI"]
+      .some(name=>Object.hasOwn(process.env,name))};
+  if (lookup !== undefined) assertPrivateSiteLookupAllowed(lookup,lookupGuards);
+  if (pairLookup !== undefined) assertTlsPairLookupAllowed(pairLookup,lookupGuards);
+  if (values["source-tls"] && (values.tls!.length || values.python || values["python-snapshot"] ||
+      values["export-reviews"] || values["export-actions"] || values["export-python-snapshot"])) {
+    throw new Error("Static TLS inventory cannot be combined with runtime evidence collection, imports or template exports.");
+  }
   if (values.help) { process.stdout.write(HELP); return; }
   if (positionals.length !== 1) throw new Error("Provide one project folder. Use --help for usage.");
   if (!["text", "json"].includes(values.format!)) throw new Error("--format must be text or json.");
@@ -128,7 +168,7 @@ async function main() {
   if (exclusions.some(item => !item || item.startsWith("/") || item.split("/").includes(".."))) {
     throw new Error("--exclude accepts a name or a path relative to the project.");
   }
-  const findings: (Finding & { evidenceHash: string })[] = [];
+  const findings: (Finding & { evidenceHash: string; evidenceScope: EvidenceScope })[] = [];
   const skipped: CoverageItem[] = [];
   const errors: CoverageItem[] = [];
   const pqc: { path: string; signals: string[] }[] = [];
@@ -140,73 +180,181 @@ async function main() {
   const references: ConnectionReference[] = [];
   const renderConfigs: string[] = [];
   const syntaxAnalysis: { path: string; status: string; flow?: JavaScriptFlowSummary & Partial<PythonFlowSummary> }[] = [];
+  const aesPrivacyCandidates = new Set<string>();
+  let aesPrivacyUndetermined = false;
+  const canCarryAes = (file: string) => /\.(?:py|[cm]?js|jsx|[cm]?ts|tsx)$/i.test(file);
   const pythonSources: { path: string; source: string; findings: Finding[] }[] = [];
   let pythonProject: PythonProjectSummary | null = null;
   let pythonSourceBytes = 0;
   let pythonProjectSizeLimit = false;
   const javascriptSources:JavaScriptInput[]=[];
   let javascriptBytes=0, javascriptLimit=false;
-  async function visit(directory: string): Promise<void> {
+  const tlsLocalModules = new Set<string>();
+  let tlsPythonEncountered = false, tlsPythonOmitted = false, tlsNodeOmitted = false;
+  const discovered = {python:new Set<string>(),node:new Set<string>()};
+  const unsupported = {python:new Set<string>(),node:new Set<string>()};
+  const pythonUnavailable=new Set<string>();
+  let inventoryWalkLimited=false, opaqueProjectTraversal=false, entriesRead=0, inventoryReadBytes=0,regexRetained=0;
+  const regexOmitted={python:false,node:false,other:false};
+  const readInputFlags=fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0) | (fsConstants.O_NONBLOCK ?? 0);
+  const noteTlsOmission = (file:string) => {
+    if (!values["source-tls"]) return;
+    if (/\.py$/i.test(file)) { tlsPythonOmitted=true;tlsPythonEncountered=true; if(projectTls && safePhysicalTlsPath(file))pythonUnavailable.add(file); }
+    if (/\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i.test(file)) tlsNodeOmitted=true;
+  };
+  // In project mode cap both entry collection and bytes actually read, before
+  // allocating file contents. Do not retain an order-dependent prefix from an
+  // overflowing directory. Default non-project scans keep the historical walk.
+  async function boundedEntries(directory:string) {
+    if (!projectTls) return readdir(directory,{withFileTypes:true});
+    const entries: import("node:fs").Dirent[]=[];
+    for await (const entry of await opendir(directory)) {
+      if (entriesRead++>=TLS_ADMISSION_LIMITS.entries) {inventoryWalkLimited=true;return [];}
+      entries.push(entry);
+    }
+    return entries;
+  }
+  async function boundedRead(file:string, limit:number) {
+    if (!projectTls) return readFile(file);
+    const handle=await open(file, readInputFlags);
+    try {
+      const stat=await handle.stat(),size=stat.size;
+      if (!stat.isFile()) return;
+      if (!Number.isSafeInteger(size) || size<0 || size>=limit) return;
+      const bytes=Buffer.alloc(size+1);
+      let offset=0;
+      while(offset<bytes.length) {
+        const {bytesRead}=await handle.read(bytes,offset,bytes.length-offset,offset);
+        if (!bytesRead) break;
+        offset+=bytesRead;
+        inventoryReadBytes+=bytesRead;
+      }
+      return offset===size ? bytes.subarray(0,offset) : undefined;
+    } finally {await handle.close();}
+  }
+  async function visit(directory: string, depth=0): Promise<void> {
+    if (projectTls && depth>TLS_ADMISSION_LIMITS.depth) {inventoryWalkLimited=true;return;}
     let entries;
-    try { entries = await readdir(directory, { withFileTypes: true }); }
+    try { entries = await boundedEntries(directory); }
     catch { errors.push({ path: normalized(path.relative(root, directory)) || ".", reason: "Directory could not be read" }); return; }
-    entries.sort((a, b) => a.name.localeCompare(b.name, "en"));
+    entries.sort((a, b) => projectTls ? compareTlsPaths(a.name,b.name) : a.name.localeCompare(b.name, "en"));
     for (const entry of entries) {
       const absolute = path.join(directory, entry.name);
       const relative = normalized(path.relative(root, absolute));
+      const language=projectTls && !entry.isDirectory() ? tlsAdmissionLanguage(relative) : undefined;
+      if (language) discovered[language].add(relative);
+      if (values["source-tls"]) {
+        const candidate=entry.name.match(/^(ssl|requests|httpx|urllib)(?:\..+)?$/)?.[1];
+        if (candidate) tlsLocalModules.add(candidate);
+      }
       if (EXCLUDED.has(entry.name) || entry.name.startsWith(".env.") || exclusions.some(item =>
         item === entry.name || relative === item || relative.startsWith(item + "/"))) {
+        if (language && !entry.isDirectory()) noteTlsOmission(relative);
+        if (projectTls && entry.isDirectory() && exclusions.some(item=>item===entry.name || item===relative)) {
+          opaqueProjectTraversal=true;
+        }
         skipped.push({ path: relative, reason: "Excluded" }); continue;
       }
       try {
         const stat = await lstat(absolute);
-        if (stat.isSymbolicLink()) { skipped.push({ path: relative, reason: "Symbolic link" }); continue; }
-        if (stat.isDirectory()) { await visit(absolute); continue; }
-        if (!stat.isFile()) { skipped.push({ path: relative, reason: "Special file" }); continue; }
-        if ([output, reviewInput, reviewOutput, snapshotInput, snapshotOutput, actionInput, actionOutput].includes(absolute)) { skipped.push({ path: relative, reason: "Report, review, or snapshot file" }); continue; }
+        if (stat.isSymbolicLink()) {
+          if (values["source-tls"]) {noteTlsOmission(relative);tlsPythonOmitted=true;tlsNodeOmitted=true;}
+          if (projectTls) opaqueProjectTraversal=true;
+          skipped.push({path:relative,reason:"Symbolic link"});continue;
+        }
+        if (stat.isDirectory()) { await visit(absolute,depth+1); continue; }
+        if (!stat.isFile()) { if(language)noteTlsOmission(relative);skipped.push({ path: relative, reason: "Special file" }); continue; }
+        if ([output, reviewInput, reviewOutput, snapshotInput, snapshotOutput, actionInput, actionOutput].includes(absolute)) { if(language)noteTlsOmission(relative);skipped.push({ path: relative, reason: "Report, review, or snapshot file" }); continue; }
         if (/^requirements(?:[-_.].*)?\.txt$/i.test(entry.name)) {
           manifests.push(relative);
           skipped.push({ path: relative, reason: "Handled by Python dependency collector" }); continue;
         }
-        if (LOCKFILES.has(entry.name) || (!EXTENSIONS.has(path.extname(entry.name).toLowerCase()) && !CONFIG_NAMES.has(entry.name))) {
+        if (LOCKFILES.has(entry.name) || (!EXTENSIONS.has(path.extname(entry.name).toLowerCase()) && !CONFIG_NAMES.has(entry.name) && language!=="node")) {
+          if (language) unsupported[language].add(relative);
           skipped.push({ path: relative, reason: "Unsupported file or lockfile" }); continue;
         }
-        if (stat.size > maxMb * 1024 * 1024) { skipped.push({ path: relative, reason: "File size limit" }); continue; }
-        const bytes = await readFile(absolute);
-        if (bytes.length > maxMb * 1024 * 1024) { skipped.push({ path: relative, reason: "File size limit" }); continue; }
-        if (bytes.includes(0)) { skipped.push({ path: relative, reason: "Binary or UTF-16 input" }); continue; }
+        if (values["source-tls"] && /\.py$/i.test(relative)) tlsPythonEncountered=true;
+        if (stat.size > maxMb * 1024 * 1024) { noteTlsOmission(relative); aesPrivacyUndetermined ||= canCarryAes(relative); skipped.push({ path: relative, reason: "File size limit" }); continue; }
+        if (projectTls && stat.size>=TLS_ADMISSION_LIMITS.inventoryBytes-inventoryReadBytes) {
+          inventoryWalkLimited=true; noteTlsOmission(relative);
+          skipped.push({path:relative,reason:"Project inventory byte limit"});continue;
+        }
+        const bytes = await boundedRead(absolute,Math.min(maxMb * 1024 * 1024 + 1,TLS_ADMISSION_LIMITS.inventoryBytes-inventoryReadBytes));
+        if (!bytes) {noteTlsOmission(relative);errors.push({path:relative,reason:"File could not be inspected or read"});continue;}
+        if (bytes.length > maxMb * 1024 * 1024) { noteTlsOmission(relative); aesPrivacyUndetermined ||= canCarryAes(relative); skipped.push({ path: relative, reason: "File size limit" }); continue; }
+        if (bytes.includes(0)) { noteTlsOmission(relative); aesPrivacyUndetermined ||= canCarryAes(relative); skipped.push({ path: relative, reason: "Binary or UTF-16 input" }); continue; }
         let content;
         try { content = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
-        catch { skipped.push({ path: relative, reason: "Invalid UTF-8" }); continue; }
-        const omitted = content.split("\n").filter(line => line.length > 2000).length;
-        references.push(...connectionReferences(content, relative));
-        if (entry.name === "render.yaml" && /^\s*services:/m.test(content)) renderConfigs.push(relative);
-        if (entry.name === "Dockerfile") content.split("\n").forEach((line, index) => {
+        catch { noteTlsOmission(relative); aesPrivacyUndetermined ||= canCarryAes(relative); skipped.push({ path: relative, reason: "Invalid UTF-8" }); continue; }
+        const lines = logicalScanLines(content);
+        let omitted = 0;
+        const inspectedLines = lines.map(line => {
+          if (line.length <= MAX_SCAN_LINE_LENGTH) return line;
+          omitted++;
+          return "";
+        });
+        const inspectedSource = omitted ? inspectedLines.join("\n") : content;
+        if(!projectTls) references.push(...connectionReferences(inspectedSource, relative));
+        if (entry.name === "render.yaml" && /^\s*services:/m.test(inspectedSource)) renderConfigs.push(relative);
+        if (entry.name === "Dockerfile") inspectedLines.forEach((line, index) => {
           const from = line.match(/^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)/i);
           if (from) declaredImages.push({ path: relative, line: index + 1, reference: from[1] });
         });
         if (omitted) longLines.push({ path: relative, count: omitted });
-        const rawFindings = scanText(content, relative);
-        if (values["python-syntax"] && /\.py$/i.test(relative)) {
+        if (canCarryAes(relative) && (hasPotentialAesSource(content) || /\\(?:u[0-9a-f]{4}|u\{[0-9a-f]+\}|x[0-9a-f]{2})/i.test(content))) aesPrivacyCandidates.add(relative);
+        let rawFindings:Finding[];
+        if(projectTls) {
+          const reviewed=scanTextWithCoverage(content,relative,Math.min(TLS_ADMISSION_LIMITS.findingsPerFile,
+            TLS_ADMISSION_LIMITS.findingsTotal-regexRetained));
+          rawFindings=reviewed.findings;
+          regexRetained+=rawFindings.length;
+          if(reviewed.findingLimitReached) regexOmitted[language??"other"]=true;
+        } else rawFindings=scanText(content,relative);
+        const requestedSyntax = /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i.test(relative) ||
+          (Boolean(values["python-syntax"]) && /\.py$/i.test(relative));
+        if (omitted || hasNonScanLineBreak(content)) noteTlsOmission(relative);
+        if (projectTls && language && !safePhysicalTlsPath(relative)) {
+          noteTlsOmission(relative);
+          syntaxAnalysis.push({path:relative,status:"project-invalid-virtual-path"});
+          findings.push(...identifyFindings(rawFindings,content));
+        } else if (projectTls && language==="node" && !supportsProjectTlsFile(relative)) {
+          unsupported.node.add(relative);
+          syntaxAnalysis.push({path:relative,status:"project-declaration-only"});
+          findings.push(...identifyFindings(rawFindings,content));
+        } else if (requestedSyntax && (omitted || hasNonScanLineBreak(content))) {
+          // Do not let the AST use omitted content or reorder regex coordinates
+          // when the parser sees line separators differently from the scanner.
+          syntaxAnalysis.push({ path: relative, status: omitted ? "line-length-limit" : "syntax-line-break-mismatch" });
+          findings.push(...identifyFindings(rawFindings, content));
+        } else if (values["python-syntax"] && /\.py$/i.test(relative)) {
           const size = Buffer.byteLength(content);
-          if (pythonProjectSizeLimit || pythonSources.length >= 128 || size > 1024 * 1024 || pythonSourceBytes + size > 4 * 1024 * 1024) {
+          if (projectTls ? !fitsTlsAdmission("python",pythonSources.length,pythonSourceBytes,size) :
+              pythonProjectSizeLimit || pythonSources.length >= 128 || size > 1024 * 1024 || pythonSourceBytes + size > 4 * 1024 * 1024) {
             pythonProjectSizeLimit = true;
-            const annotated = await annotatePython(content, values["python-syntax"], rawFindings, relative);
-            syntaxAnalysis.push({ path: relative, status: annotated.status, flow: annotated.flowSummary });
-            findings.push(...identifyFindings(annotated.findings, content));
+            if (projectTls) {
+              noteTlsOmission(relative);
+              syntaxAnalysis.push({path:relative,status:"project-limit"});
+              findings.push(...identifyFindings(rawFindings,content));
+            } else {
+              const annotated = await annotatePython(content, values["python-syntax"], rawFindings, relative);
+              syntaxAnalysis.push({ path: relative, status: annotated.status, flow: annotated.flowSummary });
+              findings.push(...identifyFindings(annotated.findings, content));
+            }
           } else {
             pythonSources.push({ path: relative, source: content, findings: rawFindings });
             pythonSourceBytes += size;
           }
         } else if (/\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i.test(relative)) {
           const size=Buffer.byteLength(content);
-          if(javascriptSources.length>=64 || size>1024*1024 || javascriptBytes+size>4*1024*1024) {
+          if(projectTls ? !fitsTlsAdmission("node",javascriptSources.length,javascriptBytes,content.length) :
+              javascriptSources.length>=64 || size>1024*1024 || javascriptBytes+size>4*1024*1024) {
             javascriptLimit=true;
-            const annotated=annotateSource(content,relative,rawFindings);
+            if(projectTls)noteTlsOmission(relative);
+            const annotated=projectTls ? {findings:rawFindings,flowSummary:undefined} : annotateSource(content,relative,rawFindings);
             syntaxAnalysis.push({path:relative,status:"project-limit",flow:annotated.flowSummary});
             findings.push(...identifyFindings(annotated.findings,content));
           } else {
-            javascriptSources.push({path:relative,source:content,findings:rawFindings});javascriptBytes+=size;
+            javascriptSources.push({path:relative,source:content,findings:rawFindings});javascriptBytes+=projectTls ? content.length : size;
           }
         } else {
           const annotated = annotateSource(content, relative, rawFindings);
@@ -214,11 +362,13 @@ async function main() {
           findings.push(...identifyFindings(annotated.findings, content));
         }
         sourceFiles.push({ path: relative, sha256: digest(content.replace(/\r\n/g, "\n")) });
-        const signals = detectPqcSignals(content);
+        const signals = detectPqcSignals(inspectedSource);
         if (signals.length) pqc.push({ path: relative, signals });
         scanned++;
         bytesScanned += bytes.length;
       } catch {
+        noteTlsOmission(relative);
+        aesPrivacyUndetermined ||= canCarryAes(relative);
         errors.push({ path: relative, reason: "File could not be inspected or read" });
       }
     }
@@ -233,7 +383,7 @@ async function main() {
     syntaxAnalysis.sort((a,b)=>a.path.localeCompare(b.path,"en"));
   }
   if (values["python-syntax"]) {
-    const project = await annotatePythonProject(pythonSources, values["python-syntax"], pythonProjectSizeLimit);
+    const project = await annotatePythonProject(pythonSources, values["python-syntax"], pythonProjectSizeLimit || (projectTls && (tlsPythonOmitted || inventoryWalkLimited || opaqueProjectTraversal)),projectTls);
     pythonProject = project.summary;
     for (const file of project.files) {
       syntaxAnalysis.push({ path: file.path, status: file.status, flow: file.flowSummary });
@@ -241,6 +391,186 @@ async function main() {
     }
     syntaxAnalysis.sort((a, b) => a.path.localeCompare(b.path, "en"));
   }
+  // A helper or configuration can supply material without naming AES, even
+  // across language boundaries. A single gate protects the local scan scope
+  // until a sound dependency boundary is available.
+  for (const finding of findings) if (finding.dataFlow?.aes) aesPrivacyCandidates.add(finding.file);
+  aesPrivacyUndetermined ||= syntaxAnalysis.some(file => canCarryAes(file.path) && file.status !== "parsed" &&
+    (!/\.py$/i.test(file.path) || Boolean(values["python-syntax"])));
+  aesPrivacyUndetermined ||= pythonProject !== null && pythonProject.status !== "parsed";
+  const protectSourceScope = values["source-tls"] === true || aesPrivacyCandidates.size > 0 || aesPrivacyUndetermined;
+  const opaquePaths = new Map<string, string>();
+  if (protectSourceScope) {
+    const paths = [...new Set([...sourceFiles, ...syntaxAnalysis, ...skipped, ...errors, ...longLines].map(item => item.path))];
+    paths.sort((left, right) => left < right ? -1 : left > right ? 1 : 0);
+    for (const file of paths) opaquePaths.set(file, "file-" + String(opaquePaths.size + 1).padStart(4, "0"));
+  }
+  const reportPath = (file: string): string => {
+    if (!protectSourceScope) return file;
+    let label = opaquePaths.get(file);
+    if (!label) {
+      label = "file-" + String(opaquePaths.size + 1).padStart(4, "0");
+      opaquePaths.set(file, label);
+    }
+    return label;
+  };
+
+  let sourceTls: TlsSourceReport | undefined;
+  if (values["source-tls"]) {
+    const pyReasons=new Set<TlsSourceReason>(), nodeReasons=new Set<TlsSourceReason>();
+    if (inventoryWalkLimited || regexOmitted.other) {pyReasons.add("input-budget");nodeReasons.add("input-budget");}
+    if (regexOmitted.python) pyReasons.add("input-budget");
+    if (regexOmitted.node) nodeReasons.add("input-budget");
+    if (errors.length || opaqueProjectTraversal) {pyReasons.add("input-omitted");nodeReasons.add("input-omitted");}
+    if (tlsPythonOmitted) pyReasons.add("input-omitted");
+    if (tlsNodeOmitted) nodeReasons.add("input-omitted");
+    if (pythonProjectSizeLimit) pyReasons.add("input-budget");
+    if (javascriptLimit) nodeReasons.add("input-budget");
+    if (tlsPythonEncountered && !values["python-syntax"]) pyReasons.add("parser-not-enabled");
+    const projectReasons={python:new Set<TlsProjectFailure>(),node:new Set<TlsProjectFailure>()};
+    const ordinal=(file:string)=>Number(reportPath(file).slice(5));
+    const tlsRows:TlsSourceSite[]=[];
+    const inspected={python:new Set<string>(),node:new Set<string>()};
+    const nodeAccounting=new Map<string,{parsed:boolean;analyzed:boolean;failed?:true}>();
+    const add = (rows:readonly {file:string;callerFile?:string;invocation?:{line:number;column:number}}[],
+      accepted:ReadonlyMap<string,string|null>,reasons:Set<TlsSourceReason>,language:"python."|"node.") => {
+      if (rows.length+tlsRows.length> TLS_SOURCE_RAW_LIMIT) {reasons.add("input-budget");return false;}
+      const safe:TlsSourceSite[]=[];
+      for (const {file,callerFile,...raw} of rows) {
+        const point=raw.invocation;
+        const provider=accepted.get(file);
+        const caller=callerFile===undefined ? undefined : accepted.get(callerFile);
+        if ((point && Object.hasOwn(point,"input")) || !provider || !opaquePaths.has(provider) ||
+            (callerFile!==undefined && (!projectTls || !point || !caller || caller===provider || !opaquePaths.has(caller)))) {
+          reasons.add("analysis-failed");
+          return false;
+        }
+        const row=readTlsSourceObservation(caller ? {...raw,invocation:{...point,input:ordinal(caller)}} : raw);
+        if (!row || !row.consumer.startsWith(language)) {reasons.add("analysis-failed");return false;}
+        safe.push({...row,input:ordinal(provider)});
+      }
+      tlsRows.push(...safe);
+      return true;
+    };
+    if (javascriptSources.length) {
+      try {
+        const graph=projectTls && !inventoryWalkLimited && !opaqueProjectTraversal && !tlsNodeOmitted && !errors.length
+          ? new TlsProjectGraph(javascriptSources.map(source=>source.path)) : undefined;
+        if (projectTls && !graph) projectReasons.node.add(inventoryWalkLimited || javascriptLimit ? "graph-budget" : "local-unsupported");
+        const result=analyzeJavaScriptTls(javascriptSources,{
+          ...(graph ? {project:graph} : {}),
+          ...(projectTls ? {onFile:(status: {path:string;parsed:boolean;analyzed:boolean;failed?:true})=>{
+            nodeAccounting.set(status.path,status);
+          }} : {}),
+        });
+        if (result.limited) nodeReasons.add("bounded-analysis");
+        if (projectTls) for (const reason of checkedProjectReasons(result.projectReasons)) projectReasons.node.add(reason);
+        const accepted=new Map<string,string|null>();
+        for (const source of javascriptSources) {
+          const key=graph ? canonicalTlsPath(source.path) : source.path;
+          if (key) accepted.set(key,accepted.has(key) ? null : source.path);
+        }
+        if (add(result.observations,accepted,nodeReasons,"node."))
+          for (const [key,status] of nodeAccounting) {
+            const canonical=graph ? canonicalTlsPath(key) : key;
+            const file=canonical ? accepted.get(canonical) : undefined;
+            if (file && status.analyzed) inspected.node.add(file);
+          }
+      } catch { nodeReasons.add("analysis-failed"); }
+    }
+    if (values["python-syntax"] && pythonSources.length) {
+      try {
+        const unavailable=projectTls ? [...pythonUnavailable].sort(compareTlsPaths) : [];
+        const useGraph=projectTls && !inventoryWalkLimited && !opaqueProjectTraversal && !errors.length && unavailable.length<=256;
+        if (projectTls && !useGraph) projectReasons.python.add(inventoryWalkLimited || unavailable.length>256
+          ? "graph-budget" : "local-unsupported");
+        // Unknown directory contents could include a local lookalike. In that
+        // case fail closed for known name-based providers during direct fallback.
+        const localModules=inventoryWalkLimited || errors.length
+          ? ["ssl","requests","httpx","urllib"] : [...tlsLocalModules].sort(compareTlsPaths);
+        const result=await pythonTlsObservations(pythonSources.map(({path,source})=>({path,source})),localModules,
+          values["python-syntax"],useGraph,useGraph ? unavailable : [],projectTls);
+        if (projectTls) for (const reason of result.projectReasons) projectReasons.python.add(reason);
+        if (result.limited) pyReasons.add("bounded-analysis");
+        if (result.inputBudget) pyReasons.add("input-budget");
+        if(add(result.observations,new Map(pythonSources.map(source=>[source.path,source.path])),pyReasons,"python."))
+          for (const file of result.inspected) inspected.python.add(file);
+      } catch { pyReasons.add("analysis-failed"); }
+    }
+    const {observations,conflicts,limited}=canonicalizeTlsSourceSites(tlsRows,{joinProjectConflicts:projectTls});
+    if (conflicts.python) pyReasons.add("bounded-analysis");
+    if (conflicts.node) nodeReasons.add("bounded-analysis");
+    if (limited) {
+      if (pythonSources.length) pyReasons.add("input-budget");
+      if (javascriptSources.length) nodeReasons.add("input-budget");
+    }
+    if (projectReasons.python.size) pyReasons.add("bounded-analysis");
+    if (projectReasons.node.size) nodeReasons.add("bounded-analysis");
+    const projectMembers=(sources:readonly {path:string}[])=>sources.map(row=>ordinal(row.path)).sort((a,b)=>a-b);
+    const scope = (inputs:number,reasons:Set<TlsSourceReason>):TlsLanguageScope=>
+      ({inputs,mode:reasons.size ? "partial" : inputs ? "bounded" : "not-inspected",reasons:[...reasons]});
+    const statusByFile=new Map(syntaxAnalysis.map(file=>[file.path,file.status]));
+    const ledger=(language:AdmissionLanguage,sources:readonly {path:string}[],reasons:Set<TlsSourceReason>)=>{
+      const found=discovered[language].size,notSupported=unsupported[language].size;
+      const eligible=found-notSupported,admitted=sources.length,skipped=eligible-admitted;
+      let failed=0,parsed=0,analyzed=0;
+      for(const {path:file} of sources) {
+        const status=statusByFile.get(file);
+        const accounting=language==="node" ? nodeAccounting.get(file) : undefined;
+        if(accounting?.failed || status==="parse-error" || status==="syntax-error") failed++;
+        else if(accounting?.parsed || status==="parsed") {parsed++;if(inspected[language].has(file)) analyzed++;}
+      }
+      const notParsed=admitted-failed-parsed,notAnalyzed=parsed-analyzed;
+      if (skipped && !reasons.size) reasons.add("input-omitted");
+      if ((failed || notParsed || notAnalyzed) && !reasons.size) reasons.add("bounded-analysis");
+      return {discovered:found,eligible,admitted,parsed,analyzed,unsupported:notSupported,skipped,failed,notParsed,notAnalyzed,
+        reasons:[...reasons].sort()};
+    };
+    const admission=projectTls ? {version:"tls-admission-1" as const,python:ledger("python",pythonSources,pyReasons),
+      node:ledger("node",javascriptSources,nodeReasons)} : undefined;
+    sourceTls={version:"tls-source-1",evidenceKind:"static-configuration",scope:"local-project",
+      coverage:{python:scope(pythonSources.length,pyReasons),node:scope(javascriptSources.length,nodeReasons)},
+      boundaries:TLS_SOURCE_UNVERIFIED,observations,...(admission ? {admission} : {}),...(projectTls ? {projectGraph:{
+        version:"tls-project-1" as const, inputs:opaquePaths.size,
+        python:{members:projectMembers(pythonSources),reasons:[...projectReasons.python].sort()},
+        node:{members:projectMembers(javascriptSources),reasons:[...projectReasons.node].sort()},
+      }} : {})};
+    if (!readTlsSourceReport(sourceTls)) throw new Error("Static TLS evidence contract failed.");
+  }
+  const historyNote = "Historical detail withheld";
+  const reportReview = (record: Review | null) => record && protectSourceScope
+    ? {...record, reviewer:historyNote, reason:historyNote} : record;
+  const reportAction = (record: ActionRecord | null) => record && protectSourceScope
+    ? {...record, owner:historyNote, reason:historyNote, updatedBy:historyNote, plan:record.plan ? {
+      supportedVersions:[historyNote], prerequisites:[historyNote], proposedChange:historyNote,
+      compatibilityTests:[historyNote], rollback:[historyNote], verificationCommands:[historyNote],
+      dataSensitivity:historyNote, retentionAssumptions:historyNote,
+    } : null} : record;
+  if (protectSourceScope) {
+    const disclosed = identifyPrivateFindings(findings, reportPath);
+    for (let index = 0; index < findings.length; index++) findings[index] = disclosed[index];
+  }
+  const disclosedReferences = protectSourceScope ? [] : references;
+  const disclosedPqc = protectSourceScope ? [] : pqc;
+  const disclosedSources = protectSourceScope ? [] : sourceFiles;
+  const privateCounters = (flow: Pick<PythonFlowSummary, "resolvedCalls" | "unresolvedCalls" | "interproceduralCalls" | "skippedCalls" | "limitReached">) => ({
+    resolvedCalls: flow.resolvedCalls, unresolvedCalls: flow.unresolvedCalls,
+    interproceduralCalls: flow.interproceduralCalls, skippedCalls: flow.skippedCalls, limitReached: flow.limitReached,
+  });
+  const reportedSyntax = protectSourceScope ? syntaxAnalysis.map(file => {
+    if (!file.flow) return { ...file, path: reportPath(file.path) };
+    const project = file.flow.project;
+    return { ...file, path: reportPath(file.path), flow: { ...privateCounters(file.flow),
+      dynamicImports: [], dynamicDispatch: [], classDefinitions: [], methodResolution: [], superResolution: [],
+      ...(project ? {project:{ modules:project.modules, incomplete:project.incomplete, hash:null,
+        countersScope:"Project source details withheld", issues:project.issues.map(issue => ({path:reportPath(issue.path),module:"",reason:"Source detail withheld"})),
+        ...(project.aggregate ? {aggregate:privateCounters(project.aggregate)} : {}) }} : {}) } };
+  }) : syntaxAnalysis;
+  const reportedPythonProject = protectSourceScope && pythonProject
+    ? { ...privateCounters(pythonProject), status:pythonProject.status, modules:pythonProject.modules,
+        dynamicImports: [], dynamicDispatch: [], classDefinitions: [], methodResolution: [], superResolution: [],
+        projectHash: null, imports: [], issues: pythonProject.issues.map(issue => ({ path: reportPath(issue.path), reason: "Source detail withheld" })) }
+    : pythonProject;
   const tlsProbes: Awaited<ReturnType<typeof probeTLS>>[] = [];
   for (const target of [...new Set(values.tls!)]) {
     tlsProbes.push(await probeTLS(target, values.openssl!, values["ca-file"] ? path.resolve(values["ca-file"]) : undefined, tlsTimeout));
@@ -248,13 +578,13 @@ async function main() {
   const tlsIncomplete = tlsProbes.some(probe => !["validated", "protocol-rejected"].includes(probe.baseline.outcome) ||
     !["validated", "protocol-rejected"].includes(probe.hybrid.outcome));
   const connectionMap = {
-    references: references.map(reference => ({ ...reference, evidenceStatus: "source-declared", configurationOwner: "unknown",
+    references: disclosedReferences.map(reference => ({ ...reference, evidenceStatus: "source-declared", configurationOwner: "unknown",
       dataTypes: "requires application review", runtimeUse: "unverified" })),
     publicEndpoints: tlsProbes.map(probe => ({ origin: probe.target.origin, source: "explicit probe client",
-      destination: probe.target.host, evidenceStatus: "observed", configurationOwner: renderConfigs.length ? "hosting edge inferred from Render configuration" : "unknown",
+      destination: probe.target.host, evidenceStatus: "observed", configurationOwner: !protectSourceScope && renderConfigs.length ? "hosting edge inferred from Render configuration" : "unknown",
       transport: probe.baseline.protocol, certificateValidation: probe.baseline.certificateValidation,
-      verifiedHybridKeyExchange: probe.hybrid.verifiedHybridKeyExchange, dataTypes: "requires application review" })),
-    providerHops: renderConfigs.map(config => ({ source: "Render edge", destination: "application",
+      verifiedHybridKeyExchange: isVerifiedHybridProbe(probe), dataTypes: "requires application review" })),
+    providerHops: (protectSourceScope ? [] : renderConfigs).map(config => ({ source: "Render edge", destination: "application",
       transport: "HTTP per provider documentation", evidenceStatus: "inferred from configuration and provider documentation",
       configurationOwner: "hosting provider", dataTypes: "application requests", evidence: config,
       reference: "https://render.com/docs/web-services", runtimeUse: "deployment association requires confirmation" })),
@@ -271,16 +601,15 @@ async function main() {
   } catch {
     runtimeError = "Python runtime collection or snapshot validation failed. Check the executable or snapshot schema.";
   }
+  const reportedDependencies = protectSourceScope ? {declarations:[],files:[],issues:[]} : pythonDependencies;
   const gitAfter = gitProvenance(root);
   if (JSON.stringify(gitBefore) !== JSON.stringify(gitAfter)) errors.push({ path: ".", reason: "Git state changed during scan" });
   const records = new Map(reviews.records.map(record => [record.findingId, record]));
   const currentIds = new Set(findings.map(finding => finding.id));
-  const reviewFor = (finding: typeof findings[number]) => {
-    const record = records.get(finding.id);
-    return { status: record ? (record.evidenceHash === finding.evidenceHash ? "current" : "stale") : "unreviewed", record: record ?? null };
-  };
+  const reviewFor = (finding: typeof findings[number]) => resolveFindingReview(finding, records.get(finding.id));
   const actionRecords = new Map(actions.records.map(record => [record.actionId, record]));
-  const sourceActions = findings.map(finding => sourceAction(finding, reviewFor(finding), actionRecords.get("qsa1-" + digest("source:" + finding.id))));
+  const sourceActions = findings.map(finding => sourceAction(finding, reviewFor(finding),
+    actionRecords.get("qsa1-" + digest("source:" + finding.id))));
   const byFinding = new Map(sourceActions.map(action => [action.subject.findingId, action]));
   const migrationActions = [...sourceActions, ...tlsProbes.map(tlsAction)];
   const currentActionIds = new Set(sourceActions.map(action => action.id));
@@ -290,20 +619,40 @@ async function main() {
     const rule = occurrences[0].rule;
     return {
       algorithm: name, category: rule.category, severity: rule.severity,
-      occurrences: occurrences.length, files: [...new Set(occurrences.map(item => item.file))],
+      occurrences: occurrences.length, files: [...new Set(occurrences.map(item => reportPath(item.file)))],
       reviewRequired: occurrences.some(needsAction),
-      reason: rule.explanation, recommendedChange: rule.recommendation,
+      reason: rule.explanation, recommendedChange: groupedPurposeAdvice(occurrences),
       example: rule.fixedExample, confidence: rule.detectionConfidence,
       sourceReferences: rule.sourceReferences, contentProvenance: rule.contentProvenance,
-      locations: occurrences.map(item => ({ id: item.id, evidenceHash: item.evidenceHash, review: reviewFor(item), path: item.file, line: item.line, column: item.column, sourceContext: item.sourceContext, dataFlow: item.dataFlow, matchedText: item.matchedText,
-        assessment: item.assessment, assessmentReason: item.assessmentReason })),
+      locations: occurrences.map(item => {
+        const review = reviewFor(item);
+        return { id: item.id, evidenceHash: item.evidenceHash, evidenceScope: item.evidenceScope,
+          review:{...review,record:reportReview(review.record)}, path:reportPath(item.file), line:item.line,
+          column:item.column, sourceContext:item.sourceContext, dataFlow:item.dataFlow, matchedText:item.matchedText,
+          assessment:item.assessment, assessmentReason:item.assessmentReason };
+      }),
     };
   }).sort((a, b) => {
     const order = { Critical: 0, High: 1, Medium: 2 };
     return order[a.severity] - order[b.severity] || a.algorithm.localeCompare(b.algorithm);
   });
-  const incomplete = errors.length > 0 || scanned === 0 || longLines.length > 0 || pythonDependencies.issues.length > 0 ||
-    runtimeError !== null || tlsIncomplete || (pythonRuntime?.snapshot.errors.length ?? 0) > 0 ||
+  const pythonCoverageReasons = ["control-flow-binding-join", "control-flow-unmodeled-exit", "control-flow-loop-state", "control-flow-iterator-target", "control-flow-aes-state", "aes-reuse-budget", "aes-order-budget", "aes-evidence-invalid"].filter(reason =>
+    Boolean(values["python-syntax"]) &&
+    ((pythonProject?.skippedCalls[reason] ?? 0) > 0 ||
+      syntaxAnalysis.some(file => /\.py$/i.test(file.path) &&
+        (file.flow?.skippedCalls[reason] ?? 0) > 0)));
+  const pythonFlowIncomplete = pythonCoverageReasons.length > 0;
+  const jsAesCoverageReasons = ["aes-conflicting-contexts", "aes-unsupported-constructor-arguments",
+    "aes-receiver-escape-or-mutation", "aes-unsupported-method-arguments", "aes-unsupported-context-method",
+    "web-crypto-aes-limit", "web-crypto-aes-unsupported"].filter(reason => syntaxAnalysis.some(file =>
+    /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i.test(file.path) &&
+      ((file.flow?.skippedCalls[reason] ?? 0) > 0 ||
+        (file.flow?.project?.aggregate?.skippedCalls[reason] ?? 0) > 0)));
+  const jsAesIncomplete = jsAesCoverageReasons.length > 0;
+  const sourceTlsIncomplete=sourceTls && Object.values(sourceTls.coverage).some(scope=>scope.mode === "partial");
+  const semanticUnsupported = syntaxAnalysis.filter(file=>isUnsupportedSourceSyntax(file.path,file.status)).length;
+  const incomplete = semanticUnsupported > 0 || Boolean(sourceTlsIncomplete) || errors.length > 0 || scanned === 0 || longLines.length > 0 || pythonDependencies.issues.length > 0 ||
+    pythonFlowIncomplete || jsAesIncomplete || runtimeError !== null || tlsIncomplete || (pythonRuntime?.snapshot.errors.length ?? 0) > 0 ||
     syntaxAnalysis.some(file => /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i.test(file.path) && file.status !== "parsed") ||
     (Boolean(values["python-syntax"]) && syntaxAnalysis.some(file => /\.py$/i.test(file.path) && file.status !== "parsed")) ||
     syntaxAnalysis.some(file => file.flow?.limitReached) ||
@@ -312,50 +661,82 @@ async function main() {
       pythonProject.issues.some(issue => ["ambiguous-module", "ambiguous-export", "import-cycle", "parse-error",
         "import-depth-limit", "relative-import-outside-root", "module-mutation"].includes(issue.reason)))) ||
     skipped.some(file => ["File size limit", "Invalid UTF-8", "Binary or UTF-16 input"].includes(file.reason));
+  if (lookup !== undefined) {
+    writePrivateSiteLookup(lookup,{...lookupGuards,scanComplete:!incomplete,sites:findings,
+      write:line=>process.stdout.write(line)});
+    return;
+  }
+  if (pairLookup !== undefined) {
+    writeTlsPairLookup(pairLookup,{...lookupGuards,scanComplete:!incomplete,
+      rows:sourceTls?.observations ?? [],
+      files:new Map([...opaquePaths].map(([file,label])=>[Number(label.slice(5)),file])),
+      write:line=>process.stdout.write(line)});
+    return;
+  }
+  const reportedCoverage = {
+    skipped: skipped.map(item => ({ ...item, path: reportPath(item.path) })),
+    longLines: longLines.map(item => ({ ...item, path: reportPath(item.path) })),
+    errors: errors.map(item => ({ path: reportPath(item.path), reason: protectSourceScope ? "Input could not be inspected" : item.reason })),
+  };
   const report = {
     schemaVersion: "1.13", tool: "QuantumSafe Scanner", generatedAt: new Date().toISOString(),
     syntaxAnalysis: { analyzerVersion: SOURCE_CONTEXT_VERSION,
-      pythonAnalyzerVersion: values["python-syntax"] ? PYTHON_CONTEXT_VERSION : null, files: syntaxAnalysis, pythonProject },
-    tlsProbes, connectionMap, migrationActions,
-    actionRecords: { unmatched: actions.records.filter(record => !currentActionIds.has(record.actionId)) },
-    python: { dependencies: pythonDependencies, runtime: pythonRuntime, runtimeError,
-      declaredImages, imageIdentityStatus: pythonRuntime?.snapshot.imageDigest ? "user-supplied snapshot digest" : "resolved image digest unknown",
+      pythonAnalyzerVersion: values["python-syntax"] ? PYTHON_CONTEXT_VERSION : null, files: reportedSyntax, pythonProject: reportedPythonProject },
+    tlsProbes, connectionMap, ...(sourceTls ? {sourceTls} : {}),
+    migrationActions: migrationActions.map(action => ({...action,operatorRecord:reportAction(action.operatorRecord)})),
+    actionRecords: { unmatched: actions.records.filter(record => !currentActionIds.has(record.actionId)).map(record => reportAction(record)!) },
+    python: { dependencies: reportedDependencies, runtime: pythonRuntime, runtimeError,
+      declaredImages: protectSourceScope ? [] : declaredImages, imageIdentityStatus: pythonRuntime?.snapshot.imageDigest ? "user-supplied snapshot digest" : "resolved image digest unknown",
       runtimeStatus: pythonRuntime ? "observed for labelled environment" : "unknown",
       deployedRuntimeStatus: pythonRuntime?.snapshot.origin === "deployed" ? "user-supplied deployed observation" : "unknown" },
-    provenance: { toolVersion, ruleSetVersion, findingIdVersion: "qs1", projectIdentity, gitBefore, gitAfter,
-      options: { exclusions, defaultExclusions: [...EXCLUDED].sort(), extensions: [...EXTENSIONS].sort(),
-        configNames: [...CONFIG_NAMES].sort(), lockfiles: [...LOCKFILES].sort(), maxLineLength: 2000,
-        maxFileMb: maxMb }, sourceFiles },
-    reviewRecords: { unmatched: reviews.records.filter(record => !currentIds.has(record.findingId)) },
+    provenance: { toolVersion, ruleSetVersion, findingIdVersion: "qs1", projectIdentity,
+      gitBefore: protectSourceScope ? {status:"unknown",commit:null,dirty:null} : gitBefore,
+      gitAfter: protectSourceScope ? {status:"unknown",commit:null,dirty:null} : gitAfter,
+      options: { exclusions: protectSourceScope ? [] : exclusions, defaultExclusions: [...EXCLUDED].sort(), extensions: [...EXTENSIONS].sort(),
+        configNames: [...CONFIG_NAMES].sort(), lockfiles: [...LOCKFILES].sort(), maxLineLength: MAX_SCAN_LINE_LENGTH,
+        maxFileMb: maxMb }, sourceFiles: disclosedSources },
+    reviewRecords: { unmatched: reviews.records.filter(record => !currentIds.has(record.findingId)).map(record => reportReview(record)!) },
     scope: "Recognized source and configuration files using bundled detection rules",
     limitations: [
       "Pattern matches require review of actual cryptographic use and data flow.",
+      ...(regexOmitted.python || regexOmitted.node || regexOmitted.other
+        ? ["Project lexical inventory reached its finding budget; reported findings are not exhaustive."] : []),
+      ...(protectSourceScope ? ["Source privacy applies to this local scan, including unrelated and cross-language files: excerpts, filenames, source digests, Git revisions, dependency detail, connection references, and source-derived traces are withheld. File ordinals identify files only within this report. Site IDs and matching public metadata do not establish unchanged source; saved reviews and action declarations remain history, not active decisions. A scan that cannot evaluate an eligible source file also uses this scope."] : []),
       "Python declarations and supplied runtime evidence are inventoried. Deployed connections need separate inspection.",
       "Comments, imports, strings, and test fixtures can produce matches.",
-      "JS/TS flow is bounded, single-file Node digest evidence with supported local helper arguments/returns. It is not runtime execution. Reassignment, provider mutation/escape and ambiguous helpers remain unresolved; cross-module resolution, methods and Web Crypto are unsupported.",
-      "Migration advice comes from bundled rule metadata and requires verification for the target library and protocol.",
-      "Lines over 2000 characters are omitted by the scanner.",
+      ...(values["python-syntax"] ? [] : ["Python files receive regex-only inventory unless --python-syntax is enabled."]),
+      ...(jsAesIncomplete ? ["JS/TS AES coverage is incomplete: " + jsAesCoverageReasons.join(", ") + ". Affected operations may be absent."] : []),
+      "JS/TS flow is bounded, source evidence with selected Node API calls and bounded helper and module linking. It is not runtime execution. Unsupported or ambiguous provider bindings are not proof of protection or absence of uses.",
+      "Migration advice is a source-evidence verification question; confirm purpose, target library and protocol before proposing a change.",
+      ...(semanticUnsupported ? ["Semantic syntax unavailable for " + semanticUnsupported + " scanned source file(s); text occurrences are not resolved operations."] : []),
+      "Lines over 2000 UTF-16 units are omitted. When an input contains an omitted line or uses incompatible parser line breaks, requested syntax analysis falls back to regex-only coverage for that file.",
+      ...(pythonFlowIncomplete ? ["Python control-flow coverage is incomplete; affected operations may be absent."] : []),
       "PQC text signals are unverified mentions, including comments and TODOs; they earn no readiness credit and require confirmation of active use.",
       "Default exclusions and --exclude are applied. Git ignore files are not interpreted.",
     ],
     summary: { totalFilesScanned: scanned, totalFindings: findings.length,
       reviewRequired: findings.filter(needsAction).length,
       staleReviews: findings.filter(item => reviewFor(item).status === "stale").length,
+      metadataMatchedReviews: findings.filter(item => reviewFor(item).status === "metadata-match").length,
+      scopeUnknownReviews: findings.filter(item => reviewFor(item).status === "scope-unknown").length,
       inventoryOnly: findings.filter(item => item.assessment === "inventory-only").length, bytesScanned, incomplete },
-    inventory, pqcSignals: pqc, coverage: { skipped, longLines, errors },
+    inventory, pqcSignals: disclosedPqc, coverage: reportedCoverage,
   };
   assertContract("inventory", report);
-  const dynamicImports = pythonProject?.status === "parsed" ? pythonProject.dynamicImports : syntaxAnalysis.flatMap(file => file.flow?.dynamicImports ?? []);
-  const dynamicDispatch = pythonProject?.status === "parsed" ? pythonProject.dynamicDispatch : syntaxAnalysis.flatMap(file => file.flow?.dynamicDispatch ?? []);
-  const methodResolution = pythonProject?.status === "parsed" ? pythonProject.methodResolution : syntaxAnalysis.flatMap(file => file.flow?.methodResolution ?? []);
-  const superResolution = pythonProject?.status === "parsed" ? pythonProject.superResolution : syntaxAnalysis.flatMap(file => file.flow?.superResolution ?? []);
-  const inheritedClasses = (pythonProject?.status === "parsed" ? pythonProject.classDefinitions : syntaxAnalysis.flatMap(file => file.flow?.classDefinitions ?? []))
+  const dynamicImports = reportedPythonProject?.status === "parsed" ? reportedPythonProject.dynamicImports : reportedSyntax.flatMap(file => file.flow?.dynamicImports ?? []);
+  const dynamicDispatch = reportedPythonProject?.status === "parsed" ? reportedPythonProject.dynamicDispatch : reportedSyntax.flatMap(file => file.flow?.dynamicDispatch ?? []);
+  const methodResolution = reportedPythonProject?.status === "parsed" ? reportedPythonProject.methodResolution : reportedSyntax.flatMap(file => file.flow?.methodResolution ?? []);
+  const superResolution = reportedPythonProject?.status === "parsed" ? reportedPythonProject.superResolution : reportedSyntax.flatMap(file => file.flow?.superResolution ?? []);
+  const inheritedClasses = (reportedPythonProject?.status === "parsed" ? reportedPythonProject.classDefinitions : reportedSyntax.flatMap(file => file.flow?.classDefinitions ?? []))
     .filter(item => item.mro.length > 2 || item.bases.some(base => !base.builtin));
+  const display = (value: string) => value.replace(/[\x00-\x1f\x7f-\x9f\u2028\u2029]/g, character =>
+    "\\u" + character.charCodeAt(0).toString(16).padStart(4, "0"));
   const lines = [
     "QuantumSafe crypto inventory",
-    "Tool " + toolVersion + "; rules " + ruleSetVersion + "; commit " + (gitBefore.commit ?? "unknown") + "; dirty " + gitBefore.dirty,
+    "Tool " + toolVersion + "; rules " + ruleSetVersion + "; commit " + (report.provenance.gitBefore.commit ?? "unknown") + "; dirty " + report.provenance.gitBefore.dirty,
     "Scanned " + scanned + " files, " + findings.length + " matches, " + inventory.length + " algorithm rules.",
     "Coverage " + (incomplete ? "incomplete" : "complete within the declared scope") + ".",
+    ...(semanticUnsupported ? ["Semantic syntax unavailable for " + semanticUnsupported + " scanned source file(s); text occurrences are not resolved operations."] : []),
     "",
     ...inventory.flatMap(item => [
       "[" + item.severity + "] " + item.algorithm + " — " + item.occurrences + " matches",
@@ -363,10 +744,15 @@ async function main() {
       "  Why: " + item.reason,
       "  Change: " + item.recommendedChange,
       ...item.locations.map(location => "  " + location.path + ":" + location.line + "  " + location.matchedText), "",
-      ...item.locations.map(location => "  " + location.id + " review " + location.review.status + " " + (location.review.record?.decision ?? "unreviewed")),
+      ...item.locations.map(location => "  " + location.id + " review " + location.review.status + " (" + location.evidenceScope + ")" +
+        (location.review.record ? location.review.decisionApplied ? "; applied decision: " + location.review.record.decision
+          : "; historical intent: " + location.review.record.decision + "; not applied" : "; no saved decision")),
       ...item.locations.filter(location => location.sourceContext).map(location => "  Source context " + location.sourceContext!.kind + " at " + location.path + ":" + location.line + ":" + location.column),
       ...item.locations.filter(location => location.dataFlow).map(location => "  Static flow " + location.dataFlow!.resolvedCallee + " -> " + location.dataFlow!.algorithm + " at " + location.path + ":" + location.line),
       ...item.locations.flatMap(location => {
+        const aes = location.dataFlow?.aes;
+        if (aes) return [(["cryptography", "pycryptodome"].includes(aes.provider) ? "  Python AES static evidence at " : "  JS/TS AES static evidence at ") + location.path + ":" + location.line + ":" +
+          location.column + " " + JSON.stringify(aes)];
         const nacl = location.dataFlow?.nacl;
         if (nacl) {
           const site = location.path + ":" + location.line + ":" + location.column;
@@ -389,13 +775,30 @@ async function main() {
       ...item.locations.map(location => "  " + location.path + ":" + location.line + " — " + location.assessmentReason), "",
     ]),
     "Migration actions (declarations are not runtime verification):",
-    ...migrationActions.map(action => "  " + action.id + " " + action.state + " / " + action.evidenceStatus + " / owner " + action.owner),
-    "PQC text signals: " + pqc.length + " files.",
-    ...tlsProbes.map(probe => "TLS " + probe.target.origin + ": baseline " + probe.baseline.outcome + "; hybrid " + probe.hybrid.outcome + "; verified hybrid " + probe.hybrid.verifiedHybridKeyExchange),
-    "Connection references: " + references.length,
-    ...references.map(reference => "  " + reference.source + " -> " + reference.url + " " + reference.path + ":" + reference.line),
+    ...migrationActions.map(action => "  " + action.id + " " + action.state + " / " + action.evidenceStatus + " / owner " + action.owner +
+      (action.evidenceScope ? " / declaration " + action.recordStatus +
+        (action.operatorRecord ? action.recordApplied ? " (applied)" : " (historical only; not applied)" : "") : "")),
+    "Reviews: " + report.summary.staleReviews + " stale, " + report.summary.metadataMatchedReviews + " matching metadata only, " +
+      report.summary.scopeUnknownReviews + " scope unknown.",
+    "PQC text signals: " + disclosedPqc.length + " files.",
+    ...tlsProbes.flatMap(probe => [
+      "TLS " + probe.target.origin + ": baseline " + probe.baseline.outcome + " (" + probe.baseline.reason +
+        "); hybrid " + probe.hybrid.outcome + " (" + probe.hybrid.reason + "); verified hybrid " + isVerifiedHybridProbe(probe),
+      ...(["baseline", "hybrid"] as const).map(mode => {
+        const e = probe[mode];
+        const show = <K extends keyof typeof e.unknownReasons>(field: K) =>
+          e.unknownReasons[field] ? "unknown (" + e.unknownReasons[field] + ")" : String(e[field]);
+        return "  " + mode + ": group " + show("negotiatedGroup") + "; peer handshake signature scheme " +
+          show("peerHandshakeSignatureScheme") + "; leaf public key " + show("leafCertificatePublicKeyType") +
+          "; leaf issuer signature " + show("leafCertificateIssuerSignatureAlgorithm") +
+          "; presented chain length " + show("presentedCertificateChainLength") + "; hostname validation " +
+          show("hostnameValidation") + ". Post-quantum certificate authentication not established.";
+      }),
+    ]),
+    "Connection references: " + disclosedReferences.length,
+    ...disclosedReferences.map(reference => "  " + reference.source + " -> " + reference.url + " " + reference.path + ":" + reference.line),
     ...connectionMap.providerHops.map(hop => "  " + hop.source + " -> " + hop.destination + " " + hop.transport + " (inferred)"),
-    "Python dependency declarations: " + pythonDependencies.declarations.length,
+    "Python dependency declarations: " + reportedDependencies.declarations.length,
     ...(values["python-syntax"] ? ["Python dynamic imports: " + dynamicImports.length,
       ...dynamicImports.map(item => "  " + item.status + " " + item.importer + " " + (item.module || "unknown module") +
         " at " + item.path + ":" + item.line + (item.reason ? " — " + item.reason : ""))] : []),
@@ -411,18 +814,47 @@ async function main() {
     ...(values["python-syntax"] ? ["Python inherited hierarchies: " + inheritedClasses.length,
       ...inheritedClasses.map(item => "  " + item.path + ":" + item.line + " " + item.name + " -> " +
         (item.supported ? item.mro.slice(1).map(base => base.name).join(" -> ") : "unresolved — " + item.reason))] : []),
-    ...pythonDependencies.declarations.map(item => "  " + item.name + " " + item.constraint + " (" + item.kind + ") " + item.manifest + ":" + item.line),
-    ...pythonDependencies.issues.map(item => "  Dependency issue " + item.path + " — " + item.reason),
+    ...reportedDependencies.declarations.map(item => "  " + item.name + " " + item.constraint + " (" + item.kind + ") " + item.manifest + ":" + item.line),
+    ...reportedDependencies.issues.map(item => "  Dependency issue " + item.path + " — " + item.reason),
     "Python runtime: " + (pythonRuntime ? pythonRuntime.snapshot.environmentId + " [" + pythonRuntime.snapshot.origin + "] Python " + pythonRuntime.snapshot.pythonVersion + " / " + pythonRuntime.snapshot.opensslVersion + "; packages " + pythonRuntime.snapshot.packages.length : "unknown"),
     ...(runtimeError ? [runtimeError] : []),
-    ...pqc.map(file => "  " + file.path + "  " + file.signals.join(", ")), "",
+    ...disclosedPqc.map(file => "  " + file.path + "  " + file.signals.join(", ")), "",
     "Coverage details",
-    ...skipped.map(file => "  Skipped " + file.path + " — " + file.reason),
-    ...longLines.map(file => "  Omitted " + file.count + " long lines in " + file.path),
-    ...errors.map(file => "  Error " + file.path + " — " + file.reason), "",
+    ...(jsAesIncomplete ? ["  JS/TS AES coverage is incomplete: " + jsAesCoverageReasons.join(", ") + ". Affected operations may be absent."] : []),
+    ...(pythonFlowIncomplete ? ["  Python control-flow coverage is incomplete: " + pythonCoverageReasons.join(", ") + ". Affected operations may be absent."] : []),
+    ...reportedCoverage.skipped.map(file => "  Skipped " + file.path + " — " + file.reason),
+    ...reportedCoverage.longLines.map(file => "  Omitted " + file.count + " long lines in " + file.path),
+    ...reportedCoverage.errors.map(file => "  Error " + file.path + " — " + file.reason), "",
+    ...(sourceTls ? ["Static TLS configuration (not runtime evidence)",
+      ...Object.entries(sourceTls.coverage).map(([language,scope])=>
+        "  " + language + ": " + scope.mode + ", " + scope.inputs + " candidate inputs" +
+        (scope.reasons.length ? " (" + scope.reasons.join(", ") + ")" : "")),
+      ...(sourceTls.admission ? ["  Admission (counts refer only to enumerated local candidates):",
+        ...(["python","node"] as const).map(language=>{
+          const row=sourceTls.admission![language];
+          return "  " + language + ": " + row.discovered + " discovered; " + row.admitted + " admitted; " +
+            row.parsed + " parsed; " + row.analyzed + " confirmed analyzed; " + row.skipped + " skipped; " +
+            row.failed + " failed; " + row.notParsed + " unconfirmed syntax; " + row.notAnalyzed +
+            " syntax-only or unconfirmed TLS; " + row.unsupported + " unsupported.";
+        }),
+        "  If incomplete, narrow the scan to an intended source root with all required local providers."] : []),
+      ...(sourceTls.projectGraph ? ["  Project graph: admitted local inputs only",
+        ...Object.entries({python:sourceTls.projectGraph.python,node:sourceTls.projectGraph.node}).flatMap(([language,graph])=>
+          graph.reasons.length ? ["  " + language + ": " + graph.reasons.join(", ")] : [])] : []),
+      ...sourceTls.observations.flatMap(row=>[
+        "  file-" + String(row.input).padStart(4,"0") + ":" + row.line + ":" + row.column + " " +
+          row.consumer + " (" + row.role + ", " + row.confidence + ")" +
+          (row.invocation ? " via local call at " +
+            (row.invocation.input ? "file-" + String(row.invocation.input).padStart(4,"0") + ":" : "") +
+            row.invocation.line + ":" + row.invocation.column : ""),
+        "    " + row.settings.map(setting=>setting.name + "=" + setting.value).join(", "),
+        "    " + tlsSourceGuidance(row),
+      ]),
+      "  Provider capability, negotiation, checked identity, certificate attribution and deployment remain unverified.", "",
+    ] : []),
     ...report.limitations, "",
   ];
-  const rendered = values.format === "json" ? JSON.stringify(values.redact ? redactReport(report) : report, null, 2) + "\n" : lines.join("\n");
+  const rendered = values.format === "json" ? JSON.stringify(values.redact ? redactReport(report) : report, null, 2) + "\n" : lines.map(display).join("\n");
   if (actionOutput) {
     const template = actionTemplate(projectIdentity, migrationActions, actions);
     assertContract("actions", template);
@@ -431,7 +863,7 @@ async function main() {
   if (snapshotOutput && pythonRuntime) await writeFile(snapshotOutput, JSON.stringify(pythonRuntime.snapshot, null, 2) + "\n", { flag: "wx" });
   if (reviewOutput) {
     const template = { schemaVersion: "1.0", projectIdentity, records: findings.map(finding => records.get(finding.id) ?? {
-      findingId: finding.id, evidenceHash: finding.evidenceHash, decision: "unreviewed", reviewer: "", reason: "", reviewedAt: null,
+      findingId: finding.id, evidenceHash: finding.evidenceHash, evidenceScope: finding.evidenceScope, decision: "unreviewed", reviewer: "", reason: "", reviewedAt: null,
     }).concat(reviews.records.filter(record => !currentIds.has(record.findingId))) };
     assertContract("reviews", template);
     await writeFile(reviewOutput, JSON.stringify(template, null, 2) + "\n", { flag: "wx" });
@@ -440,7 +872,7 @@ async function main() {
     const temporary = output + "." + process.pid + ".tmp";
     try { await writeFile(temporary, rendered, { flag: "wx" }); await rename(temporary, output); }
     finally { await unlink(temporary).catch(() => {}); }
-    process.stderr.write("Inventory saved to " + output + "\n");
+    process.stderr.write(protectSourceScope ? "Inventory saved.\n" : "Inventory saved to " + display(output) + "\n");
   } else {
     process.stdout.write(rendered);
   }
@@ -450,6 +882,8 @@ async function main() {
   process.exitCode = incomplete ? 2 : thresholdMet ? 1 : 0;
 }
 void main().catch(error => {
-  process.stderr.write("quantumsafe: " + (error instanceof Error ? error.message : String(error)) + "\n");
+  const privateInvocation=process.argv.slice(2).some(arg=>/^--(?:lookup-private-site|lookup-tls-pair|source-tls(?:-project)?)(?:=|$)/.test(arg));
+  process.stderr.write("quantumsafe: " + (privateInvocation ? "Private scan or lookup refused or incomplete." :
+    error instanceof Error ? error.message : String(error)) + "\n");
   process.exitCode = 2;
 });

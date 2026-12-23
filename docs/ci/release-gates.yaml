@@ -1,0 +1,13 @@
+version: 1
+scope: disposable development-only checkout with the scanner's own preinstalled dependencies
+network_required: false
+automatic_trigger: false
+lanes:
+  - os: linux
+    python: ["3.11", "3.12", "3.13", "3.14"]
+    node: ["24"]
+    argv: ["python3", "-I", "-S", "-B", "scripts/run-release-gates.py", "--require-installed-stack", "--scoped-build"]
+  - os: windows
+    python: ["3.11", "3.12", "3.13", "3.14"]
+    node: ["24"]
+    argv: ["py", "-3", "-I", "-S", "-B", "scripts/run-release-gates.py", "--require-installed-stack", "--scoped-build"]

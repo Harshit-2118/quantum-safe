@@ -3,23 +3,30 @@
 import ts from "typescript";
 import {analyzeKdf,type KdfInput} from "./kdf-parameters";
 import type { JavaScriptGraph, ExportTarget, ModuleIssue } from "./javascript-project-graph";
-import { DETECTION_RULES, type Finding } from "./crypto-rules";
-import { classifyNodeApi, isInventoryRule, API_REVIEW_REASON } from "./crypto-api";
+import { AES_API_RULE, SHA384_API_RULE, DETECTION_RULES, type Finding } from "./crypto-rules";
+import { classifyNodeApi, isNodeAdaptableCallback, nodeDigestParameterIndex, isInventoryRule, API_REVIEW_REASON, type CryptoOperation } from "./crypto-api";
+import { AES_EVIDENCE_VERSION, AES_MAX_OBSERVED_BYTES, aesReviewReason, type AesEvidence } from "./aes-evidence";
+import { analyzeWebCryptoAes } from "./javascript-aes-web";
 
+
+export type BoundJavaScriptSourceSite = {ordinal:number;line:number;column:number};
+export type BoundJavaScriptCallerSite = {ordinal:number;callers:{line:number;column:number;path?:string}[]};
 export type JavaScriptFlowSummary = { resolvedCalls: number; unresolvedCalls: number;
   interproceduralCalls: number; skippedCalls: Record<string, number>; limitReached: boolean;
   project?: { hash: string; modules: number; issues: ModuleIssue[]; incomplete: boolean; countersScope: string; aggregate?: {resolvedCalls:number;unresolvedCalls:number;interproceduralCalls:number;skippedCalls:Record<string,number>;limitReached:boolean} } };
-type Trace = { line: number; kind: string; path?: string };
+type Trace = { line: number; kind: string; path?: string; column?: number };
 type Fn = ts.FunctionDeclaration | ts.FunctionExpression | ts.ArrowFunction;
 type Edge = { line: number; functionLine: number; path?: string; functionPath?: string };
 type Frame = { fn: Fn; env: Map<ts.Symbol, Value | undefined>; chain: Edge[]; history: Edge[][];
-  parent?: Frame; rooted:boolean; invalid: boolean; conditional: boolean };
-type Value = { options?: Map<string,(Value|undefined)[]>; kind: "kdf-options" | "integer" | "promisifier" | "namespace" | "callee" | "literal" | "function" | "module"; text: string; evidence: Trace[];
+  parent?: Frame; callerCoordinates?: BoundJavaScriptCallerSite["callers"]; rooted:boolean; invalid: boolean; conditional: boolean };
+type AesMaterial = { source: AesEvidence["keySource"]; bytes?: number; identity?: ts.Node };
+type NodeAesContext = { at: ts.CallExpression; evidence: AesEvidence; key?: AesMaterial; input?: AesMaterial; traces: Trace[] };
+type Value = { adaptedCallback?: boolean; aesContext?: NodeAesContext; options?: Map<string,(Value|undefined)[]>; kind: "aes-cipher" | "kdf-options" | "integer" | "promisifier" | "util-namespace" | "namespace" | "callee" | "literal" | "function" | "module"; text: string; evidence: Trace[];
   fn?: Fn; closure?: Frame; chains?: Edge[][]; conditional?: boolean };
 const APIS = new Set(["pbkdf2","pbkdf2Sync","scrypt","scryptSync","hkdf","hkdfSync","createHash", "createHmac", "hash","generateKeyPair","generateKeyPairSync",
-  "createCipheriv","createDecipheriv","createSign","createVerify","sign","verify"]);
+  "createCipheriv","createDecipheriv","randomBytes","createSign","createVerify","sign","verify"]);
 const HASHES: Record<string, string> = { md5: "MD5", sha1: "SHA-1", "sha-1": "SHA-1", sha224: "SHA-224", "sha-224": "SHA-224",
-  sha256: "SHA-256", "sha-256": "SHA-256", sha512: "SHA-512", "sha-512": "SHA-512", "sha3-224": "SHA3-224",
+  sha256: "SHA-256", "sha-256": "SHA-256", sha384:"SHA-384","sha-384":"SHA-384", sha512: "SHA-512", "sha-512": "SHA-512", "sha3-224": "SHA3-224",
   ripemd160: "RIPEMD-160", "ripemd-160": "RIPEMD-160" };
 const unwrap = (node: ts.Expression): ts.Expression => {
   while (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) ||
@@ -55,7 +62,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
   while (pending.length) {
     const node = pending.pop()!;
     nodes.push(node);
-    if (nodes.length > 50000 * scale) { summary.limitReached = true; skip("node-limit"); return { findings, summary }; }
+    if (nodes.length > 50000 * scale) { summary.limitReached = true; skip("node-limit"); return { findings, summary, boundSourceSites:[] as BoundJavaScriptSourceSite[], boundCallerSites:[] as BoundJavaScriptCallerSite[] }; }
     ts.forEachChild(node, child => { pending.push(child); });
   }
   const writes = new Set<ts.Symbol>();
@@ -81,11 +88,33 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if ((ts.isForInStatement(node) || ts.isForOfStatement(node)) && !ts.isVariableDeclarationList(node.initializer)) noteWrite(node.initializer);
     if (ts.isDeleteExpression(node)) noteWrite(node.expression);
   }
+  const runtimeDeclarations = (binding:ts.Symbol) => (binding.declarations||[]).filter(d=>!ts.isTypeAliasDeclaration(d)&&!ts.isInterfaceDeclaration(d));
+  // TS external import-equals is runtime syntax, not an arbitrary require()
+  // call. A competing value binding/assignment to require is conservatively
+  // unsupported, even if that binding is nested.
+  const requireShadowFiles=new Set<string>();
+  for(const node of nodes) if(ts.isVariableDeclaration(node)||ts.isBindingElement(node)||ts.isParameter(node)||
+    ts.isFunctionDeclaration(node)||ts.isClassDeclaration(node)||ts.isEnumDeclaration(node)||
+    ts.isImportSpecifier(node)||ts.isImportClause(node)||ts.isNamespaceImport(node)||ts.isImportEqualsDeclaration(node)) {
+    const name=node.name;
+    if(name&&ts.isIdentifier(name)&&name.text==="require")requireShadowFiles.add(node.getSourceFile().fileName);
+  }
   const trace = (node: ts.Node, kind: string): Trace => ({ line: node.getSourceFile().getLineAndCharacterOfPosition(node.getStart()).line + 1, kind,
     ...(project ? {path:node.getSourceFile().fileName} : {}) });
   const moduleName = (node: ts.Node) => ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier) &&
     ["crypto", "node:crypto"].includes(node.moduleSpecifier.text);
+  const utilModule = (node: ts.Node) => ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier) &&
+    ["util","node:util"].includes(node.moduleSpecifier.text);
   const importValue = (declaration: ts.Declaration): Value | undefined => {
+    if(ts.isImportEqualsDeclaration(declaration) && !declaration.isTypeOnly &&
+      ts.isSourceFile(declaration.parent) && /\.(?:ts|cts)$/i.test(declaration.getSourceFile().fileName) &&
+      !declaration.getSourceFile().isDeclarationFile && !requireWritten && !requireShadowFiles.has(declaration.getSourceFile().fileName) &&
+      !declaration.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword||m.kind===ts.SyntaxKind.DeclareKeyword) &&
+      ts.isExternalModuleReference(declaration.moduleReference) && declaration.moduleReference.expression &&
+      ts.isStringLiteral(declaration.moduleReference.expression)) {
+      const name=declaration.moduleReference.expression.text;
+      if(["crypto","node:crypto"].includes(name))return {kind:"namespace",text:"node:crypto",evidence:[trace(declaration,"import")]};
+    }
     if (ts.isImportSpecifier(declaration)) {
       const clause = declaration.parent.parent;
       const name = (declaration.propertyName || declaration.name).text;
@@ -102,6 +131,8 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     }
     if (ts.isNamespaceImport(declaration) || ts.isImportClause(declaration)) {
       const clause = ts.isNamespaceImport(declaration) ? declaration.parent : declaration;
+      if (!clause.isTypeOnly && utilModule(clause.parent))
+        return {kind:"util-namespace",text:"node:util",evidence:[trace(declaration,"import")]};
       if (!clause.isTypeOnly && moduleName(clause.parent))
         return { kind: "namespace", text: "node:crypto", evidence: [trace(declaration, "import")] };
       if (!clause.isTypeOnly && project && ts.isStringLiteral(clause.parent.moduleSpecifier)) {
@@ -119,6 +150,131 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         ts.isTryStatement(parent) || ts.isConditionalExpression(parent)) return true;
     }
     return false;
+  };
+  // Bounded TS literal containers. A const assertion (or const enum) is
+  // not a runtime freeze. Require a local, ordered, unexported declaration
+  // and prove every reference is an own literal member read; mutation,
+  // escape, merging, ambient declarations, overlapping type/value identity,
+  // dynamic keys and getters/spreads stay unknown. Never inspect checker
+  // constant values or infer runtime properties from a type annotation.
+  type LiteralContainer = {declaration:ts.Declaration; members:Map<string,{text:string;node:ts.Node}>};
+  const literalContainers=new Map<ts.Symbol,LiteralContainer|null>();
+  const dynamicScopeFiles=new Set<string>();
+  for(const node of nodes){
+    const callee=ts.isCallExpression(node)?unwrap(node.expression):undefined;
+    if(ts.isWithStatement(node)||callee&&ts.isIdentifier(callee)&&callee.text==="eval"&&!symbol(callee)?.declarations?.length)
+      dynamicScopeFiles.add(node.getSourceFile().fileName);
+  }
+  // Ordinary TS enum emission assigns into an object. If the source touches
+  // Object.prototype, inherited setters may intercept those assignments.
+  // Explicit top-level literal object own properties do not use that path.
+  const prototypeTouchedFiles=new Set<string>();
+  for(const node of nodes)if(ts.isPropertyAccessExpression(node)||ts.isElementAccessExpression(node)){
+    const key=ts.isPropertyAccessExpression(node)?node.name.text:
+      node.argumentExpression&&ts.isStringLiteralLike(unwrap(node.argumentExpression))?(unwrap(node.argumentExpression) as ts.StringLiteralLike).text:undefined;
+    if(key!=="prototype")continue;
+    const base=unwrap(node.expression);
+    if(ts.isIdentifier(base)&&base.text==="Object"||
+      ts.isPropertyAccessExpression(base)&&ts.isIdentifier(base.expression)&&base.expression.text==="globalThis"&&base.name.text==="Object"||
+      ts.isElementAccessExpression(base)&&ts.isIdentifier(base.expression)&&base.expression.text==="globalThis"&&base.argumentExpression&&ts.isStringLiteralLike(base.argumentExpression)&&base.argumentExpression.text==="Object")
+      prototypeTouchedFiles.add(node.getSourceFile().fileName);
+  }
+  const literalMutatedBindings=new Set<ts.Symbol>();
+  for(const mutation of mutations){const n=unwrap(mutation);if(ts.isIdentifier(n)){const b=symbol(n);if(b)literalMutatedBindings.add(b);}}
+  const literalMemberName=(name:ts.PropertyName|ts.BindingName):string|undefined=>
+    ts.isIdentifier(name)||ts.isStringLiteral(name)?name.text:undefined;
+  const harmlessWrapper=(parent:ts.Node,child:ts.Node):boolean=>
+    (ts.isParenthesizedExpression(parent)||ts.isAsExpression(parent)||ts.isTypeAssertionExpression(parent)||
+     ts.isNonNullExpression(parent)||ts.isSatisfiesExpression(parent))&&parent.expression===child;
+  const literalAccessKey=(access:ts.Node,base:ts.Node):string|undefined=>{
+    if(ts.isPropertyAccessExpression(access)&&access.expression===base&&!access.questionDotToken)return access.name.text;
+    if(ts.isElementAccessExpression(access)&&access.expression===base&&!access.questionDotToken&&access.argumentExpression){
+      const key=unwrap(access.argumentExpression);if(ts.isStringLiteralLike(key))return key.text;
+    }
+  };
+  const literalContainer=(binding:ts.Symbol):LiteralContainer|undefined=>{
+    if(literalContainers.has(binding))return literalContainers.get(binding)||undefined;
+    if(writes.has(binding)||binding.declarations?.length!==1)return;
+    const declaration=binding.declarations[0],file=declaration.getSourceFile();
+    if(file.isDeclarationFile||!ts.isExternalModule(file)||dynamicScopeFiles.has(file.fileName)||!/\.[cm]?[jt]sx?$/i.test(file.fileName))return;
+    let pairs:{name:ts.PropertyName;value:ts.Expression|undefined}[];
+    let name:ts.Identifier;
+    if(ts.isEnumDeclaration(declaration)){
+      if(!ts.isSourceFile(declaration.parent)||prototypeTouchedFiles.has(file.fileName)||declaration.modifiers?.some(m=>[ts.SyntaxKind.ExportKeyword,ts.SyntaxKind.DefaultKeyword,ts.SyntaxKind.DeclareKeyword].includes(m.kind)))return;
+      name=declaration.name;
+      pairs=declaration.members.map(member=>({name:member.name,value:member.initializer}));
+    }else if(ts.isVariableDeclaration(declaration)&&ts.isIdentifier(declaration.name)&&declaration.initializer&&
+      ts.isVariableDeclarationList(declaration.parent)&&(declaration.parent.flags&ts.NodeFlags.Const)&&
+      ts.isVariableStatement(declaration.parent.parent)&&ts.isSourceFile(declaration.parent.parent.parent)&&
+      !declaration.parent.parent.modifiers?.some(m=>[ts.SyntaxKind.ExportKeyword,ts.SyntaxKind.DefaultKeyword,ts.SyntaxKind.DeclareKeyword].includes(m.kind))){
+      name=declaration.name;
+      let expr:ts.Expression=declaration.initializer,asserted=false;
+      for(let depth=0;depth<20;depth++){
+        if((ts.isAsExpression(expr)||ts.isTypeAssertionExpression(expr))&&ts.isTypeReferenceNode(expr.type)&&
+           ts.isIdentifier(expr.type.typeName)&&expr.type.typeName.text==="const"&&!expr.type.typeArguments?.length)asserted=true;
+        if(ts.isParenthesizedExpression(expr)||ts.isAsExpression(expr)||ts.isTypeAssertionExpression(expr)||ts.isNonNullExpression(expr)||ts.isSatisfiesExpression(expr))expr=expr.expression;
+        else break;
+      }
+      // Only explicit own fields following the last spread can survive
+      // an unknown source. Retain the existing no-escape/no-write audit.
+      let fields: readonly ts.ObjectLiteralElementLike[];
+      if(ts.isObjectLiteralExpression(expr)){
+        let last=-1;
+        expr.properties.forEach((field,i)=>{if(ts.isSpreadAssignment(field))last=i;});
+        if(!asserted && last<0)return;
+        fields=expr.properties.slice(last+1);
+      }else if(ts.isCallExpression(expr)&&objectAssign(expr)&&!objectAssignUnsafe&&
+               expr.arguments.length>=2&&expr.arguments.length<=16&&
+               !expr.arguments.some(ts.isSpreadElement)){
+        const target=expr.arguments[0],tail=expr.arguments[expr.arguments.length-1];
+        if(!ts.isObjectLiteralExpression(target)||target.properties.length||
+           !ts.isObjectLiteralExpression(tail)||prototypeTouchedFiles.has(file.fileName))return;
+        // Only the trailing literal writes are candidates. Don't infer
+        // fields from unknown earlier inputs or a mutated target.
+        if(expr.arguments.slice(1,-1).some(arg=>!ts.isIdentifier(arg)))return;
+        fields=tail.properties;
+      }else return;
+      if(!fields.every(ts.isPropertyAssignment))return;
+      pairs=fields.map(prop=>({name:(prop as ts.PropertyAssignment).name,value:(prop as ts.PropertyAssignment).initializer}));
+    }else return;
+    if(literalContainers.size>=128*scale||pairs.length===0||pairs.length>64)return;
+    literalContainers.set(binding,null); // negative cache until the full lexical audit passes
+    const members=new Map<string,{text:string;node:ts.Node}>();
+    for(const pair of pairs){
+      const key=literalMemberName(pair.name),v=pair.value;
+      if(key===undefined||["__proto__","prototype","constructor"].includes(key)||members.has(key)||!v||!ts.isStringLiteralLike(v)||v.text.length>256)return;
+      members.set(key,{text:v.text,node:v});
+    }
+    if(literalMutatedBindings.has(binding))return;
+    for(const ref of nodes){
+      if(++resolutions>100000*scale){summary.limitReached=true;return;}
+      if(ts.isExportSpecifier(ref)&&checker.getExportSpecifierLocalTargetSymbol(ref)===binding)return;
+      if(!ts.isIdentifier(ref)||symbol(ref)!==binding||ref===name)continue;
+      // Textual declaration order is not execution order across hoisted
+      // functions, closures, classes, or namespace bodies. Do not carry this
+      // local proof into those bodies (a caller may precede initialization).
+      for(let p=ref.parent;p&&!ts.isSourceFile(p);p=p.parent)
+        if(ts.isFunctionLike(p)||ts.isClassDeclaration(p)||ts.isClassExpression(p)||ts.isModuleDeclaration(p))return;
+      let use:ts.Node=ref;
+      while(use.parent&&harmlessWrapper(use.parent,use))use=use.parent;
+      const access=use.parent,key=access&&literalAccessKey(access,use);
+      if(key===undefined||!members.has(key)||ref.getSourceFile()!==file||ref.getStart()<=declaration.getEnd())return;
+      // Defense in depth: the whole-tree mutation scan above recognizes
+      // ordinary assignment/deletion/increment/destructuring targets.
+      const parent=access.parent;
+      if((ts.isBinaryExpression(parent)&&parent.left===access&&parent.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&parent.operatorToken.kind<=ts.SyntaxKind.LastAssignment)||
+         (ts.isPrefixUnaryExpression(parent)||ts.isPostfixUnaryExpression(parent))&&[ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(parent.operator)||
+         ts.isDeleteExpression(parent))return;
+    }
+    const value={declaration,members};literalContainers.set(binding,value);return value;
+  };
+  const resolveLiteralMember=(node:ts.PropertyAccessExpression|ts.ElementAccessExpression):Value|undefined=>{
+    const base=unwrap(node.expression);if(!ts.isIdentifier(base))return;
+    const binding=symbol(base);if(!binding)return;
+    const key=literalAccessKey(node,node.expression);if(key===undefined)return;
+    const container=literalContainer(binding),member=container?.members.get(key);
+    if(!container||!member||container.declaration.getSourceFile()!==node.getSourceFile()||container.declaration.getEnd()>=node.getStart())return;
+    return {kind:"literal",text:member.text,evidence:[trace(member.node,"literal"),trace(container.declaration,"binding"),trace(node,"member")]};
   };
   // KDF-only object resolution: never model arbitrary mutable JavaScript objects.
   const kdfCanonical=(binding:ts.Symbol|undefined):ts.Symbol|undefined=>{
@@ -391,6 +547,32 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       }
     }
   };
+  // Exact built-in Object.assign is admitted only for fresh empty targets and
+  // closed literal sources. Any explicit namespace escape, alias, mutation or
+  // access outside the supported direct spelling invalidates its authority.
+  const objectAssign = (call:ts.CallExpression) => {
+    const member=unwrap(call.expression);
+    if(call.questionDotToken||!ts.isPropertyAccessExpression(member)||member.questionDotToken||member.name.text!=="assign")return false;
+    const base=unwrap(member.expression);
+    return ts.isIdentifier(base)&&base.text==="Object"&&!symbol(base)?.declarations?.length;
+  };
+  const objectAssignUnsafe=nodes.some(part=>{
+    if(ts.isIdentifier(part)&&part.text==="Object"&&!symbol(part)?.declarations?.length){
+      const member=part.parent;
+      return !ts.isPropertyAccessExpression(member)||member.expression!==part||!ts.isCallExpression(member.parent)||
+        member.parent.expression!==member||!objectAssign(member.parent);
+    }
+    if(ts.isIdentifier(part)&&["globalThis","window","self"].includes(part.text)&&!symbol(part)?.declarations?.length){
+      const owner=part.parent;
+      if(ts.isPropertyAccessExpression(owner)&&owner.expression===part)return owner.name.text==="Object";
+      if(ts.isElementAccessExpression(owner)&&owner.expression===part)
+        return !owner.argumentExpression||!ts.isStringLiteralLike(owner.argumentExpression)||owner.argumentExpression.text==="Object";
+      return true;
+    }
+    if(ts.isPropertyAccessExpression(part)&&["__proto__","prototype","constructor"].includes(part.name.text))return true;
+    if(ts.isElementAccessExpression(part)&&part.argumentExpression&&ts.isStringLiteralLike(part.argumentExpression)&&["__proto__","prototype","constructor"].includes(part.argumentExpression.text))return true;
+    return false;
+  });
   const kdfObject = (expression: ts.Expression, call: ts.CallExpression, seen=new Set<ts.Symbol>(), allowed=new Set<ts.Node>(), depth=0, frame?:Frame): Map<string,(Value|undefined)[]> | undefined => {
     if(depth>20){skip("kdf-object-depth");return;}
     const imported=commonOptions.get(expression);
@@ -418,6 +600,23 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       return fields;
     }
     if(ts.isCallExpression(node)){
+      if(objectAssign(node)){
+        if(objectAssignUnsafe||node.arguments.length<2||node.arguments.length>9||node.arguments.some(ts.isSpreadElement))return;
+        const target=unwrap(node.arguments[0]);
+        if(!ts.isObjectLiteralExpression(target)||target.properties.length!==0)return;
+        const fields=new Map<string,(Value|undefined)[]>();
+        for(const arg of node.arguments.slice(1)){
+          const source=unwrap(arg);
+          if(!ts.isObjectLiteralExpression(source))return;
+          const own=kdfObject(source,call,seen,allowed,depth+1,frame);
+          if(!own||[...own.values()].some(values=>values.some(value=>!value||!["integer","literal"].includes(value.kind))))return;
+          for(const [key,values] of own){
+            fields.set(key,values.map(value=>value?{...value,evidence:[...value.evidence,trace(node,"kdf-object-assign")].slice(-16)}:undefined));
+          }
+          if(fields.size>64)return;
+        }
+        return fields;
+      }
       const captured=resolve(node,depth+1,frame);
       if(captured?.kind!=="kdf-options"||!captured.options)return;
       return new Map([...captured.options].map(([key,values])=>[key,values.map(value=>value?{...value,
@@ -466,6 +665,13 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
   const resolveTarget = (target: ExportTarget | undefined, depth=0): Value | undefined => {
     if(!target || moduleObjectsUnsafe) return;
     if(++resolutions > 100000*scale || depth>20) {summary.limitReached=true;return;}
+    if(target.provider && target.providerName && target.node) {
+      if(target.provider==="node:crypto"&&APIS.has(target.providerName))
+        return {kind:"callee",text:target.providerName,evidence:[trace(target.node,"provider-re-export")]};
+      if(target.provider==="node:util"&&target.providerName==="promisify")
+        return {kind:"promisifier",text:"node:util.promisify",evidence:[trace(target.node,"provider-re-export")]};
+      return;
+    }
     if(target.module) return {kind:"module",text:target.module,evidence:[]};
     if(target.binding) {
       if(writes.has(target.binding) || target.binding.declarations?.length!==1) return;
@@ -502,24 +708,45 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "require" &&
       !/\.(?:mjs|mts)$/i.test(node.getSourceFile().fileName) &&
       !symbol(node.expression)?.declarations?.length && !requireWritten && node.arguments.length === 1 && ts.isStringLiteral(node.arguments[0]) &&
-      ["crypto", "node:crypto"].includes(node.arguments[0].text))
-      return { kind: "namespace", text: "node:crypto", evidence: [trace(node, "require")] };
+      ["crypto", "node:crypto","util","node:util"].includes(node.arguments[0].text)) {
+      const util=["util","node:util"].includes(node.arguments[0].text);
+      return {kind:util?"util-namespace":"namespace",text:util?"node:util":"node:crypto",evidence:[trace(node,"require")]};
+    }
+    if(project && ts.isCallExpression(node) && ts.isIdentifier(node.expression)&&node.expression.text==="require"&&
+       /\.(?:cjs|cts)$/.test(node.getSourceFile().fileName)&&!node.questionDotToken&&!requireWritten&&
+       !symbol(node.expression)?.declarations?.length&&node.arguments.length===1&&ts.isStringLiteral(node.arguments[0])) {
+      const target=project.resolve(node.getSourceFile().fileName,node.arguments[0].text);
+      if(target&&project.commonJs(target)&&!moduleObjectsUnsafe)
+        return {kind:"module",text:target,evidence:[trace(node,"commonjs-module-import")]};
+    }
+    if(project&&ts.isAwaitExpression(node)&&!moduleObjectsUnsafe){
+      const request=node.expression;
+      if(ts.isCallExpression(request)&&request.expression.kind===ts.SyntaxKind.ImportKeyword&&
+         request.arguments.length===1&&ts.isStringLiteral(request.arguments[0])&&
+         request.arguments[0].text==="node:crypto"&&!request.questionDotToken)
+        return {kind:"namespace",text:"node:crypto",evidence:[trace(node,"awaited-literal-import")]};
+      const target=project.awaitedImport(node);
+      if(target)return {kind:"module",text:target,evidence:[trace(node,"awaited-literal-import")]};
+    }
     if (ts.isFunctionExpression(node) || ts.isArrowFunction(node))
       return { kind: "function", text: "local-function", fn: node, closure: frame, evidence: [trace(node, "function")] };
     if (ts.isCallExpression(node)) {
       const wrapper = resolve(node.expression,depth+1,frame);
       if(wrapper?.kind === "promisifier" && node.arguments.length===1 && !node.questionDotToken) {
         const callback = resolve(node.arguments[0],depth+1,frame);
-        if(callback?.kind === "callee" && callback.text === "generateKeyPair" && !promisifyUnsafe)
-          return {...callback,evidence:[...callback.evidence,...wrapper.evidence,trace(node,"node-util-promisify")].slice(-16)};
+        if(callback?.kind === "callee" && isNodeAdaptableCallback(callback.text) && !callback.adaptedCallback && !promisifyUnsafe)
+          return {...callback,adaptedCallback:true,evidence:[...callback.evidence,...wrapper.evidence,trace(node,"node-util-promisify")].slice(-16)};
       }
       return flowEnabled ? evaluateCall(node, frame) : undefined;
     }
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+      const literalMember=resolveLiteralMember(node);if(literalMember)return literalMember;
       const base = resolve(node.expression, depth + 1, frame);
       const key = ts.isElementAccessExpression(node) && node.argumentExpression ? resolve(node.argumentExpression, depth + 1, frame) : undefined;
       const property = ts.isPropertyAccessExpression(node) ? node.name.text :
         key?.kind === "literal" ? key.text : undefined;
+      if (base?.kind === "util-namespace" && property==="promisify" && !node.questionDotToken)
+        return {kind:"promisifier",text:"node:util.promisify",evidence:[...base.evidence,trace(node,"member")]};
       if (base?.kind === "namespace" && property && APIS.has(property))
         return { kind: "callee", text: property, evidence: [...base.evidence, trace(node, "member")], chains: base.chains, conditional: base.conditional };
       if(base?.kind === "module" && property && project) {
@@ -532,7 +759,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if (!binding || writes.has(binding)) return;
     for (let context = frame; context; context = context.parent)
       if (context.env.has(binding)) return context.env.get(binding);
-    const declarations = binding.declarations || [];
+    const declarations = runtimeDeclarations(binding);
     if (declarations.length !== 1) return;
     for (const declaration of declarations) {
       const imported = importValue(declaration);
@@ -551,6 +778,8 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         const variable = declaration.parent.parent;
         const base = variable.initializer && resolve(variable.initializer, depth + 1, frame);
         const key = declaration.propertyName || declaration.name;
+        if (base?.kind === "util-namespace" && (ts.isIdentifier(key)||ts.isStringLiteral(key)) && key.text==="promisify")
+          value={kind:"promisifier",text:"node:util.promisify",evidence:base.evidence};
         if (base?.kind === "namespace" && (ts.isIdentifier(key) || ts.isStringLiteral(key)) && APIS.has(key.text))
           value = { kind: "callee", text: key.text, evidence: base.evidence, chains: base.chains, conditional: base.conditional };
         if(base?.kind === "module" && (ts.isIdentifier(key)||ts.isStringLiteral(key)) && project)
@@ -561,7 +790,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
   };
   // A potentially mutated/escaped provider invalidates provider evidence for the
   // entire file, including captured aliases. Pattern findings remain available.
-  const namespaceBinding = (binding: ts.Symbol | undefined, seen: Set<ts.Symbol>, depth: number, kind: "namespace" | "module" = "namespace"): boolean => {
+  const namespaceBinding = (binding: ts.Symbol | undefined, seen: Set<ts.Symbol>, depth: number, kind: "namespace" | "module" | "util-namespace" = "namespace"): boolean => {
     if (!binding || seen.has(binding)) return false;
     if (++resolutions > 100000 * scale || depth > 20) { summary.limitReached = true; return false; }
     const next = new Set(seen).add(binding);
@@ -570,7 +799,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         Boolean(declaration.initializer && mayNamespace(declaration.initializer, next, depth + 1,kind)))) ||
       (possible.get(binding) || []).some(candidate => mayNamespace(candidate, next, depth + 1,kind));
   };
-  const mayNamespace = (expression: ts.Expression, seen = new Set<ts.Symbol>(), depth = 0, kind: "namespace" | "module" = "namespace"): boolean => {
+  const mayNamespace = (expression: ts.Expression, seen = new Set<ts.Symbol>(), depth = 0, kind: "namespace" | "module" | "util-namespace" = "namespace"): boolean => {
     if (++resolutions > 100000 * scale || depth > 20) { summary.limitReached = true; return false; }
     const node = unwrap(expression);
     if (ts.isIdentifier(node)) return namespaceBinding(symbol(node), seen, depth,kind);
@@ -578,11 +807,12 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if (ts.isBinaryExpression(node) && [ts.SyntaxKind.BarBarToken, ts.SyntaxKind.AmpersandAmpersandToken,
       ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.CommaToken].includes(node.operatorToken.kind))
       return mayNamespace(node.left, seen, depth + 1,kind) || mayNamespace(node.right, seen, depth + 1,kind);
-    return (ts.isCallExpression(node) || ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) && resolve(node)?.kind === kind;
+    return (ts.isCallExpression(node) || ts.isAwaitExpression(node) || ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) && resolve(node)?.kind === kind;
   };
   let providerTainted = false;
   const markEscape = (node: ts.Expression) => {
     if(mayNamespace(node)) providerTainted=true;
+    if(mayNamespace(node,new Set(),0,"util-namespace")) promisifyUnsafe=true;
     if(project && mayNamespace(node,new Set(),0,"module")) moduleObjectsUnsafe=true;
   };
   if (nodes.some(node => ts.isWithStatement(node) || (ts.isCallExpression(node) && ts.isIdentifier(node.expression) &&
@@ -604,7 +834,15 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if (ts.isVariableStatement(node) && node.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword))
       for (const declaration of node.declarationList.declarations)
         if (declaration.initializer) markEscape(declaration.initializer);
-    if (ts.isExportSpecifier(node) && namespaceBinding(checker.getExportSpecifierLocalTargetSymbol(node), new Set(), 0)) providerTainted = true;
+    if(ts.isExportSpecifier(node)){
+      const binding=checker.getExportSpecifierLocalTargetSymbol(node);
+      if(namespaceBinding(binding,new Set(),0))providerTainted=true;
+      // The experimental awaited namespace may leave the reviewed authority
+      // through a named runtime export, including aliases. Do not grant
+      // definite downstream provider resolution from such a namespace.
+      if(project?.experimentalAwaitedLiteralImport&&!node.isTypeOnly&&!node.parent.parent.isTypeOnly&&
+         namespaceBinding(binding,new Set(),0,"module"))moduleObjectsUnsafe=true;
+    }
     if (ts.isExportAssignment(node)) markEscape(node.expression);
     if (ts.isArrowFunction(node) && !ts.isBlock(node.body)) markEscape(node.body);
   }
@@ -612,20 +850,75 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     providerTainted=true;
     project.issues.push({path:source.fileName,module:"<project>",reason:"module-namespace-mutation-or-escape"});
   }
-  // A custom promisifier or escaped callback can change wrapper semantics.
-  for(const receiver of mutations) {
-    const value=resolve(receiver);
-    if(value?.kind === "callee" && value.text === "generateKeyPair") promisifyUnsafe=true;
-  }
-  for(const node of nodes) if(ts.isCallExpression(node)) {
-    for(const arg of node.arguments) {
-      const value=resolve(arg);
-      if(value?.kind === "callee" && value.text === "generateKeyPair" && resolve(node.expression)?.kind!=="promisifier") promisifyUnsafe=true;
+  // A callback or promisifier whose identity can escape/mutate invalidates
+  // adaptation, not unrelated direct signing/hash operations. Chase possible
+  // aliases conservatively even when the immediate binding has been written.
+  const mayAdaptationPart = (expression: ts.Expression, seen=new Set<ts.Symbol>(), depth=0):boolean => {
+    if (++resolutions > 100000*scale || depth>20) {summary.limitReached=true;return false;}
+    const node=unwrap(expression), value=resolve(node);
+    if(value?.kind==="promisifier" || value?.kind==="callee"&&isNodeAdaptableCallback(value.text))return true;
+    if(ts.isIdentifier(node)) {
+      const binding=symbol(node); if(!binding||seen.has(binding))return false;
+      const next=new Set(seen).add(binding);
+      return (binding.declarations||[]).some(decl=>{
+        const imported=importValue(decl);
+        if(imported?.kind==="promisifier"||imported?.kind==="callee"&&isNodeAdaptableCallback(imported.text))return true;
+        if(ts.isVariableDeclaration(decl)&&decl.initializer)return mayAdaptationPart(decl.initializer,next,depth+1);
+        return false;
+      })||(possible.get(binding)||[]).some(candidate=>mayAdaptationPart(candidate,next,depth+1));
     }
+    if(ts.isConditionalExpression(node))return mayAdaptationPart(node.whenTrue,seen,depth+1)||mayAdaptationPart(node.whenFalse,seen,depth+1);
+    if(ts.isBinaryExpression(node)&&[ts.SyntaxKind.BarBarToken,ts.SyntaxKind.AmpersandAmpersandToken,
+       ts.SyntaxKind.QuestionQuestionToken,ts.SyntaxKind.CommaToken].includes(node.operatorToken.kind))
+      return mayAdaptationPart(node.left,seen,depth+1)||mayAdaptationPart(node.right,seen,depth+1);
+    return false;
+  };
+  for(const receiver of mutations) if(mayAdaptationPart(receiver)) promisifyUnsafe=true;
+  for(const part of nodes) {
+    if(ts.isCallExpression(part)) for(const arg of part.arguments) {
+      // Only the one exact provider-backed adaptation accepts the callback.
+      const target=resolve(part.expression), value=resolve(arg);
+      const exact=part.arguments.length===1&&!part.questionDotToken&&target?.kind==="promisifier"&&
+        value?.kind==="callee"&&isNodeAdaptableCallback(value.text)&&!value.adaptedCallback;
+      if(!exact&&mayAdaptationPart(arg))promisifyUnsafe=true;
+    }
+    if((ts.isReturnStatement(part)&&part.expression)||ts.isPropertyAssignment(part)||ts.isShorthandPropertyAssignment(part)){
+      const value=ts.isReturnStatement(part)?part.expression!:ts.isPropertyAssignment(part)?part.initializer:part.name;
+      if(mayAdaptationPart(value))promisifyUnsafe=true;
+    }
+    if(ts.isArrayLiteralExpression(part))for(const element of part.elements)if(mayAdaptationPart(element))promisifyUnsafe=true;
+    if(ts.isSpreadElement(part)&&mayAdaptationPart(part.expression))promisifyUnsafe=true;
+    if(ts.isBinaryExpression(part)&&part.operatorToken.kind===ts.SyntaxKind.EqualsToken&&
+       !ts.isIdentifier(unwrap(part.left))&&mayAdaptationPart(part.right))promisifyUnsafe=true;
+    if(ts.isArrowFunction(part)&&!ts.isBlock(part.body)&&mayAdaptationPart(part.body))promisifyUnsafe=true;
   }
   const result = findings.map(finding => ({ ...finding }));
+  // References are for bounded escape checks only, never serialized.
+  const aesRefs = new Map<ts.Symbol, ts.Identifier[]>();
+  for (const node of nodes) {
+    if (!ts.isIdentifier(node)) continue;
+    const binding = symbol(node);
+    if (!binding) continue;
+    const refs = aesRefs.get(binding);
+    if (refs) refs.push(node);
+    else aesRefs.set(binding, [node]);
+  }
   const active: Frame[] = [];
   const resolvedSites = new Set<string>();
+  const rowsBySite=new Map<ts.CallExpression,Map<string,Finding>>();
+  const boundAnchors=new Map<Finding,ts.Node>();
+  const boundCallers=new Map<Finding,BoundJavaScriptCallerSite["callers"]>();
+  const rawClaimed=new Set<Finding>();
+  const unresolvedCallerSites=new Set<ts.CallExpression>();
+  const qualifyCallerRows=(node:ts.CallExpression) => {
+    const siteRows=rowsBySite.get(node);
+    if(!siteRows||siteRows.size<=1&&!unresolvedCallerSites.has(node))return;
+    for(const row of siteRows.values())if(row.dataFlow){
+      row.dataFlow.conditional=true;
+      row.assessment="inventory-only";
+      row.assessmentReason="Multiple or unresolved caller alternatives reach this source call. Each row describes only its bounded caller context; no single algorithm is established for all callers.";
+    }
+  };
   const kdfCallerContexts=new Map<string,boolean>();
   const bodyCalls = new Map<Fn, ts.CallExpression[]>();
   let expansions = 0;
@@ -642,7 +935,8 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
   };
   const invoke = (node: ts.CallExpression, value: Value, caller?: Frame): Value | undefined => {
     const fn = value.fn!;
-    if (!fn.body || fn.modifiers?.some(m => m.kind === ts.SyntaxKind.AsyncKeyword) ||
+    const asyncHelper=Boolean(fn.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword));
+    if (!fn.body ||
       ('asteriskToken' in fn && fn.asteriskToken) || fn.parameters.some(p => !ts.isIdentifier(p.name) || p.dotDotDotToken || writes.has(symbol(p.name)!))) {
       skip('unsupported-helper-signature'); return;
     }
@@ -676,6 +970,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     const context: Frame = { fn, env: new Map(), parent: value.closure, rooted:caller?caller.rooted:!unboundParameter, invalid: false,
       conditional: Boolean(caller?.conditional || value.conditional || conditionalCall(node)),
       history: chains([...(caller?.history || []), ...(value.chains || [])]),
+      callerCoordinates:[...(caller?.callerCoordinates||[]),{line:trace(node,"caller-invocation").line,column:node.getSourceFile().getLineAndCharacterOfPosition(node.getStart()).character+1,...(project?{path:node.getSourceFile().fileName}:{})}],
       chain: [...(caller?.chain || []), { line: trace(node, 'call').line, functionLine: trace(fn, 'function').line,
         ...(project ? {path:node.getSourceFile().fileName,functionPath:fn.getSourceFile().fileName} : {}) }] };
     fn.parameters.forEach(parameter => { context.env.set(symbol(parameter.name)!, undefined); });
@@ -691,6 +986,10 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       // Statements after a top-level return are not part of a helper expansion.
       const returned = ts.isBlock(fn.body) ? fn.body.statements.find(ts.isReturnStatement) : undefined;
       for (const call of calls) if (!returned || call.getStart() < returned.end) evaluateCall(call, context);
+      // The bounded body has no internal awaiting/receiver-dependent constructs.
+      // Record source operations for this known invocation, but the async
+      // function's return is a Promise, never a raw resolved callable/value.
+      if(asyncHelper)return;
       const expression = ts.isBlock(fn.body) ? returned?.expression : fn.body;
       let result = expression && resolve(expression, 0, context);
       if(!result&&expression&&safeKdfFactory(fn)){
@@ -717,14 +1016,311 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     try { return evaluateCallBody(node, frame); }
     finally { evaluationDepth--;accountingFile=previousFile; }
   };
+  const aesRows = new Map<ts.CallExpression, Finding>();
+  const conflictedAesSites = new Set<ts.CallExpression>();
+  const aesTrace = (node: ts.Node, kind: string): Trace & { column: number } => ({
+    ...trace(node, kind), column: node.getSourceFile().getLineAndCharacterOfPosition(node.getStart()).character + 1,
+  });
+  const payloadContexts = new Map<ts.CallExpression, NodeAesContext>();
+  const tagContexts = new Map<ts.CallExpression, NodeAesContext>();
+  const finalContexts = new Map<ts.CallExpression, NodeAesContext>();
+  const nodeMethods = new Set(["update", "final", "setAAD", "getAuthTag", "setAuthTag"]);
+  const emitAes = (node: ts.CallExpression, callee: string, operation: CryptoOperation,
+    aes: AesEvidence, conditional: boolean, extraTraces: Trace[] = []) => {
+    if (conflictedAesSites.has(node)) return;
+    const file = node.getSourceFile();
+    const expression = unwrap(node.expression);
+    const site = ts.isPropertyAccessExpression(expression) ? expression.name : expression;
+    const location = file.getLineAndCharacterOfPosition(site.getStart(file));
+    const rule = aes.mode === "GCM" ? { ...AES_API_RULE, name: "AES-GCM" } : AES_API_RULE;
+    const existing = aesRows.get(node);
+    if (existing?.dataFlow) {
+      if (existing.dataFlow.resolvedCallee !== callee || existing.dataFlow.operation !== operation ||
+          JSON.stringify(existing.dataFlow.aes) !== JSON.stringify(aes)) {
+        // The same helper location had incompatible contexts. Remove the
+        // ambiguous semantic row and do not promote it again on later visits.
+        conflictedAesSites.add(node);
+        aesRows.delete(node);
+        const index = result.indexOf(existing);
+        if (index >= 0) result.splice(index, 1);
+        if (resolvedSites.delete(file.fileName + ":" + node.pos + ":aes")) {
+          const entry = perFile.get(file.fileName);
+          if (entry) entry.resolvedCalls--;
+          summary.resolvedCalls = resolvedSites.size;
+        }
+        skip("aes-conflicting-contexts");
+      } else if (conditional) {
+        existing.dataFlow.conditional = true;
+      }
+      return;
+    }
+    const finding: Finding = {
+      id: `js-aes-${location.line}-${location.character}-${operation}`, file: file.fileName,
+      line: location.line + 1, column: location.character + 1, matchedText: callee, rule,
+      sourceContext: { kind: "resolved-call", analyzerVersion, parserVersion: ts.version },
+      assessment: aes.reasons.length ? "needs-review" : "inventory-only", assessmentReason: aesReviewReason(aes),
+      explanation: "Bound AES source observation. Runtime operation and protection are not verified.",
+      dataFlow: { algorithm: rule.name, resolvedCallee: callee, operation, aes,
+        algorithmStatus: "known-family", keySizeStatus: "unverified",
+        evidence: [...extraTraces, trace(site, aes.role === "configuration" ? "aes-configuration" : "aes-operation")].slice(-7),
+        conditional, method: "bounded-javascript-static-bindings" },
+    };
+    aesRows.set(node, finding);
+    // Keep the displayed member coordinate, but align analysis with other call expressions.
+    boundAnchors.set(finding,node);
+    result.push(finding);
+    const entry = perFile.get(file.fileName);
+    if (entry) entry.resolvedCalls++;
+    resolvedSites.add(file.fileName + ":" + node.pos + ":aes");
+    summary.resolvedCalls = resolvedSites.size;
+    // A key-size token inside a bound AES constructor is not separate security evidence.
+    for (const textFinding of findings) {
+      if (textFinding.file !== file.fileName || !["AES-128", "AES-192"].includes(textFinding.rule.name)) continue;
+      const offset = file.getPositionOfLineAndCharacter(textFinding.line - 1, (textFinding.column ?? 1) - 1);
+      if (offset >= node.getStart(file) && offset < node.end) {
+        const copy = result.find(item => item.id === textFinding.id && item.file === textFinding.file);
+        if (copy) { copy.assessment = "inventory-only"; copy.assessmentReason = API_REVIEW_REASON; }
+      }
+    }
+  };
+  const safeAesBinding = (binding: ts.Symbol, receiver: boolean, seen = new Set<ts.Symbol>(), budget = { visits: 0 }): boolean => {
+    if (++budget.visits > 1024 || seen.has(binding) || seen.size >= 12 || writes.has(binding)) return false;
+    seen.add(binding);
+    const refs = aesRefs.get(binding) ?? [];
+    if (refs.length > 128) return false;
+    return refs.every(ref => {
+      const parent = ref.parent;
+      if ((ts.isVariableDeclaration(parent) || ts.isParameter(parent)) && parent.name === ref) return true;
+      if (ts.isVariableDeclaration(parent) && parent.initializer === ref && ts.isIdentifier(parent.name)) {
+        const alias = symbol(parent.name);
+        return alias !== undefined && safeAesBinding(alias, receiver, new Set(seen), budget);
+      }
+      if (receiver && ts.isPropertyAccessExpression(parent) && parent.expression === ref &&
+          nodeMethods.has(parent.name.text) && ts.isCallExpression(parent.parent) && parent.parent.expression === parent &&
+          !parent.questionDotToken && !parent.parent.questionDotToken) return true;
+      if (!receiver && ts.isCallExpression(parent)) {
+        const provider = resolve(parent.expression);
+        return provider?.kind === "callee" && ["createCipheriv", "createDecipheriv"].includes(provider.text) &&
+          (parent.arguments[1] === ref || parent.arguments[2] === ref);
+      }
+      return false;
+    });
+  };
+  const nodeAesMaterial = (expression: ts.Expression | undefined, frame?: Frame, depth = 0): AesMaterial => {
+    if (!expression || depth >= 10) return { source: "unknown" };
+    const node = unwrap(expression);
+    if (ts.isIdentifier(node)) {
+      const binding = symbol(node);
+      // Existing frames prove local helper arguments only where the caller has
+      // a bound value. Never serialize the value itself.
+      if (binding) for (let scope = frame; scope; scope = scope.parent) {
+        if (!scope.env.has(binding)) continue;
+        const argument = scope.env.get(binding);
+        if (argument?.kind !== "literal") break;
+        const size = Buffer.byteLength(argument.text);
+        return { source: "literal", ...(size <= AES_MAX_OBSERVED_BYTES ? { bytes: size } : {}) };
+      }
+      const declaration = binding?.declarations?.length === 1 && binding.declarations[0];
+      if (!binding || !declaration || !ts.isVariableDeclaration(declaration) || !declaration.initializer ||
+          conditionalDeclaration(declaration) || declaration.getStart() >= node.getStart() ||
+          !safeAesBinding(binding, false)) return { source: "unknown" };
+      return nodeAesMaterial(declaration.initializer, frame, depth + 1);
+    }
+    const length = (size: number): number | undefined => Number.isSafeInteger(size) && size >= 0 &&
+      size <= AES_MAX_OBSERVED_BYTES ? size : undefined;
+    if (ts.isStringLiteralLike(node)) return { source: "literal", bytes: length(Buffer.byteLength(node.text)), identity: node };
+    if (ts.isCallExpression(node) && !node.questionDotToken && !node.arguments.some(ts.isSpreadElement)) {
+      const provider = resolve(node.expression, 0, frame);
+      if (provider?.kind === "callee" && provider.text === "randomBytes" && node.arguments.length === 1) {
+        const size = resolve(node.arguments[0], 0, frame);
+        return { source: "random", bytes: size?.kind === "integer" ? length(Number(size.text)) : undefined, identity: node };
+      }
+      const member = node.expression;
+      if (ts.isPropertyAccessExpression(member) && ts.isIdentifier(member.expression) &&
+          member.expression.text === "Buffer" && !symbol(member.expression)?.declarations?.length &&
+          !aesBufferWritten) {
+        const first = node.arguments[0];
+        if (member.name.text === "from" && node.arguments.length === 1 && first && ts.isStringLiteralLike(first)) {
+          return { source: "literal", bytes: length(Buffer.byteLength(first.text)), identity: node };
+        }
+        if (member.name.text === "from" && node.arguments.length === 1 && first && ts.isArrayLiteralExpression(first) &&
+            first.elements.length <= AES_MAX_OBSERVED_BYTES &&
+            first.elements.every(value => ts.isNumericLiteral(value) && Number.isInteger(Number(value.text)) && Number(value.text) >= 0 && Number(value.text) <= 255)) {
+          return { source: "literal", bytes: first.elements.length, identity: node };
+        }
+        if (member.name.text === "alloc" && node.arguments.length === 1 && first && ts.isNumericLiteral(first)) {
+          return { source: "literal", bytes: length(Number(first.text)), identity: node };
+        }
+      }
+    }
+    if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "Uint8Array" &&
+        !symbol(node.expression)?.declarations?.length && !aesUint8Written && node.arguments?.length === 1) {
+      const first = node.arguments[0];
+      if (ts.isArrayLiteralExpression(first) && first.elements.length <= AES_MAX_OBSERVED_BYTES &&
+          first.elements.every(value => ts.isNumericLiteral(value) && Number.isInteger(Number(value.text)) && Number(value.text) >= 0 && Number(value.text) <= 255)) {
+        return { source: "literal", bytes: first.elements.length, identity: node };
+      }
+      if (ts.isNumericLiteral(first)) return { source: "literal", bytes: length(Number(first.text)), identity: node };
+    }
+    return { source: "unknown" };
+  };
+  const globalMutated = (name: string) => mutations.some(receiver => {
+    let node = unwrap(receiver);
+    while (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) node = unwrap(node.expression);
+    return ts.isIdentifier(node) && node.text === name && !symbol(node)?.declarations?.length;
+  }) || nodes.some(node => {
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+        node.operatorToken.kind <= ts.SyntaxKind.LastAssignment && ts.isPropertyAccessExpression(node.left) &&
+        node.left.name.text === name && ts.isIdentifier(node.left.expression) && node.left.expression.text === "globalThis" &&
+        !symbol(node.left.expression)?.declarations?.length) return true;
+    if (!ts.isIdentifier(node) || node.text !== name || symbol(node)?.declarations?.length) return false;
+    const parent = node.parent;
+    // An unknown consumer can change the builtin before the material is used.
+    return !(ts.isPropertyAccessExpression(parent) && parent.expression === node &&
+      ts.isCallExpression(parent.parent) && parent.parent.expression === parent &&
+      (parent.name.text === "from" || parent.name.text === "alloc")) &&
+      !(ts.isNewExpression(parent) && parent.expression === node && name === "Uint8Array");
+  });
+  const aesBufferWritten = globalMutated("Buffer"), aesUint8Written = globalMutated("Uint8Array");
+  const blockStatement = (node: ts.Node) => {
+    let current = node;
+    while (!ts.isStatement(current) && current.parent) current = current.parent;
+    return ts.isStatement(current) && (ts.isBlock(current.parent) || ts.isSourceFile(current.parent))
+      ? { block: current.parent, at: current.getStart() } : undefined;
+  };
+  const nodeAesPair = (ctx: NodeAesContext): boolean => {
+    if (!ctx.key?.identity || !ctx.input?.identity || ctx.evidence.direction !== "encrypt" ||
+        ctx.key.bytes === undefined || ctx.key.bytes * 8 !== ctx.evidence.configuredKeyBits || ctx.input.bytes === undefined ||
+        (ctx.evidence.mode === "GCM" ? ctx.input.bytes === 0
+          : !["CBC", "CTR"].includes(ctx.evidence.mode) || ctx.input.bytes !== 16) ||
+        conditionalCall(ctx.at)) return false;
+    const scope = blockStatement(ctx.at);
+    if (!scope) return false;
+    for (const other of payloadContexts.values()) {
+      if (other.at === ctx.at || other.evidence.mode !== ctx.evidence.mode || other.evidence.direction !== "encrypt" ||
+          other.evidence.configuredKeyBits !== ctx.evidence.configuredKeyBits || other.key?.identity !== ctx.key.identity ||
+          other.input?.identity !== ctx.input.identity || conditionalCall(other.at)) continue;
+      const previous = blockStatement(other.at);
+      if (previous?.block === scope.block && previous.at !== scope.at) return true;
+    }
+    return false;
+  };
+  const recordNodeConstruction = (node: ts.CallExpression, callee: Value, arg: Value | undefined, frame?: Frame): Value | undefined => {
+    if (node.questionDotToken || arg?.kind !== "literal") return;
+    const algorithm = /^aes-(128|192|256)-([a-z0-9-]+)$/i.exec(arg.text);
+    if (!algorithm) return;
+    const modeName = algorithm[2].toUpperCase();
+    const mode = modeName === "ECB" || modeName === "CBC" || modeName === "CTR" || modeName === "GCM" ? modeName : "unsupported";
+    const direction = callee.text === "createCipheriv" ? "encrypt" : "decrypt";
+    if (node.arguments.length < 3 || node.arguments.length > 4 || node.arguments.some(ts.isSpreadElement)) {
+      skip("aes-unsupported-constructor-arguments");
+      return;
+    }
+    const key = nodeAesMaterial(node.arguments[1], frame), input = nodeAesMaterial(node.arguments[2], frame);
+    const tag = mode === "GCM" && node.arguments[3] ? kdfObject(node.arguments[3], node, new Set(), new Set(), 0, frame)?.get("authTagLength") : undefined;
+    const candidateTagBytes = tag?.length === 1 && tag[0]?.kind === "integer" ? Number(tag[0].text) : undefined;
+    const tagBytes = candidateTagBytes !== undefined && candidateTagBytes >= 0 && candidateTagBytes <= AES_MAX_OBSERVED_BYTES
+      ? candidateTagBytes : undefined;
+    const use = mode === "GCM" ? "nonce" : mode === "CBC" ? "iv" : mode === "CTR" ? "counter" : "none";
+    const inputNode = unwrap(node.arguments[2]);
+    const nullish = inputNode.kind === ts.SyntaxKind.NullKeyword ||
+      (ts.isIdentifier(inputNode) && inputNode.text === "undefined" && !symbol(inputNode)?.declarations?.length) ||
+      ts.isVoidExpression(inputNode);
+    const argumentStatus = nullish ? "omitted" as const :
+      input.bytes !== undefined && (use === "nonce" ? input.bytes > 0 : input.bytes === 16)
+        ? "supplied" as const : "unknown" as const;
+    const evidence: AesEvidence = {
+      version: AES_EVIDENCE_VERSION, provider: "node-crypto", role: "configuration", direction, mode,
+      configuredKeyBits: Number(algorithm[1]), keySource: key.source,
+      ivSource: use === "iv" ? input.source : "not-applicable", nonceSource: use === "nonce" ? input.source : "not-applicable",
+      counterSource: use === "counter" ? input.source : "not-applicable",
+      authentication: mode === "GCM" || mode === "unsupported" ? "unknown" : "not-applicable",
+      tagFormat: mode === "GCM" ? "separate" : mode === "unsupported" ? "unknown" : "not-applicable",
+      reasons: [...(mode === "ECB" || mode === "unsupported" ? ["mode-review" as const] : []),
+        ...(key.source === "literal" ? ["literal-key" as const] : []), ...(use === "iv" || use === "counter" ||
+          (use === "nonce" && (nullish || input.bytes === 0 || ["literal", "deterministic", "non-crypto-random"].includes(input.source)))
+          ? ["input-handling" as const] : []),
+        ...(mode === "GCM" && tagBytes !== undefined && tagBytes !== 16 ? ["authentication-review" as const] : [])],
+      ...(key.bytes !== undefined ? { keyBytes: key.bytes } : {}),
+      ...(use === "iv" && input.bytes !== undefined ? { ivBytes: input.bytes } : {}),
+      ...(use === "nonce" && input.bytes !== undefined ? { nonceBytes: input.bytes } : {}),
+      ...(use === "iv" ? { ivArgument: argumentStatus } : {}),
+      ...(use === "nonce" ? { nonceArgument: argumentStatus } : {}),
+      ...(use === "counter" ? { counterArgument: argumentStatus,
+        counterKind: argumentStatus === "supplied" ? "full-block" as const : "unknown" as const } : {}),
+      ...(tagBytes !== undefined ? { tagBytes } : {}),
+    };
+    const traces = [aesTrace(node.arguments[1], "aes-key-argument"),
+      ...(use === "iv" ? [aesTrace(node.arguments[2], "aes-iv-argument")] : use === "nonce" ? [aesTrace(node.arguments[2], "aes-nonce-argument")]
+      : use === "counter" ? [aesTrace(node.arguments[2], "aes-counter-argument")] : [])];
+    const ctx: NodeAesContext = { at: node, evidence, traces, ...(!frame && !arg.conditional ? { key, input } : {}) };
+    emitAes(node, "node:crypto." + callee.text, "aead-configuration", evidence,
+      Boolean(frame?.conditional || callee.conditional || arg.conditional || conditionalCall(node)), traces);
+    return { kind: "aes-cipher", text: callee.text, aesContext: ctx, evidence: traces, conditional: callee.conditional || arg.conditional };
+  };
+  const recordNodeMethod = (node: ts.CallExpression, frame?: Frame): boolean => {
+    const member = unwrap(node.expression);
+    if (!ts.isPropertyAccessExpression(member) || !nodeMethods.has(member.name.text) || member.questionDotToken || node.questionDotToken) return false;
+    const receiver = unwrap(member.expression);
+    const value = resolve(receiver, 0, frame);
+    if (value?.kind !== "aes-cipher" || !value.aesContext) return false;
+    let alias = receiver;
+    const checked = new Set<ts.Symbol>();
+    while (ts.isIdentifier(alias)) {
+      const binding = symbol(alias);
+      if (!binding || checked.has(binding) || checked.size >= 12 || !safeAesBinding(binding, true)) {
+        skip("aes-receiver-escape-or-mutation");
+        return true;
+      }
+      checked.add(binding);
+      const declaration = binding.declarations?.length === 1 && binding.declarations[0];
+      if (!declaration || !ts.isVariableDeclaration(declaration) || !declaration.initializer) break;
+      alias = unwrap(declaration.initializer);
+    }
+    if (node.arguments.some(ts.isSpreadElement)) { skip("aes-unsupported-method-arguments"); return true; }
+    const ctx = value.aesContext, mode = ctx.evidence.mode, direction = ctx.evidence.direction;
+    const name = member.name.text;
+    const role = name === "update" ? "update" : name === "final" ? "finalize" : name === "setAAD" ? "aad" :
+      name === "getAuthTag" ? "tag-generate" : "tag-supply";
+    if (role === "tag-supply" || role === "tag-generate" || role === "aad") {
+      if (mode !== "GCM" || (role === "tag-supply" && direction !== "decrypt") ||
+          (role === "tag-generate" && direction !== "encrypt")) { skip("aes-unsupported-context-method"); return true; }
+    }
+    if (role === "tag-supply" && node.arguments.length !== 1 || role === "aad" && node.arguments.length < 1 ||
+        role === "tag-generate" && node.arguments.length !== 0 || role === "update" && node.arguments.length < 1) {
+      skip("aes-unsupported-method-arguments"); return true;
+    }
+    // Streaming updates/finalization describe activity on this initializer, not
+    // independent encryptions; only constructor identity participates in reuse.
+    const operation: CryptoOperation = role === "update" ? direction === "encrypt" ? "encryption" : "decryption" : "aead-configuration";
+    const evidence: AesEvidence = { ...ctx.evidence, role,
+      authentication: role === "tag-generate" ? "separate-tag-output" : role === "tag-supply" ? "tag-supplied" :
+        ctx.evidence.authentication,
+      ...(role === "tag-supply" ? { tagArgument: "supplied" as const } : {}),
+      ...(role === "aad" ? { aadSupplied: true } : {}),
+    };
+    const operationTraces = [...ctx.traces, ...(role === "tag-supply" ? [aesTrace(node.arguments[0], "aes-tag-argument")] : [])];
+    emitAes(node, "node:crypto." + (direction === "encrypt" ? "Cipheriv." : "Decipheriv.") + name, operation, evidence,
+      Boolean(frame?.conditional || value.conditional || conditionalCall(node)), operationTraces);
+    if (role === "update") payloadContexts.set(node, ctx);
+    if (!frame && role === "tag-supply") tagContexts.set(node, ctx);
+    if (!frame && role === "finalize" && mode === "GCM" && direction === "decrypt") finalContexts.set(node, ctx);
+    return true;
+  };
   const evaluateCallBody = (node: ts.CallExpression, frame?: Frame): Value | undefined => {
     const factory=commonCalls.get(node);
     if(factory)return invoke(node,{kind:"function",fn:factory,text:"commonjs-factory",evidence:[]},frame);
+    if (!providerTainted && recordNodeMethod(node, frame)) return;
     const callee = resolve(node.expression, 0, frame);
     if (callee?.kind === 'function') return invoke(node, callee, frame);
     if (callee?.kind !== 'callee') { count("unresolvedCalls",node); return; }
     if (providerTainted) { count("unresolvedCalls",node); skip('provider-mutation-or-escape'); return; }
     const argument = node.arguments[0] && resolve(node.arguments[0], 0, frame);
+    if (callee.text === "randomBytes") return; // Source is classified only on a modeled AES argument.
+    if ((callee.text === "createCipheriv" || callee.text === "createDecipheriv") &&
+        argument?.kind === "literal" && /^aes-(128|192|256)-/i.test(argument.text)) {
+      return recordNodeConstruction(node, callee, argument, frame);
+    }
     let size: {bits:number;node:ts.Node}|undefined;
     if((callee.text==="generateKeyPair"||callee.text==="generateKeyPairSync") && node.arguments[1] && ts.isObjectLiteralExpression(node.arguments[1])) {
       const properties=node.arguments[1].properties;
@@ -736,8 +1332,14 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     const digest = ["createHash","createHmac","hash"].includes(callee.text)&&argument?.kind === "literal" ? HASHES[argument.text.toLowerCase()] : undefined;
     const algorithm = callee.text === "createHmac" ? ({ MD5: "HMAC-MD5", "SHA-1": "HMAC-SHA1",
       "SHA-256": "SHA-256", "SHA-512": "SHA-512" } as Record<string, string>)[digest || ""] : digest;
-    const rule = DETECTION_RULES.find(rule => rule.name === (observation?.rule||algorithm));
-    if (!rule) { count("unresolvedCalls",node); skip(argument?.kind === "literal" ? "unsupported-algorithm" : "unknown-algorithm"); return; }
+    const rule = DETECTION_RULES.find(rule => rule.name === (observation?.rule||algorithm))||
+      (algorithm==="SHA-384"&&["createHash","hash"].includes(callee.text)?SHA384_API_RULE:undefined);
+    if (!rule) {
+      if(frame?.rooted&&["createHash","createHmac","hash"].includes(callee.text)){
+        unresolvedCallerSites.add(node);qualifyCallerRows(node);
+      }
+      count("unresolvedCalls",node); skip(argument?.kind === "literal" ? "unsupported-algorithm" : "unknown-algorithm"); return;
+    }
     let kdf;const kdfEvidence:Trace[]=[];const kdfChains:Edge[][]=[];
     if(observation?.operation==="key-derivation") {
       const input:KdfInput={};
@@ -775,13 +1377,42 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         dataFlow.method='bounded-javascript-cross-module-flow';
     }
     const operationSource = node.getSourceFile();
-    const kdfSite=operationSource.fileName+":"+node.pos+":"+rule.name;
+    // Do not score a literal hash name again as a standalone operation when the
+    // bound API uses that literal as a signature, HMAC, or KDF parameter.
+    // Preserve the original text evidence; the bound operation remains separate.
+    const digestIndex = nodeDigestParameterIndex(callee.text);
+    const digestArg = digestIndex === undefined ? undefined : node.arguments[digestIndex];
+    if (digestArg && !node.arguments.some(ts.isSpreadElement)) {
+      const literal = unwrap(digestArg);
+      if (ts.isStringLiteralLike(literal)) for (const finding of result) {
+        if (finding.file !== operationSource.fileName || finding.rule.name === rule.name ||
+            finding.rule.category !== "Hash" || finding.dataFlow ||
+            ["comment","import","reference"].includes(finding.sourceContext?.kind || "")) continue;
+        const at = operationSource.getPositionOfLineAndCharacter(finding.line-1, (finding.column || 1)-1);
+        if (at >= literal.getStart() && at < literal.end && at + finding.matchedText.length <= literal.end) {
+          finding.sourceContext = { kind: "reference", analyzerVersion, parserVersion: ts.version };
+          finding.assessment = "inventory-only";
+          finding.assessmentReason = "Bound Node API uses this literal as a digest parameter, not an independent hash operation. Review digest suitability in the enclosing operation's purpose; no runtime claim.";
+        }
+      }
+    }
+    const rowKey=rule.name+":"+dataFlow.resolvedCallee+":"+(dataFlow.operation||"digest");
+    const kdfSite=operationSource.fileName+":"+node.pos+":"+rowKey;
     const currentKdfCaller=Boolean(frame?.chain.length&&frame.rooted);
-    const existing = result.find(f => f.file === operationSource.fileName && f.rule.name === rule.name &&
-      !["comment","import"].includes(f.sourceContext?.kind||"") &&
-      operationSource.getPositionOfLineAndCharacter(f.line - 1, (f.column || 1) - 1) >= node.getStart() &&
-      operationSource.getPositionOfLineAndCharacter(f.line - 1, (f.column || 1) - 1) < node.end);
+    const siteRows=rowsBySite.get(node)||new Map<string,Finding>();
+    rowsBySite.set(node,siteRows);
+    const argumentNode=node.arguments[0]&&unwrap(node.arguments[0]);
+    const existing = siteRows.get(rowKey) || result.find(f => {
+      if(f.file!==operationSource.fileName||f.rule.name!==rule.name||f.dataFlow||rawClaimed.has(f)||
+          ["comment","import","reference"].includes(f.sourceContext?.kind||""))return false;
+      const at=operationSource.getPositionOfLineAndCharacter(f.line-1,(f.column||1)-1);
+      // Do not claim a nested call's textual evidence from this enclosing call.
+      return (at>=node.expression.getStart()&&at<node.expression.end)||
+        Boolean(argumentNode&&ts.isStringLiteralLike(argumentNode)&&at>=argumentNode.getStart()&&at<argumentNode.end);
+    });
     if (existing) {
+      rawClaimed.add(existing);siteRows.set(rowKey,existing);boundAnchors.set(existing,node);
+      if(frame?.callerCoordinates?.length)boundCallers.set(existing,[...new Map([...(boundCallers.get(existing)||[]),...frame.callerCoordinates].map(c=>[JSON.stringify(c),c])).values()].slice(-32));
       const previous = existing.dataFlow;
       const merged = chains([...(previous?.callChains || []), ...(dataFlow.callChains || [])]);
       if (merged.length > 32) { summary.limitReached = true; skip('call-chain-limit'); return; }
@@ -798,12 +1429,20 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         ...(merged.length ? { callChains: merged, method: previous?.method === 'bounded-javascript-cross-module-flow' || dataFlow.method === 'bounded-javascript-cross-module-flow' ? 'bounded-javascript-cross-module-flow' : 'bounded-javascript-interprocedural-flow' } : {}) };
       if(observation){existing.assessment=isInventoryRule(rule.name)?"inventory-only":"needs-review";existing.assessmentReason=API_REVIEW_REASON;}
     }
-    else result.push({ id: `js-flow-${position.line}-${position.character}-${rule.name}`, file: operationSource.fileName,
+    else {const emitted:Finding={ id: `js-flow-${position.line}-${position.character}-${rule.name}${siteRows.size?"-"+callee.text:""}`, file: operationSource.fileName,
       line: position.line + 1, column: position.character + 1, matchedText: operationSource.text.slice(node.getStart(), Math.min(node.end, node.getStart() + 512)), rule, dataFlow,
       sourceContext: { kind: "resolved-call", analyzerVersion, parserVersion: ts.version },
-      assessment: isInventoryRule(rule.name) ? "inventory-only" : "needs-review",
+      assessment: (rule===SHA384_API_RULE||isInventoryRule(rule.name)) ? "inventory-only" : "needs-review",
       assessmentReason: observation?API_REVIEW_REASON:"Static bindings identify a digest call. Review purpose and runtime provider identity; no code was executed.",
-      explanation: "Bounded source bindings resolve this call to " + dataFlow.resolvedCallee + "." });
+      explanation: "Bounded source bindings resolve this call to " + dataFlow.resolvedCallee + "." };
+      result.push(emitted);siteRows.set(rowKey,emitted);boundAnchors.set(emitted,node);
+      if(frame?.callerCoordinates?.length)boundCallers.set(emitted,frame.callerCoordinates);
+    }
+    if(siteRows.size>1||unresolvedCallerSites.has(node)) {
+      // Distinct statically observed or unresolved caller alternatives share
+      // one syntax site; no alternative is promoted to an unconditional use.
+      qualifyCallerRows(node);skip("caller-dependent-algorithm");
+    }
     if(dataFlow.kdf)kdfCallerContexts.set(kdfSite,Boolean(kdfCallerContexts.get(kdfSite)||currentKdfCaller));
     if(observation?.operation==="aead-configuration") for(const finding of result) {
       if(finding.file===operationSource.fileName&&["AES-128","AES-192"].includes(finding.rule.name)&&
@@ -812,7 +1451,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         finding.assessment="inventory-only";finding.assessmentReason="Bound authenticated-encryption configuration; key size alone does not justify a replacement. Verify nonce/tag handling and application policy separately.";
       }
     }
-    const site=node.getSourceFile().fileName + ':' + node.pos + ':' + rule.name;
+    const site=node.getSourceFile().fileName + ':' + node.pos + ':' + rowKey;
     if(!resolvedSites.has(site)) perFile.get(node.getSourceFile().fileName)!.resolvedCalls++;
     resolvedSites.add(site);
     summary.resolvedCalls = resolvedSites.size;
@@ -826,6 +1465,73 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if (++calls > 2000 * scale) { summary.limitReached = true; skip('call-limit'); break; }
     evaluateCall(node);
   }
-  if (summary.limitReached) { skip("partial-analysis-discarded"); summary.resolvedCalls = 0; for(const local of perFile.values()){local.resolvedCalls=0;local.limitReached=true;} return { findings, summary, fileSummaries:perFile }; }
-  return { findings: result, summary, fileSummaries:perFile };
+  if (!summary.limitReached) {
+    for (const [site, ctx] of finalContexts) {
+      const row = aesRows.get(site);
+      const final = blockStatement(site);
+      if (!row?.dataFlow?.aes || row.dataFlow.conditional || !final) continue;
+      const tags = [...tagContexts].filter(([tag, owner]) => {
+        const supplied = blockStatement(tag);
+        return owner.at === ctx.at && supplied?.block === final.block && supplied.at < final.at &&
+          aesRows.get(tag)?.dataFlow?.aes !== undefined && !aesRows.get(tag)?.dataFlow?.conditional;
+      });
+      if (tags.length === 1) {
+        row.dataFlow.aes = { ...row.dataFlow.aes, authentication: "verify-attempt" };
+        row.dataFlow.evidence.push(aesTrace(tags[0][0].arguments[0], "aes-tag-argument"));
+      }
+    }
+    const firstPayload = new Map<ts.CallExpression, number>();
+    for (const [site, ctx] of payloadContexts) firstPayload.set(ctx.at, Math.min(firstPayload.get(ctx.at) ?? Infinity, site.getStart()));
+    for (const [site, ctx] of payloadContexts) {
+      const row = aesRows.get(site);
+      // Report only at a modeled payload site on a separate initialized context.
+      if (row?.dataFlow?.aes && site.getStart() === firstPayload.get(ctx.at) && nodeAesPair(ctx)) {
+        if (!row.dataFlow.conditional) {
+          row.dataFlow.aes = { ...row.dataFlow.aes, reasons: [...row.dataFlow.aes.reasons, "possible-reuse"] };
+          row.assessment = "needs-review";
+          row.assessmentReason = aesReviewReason(row.dataFlow.aes);
+        }
+      }
+    }
+    const webAes = analyzeWebCryptoAes(nodes, checker, writes, reason => {
+      if (reason === "limit") summary.limitReached = true;
+      skip(reason === "limit" ? "web-crypto-aes-limit" : "web-crypto-aes-unsupported");
+    });
+    for (const item of webAes) {
+      accountingFile = item.node.getSourceFile().fileName;
+      if("evidence" in item){
+        emitAes(item.node, item.callee, item.operation, item.evidence, Boolean(item.conditional));
+      }else{
+        const node=item.node,file=node.getSourceFile(),pos=file.getLineAndCharacterOfPosition(node.getStart());
+        const rule=DETECTION_RULES.find(candidate=>candidate.name===item.digest)||(!item.hmac&&item.digest==="SHA-384"?SHA384_API_RULE:undefined);
+        if(!rule){skip("web-crypto-digest-rule-unavailable");continue;}
+        const evidence=[trace(node,item.hmac?"webcrypto-hmac-algorithm":"webcrypto-digest-algorithm"),
+          ...(item.keyNode?[trace(item.keyNode,"webcrypto-hmac-key-provenance")]:[]),trace(node,"call")];
+        const finding:Finding={
+          id:`js-webcrypto-${pos.line}-${pos.character}-${item.digest}-${item.operation??"digest"}`,
+          file:file.fileName,line:pos.line+1,column:pos.character+1,matchedText:item.callee,rule,
+          sourceContext:{kind:"resolved-call",analyzerVersion,parserVersion:ts.version},
+          assessment:"inventory-only",
+          assessmentReason:item.hmac?"Bound HMAC source operation; key provenance and digest are static evidence, not runtime authentication or signature migration.":"Bound WebCrypto digest source operation; review purpose and consumers before changing it.",
+          explanation:"Bound WebCrypto source inventory, not runtime operation or protection.",
+          dataFlow:{resolvedCallee:item.callee,algorithm:item.digest,evidence,conditional:Boolean(item.conditional),
+            algorithmStatus:"known-family",keySizeStatus:"unverified",...(item.operation?{operation:item.operation}:{}),
+            method:"bounded-javascript-static-bindings",...(project?{projectHash:project.hash}:{})}
+        };
+        result.push(finding);boundAnchors.set(finding,node);
+        const key=file.fileName+":"+node.pos+":webcrypto:"+item.digest+":"+(item.operation??"digest");
+        if(!resolvedSites.has(key))perFile.get(file.fileName)!.resolvedCalls++;
+        resolvedSites.add(key);summary.resolvedCalls=resolvedSites.size;
+      }
+    }
+  }
+  if (summary.limitReached) { skip("partial-analysis-discarded"); summary.resolvedCalls = 0; for(const local of perFile.values()){local.resolvedCalls=0;local.limitReached=true;} return { findings, summary, fileSummaries:perFile, boundSourceSites:[] as BoundJavaScriptSourceSite[], boundCallerSites:[] as BoundJavaScriptCallerSite[] }; }
+  const boundSourceSites:BoundJavaScriptSourceSite[]=result.flatMap((finding,index)=>{
+    const node=boundAnchors.get(finding);
+    if(!finding.dataFlow||!node||node.getSourceFile().fileName!==finding.file)return [];
+    const position=node.getSourceFile().getLineAndCharacterOfPosition(node.getStart());
+    return [{ordinal:index+1,line:position.line+1,column:position.character+1}];
+  });
+  const boundCallerSites:BoundJavaScriptCallerSite[]=result.flatMap((finding,index)=>{const callers=boundCallers.get(finding);return finding.dataFlow&&callers?.length?[{ordinal:index+1,callers}]:[];});
+  return { findings: result, summary, fileSummaries:perFile, boundSourceSites, boundCallerSites };
 }

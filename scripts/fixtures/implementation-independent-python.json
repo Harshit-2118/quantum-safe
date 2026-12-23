@@ -1,0 +1,241 @@
+[
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.claimChecks.exp": "enabled",
+        "jwt.verifySignature": "enabled"
+      }
+    },
+    "id": "IMP-CH01",
+    "provider": "pyjwt",
+    "selector": {
+      "line": 3,
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "import jwt\nopts={'verify_signature': True, 'verify_exp': True}\njwt.decode(t,k,options=opts)\nopts['verify_signature']=False\njwt.decode(t,k,options=opts)\n",
+    "sourceProperty": "owned options snapshot before mutation"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.claimChecks.exp": "enabled",
+        "jwt.verifySignature": "disabled"
+      }
+    },
+    "id": "IMP-CH02",
+    "provider": "pyjwt",
+    "selector": {
+      "line": 5,
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "import jwt\nopts={'verify_signature': True, 'verify_exp': True}\njwt.decode(t,k,options=opts)\nopts['verify_signature']=False\njwt.decode(t,k,options=opts)\n",
+    "sourceProperty": "owned options snapshot after mutation"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.claimArguments.audience": "supplied",
+        "jwt.claimChecks.exp": "omitted",
+        "jwt.verifySignature": "enabled"
+      }
+    },
+    "id": "IMP-CH03",
+    "provider": "pyjwt",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "from jwt import decode as read\nread(t,k,**{'audience':'IMP_FAKE_AUD'},options={'verify_signature':True})",
+    "sourceProperty": "literal kwargs deliberately supply audience and independent option"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.claimChecks.exp": "omitted",
+        "jwt.claimChecks.iss": "disabled",
+        "jwt.verifySignature": "omitted"
+      }
+    },
+    "id": "IMP-CH04",
+    "provider": "pyjwt",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "import jwt as token\na = {'options': {'verify_iss': False}}\nb = a\ntoken.decode(t,k,**b)",
+    "sourceProperty": "literal unpacked options via immutable same-block alias with omitted signature"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.claimChecks.exp": "unknown",
+        "jwt.verifySignature": "unknown"
+      }
+    },
+    "id": "IMP-CH05",
+    "provider": "pyjwt",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "import jwt\njwt.decode(t,k,**{'options':{'verify_signature':True}},**{'options':{'verify_signature':False}})",
+    "sourceProperty": "duplicate caller keyword across two exact maps is unknown"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.verifySignature": "enabled"
+      }
+    },
+    "id": "IMP-CH06",
+    "provider": "pyjwt",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "import jwt\njwt.decode(t,k,**{'options':{'verify_signature':False,'verify_signature':True}})",
+    "sourceProperty": "valid duplicate setting within one options map takes the last value"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.verifySignature": "unknown"
+      }
+    },
+    "id": "IMP-CH07",
+    "provider": "pyjwt",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "import jwt\njwt.decode(t,k,**{'options':{'verify_signature':True}},**kwargs)",
+    "sourceProperty": "unknown trailing call expansion can conflict with a previously explicit option"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.verifySignature": "unknown"
+      }
+    },
+    "id": "IMP-CH08",
+    "provider": "pyjwt",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "import jwt\nopts={'verify_signature':False}\nopaque(opts)\njwt.decode(t,k,options=opts)",
+    "sourceProperty": "same explicitly supplied option helper cannot retain policy after an opaque escape"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.verifySignature": "unknown"
+      }
+    },
+    "id": "IMP-CH09",
+    "provider": "pyjwt",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "import jwt\nopts={'verify_signature':False}\nalias=opts\nalias['verify_signature']=True\njwt.decode(t,k,options=opts)",
+    "sourceProperty": "mutation through a distinct alias conservatively erases prior authority"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.claimArguments.issuer": "supplied",
+        "jwt.claimChecks.exp": "omitted",
+        "jwt.claimChecks.iss": "enabled",
+        "jwt.verifySignature": "unknown"
+      }
+    },
+    "id": "IMP-CH10",
+    "provider": "pyjwt",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "import jwt\njwt.decode(t,k,**{'options':{'verify_signature':switch,'verify_iss':True}, 'issuer':'IMP_FAKE_ISS'})",
+    "sourceProperty": "disjoint nested literal unknown does not invent explicit exp or invalidate issuer flag"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.verifySignature": "enabled"
+      }
+    },
+    "id": "IMP-CH11",
+    "provider": "pyjwt",
+    "selector": {
+      "line": 5,
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "from jwt import decode\nopts={'verify_signature':False}\ndecode(t,k,options=opts)\nopts={'verify_signature':True}\ndecode(t,k,options=opts)\n",
+    "sourceProperty": "fresh rebinding separates otherwise opposite owned policies"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.claimChecks.exp": "unknown",
+        "jwt.verifySignature": "unknown"
+      }
+    },
+    "id": "IMP-CH12",
+    "provider": "pyjwt",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "import jwt\nopts={'verify_signature':True,'verify_exp':True}\nopts[name]=False\njwt.decode(t,k,options=opts)",
+    "sourceProperty": "dynamic key write makes static sibling claim uncertain"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.verifySignature": "disabled"
+      }
+    },
+    "id": "IMP-CH13",
+    "provider": "pyjwt",
+    "selector": {
+      "line": 5,
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "from jwt import decode\na={'verify_signature':True}\nb={'verify_signature':False}\ndecode(t,k,options=a)\ndecode(t,k,options=b)",
+    "sourceProperty": "two callers consuming disjoint option objects have opposite observations at different sites"
+  },
+  {
+    "expected": {
+      "absent": [],
+      "count": 1,
+      "fields": {
+        "jwt.verifySignature": "unknown"
+      }
+    },
+    "id": "IMP-CH14",
+    "provider": "pyjwt",
+    "selector": {
+      "resolvedCallee": "jwt.decode"
+    },
+    "source": "import jwt\njwt.decode(t,k,['HS256'],{'verify_signature': True}, **{'options':{'verify_signature':False}})",
+    "sourceProperty": "positional options collision cannot be interpreted as a supported configuration"
+  }
+]

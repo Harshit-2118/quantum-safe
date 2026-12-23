@@ -1,8 +1,1748 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://quantumsafe.invalid/schemas/inventory-1.13.schema.json",
+  "definitions": {
+    "tlsHandshake": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "outcome": {
+              "enum": [
+                "unclassified-failure",
+                "timeout",
+                "client-unavailable",
+                "certificate-failure",
+                "unsupported-client-group",
+                "protocol-rejected",
+                "network-failure",
+                "validated"
+              ]
+            },
+            "certificateValidation": {
+              "enum": [
+                "valid",
+                "failed",
+                "unknown"
+              ]
+            },
+            "protocol": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cipher": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "negotiatedGroup": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "certificateSignatureAlgorithm": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "connectedAddress": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "verifiedHybridKeyExchange": {
+              "type": "boolean"
+            },
+            "rawEvidence": {
+              "type": "string"
+            },
+            "exitCode": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "errorCode": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "outcome",
+            "certificateValidation",
+            "verifiedHybridKeyExchange",
+            "negotiatedGroup",
+            "rawEvidence"
+          ],
+          "additionalProperties": false,
+          "if": {
+            "properties": {
+              "verifiedHybridKeyExchange": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "protocol"
+            ],
+            "properties": {
+              "outcome": {
+                "const": "validated"
+              },
+              "certificateValidation": {
+                "const": "valid"
+              },
+              "protocol": {
+                "const": "TLSv1.3"
+              },
+              "negotiatedGroup": {
+                "const": "X25519MLKEM768"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "evidenceVersion": {
+              "const": "2.0"
+            },
+            "reason": {
+              "enum": [
+                "verification-passed",
+                "verification-not-reported",
+                "verification-rejected",
+                "hostname-mismatch",
+                "chain-validation-failed",
+                "contradictory-evidence",
+                "malformed-evidence",
+                "client-not-found",
+                "command-timeout",
+                "command-output-limit",
+                "command-error",
+                "command-nonzero",
+                "local-group-unsupported",
+                "capability-query-failed",
+                "capability-output-unrecognized",
+                "local-group-not-listed",
+                "protocol-rejected",
+                "connection-failed"
+              ]
+            },
+            "outcome": {
+              "enum": [
+                "unclassified-failure",
+                "timeout",
+                "client-unavailable",
+                "certificate-failure",
+                "unsupported-client-group",
+                "protocol-rejected",
+                "network-failure",
+                "validated",
+                "capability-query-failed"
+              ]
+            },
+            "certificateValidation": {
+              "enum": [
+                "valid",
+                "failed",
+                "unknown"
+              ]
+            },
+            "protocol": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cipher": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "connectedAddress": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "negotiatedGroup": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "peerHandshakeSignatureScheme": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "leafCertificatePublicKeyType": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "leafCertificateIssuerSignatureAlgorithm": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "presentedCertificateChainLength": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 32
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "verificationTargetHost": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "hostnameValidation": {
+              "enum": [
+                "valid",
+                "failed",
+                "unknown"
+              ]
+            },
+            "certificateEvidenceSource": {
+              "anyOf": [
+                {
+                  "const": "same-connection-x509"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "unknownReasons": {
+              "type": "object",
+              "properties": {
+                "protocol": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cipher": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "connectedAddress": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "negotiatedGroup": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "peerHandshakeSignatureScheme": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "leafCertificatePublicKeyType": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "leafCertificateIssuerSignatureAlgorithm": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "presentedCertificateChainLength": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "verificationTargetHost": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "hostnameValidation": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "protocol",
+                "cipher",
+                "connectedAddress",
+                "negotiatedGroup",
+                "peerHandshakeSignatureScheme",
+                "leafCertificatePublicKeyType",
+                "leafCertificateIssuerSignatureAlgorithm",
+                "presentedCertificateChainLength",
+                "verificationTargetHost",
+                "hostnameValidation"
+              ],
+              "additionalProperties": false
+            },
+            "rawEvidence": {
+              "type": "string"
+            },
+            "exitCode": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "errorCode": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "verifiedHybridKeyExchange": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "evidenceVersion",
+            "reason",
+            "outcome",
+            "certificateValidation",
+            "protocol",
+            "cipher",
+            "connectedAddress",
+            "negotiatedGroup",
+            "peerHandshakeSignatureScheme",
+            "leafCertificatePublicKeyType",
+            "leafCertificateIssuerSignatureAlgorithm",
+            "presentedCertificateChainLength",
+            "verificationTargetHost",
+            "hostnameValidation",
+            "certificateEvidenceSource",
+            "unknownReasons",
+            "rawEvidence",
+            "exitCode",
+            "errorCode",
+            "verifiedHybridKeyExchange"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "protocol": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "protocol": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "protocol": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "cipher": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "cipher": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "cipher": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "connectedAddress": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "connectedAddress": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "connectedAddress": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "negotiatedGroup": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "negotiatedGroup": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "negotiatedGroup": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "peerHandshakeSignatureScheme": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "peerHandshakeSignatureScheme": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "peerHandshakeSignatureScheme": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "leafCertificatePublicKeyType": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "leafCertificatePublicKeyType": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "leafCertificatePublicKeyType": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "leafCertificateIssuerSignatureAlgorithm": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "leafCertificateIssuerSignatureAlgorithm": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "leafCertificateIssuerSignatureAlgorithm": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "presentedCertificateChainLength": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "presentedCertificateChainLength": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "presentedCertificateChainLength": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "verificationTargetHost": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "verificationTargetHost": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "verificationTargetHost": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "hostnameValidation": {
+                    "const": "unknown"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "hostnameValidation": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "hostnameValidation": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "certificateEvidenceSource": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "leafCertificatePublicKeyType": {
+                    "type": "null"
+                  },
+                  "leafCertificateIssuerSignatureAlgorithm": {
+                    "type": "null"
+                  },
+                  "presentedCertificateChainLength": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "verifiedHybridKeyExchange": {
+                    "const": true
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "reason": {
+                    "const": "verification-passed"
+                  },
+                  "outcome": {
+                    "const": "validated"
+                  },
+                  "certificateValidation": {
+                    "const": "valid"
+                  },
+                  "hostnameValidation": {
+                    "const": "valid"
+                  },
+                  "protocol": {
+                    "const": "TLSv1.3"
+                  },
+                  "cipher": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "negotiatedGroup": {
+                    "const": "X25519MLKEM768"
+                  },
+                  "verificationTargetHost": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "exitCode": {
+                    "const": 0
+                  },
+                  "errorCode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
   "type": "object",
   "properties": {
+    "sourceTls": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": "tls-source-1"
+        },
+        "evidenceKind": {
+          "const": "static-configuration"
+        },
+        "scope": {
+          "const": "local-project"
+        },
+        "coverage": {
+          "type": "object",
+          "properties": {
+            "python": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "bounded",
+                    "partial",
+                    "not-inspected"
+                  ]
+                },
+                "inputs": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "input-omitted",
+                      "input-budget",
+                      "parser-not-enabled",
+                      "analysis-failed",
+                      "bounded-analysis",
+                      "web-upload-only"
+                    ]
+                  },
+                  "minItems": 0,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "mode",
+                "inputs",
+                "reasons"
+              ],
+              "additionalProperties": false
+            },
+            "node": {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "bounded",
+                    "partial",
+                    "not-inspected"
+                  ]
+                },
+                "inputs": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "input-omitted",
+                      "input-budget",
+                      "parser-not-enabled",
+                      "analysis-failed",
+                      "bounded-analysis",
+                      "web-upload-only"
+                    ]
+                  },
+                  "minItems": 0,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "mode",
+                "inputs",
+                "reasons"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "python",
+            "node"
+          ],
+          "additionalProperties": false
+        },
+        "boundaries": {
+          "type": "object",
+          "properties": {
+            "providerCapability": {
+              "const": "not-assessed"
+            },
+            "observedNegotiation": {
+              "const": "not-observed"
+            },
+            "hostnameValidation": {
+              "const": "not-observed"
+            },
+            "certificateAttribution": {
+              "const": "not-observed"
+            },
+            "deploymentProof": {
+              "const": "not-observed"
+            },
+            "readinessCredit": {
+              "const": "none"
+            }
+          },
+          "required": [
+            "providerCapability",
+            "observedNegotiation",
+            "hostnameValidation",
+            "certificateAttribution",
+            "deploymentProof",
+            "readinessCredit"
+          ],
+          "additionalProperties": false
+        },
+        "projectGraph": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "tls-project-1"
+            },
+            "inputs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "python": {
+              "type": "object",
+              "properties": {
+                "members": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "minItems": 0,
+                  "maxItems": 128,
+                  "uniqueItems": true
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "local-missing",
+                      "local-ambiguous",
+                      "local-unsupported",
+                      "parse-failure",
+                      "graph-budget",
+                      "cycle"
+                    ]
+                  },
+                  "minItems": 0,
+                  "maxItems": 6,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "members",
+                "reasons"
+              ],
+              "additionalProperties": false
+            },
+            "node": {
+              "type": "object",
+              "properties": {
+                "members": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "minItems": 0,
+                  "maxItems": 64,
+                  "uniqueItems": true
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "local-missing",
+                      "local-ambiguous",
+                      "local-unsupported",
+                      "parse-failure",
+                      "graph-budget",
+                      "cycle"
+                    ]
+                  },
+                  "minItems": 0,
+                  "maxItems": 6,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "members",
+                "reasons"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "version",
+            "inputs",
+            "python",
+            "node"
+          ],
+          "additionalProperties": false
+        },
+        "admission": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "const": "tls-admission-1"
+            },
+            "python": {
+              "type": "object",
+              "properties": {
+                "discovered": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "eligible": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "admitted": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 128
+                },
+                "parsed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "analyzed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "unsupported": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "skipped": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "failed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "notParsed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "notAnalyzed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "input-omitted",
+                      "input-budget",
+                      "parser-not-enabled",
+                      "analysis-failed",
+                      "bounded-analysis"
+                    ]
+                  },
+                  "minItems": 0,
+                  "uniqueItems": true,
+                  "maxItems": 5
+                }
+              },
+              "required": [
+                "discovered",
+                "eligible",
+                "admitted",
+                "parsed",
+                "analyzed",
+                "unsupported",
+                "skipped",
+                "failed",
+                "notParsed",
+                "notAnalyzed",
+                "reasons"
+              ],
+              "additionalProperties": false
+            },
+            "node": {
+              "type": "object",
+              "properties": {
+                "discovered": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "eligible": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "admitted": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 64
+                },
+                "parsed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "analyzed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "unsupported": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "skipped": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "failed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "notParsed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "notAnalyzed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "input-omitted",
+                      "input-budget",
+                      "parser-not-enabled",
+                      "analysis-failed",
+                      "bounded-analysis"
+                    ]
+                  },
+                  "minItems": 0,
+                  "uniqueItems": true,
+                  "maxItems": 5
+                }
+              },
+              "required": [
+                "discovered",
+                "eligible",
+                "admitted",
+                "parsed",
+                "analyzed",
+                "unsupported",
+                "skipped",
+                "failed",
+                "notParsed",
+                "notAnalyzed",
+                "reasons"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "version",
+            "python",
+            "node"
+          ],
+          "additionalProperties": false
+        },
+        "observations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "line": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "column": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "input": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "invocation": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "column": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "line",
+                  "column"
+                ],
+                "additionalProperties": false
+              },
+              "consumer": {
+                "enum": [
+                  "python.ssl.context",
+                  "python.ssl.wrap-socket",
+                  "python.requests.request",
+                  "python.requests.session",
+                  "python.httpx.request",
+                  "python.httpx.client",
+                  "python.urllib.urlopen",
+                  "python.urllib.opener",
+                  "node.tls.connect",
+                  "node.tls.context",
+                  "node.https.request",
+                  "node.https.get",
+                  "node.https.agent",
+                  "node.tls.environment",
+                  "node.https.global-agent"
+                ]
+              },
+              "role": {
+                "enum": [
+                  "client",
+                  "server",
+                  "unknown",
+                  "configuration-only"
+                ]
+              },
+              "confidence": {
+                "enum": [
+                  "high",
+                  "conditional"
+                ]
+              },
+              "settings": {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "const": "trust-chain"
+                        },
+                        "value": {
+                          "enum": [
+                            "enabled",
+                            "disabled",
+                            "default",
+                            "custom-ca",
+                            "optional",
+                            "unknown"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "const": "hostname-check"
+                        },
+                        "value": {
+                          "enum": [
+                            "enabled",
+                            "disabled",
+                            "default",
+                            "custom",
+                            "unknown"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "const": "server-hostname"
+                        },
+                        "value": {
+                          "enum": [
+                            "present",
+                            "omitted",
+                            "unknown"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "const": "min-version"
+                        },
+                        "value": {
+                          "enum": [
+                            "tls1",
+                            "tls1.1",
+                            "tls1.2",
+                            "tls1.3",
+                            "default",
+                            "unknown"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "const": "max-version"
+                        },
+                        "value": {
+                          "enum": [
+                            "tls1",
+                            "tls1.1",
+                            "tls1.2",
+                            "tls1.3",
+                            "default",
+                            "unknown"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "const": "ca-source"
+                        },
+                        "value": {
+                          "enum": [
+                            "custom",
+                            "default",
+                            "unknown"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "const": "context"
+                        },
+                        "value": {
+                          "enum": [
+                            "supplied",
+                            "default",
+                            "unknown"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "const": "agent"
+                        },
+                        "value": {
+                          "enum": [
+                            "supplied",
+                            "default",
+                            "unknown"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "const": "environment-policy"
+                        },
+                        "value": {
+                          "enum": [
+                            "explicit-disable",
+                            "explicit-enable",
+                            "unknown"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "const": "configuration-conflict"
+                        },
+                        "value": {
+                          "enum": [
+                            "present",
+                            "unknown"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "minItems": 0,
+                "maxItems": 10,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "line",
+              "column",
+              "input",
+              "consumer",
+              "role",
+              "confidence",
+              "settings"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 2048
+        }
+      },
+      "required": [
+        "version",
+        "evidenceKind",
+        "scope",
+        "coverage",
+        "boundaries",
+        "observations"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "web-upload"
+              }
+            },
+            "required": [
+              "scope"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "projectGraph"
+                  ]
+                },
+                {
+                  "required": [
+                    "admission"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "not": {
+              "required": [
+                "projectGraph"
+              ]
+            }
+          },
+          "then": {
+            "properties": {
+              "observations": {
+                "items": {
+                  "properties": {
+                    "invocation": {
+                      "not": {
+                        "required": [
+                          "input"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     "schemaVersion": {
       "const": "1.13"
     },
@@ -69,8 +1809,15 @@
                     "type": "object",
                     "properties": {
                       "hash": {
-                        "type": "string",
-                        "pattern": "^[a-f0-9]{64}$"
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       },
                       "modules": {
                         "type": "integer",
@@ -181,8 +1928,15 @@
                   "type": "string"
                 },
                 "projectHash": {
-                  "type": "string",
-                  "pattern": "^[a-f0-9]{64}$"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "modules": {
                   "type": "integer",
@@ -292,272 +2046,10 @@
             "type": "string"
           },
           "baseline": {
-            "type": "object",
-            "properties": {
-              "outcome": {
-                "enum": [
-                  "unclassified-failure",
-                  "timeout",
-                  "client-unavailable",
-                  "certificate-failure",
-                  "unsupported-client-group",
-                  "protocol-rejected",
-                  "network-failure",
-                  "validated"
-                ]
-              },
-              "certificateValidation": {
-                "enum": [
-                  "valid",
-                  "failed",
-                  "unknown"
-                ]
-              },
-              "protocol": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "cipher": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "negotiatedGroup": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "certificateSignatureAlgorithm": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "connectedAddress": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "verifiedHybridKeyExchange": {
-                "type": "boolean"
-              },
-              "rawEvidence": {
-                "type": "string"
-              },
-              "exitCode": {
-                "anyOf": [
-                  {
-                    "type": "integer"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "errorCode": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            },
-            "required": [
-              "outcome",
-              "certificateValidation",
-              "verifiedHybridKeyExchange",
-              "negotiatedGroup",
-              "rawEvidence"
-            ],
-            "additionalProperties": false,
-            "if": {
-              "properties": {
-                "verifiedHybridKeyExchange": {
-                  "const": true
-                }
-              }
-            },
-            "then": {
-              "required": [
-                "protocol"
-              ],
-              "properties": {
-                "outcome": {
-                  "const": "validated"
-                },
-                "certificateValidation": {
-                  "const": "valid"
-                },
-                "protocol": {
-                  "const": "TLSv1.3"
-                },
-                "negotiatedGroup": {
-                  "const": "X25519MLKEM768"
-                }
-              }
-            }
+            "$ref": "#/definitions/tlsHandshake"
           },
           "hybrid": {
-            "type": "object",
-            "properties": {
-              "outcome": {
-                "enum": [
-                  "unclassified-failure",
-                  "timeout",
-                  "client-unavailable",
-                  "certificate-failure",
-                  "unsupported-client-group",
-                  "protocol-rejected",
-                  "network-failure",
-                  "validated"
-                ]
-              },
-              "certificateValidation": {
-                "enum": [
-                  "valid",
-                  "failed",
-                  "unknown"
-                ]
-              },
-              "protocol": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "cipher": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "negotiatedGroup": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "certificateSignatureAlgorithm": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "connectedAddress": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "verifiedHybridKeyExchange": {
-                "type": "boolean"
-              },
-              "rawEvidence": {
-                "type": "string"
-              },
-              "exitCode": {
-                "anyOf": [
-                  {
-                    "type": "integer"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "errorCode": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            },
-            "required": [
-              "outcome",
-              "certificateValidation",
-              "verifiedHybridKeyExchange",
-              "negotiatedGroup",
-              "rawEvidence"
-            ],
-            "additionalProperties": false,
-            "if": {
-              "properties": {
-                "verifiedHybridKeyExchange": {
-                  "const": true
-                }
-              }
-            },
-            "then": {
-              "required": [
-                "protocol"
-              ],
-              "properties": {
-                "outcome": {
-                  "const": "validated"
-                },
-                "certificateValidation": {
-                  "const": "valid"
-                },
-                "protocol": {
-                  "const": "TLSv1.3"
-                },
-                "negotiatedGroup": {
-                  "const": "X25519MLKEM768"
-                }
-              }
-            }
+            "$ref": "#/definitions/tlsHandshake"
           },
           "scope": {
             "type": "string"
@@ -968,6 +2460,12 @@
                     "type": "null"
                   }
                 ]
+              },
+              "evidenceScope": {
+                "enum": [
+                  "source-bound",
+                  "metadata-only"
+                ]
               }
             },
             "required": [
@@ -1113,6 +2611,12 @@
                   {
                     "type": "null"
                   }
+                ]
+              },
+              "evidenceScope": {
+                "enum": [
+                  "source-bound",
+                  "metadata-only"
                 ]
               }
             },
@@ -1299,6 +2803,14 @@
         },
         "incomplete": {
           "type": "boolean"
+        },
+        "metadataMatchedReviews": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scopeUnknownReviews": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": [
@@ -1403,6 +2915,12 @@
                   "type": "string",
                   "pattern": "^[a-f0-9]{64}$"
                 },
+                "evidenceScope": {
+                  "enum": [
+                    "source-bound",
+                    "metadata-only"
+                  ]
+                },
                 "review": {
                   "type": "object",
                   "properties": {
@@ -1410,7 +2928,9 @@
                       "enum": [
                         "unreviewed",
                         "current",
-                        "stale"
+                        "stale",
+                        "metadata-match",
+                        "scope-unknown"
                       ]
                     },
                     "record": {
@@ -1449,6 +2969,12 @@
                                   "type": "null"
                                 }
                               ]
+                            },
+                            "evidenceScope": {
+                              "enum": [
+                                "source-bound",
+                                "metadata-only"
+                              ]
                             }
                           },
                           "required": [
@@ -1465,6 +2991,9 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "decisionApplied": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -1531,29 +3060,7 @@
                       "pattern": "\\S"
                     },
                     "evidence": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "line": {
-                            "type": "integer",
-                            "minimum": 1
-                          },
-                          "kind": {
-                            "type": "string",
-                            "pattern": "\\S"
-                          },
-                          "path": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "line",
-                          "kind"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "minItems": 0
+                      "type": "array"
                     },
                     "conditional": {
                       "type": "boolean"
@@ -1854,6 +3361,640 @@
                       ],
                       "additionalProperties": false
                     },
+                    "aes": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "enum": [
+                            "aes-static-1"
+                          ]
+                        },
+                        "provider": {
+                          "enum": [
+                            "cryptography",
+                            "pycryptodome",
+                            "node-crypto",
+                            "web-crypto"
+                          ]
+                        },
+                        "mode": {
+                          "enum": [
+                            "ECB",
+                            "CBC",
+                            "CTR",
+                            "GCM",
+                            "unknown",
+                            "unsupported"
+                          ]
+                        },
+                        "role": {
+                          "enum": [
+                            "configuration",
+                            "context",
+                            "encrypt",
+                            "decrypt",
+                            "update",
+                            "aad",
+                            "tag-generate",
+                            "tag-verify",
+                            "tag-supply",
+                            "finalize",
+                            "parameter-read",
+                            "key-import",
+                            "key-generate"
+                          ]
+                        },
+                        "direction": {
+                          "enum": [
+                            "encrypt",
+                            "decrypt",
+                            "unknown"
+                          ]
+                        },
+                        "keySource": {
+                          "enum": [
+                            "literal",
+                            "random",
+                            "deterministic",
+                            "non-crypto-random",
+                            "generated",
+                            "provider-managed",
+                            "caller-supplied",
+                            "unknown"
+                          ]
+                        },
+                        "ivSource": {
+                          "enum": [
+                            "literal",
+                            "random",
+                            "deterministic",
+                            "non-crypto-random",
+                            "generated",
+                            "provider-managed",
+                            "caller-supplied",
+                            "unknown",
+                            "not-applicable"
+                          ]
+                        },
+                        "nonceSource": {
+                          "enum": [
+                            "literal",
+                            "random",
+                            "deterministic",
+                            "non-crypto-random",
+                            "generated",
+                            "provider-managed",
+                            "caller-supplied",
+                            "unknown",
+                            "not-applicable"
+                          ]
+                        },
+                        "counterSource": {
+                          "enum": [
+                            "literal",
+                            "random",
+                            "deterministic",
+                            "non-crypto-random",
+                            "generated",
+                            "provider-managed",
+                            "caller-supplied",
+                            "unknown",
+                            "not-applicable"
+                          ]
+                        },
+                        "authentication": {
+                          "enum": [
+                            "unknown",
+                            "not-applicable",
+                            "appended-tag",
+                            "separate-tag-output",
+                            "tag-supplied",
+                            "verify-attempt",
+                            "same-context-verify-observed"
+                          ]
+                        },
+                        "tagFormat": {
+                          "enum": [
+                            "appended",
+                            "separate",
+                            "unknown",
+                            "not-applicable"
+                          ]
+                        },
+                        "ivArgument": {
+                          "enum": [
+                            "supplied",
+                            "omitted",
+                            "unknown",
+                            "not-applicable"
+                          ]
+                        },
+                        "nonceArgument": {
+                          "enum": [
+                            "supplied",
+                            "omitted",
+                            "unknown",
+                            "not-applicable"
+                          ]
+                        },
+                        "counterArgument": {
+                          "enum": [
+                            "supplied",
+                            "omitted",
+                            "unknown",
+                            "not-applicable"
+                          ]
+                        },
+                        "tagArgument": {
+                          "enum": [
+                            "supplied",
+                            "omitted",
+                            "unknown",
+                            "not-applicable"
+                          ]
+                        },
+                        "counterKind": {
+                          "enum": [
+                            "full-block",
+                            "nonce-prefix-and-counter",
+                            "custom",
+                            "not-applicable",
+                            "unknown"
+                          ]
+                        },
+                        "authenticationOrder": {
+                          "enum": [
+                            "before-check",
+                            "after-check-attempt",
+                            "buffered",
+                            "unknown"
+                          ]
+                        },
+                        "keyBytes": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 256
+                        },
+                        "ivBytes": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 256
+                        },
+                        "nonceBytes": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 256
+                        },
+                        "tagBytes": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 256
+                        },
+                        "configuredKeyBits": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 256
+                        },
+                        "counterLengthBits": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 128
+                        },
+                        "tagLengthBits": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 128
+                        },
+                        "aadSupplied": {
+                          "type": "boolean"
+                        },
+                        "reasons": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "mode-review",
+                              "literal-key",
+                              "input-handling",
+                              "possible-reuse",
+                              "authentication-review"
+                            ]
+                          },
+                          "minItems": 0,
+                          "uniqueItems": true
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "provider",
+                        "mode",
+                        "role",
+                        "direction",
+                        "keySource",
+                        "ivSource",
+                        "nonceSource",
+                        "counterSource",
+                        "authentication",
+                        "tagFormat",
+                        "reasons"
+                      ],
+                      "additionalProperties": false,
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "role": {
+                                "enum": [
+                                  "encrypt",
+                                  "tag-generate"
+                                ]
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "direction": {
+                                "const": "encrypt"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "role": {
+                                "enum": [
+                                  "decrypt",
+                                  "tag-verify"
+                                ]
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "direction": {
+                                "const": "decrypt"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "reasons": {
+                                "contains": {
+                                  "const": "literal-key"
+                                }
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "keySource": {
+                                "const": "literal"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "reasons": {
+                                "contains": {
+                                  "const": "possible-reuse"
+                                }
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "direction": {
+                                "const": "encrypt"
+                              },
+                              "mode": {
+                                "enum": [
+                                  "CBC",
+                                  "CTR",
+                                  "GCM"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "authentication": {
+                                "const": "appended-tag"
+                              }
+                            }
+                          },
+                          "then": {
+                            "required": [
+                              "direction",
+                              "tagFormat"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "GCM"
+                              },
+                              "direction": {
+                                "const": "encrypt"
+                              },
+                              "tagFormat": {
+                                "const": "appended"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "authentication": {
+                                "const": "separate-tag-output"
+                              }
+                            }
+                          },
+                          "then": {
+                            "required": [
+                              "direction",
+                              "tagFormat"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "GCM"
+                              },
+                              "direction": {
+                                "const": "encrypt"
+                              },
+                              "tagFormat": {
+                                "const": "separate"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "authentication": {
+                                "const": "tag-supplied"
+                              }
+                            }
+                          },
+                          "then": {
+                            "required": [
+                              "tagFormat",
+                              "tagArgument"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "GCM"
+                              },
+                              "tagFormat": {
+                                "const": "separate"
+                              },
+                              "tagArgument": {
+                                "const": "supplied"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "authentication": {
+                                "const": "verify-attempt"
+                              }
+                            }
+                          },
+                          "then": {
+                            "required": [
+                              "direction"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "GCM"
+                              },
+                              "direction": {
+                                "const": "decrypt"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "authentication": {
+                                "const": "same-context-verify-observed"
+                              }
+                            }
+                          },
+                          "then": {
+                            "required": [
+                              "direction"
+                            ],
+                            "properties": {
+                              "mode": {
+                                "const": "GCM"
+                              },
+                              "direction": {
+                                "const": "decrypt"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "required": [
+                              "authenticationOrder"
+                            ]
+                          },
+                          "then": {
+                            "properties": {
+                              "mode": {
+                                "const": "GCM"
+                              },
+                              "direction": {
+                                "const": "decrypt"
+                              },
+                              "provider": {
+                                "enum": [
+                                  "cryptography",
+                                  "pycryptodome"
+                                ]
+                              },
+                              "role": {
+                                "enum": [
+                                  "decrypt",
+                                  "update"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "required": [
+                              "counterLengthBits"
+                            ]
+                          },
+                          "then": {
+                            "properties": {
+                              "provider": {
+                                "const": "web-crypto"
+                              },
+                              "mode": {
+                                "const": "CTR"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "required": [
+                              "tagLengthBits"
+                            ]
+                          },
+                          "then": {
+                            "properties": {
+                              "provider": {
+                                "const": "web-crypto"
+                              },
+                              "mode": {
+                                "const": "GCM"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "required": [
+                              "configuredKeyBits"
+                            ]
+                          },
+                          "then": {
+                            "properties": {
+                              "provider": {
+                                "enum": [
+                                  "node-crypto",
+                                  "web-crypto"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "required": [
+                              "ivBytes"
+                            ]
+                          },
+                          "then": {
+                            "properties": {
+                              "ivSource": {
+                                "not": {
+                                  "const": "not-applicable"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "required": [
+                              "nonceBytes"
+                            ]
+                          },
+                          "then": {
+                            "properties": {
+                              "nonceSource": {
+                                "not": {
+                                  "const": "not-applicable"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "mode": {
+                                "enum": [
+                                  "ECB",
+                                  "CBC",
+                                  "CTR"
+                                ]
+                              }
+                            }
+                          },
+                          "then": {
+                            "not": {
+                              "anyOf": [
+                                {
+                                  "required": [
+                                    "tagBytes"
+                                  ]
+                                },
+                                {
+                                  "required": [
+                                    "aadSupplied"
+                                  ]
+                                }
+                              ]
+                            },
+                            "properties": {
+                              "authentication": {
+                                "enum": [
+                                  "unknown",
+                                  "not-applicable"
+                                ]
+                              },
+                              "tagFormat": {
+                                "enum": [
+                                  "unknown",
+                                  "not-applicable"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "mode": {
+                                "enum": [
+                                  "unknown",
+                                  "unsupported"
+                                ]
+                              }
+                            }
+                          },
+                          "then": {
+                            "not": {
+                              "anyOf": [
+                                {
+                                  "required": [
+                                    "tagBytes"
+                                  ]
+                                },
+                                {
+                                  "required": [
+                                    "aadSupplied"
+                                  ]
+                                }
+                              ]
+                            },
+                            "properties": {
+                              "authentication": {
+                                "const": "unknown"
+                              },
+                              "tagFormat": {
+                                "const": "unknown"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
                     "nacl": {
                       "type": "object",
                       "properties": {
@@ -2106,6 +4247,982 @@
                     {
                       "if": {
                         "required": [
+                          "aes"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "operation"
+                        ],
+                        "not": {
+                          "anyOf": [
+                            {
+                              "required": [
+                                "jwt"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "nacl"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "password"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "kdf"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "keySizeBits"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "projectHash"
+                              ]
+                            }
+                          ]
+                        },
+                        "allOf": [
+                          {
+                            "if": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "provider": {
+                                      "const": "cryptography"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "^cryptography\\.hazmat\\.primitives\\.ciphers\\.(?:aead\\.AESGCM(?:\\.(?:encrypt|decrypt|encrypt_into|decrypt_into|generate_key))?|Cipher(?:\\.(?:encryptor|decryptor))?|CipherContext\\.(?:update|update_into|finalize|finalize_with_tag|authenticate_additional_data|tag))$"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "provider": {
+                                      "const": "pycryptodome"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "^(?:Crypto|Cryptodome)\\.Cipher\\.AES\\.(?:new|encrypt|decrypt|encrypt_and_digest|decrypt_and_verify|digest|verify|update|iv|nonce)$"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "provider": {
+                                      "const": "node-crypto"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "^node:crypto\\.(?:createCipheriv|createDecipheriv|Cipheriv\\.(?:update|final|setAAD|getAuthTag)|Decipheriv\\.(?:update|final|setAAD|setAuthTag))$"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "provider": {
+                                      "const": "web-crypto"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "^webcrypto\\.subtle\\.(?:encrypt|decrypt|importKey|generateKey)$"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "^node:crypto\\.(?:Cipheriv\\.|createCipheriv$)"
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "direction": {
+                                      "const": "encrypt"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "^node:crypto\\.(?:Decipheriv\\.|createDecipheriv$)"
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "direction": {
+                                      "const": "decrypt"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "mode": {
+                                      "const": "GCM"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "algorithm": {
+                                  "const": "AES-GCM"
+                                }
+                              }
+                            },
+                            "else": {
+                              "properties": {
+                                "algorithm": {
+                                  "const": "AES API"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "authentication": {
+                                      "const": "appended-tag"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "(?:\\.AESGCM\\.encrypt|^webcrypto\\.subtle\\.encrypt)$"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "authentication": {
+                                      "const": "separate-tag-output"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "(?:\\.AES\\.(?:encrypt_and_digest|digest)|\\.Cipheriv\\.getAuthTag)$"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "authentication": {
+                                      "const": "tag-supplied"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "\\.(?:Cipher(?:\\.(?:encryptor|decryptor))?|Decipheriv\\.setAuthTag)$"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "authentication": {
+                                      "const": "verify-attempt"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "\\.(?:AESGCM\\.decrypt|AES\\.(?:decrypt_and_verify|verify)|CipherContext\\.finalize(?:_with_tag)?|Decipheriv\\.final|subtle\\.decrypt)$"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "\\.AESGCM\\.(?:encrypt_into|decrypt_into)$"
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "mode": {
+                                      "const": "GCM"
+                                    },
+                                    "authentication": {
+                                      "const": "unknown"
+                                    }
+                                  },
+                                  "not": {
+                                    "required": [
+                                      "authenticationOrder"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "\\.(?:encrypt|encrypt_into|encrypt_and_digest)$"
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "role": {
+                                      "const": "encrypt"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "\\.(?:decrypt|decrypt_into|decrypt_and_verify)$"
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "role": {
+                                      "const": "decrypt"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "\\.(?:encryptor|decryptor)$"
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "role": {
+                                      "const": "context"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "\\.(?:CipherContext|Cipheriv|Decipheriv)\\.(?:update|update_into)$"
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "role": {
+                                      "const": "update"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "(?:\\.authenticate_additional_data|\\.AES\\.update|\\.setAAD)$"
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "role": {
+                                      "const": "aad"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "\\.(?:digest|getAuthTag)$"
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "role": {
+                                      "const": "tag-generate"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "\\.setAuthTag$"
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "role": {
+                                      "const": "tag-supply"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "\\.(?:verify|finalize_with_tag)$"
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "role": {
+                                      "const": "tag-verify"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "\\.(?:finalize|final)$"
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "role": {
+                                      "const": "finalize"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "\\.importKey$"
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "role": {
+                                      "const": "key-import"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "\\.generateKey$"
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "role": {
+                                      "const": "key-generate"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "properties": {
+                                "resolvedCallee": {
+                                  "pattern": "\\.(?:nonce|iv|tag)$"
+                                }
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "role": {
+                                      "const": "parameter-read"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "not": {
+                                "anyOf": [
+                                  {
+                                    "properties": {
+                                      "resolvedCallee": {
+                                        "pattern": "\\.(?:encrypt|encrypt_into|encrypt_and_digest)$"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "properties": {
+                                      "resolvedCallee": {
+                                        "pattern": "\\.(?:decrypt|decrypt_into|decrypt_and_verify)$"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "properties": {
+                                      "resolvedCallee": {
+                                        "pattern": "\\.(?:encryptor|decryptor)$"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "properties": {
+                                      "resolvedCallee": {
+                                        "pattern": "\\.(?:CipherContext|Cipheriv|Decipheriv)\\.(?:update|update_into)$"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "properties": {
+                                      "resolvedCallee": {
+                                        "pattern": "(?:\\.authenticate_additional_data|\\.AES\\.update|\\.setAAD)$"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "properties": {
+                                      "resolvedCallee": {
+                                        "pattern": "\\.(?:digest|getAuthTag)$"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "properties": {
+                                      "resolvedCallee": {
+                                        "pattern": "\\.setAuthTag$"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "properties": {
+                                      "resolvedCallee": {
+                                        "pattern": "\\.(?:verify|finalize_with_tag)$"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "properties": {
+                                      "resolvedCallee": {
+                                        "pattern": "\\.(?:finalize|final)$"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "properties": {
+                                      "resolvedCallee": {
+                                        "pattern": "\\.importKey$"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "properties": {
+                                      "resolvedCallee": {
+                                        "pattern": "\\.generateKey$"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "properties": {
+                                      "resolvedCallee": {
+                                        "pattern": "\\.(?:nonce|iv|tag)$"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "aes": {
+                                  "properties": {
+                                    "role": {
+                                      "const": "configuration"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "anyOf": [
+                                {
+                                  "properties": {
+                                    "aes": {
+                                      "properties": {
+                                        "role": {
+                                          "const": "encrypt"
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "properties": {
+                                    "aes": {
+                                      "properties": {
+                                        "role": {
+                                          "const": "update"
+                                        },
+                                        "direction": {
+                                          "const": "encrypt"
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            "then": {
+                              "properties": {
+                                "operation": {
+                                  "const": "encryption"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "anyOf": [
+                                {
+                                  "properties": {
+                                    "aes": {
+                                      "properties": {
+                                        "role": {
+                                          "const": "decrypt"
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "properties": {
+                                    "aes": {
+                                      "properties": {
+                                        "role": {
+                                          "const": "update"
+                                        },
+                                        "direction": {
+                                          "const": "decrypt"
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            "then": {
+                              "properties": {
+                                "operation": {
+                                  "const": "decryption"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "anyOf": [
+                                {
+                                  "properties": {
+                                    "aes": {
+                                      "properties": {
+                                        "role": {
+                                          "const": "tag-verify"
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            "then": {
+                              "properties": {
+                                "operation": {
+                                  "const": "verification"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "anyOf": [
+                                {
+                                  "properties": {
+                                    "resolvedCallee": {
+                                      "pattern": "\\.(?:generate_key|generateKey)$"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            "then": {
+                              "properties": {
+                                "operation": {
+                                  "const": "symmetric-key-generation"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "not": {
+                                "anyOf": [
+                                  {
+                                    "properties": {
+                                      "aes": {
+                                        "properties": {
+                                          "role": {
+                                            "const": "encrypt"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "properties": {
+                                      "aes": {
+                                        "properties": {
+                                          "role": {
+                                            "const": "decrypt"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "properties": {
+                                      "aes": {
+                                        "properties": {
+                                          "role": {
+                                            "const": "tag-verify"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "properties": {
+                                      "aes": {
+                                        "properties": {
+                                          "role": {
+                                            "const": "update"
+                                          },
+                                          "direction": {
+                                            "const": "encrypt"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "properties": {
+                                      "aes": {
+                                        "properties": {
+                                          "role": {
+                                            "const": "update"
+                                          },
+                                          "direction": {
+                                            "const": "decrypt"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "properties": {
+                                      "resolvedCallee": {
+                                        "pattern": "\\.(?:generate_key|generateKey)$"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            "then": {
+                              "properties": {
+                                "operation": {
+                                  "const": "aead-configuration"
+                                }
+                              }
+                            }
+                          }
+                        ],
+                        "properties": {
+                          "algorithmStatus": {
+                            "const": "known-family"
+                          },
+                          "keySizeStatus": {
+                            "const": "unverified"
+                          },
+                          "evidence": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "line": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "kind": {
+                                  "enum": [
+                                    "import",
+                                    "assignment",
+                                    "argument",
+                                    "return",
+                                    "return-call",
+                                    "provider-construction",
+                                    "bounded-iterator-target",
+                                    "declared-body-only",
+                                    "aes-configuration",
+                                    "aes-operation",
+                                    "aes-parameter",
+                                    "aes-key-generator",
+                                    "aes-binding",
+                                    "call",
+                                    "aes-source-position",
+                                    "aes-key-argument",
+                                    "aes-iv-argument",
+                                    "aes-nonce-argument",
+                                    "aes-counter-argument",
+                                    "aes-tag-argument",
+                                    "aes-output-use",
+                                    "aes-tag-check"
+                                  ]
+                                },
+                                "path": {
+                                  "type": "string"
+                                },
+                                "column": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "line",
+                                "kind"
+                              ],
+                              "additionalProperties": false,
+                              "if": {
+                                "required": [
+                                  "column"
+                                ]
+                              },
+                              "then": {
+                                "properties": {
+                                  "kind": {
+                                    "enum": [
+                                      "aes-key-argument",
+                                      "aes-iv-argument",
+                                      "aes-nonce-argument",
+                                      "aes-counter-argument",
+                                      "aes-tag-argument",
+                                      "aes-output-use",
+                                      "aes-tag-check"
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            "minItems": 0,
+                            "maxItems": 8
+                          }
+                        }
+                      },
+                      "else": {
+                        "properties": {
+                          "evidence": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "line": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "pattern": "\\S"
+                                },
+                                "path": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "line",
+                                "kind"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "minItems": 0
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "if": {
+                        "properties": {
+                          "algorithm": {
+                            "const": "AES API"
+                          }
+                        },
+                        "required": [
+                          "algorithm"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "aes"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
                           "operation"
                         ]
                       },
@@ -2146,7 +5263,242 @@
                 "assessment",
                 "assessmentReason"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+              "allOf": [
+                {
+                  "if": {
+                    "required": [
+                      "dataFlow"
+                    ],
+                    "properties": {
+                      "dataFlow": {
+                        "required": [
+                          "aes"
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "matchedText": {
+                        "anyOf": [
+                          {
+                            "pattern": "^cryptography\\.hazmat\\.primitives\\.ciphers\\.(?:aead\\.AESGCM(?:\\.(?:encrypt|decrypt|encrypt_into|decrypt_into|generate_key))?|Cipher(?:\\.(?:encryptor|decryptor))?|CipherContext\\.(?:update|update_into|finalize|finalize_with_tag|authenticate_additional_data|tag))$"
+                          },
+                          {
+                            "pattern": "^(?:Crypto|Cryptodome)\\.Cipher\\.AES\\.(?:new|encrypt|decrypt|encrypt_and_digest|decrypt_and_verify|digest|verify|update|iv|nonce)$"
+                          },
+                          {
+                            "pattern": "^node:crypto\\.(?:createCipheriv|createDecipheriv|Cipheriv\\.(?:update|final|setAAD|getAuthTag)|Decipheriv\\.(?:update|final|setAAD|setAuthTag))$"
+                          },
+                          {
+                            "pattern": "^webcrypto\\.subtle\\.(?:encrypt|decrypt|importKey|generateKey)$"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "required": [
+                      "evidenceScope"
+                    ],
+                    "properties": {
+                      "evidenceScope": {
+                        "const": "metadata-only"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "review": {
+                        "properties": {
+                          "status": {
+                            "not": {
+                              "const": "current"
+                            }
+                          },
+                          "decisionApplied": {
+                            "const": false
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "review": {
+                        "required": [
+                          "status"
+                        ],
+                        "properties": {
+                          "status": {
+                            "const": "metadata-match"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "evidenceScope"
+                    ],
+                    "properties": {
+                      "evidenceScope": {
+                        "const": "metadata-only"
+                      },
+                      "review": {
+                        "required": [
+                          "decisionApplied"
+                        ],
+                        "properties": {
+                          "record": {
+                            "type": "object",
+                            "properties": {
+                              "findingId": {
+                                "type": "string",
+                                "pattern": "^qs1-[a-f0-9]{64}$"
+                              },
+                              "evidenceHash": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "decision": {
+                                "enum": [
+                                  "unreviewed",
+                                  "accepted",
+                                  "dismissed"
+                                ]
+                              },
+                              "reviewer": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "reviewedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "evidenceScope": {
+                                "const": "metadata-only"
+                              }
+                            },
+                            "required": [
+                              "findingId",
+                              "evidenceHash",
+                              "decision",
+                              "reviewer",
+                              "reason",
+                              "reviewedAt",
+                              "evidenceScope"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "decisionApplied": {
+                            "const": false
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "review": {
+                        "required": [
+                          "decisionApplied"
+                        ],
+                        "properties": {
+                          "decisionApplied": {
+                            "const": true
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "evidenceScope"
+                    ],
+                    "properties": {
+                      "evidenceScope": {
+                        "const": "source-bound"
+                      },
+                      "review": {
+                        "properties": {
+                          "status": {
+                            "const": "current"
+                          },
+                          "record": {
+                            "type": "object",
+                            "properties": {
+                              "findingId": {
+                                "type": "string",
+                                "pattern": "^qs1-[a-f0-9]{64}$"
+                              },
+                              "evidenceHash": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "decision": {
+                                "enum": [
+                                  "unreviewed",
+                                  "accepted",
+                                  "dismissed"
+                                ]
+                              },
+                              "reviewer": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "reviewedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "evidenceScope": {
+                                "enum": [
+                                  "source-bound",
+                                  "metadata-only"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "findingId",
+                              "evidenceHash",
+                              "decision",
+                              "reviewer",
+                              "reason",
+                              "reviewedAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
             },
             "minItems": 1
           }
@@ -2395,8 +5747,19 @@
             "enum": [
               "unreviewed",
               "current",
-              "stale"
+              "stale",
+              "metadata-match",
+              "scope-unknown"
             ]
+          },
+          "evidenceScope": {
+            "enum": [
+              "source-bound",
+              "metadata-only"
+            ]
+          },
+          "recordApplied": {
+            "type": "boolean"
           },
           "operatorRecord": {
             "anyOf": [
@@ -2520,6 +5883,12 @@
                       {
                         "type": "null"
                       }
+                    ]
+                  },
+                  "evidenceScope": {
+                    "enum": [
+                      "source-bound",
+                      "metadata-only"
                     ]
                   }
                 },
@@ -2817,6 +6186,618 @@
                       "type": "null"
                     }
                   }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "evidenceScope"
+              ],
+              "properties": {
+                "evidenceScope": {
+                  "const": "metadata-only"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "recordApplied": {
+                  "const": false
+                },
+                "recordStatus": {
+                  "not": {
+                    "const": "current"
+                  }
+                },
+                "state": {
+                  "enum": [
+                    "inventory-observation",
+                    "review-required"
+                  ]
+                },
+                "evidenceStatus": {
+                  "enum": [
+                    "unknown",
+                    "observed",
+                    "inferred"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "recordStatus"
+              ],
+              "properties": {
+                "recordStatus": {
+                  "const": "metadata-match"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "evidenceScope",
+                "recordApplied"
+              ],
+              "properties": {
+                "evidenceScope": {
+                  "const": "metadata-only"
+                },
+                "recordApplied": {
+                  "const": false
+                },
+                "operatorRecord": {
+                  "type": "object",
+                  "properties": {
+                    "actionId": {
+                      "type": "string",
+                      "pattern": "^qsa1-[a-f0-9]{64}$"
+                    },
+                    "evidenceHash": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "requestedState": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "inventory-observation",
+                            "review-required",
+                            "migration-planned",
+                            "change-implemented",
+                            "blocked"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "owner": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "updatedBy": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "plan": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "supportedVersions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "minItems": 1
+                            },
+                            "prerequisites": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "minItems": 1
+                            },
+                            "proposedChange": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
+                            "compatibilityTests": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "minItems": 1
+                            },
+                            "rollback": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "minItems": 1
+                            },
+                            "verificationCommands": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "minItems": 1
+                            },
+                            "dataSensitivity": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
+                            "retentionAssumptions": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            }
+                          },
+                          "required": [
+                            "supportedVersions",
+                            "prerequisites",
+                            "proposedChange",
+                            "compatibilityTests",
+                            "rollback",
+                            "verificationCommands",
+                            "dataSensitivity",
+                            "retentionAssumptions"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "evidenceScope": {
+                      "const": "metadata-only"
+                    }
+                  },
+                  "required": [
+                    "actionId",
+                    "evidenceHash",
+                    "requestedState",
+                    "owner",
+                    "reason",
+                    "updatedBy",
+                    "updatedAt",
+                    "plan",
+                    "evidenceScope"
+                  ],
+                  "additionalProperties": false,
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "requestedState": {
+                            "enum": [
+                              "inventory-observation",
+                              "review-required",
+                              "migration-planned",
+                              "change-implemented",
+                              "blocked"
+                            ]
+                          }
+                        }
+                      },
+                      "then": {
+                        "properties": {
+                          "owner": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "updatedBy": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "if": {
+                        "properties": {
+                          "requestedState": {
+                            "enum": [
+                              "migration-planned",
+                              "change-implemented",
+                              "blocked"
+                            ]
+                          }
+                        }
+                      },
+                      "then": {
+                        "properties": {
+                          "plan": {
+                            "type": "object",
+                            "properties": {
+                              "supportedVersions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "\\S"
+                                },
+                                "minItems": 1
+                              },
+                              "prerequisites": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "\\S"
+                                },
+                                "minItems": 1
+                              },
+                              "proposedChange": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "compatibilityTests": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "\\S"
+                                },
+                                "minItems": 1
+                              },
+                              "rollback": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "\\S"
+                                },
+                                "minItems": 1
+                              },
+                              "verificationCommands": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "\\S"
+                                },
+                                "minItems": 1
+                              },
+                              "dataSensitivity": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "retentionAssumptions": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              }
+                            },
+                            "required": [
+                              "supportedVersions",
+                              "prerequisites",
+                              "proposedChange",
+                              "compatibilityTests",
+                              "rollback",
+                              "verificationCommands",
+                              "dataSensitivity",
+                              "retentionAssumptions"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "recordApplied"
+              ],
+              "properties": {
+                "recordApplied": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "evidenceScope"
+              ],
+              "properties": {
+                "evidenceScope": {
+                  "const": "source-bound"
+                },
+                "recordStatus": {
+                  "const": "current"
+                },
+                "operatorRecord": {
+                  "type": "object",
+                  "properties": {
+                    "actionId": {
+                      "type": "string",
+                      "pattern": "^qsa1-[a-f0-9]{64}$"
+                    },
+                    "evidenceHash": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "requestedState": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "inventory-observation",
+                            "review-required",
+                            "migration-planned",
+                            "change-implemented",
+                            "blocked"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "owner": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "updatedBy": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "plan": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "supportedVersions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "minItems": 1
+                            },
+                            "prerequisites": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "minItems": 1
+                            },
+                            "proposedChange": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
+                            "compatibilityTests": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "minItems": 1
+                            },
+                            "rollback": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "minItems": 1
+                            },
+                            "verificationCommands": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "minItems": 1
+                            },
+                            "dataSensitivity": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
+                            "retentionAssumptions": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            }
+                          },
+                          "required": [
+                            "supportedVersions",
+                            "prerequisites",
+                            "proposedChange",
+                            "compatibilityTests",
+                            "rollback",
+                            "verificationCommands",
+                            "dataSensitivity",
+                            "retentionAssumptions"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "evidenceScope": {
+                      "enum": [
+                        "source-bound",
+                        "metadata-only"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "actionId",
+                    "evidenceHash",
+                    "requestedState",
+                    "owner",
+                    "reason",
+                    "updatedBy",
+                    "updatedAt",
+                    "plan"
+                  ],
+                  "additionalProperties": false,
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "requestedState": {
+                            "enum": [
+                              "inventory-observation",
+                              "review-required",
+                              "migration-planned",
+                              "change-implemented",
+                              "blocked"
+                            ]
+                          }
+                        }
+                      },
+                      "then": {
+                        "properties": {
+                          "owner": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "updatedBy": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "if": {
+                        "properties": {
+                          "requestedState": {
+                            "enum": [
+                              "migration-planned",
+                              "change-implemented",
+                              "blocked"
+                            ]
+                          }
+                        }
+                      },
+                      "then": {
+                        "properties": {
+                          "plan": {
+                            "type": "object",
+                            "properties": {
+                              "supportedVersions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "\\S"
+                                },
+                                "minItems": 1
+                              },
+                              "prerequisites": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "\\S"
+                                },
+                                "minItems": 1
+                              },
+                              "proposedChange": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "compatibilityTests": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "\\S"
+                                },
+                                "minItems": 1
+                              },
+                              "rollback": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "\\S"
+                                },
+                                "minItems": 1
+                              },
+                              "verificationCommands": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "\\S"
+                                },
+                                "minItems": 1
+                              },
+                              "dataSensitivity": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              },
+                              "retentionAssumptions": {
+                                "type": "string",
+                                "pattern": "\\S"
+                              }
+                            },
+                            "required": [
+                              "supportedVersions",
+                              "prerequisites",
+                              "proposedChange",
+                              "compatibilityTests",
+                              "rollback",
+                              "verificationCommands",
+                              "dataSensitivity",
+                              "retentionAssumptions"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }

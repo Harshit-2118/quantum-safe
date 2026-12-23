@@ -1,0 +1,3511 @@
+{
+  "version": 1,
+  "preregistered": true,
+  "matchingPolicy": "Exact multiset of documented resolved non-reference non-configuration operations: path, line, provider, family parameter and role; additional/missing operation fails. Unknowns and unavailability separately recorded; absence with missing parser never passes. No runtime or scoring credit.",
+  "decision_units": [
+    {
+      "id": "ROOT-PY-01",
+      "partition": "PY",
+      "behavior": "flat absolute package import",
+      "files": {
+        "pkg/__init__.py": "",
+        "pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-02",
+      "partition": "PY",
+      "behavior": "src layout explicit root",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-03",
+      "partition": "PY",
+      "behavior": "src layout omitted root no alias transfer",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-04",
+      "partition": "PY",
+      "behavior": "nested explicit root",
+      "files": {
+        "apps/tool/pkg/__init__.py": "",
+        "apps/tool/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "apps/tool/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "apps/tool"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "apps/tool/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-05",
+      "partition": "PY",
+      "behavior": "renamed explicit source root",
+      "files": {
+        "renamed/pkg/__init__.py": "",
+        "renamed/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "renamed/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "renamed"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "renamed/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-06",
+      "partition": "PY",
+      "behavior": "relative sibling import within regular package",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/pkg/main.py": "from .provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/pkg/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-07",
+      "partition": "PY",
+      "behavior": "relative parent import",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/sub/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/pkg/sub/main.py": "from ..provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/pkg/sub/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-08",
+      "partition": "PY",
+      "behavior": "package __init__ re-export",
+      "files": {
+        "src/pkg/__init__.py": "from .provider import Key\n",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/main.py": "from pkg import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-09",
+      "partition": "PY",
+      "behavior": "namespace package not admitted",
+      "files": {
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-10",
+      "partition": "PY",
+      "behavior": "local cryptography module shadows installed declaration",
+      "files": {
+        "src/cryptography.py": "x=0\n",
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-11",
+      "partition": "PY",
+      "behavior": "local cryptography package shadows declaration",
+      "files": {
+        "src/cryptography/__init__.py": "",
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-12",
+      "partition": "PY",
+      "behavior": "unrelated similar module does not shadow",
+      "files": {
+        "src/cryptography_tools.py": "x=0\n",
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-13",
+      "partition": "PY",
+      "behavior": "local provider-like class no authority",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "class MLKEM768PrivateKey: pass\n",
+        "src/main.py": "from pkg.provider import MLKEM768PrivateKey\nMLKEM768PrivateKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-14",
+      "partition": "PY",
+      "behavior": "module/package lookup collision",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mldsa as d\nKey=d.MLDSA65PrivateKey\n",
+        "src/main.py": "from pkg import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-15",
+      "partition": "PY",
+      "behavior": "wildcard import unsupported",
+      "files": {
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric.mlkem import *\nMLKEM768PrivateKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-16",
+      "partition": "PY",
+      "behavior": "scope parameter shadows imported provider",
+      "files": {
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\ndef f(k):\n    k.MLKEM768PrivateKey.generate()\nf(other)\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-17",
+      "partition": "PY",
+      "behavior": "exception target shadows provider",
+      "files": {
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\ntry:\n    pass\nexcept Exception as k:\n    k.MLKEM768PrivateKey.generate()\nk.MLKEM768PrivateKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-18",
+      "partition": "PY",
+      "behavior": "pattern binding shadows provider",
+      "files": {
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nmatch x:\n    case k:\n        pass\nk.MLKEM768PrivateKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-19",
+      "partition": "PY",
+      "behavior": "comprehension mutation uncertainty",
+      "files": {
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\n[setattr(k,\"MLKEM768PrivateKey\",other) for p in items]\nk.MLKEM768PrivateKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-20",
+      "partition": "PY",
+      "behavior": "local helper returned provider handle",
+      "files": {
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\ndef f():\n    return k.MLKEM768PrivateKey.generate()\nx=f()\nx.decapsulate(blob)\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 3,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        },
+        {
+          "path": "src/main.py",
+          "line": 5,
+          "parameter": "ML-KEM-768",
+          "operation": "decapsulation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-21",
+      "partition": "PY",
+      "behavior": "imported factory return+public handle",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/factory.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\ndef make():\n    return k.MLKEM768PrivateKey.generate()\n",
+        "src/main.py": "from pkg.factory import make\nx=make()\nx.public_key().encapsulate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/pkg/factory.py",
+          "line": 3,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        },
+        {
+          "path": "src/main.py",
+          "line": 3,
+          "parameter": "ML-KEM-768",
+          "operation": "encapsulation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-22",
+      "partition": "PY",
+      "behavior": "declared unused factory not operation",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/factory.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\ndef make():\n    return k.MLKEM768PrivateKey.generate()\n",
+        "src/main.py": "from pkg.factory import make\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-23",
+      "partition": "PY",
+      "behavior": "forward key type through helper",
+      "files": {
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mldsa as d\ndef sign(key):\n    key.sign(message)\nx=d.MLDSA65PrivateKey.generate()\nsign(x)\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 4,
+          "parameter": "ML-DSA-65",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        },
+        {
+          "path": "src/main.py",
+          "line": 3,
+          "parameter": "ML-DSA-65",
+          "operation": "sign",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-24",
+      "partition": "PY",
+      "behavior": "unrelated receiver no inherited type",
+      "files": {
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nx=k.MLKEM768PrivateKey.generate()\ny=other\ny.decapsulate(blob)\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-25",
+      "partition": "PY",
+      "behavior": "conflicting factory branches",
+      "files": {
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nfrom cryptography.hazmat.primitives.asymmetric import mldsa as d\ndef make():\n    if flag: return k.MLKEM768PrivateKey.generate()\n    return d.MLDSA65PrivateKey.generate()\nx=make()\nx.sign(message)\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 4,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        },
+        {
+          "path": "src/main.py",
+          "line": 5,
+          "parameter": "ML-DSA-65",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-26",
+      "partition": "PY",
+      "behavior": "late receiver reassignment",
+      "files": {
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nx=k.MLKEM768PrivateKey.generate()\nx=other\nx.decapsulate(blob)\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-27",
+      "partition": "PY",
+      "behavior": "default helper binds provider class",
+      "files": {
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\ndef make(cls=k.MLKEM768PrivateKey):\n    return cls.generate()\nmake()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 3,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-28",
+      "partition": "PY",
+      "behavior": "broken package preserves unrelated static operation",
+      "files": {
+        "src/a.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n",
+        "src/pkg/__init__.py": "",
+        "src/pkg/broken.py": "x=(\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/a.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-29",
+      "partition": "PY",
+      "behavior": "cycle cannot transfer provider authority",
+      "files": {
+        "src/a.py": "from b import Key\nKey.generate()\n",
+        "src/b.py": "from a import Key\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-PY-30",
+      "partition": "PY",
+      "behavior": "configuration absent missing named module",
+      "files": {
+        "src/main.py": "from absent import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-01",
+      "partition": "JS",
+      "behavior": "emitted mjs maps unique mts",
+      "files": {
+        "provider.mts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "main.mjs": "import {g} from \"./provider.mjs\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "main.mjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-02",
+      "partition": "JS",
+      "behavior": "emitted mjs collision",
+      "files": {
+        "provider.mts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "main.mjs": "import {g} from \"./provider.mjs\";\ng(\"ml-kem-768\");\n",
+        "provider.mjs": "export const g=other;\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-03",
+      "partition": "JS",
+      "behavior": "emitted cjs maps unique cts",
+      "files": {
+        "provider.cts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "main.mjs": "import {g} from \"./provider.cjs\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "main.mjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-04",
+      "partition": "JS",
+      "behavior": "emitted cjs collision",
+      "files": {
+        "provider.cts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "main.mjs": "import {g} from \"./provider.cjs\";\ng(\"ml-kem-768\");\n",
+        "provider.cjs": "export const g=other;\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-05",
+      "partition": "JS",
+      "behavior": "emitted js maps unique ts",
+      "files": {
+        "provider.ts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "main.mjs": "import {g} from \"./provider.js\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "main.mjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-06",
+      "partition": "JS",
+      "behavior": "emitted js collision",
+      "files": {
+        "provider.ts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "main.mjs": "import {g} from \"./provider.js\";\ng(\"ml-kem-768\");\n",
+        "provider.js": "export const g=other;\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-07",
+      "partition": "JS",
+      "behavior": "extensionless file import",
+      "files": {
+        "provider.ts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "main.mjs": "import {g} from \"./provider\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "main.mjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-08",
+      "partition": "JS",
+      "behavior": "directory index resolution",
+      "files": {
+        "pkg/index.ts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "main.mjs": "import {g} from \"./pkg\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "main.mjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-09",
+      "partition": "JS",
+      "behavior": "explicit ts source import",
+      "files": {
+        "provider.ts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "main.mjs": "import {g} from \"./provider.ts\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "main.mjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-10",
+      "partition": "JS",
+      "behavior": "wrong emitted extension",
+      "files": {
+        "provider.mts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "main.mjs": "import {g} from \"./provider.cjs\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-11",
+      "partition": "JS",
+      "behavior": "declaration source no operation",
+      "files": {
+        "provider.d.ts": "export declare function g(a:string):unknown;\n",
+        "main.ts": "import {g} from \"./provider\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-12",
+      "partition": "JS",
+      "behavior": "exact alias to private virtual source",
+      "files": {
+        "src/provider.ts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "src/main.mjs": "import {g} from \"@provider\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": {
+        "roots": [
+          "."
+        ],
+        "aliases": {
+          "@provider": [
+            "src/provider.ts"
+          ]
+        },
+        "packages": {}
+      },
+      "expectedFacts": [
+        {
+          "path": "src/main.mjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-13",
+      "partition": "JS",
+      "behavior": "wildcard alias to virtual source",
+      "files": {
+        "src/provider.ts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "src/main.mjs": "import {g} from \"@lib/provider\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": {
+        "roots": [
+          "."
+        ],
+        "aliases": {
+          "@lib/*": [
+            "src/*"
+          ]
+        },
+        "packages": {}
+      },
+      "expectedFacts": [
+        {
+          "path": "src/main.mjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-14",
+      "partition": "JS",
+      "behavior": "alias without selected config",
+      "files": {
+        "src/provider.ts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "src/main.mjs": "import {g} from \"@provider\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-15",
+      "partition": "JS",
+      "behavior": "alias conflict multiple candidates",
+      "files": {
+        "src/provider.ts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "src/main.mjs": "import {g} from \"@provider\";\ng(\"ml-kem-768\");\n",
+        "src/other.ts": "export const g=other;\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": {
+        "roots": [
+          "."
+        ],
+        "aliases": {
+          "@provider": [
+            "src/provider.ts",
+            "src/other.ts"
+          ]
+        },
+        "packages": {}
+      },
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-16",
+      "partition": "JS",
+      "behavior": "local package explicit runtime entry",
+      "files": {
+        "packages/p/provider.ts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "packages/p/main.mjs": "import {g} from \"p\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": {
+        "roots": [
+          "."
+        ],
+        "aliases": {},
+        "packages": {
+          "p": {
+            "entry": "packages/p/provider.ts",
+            "kind": "runtime"
+          }
+        }
+      },
+      "expectedFacts": [
+        {
+          "path": "packages/p/main.mjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-17",
+      "partition": "JS",
+      "behavior": "package type-only entry",
+      "files": {
+        "packages/p/provider.ts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "packages/p/main.mjs": "import {g} from \"p\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": {
+        "roots": [
+          "."
+        ],
+        "aliases": {},
+        "packages": {
+          "p": {
+            "entry": "packages/p/provider.ts",
+            "kind": "type-only"
+          }
+        }
+      },
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-18",
+      "partition": "JS",
+      "behavior": "package browser-only entry",
+      "files": {
+        "packages/p/provider.ts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "packages/p/main.mjs": "import {g} from \"p\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": {
+        "roots": [
+          "."
+        ],
+        "aliases": {},
+        "packages": {
+          "p": {
+            "entry": "packages/p/provider.ts",
+            "kind": "browser"
+          }
+        }
+      },
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-19",
+      "partition": "JS",
+      "behavior": "local crypto name shadows unqualified built-in",
+      "files": {
+        "main.mjs": "import {generateKeyPairSync as g} from \"crypto\";\ng(\"ml-kem-768\");\n",
+        "fake.ts": "export const generateKeyPairSync=other;\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": {
+        "roots": [
+          "."
+        ],
+        "aliases": {},
+        "packages": {
+          "crypto": {
+            "entry": "fake.ts",
+            "kind": "runtime"
+          }
+        }
+      },
+      "expectedFacts": [],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-20",
+      "partition": "JS",
+      "behavior": "explicit node crypto immune to local package collision",
+      "files": {
+        "main.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"ml-kem-768\");\n",
+        "fake.ts": "export const generateKeyPairSync=other;\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": {
+        "roots": [
+          "."
+        ],
+        "aliases": {},
+        "packages": {
+          "crypto": {
+            "entry": "fake.ts",
+            "kind": "runtime"
+          }
+        }
+      },
+      "expectedFacts": [
+        {
+          "path": "main.mjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-21",
+      "partition": "JS",
+      "behavior": "namespace re-export",
+      "files": {
+        "p.mjs": "export * as api from \"node:crypto\";\n",
+        "m.mjs": "import {api} from \"./p.mjs\";\napi.generateKeyPairSync(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "m.mjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-22",
+      "partition": "JS",
+      "behavior": "default re-export alias",
+      "files": {
+        "p.mjs": "export {generateKeyPairSync as default} from \"node:crypto\";\n",
+        "m.mjs": "import g from \"./p.mjs\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "m.mjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-23",
+      "partition": "JS",
+      "behavior": "CommonJS explicit property",
+      "files": {
+        "p.cjs": "const c=require(\"node:crypto\");\nmodule.exports.g=c.generateKeyPairSync;\n",
+        "m.cjs": "const {g}=require(\"./p.cjs\");\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "m.cjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-24",
+      "partition": "JS",
+      "behavior": "local receiver alias unrelated",
+      "files": {
+        "m.mjs": "import * as c from \"node:crypto\";\nconst q=other;\nq.generateKeyPairSync(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-25",
+      "partition": "JS",
+      "behavior": "dynamic re-export cannot grant authority",
+      "files": {
+        "p.cjs": "module.exports=getModule();\n",
+        "m.cjs": "const {g}=require(\"./p.cjs\");\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-26",
+      "partition": "JS",
+      "behavior": "type-only import not observed call",
+      "files": {
+        "m.ts": "import type {generateKeyPairSync} from \"node:crypto\";\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-27",
+      "partition": "JS",
+      "behavior": "parameter forwarding to local helper",
+      "files": {
+        "m.mjs": "import * as c from \"node:crypto\";\nfunction f(a){return c.generateKeyPairSync(a);}\nf(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "m.mjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-28",
+      "partition": "JS",
+      "behavior": "unknown helper no operation",
+      "files": {
+        "m.mjs": "import * as c from \"node:crypto\";\nfunction f(a){return c.generateKeyPairSync(a);}\nf(dynamic);\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-29",
+      "partition": "JS",
+      "behavior": "branch-dependent exports ambiguity",
+      "files": {
+        "p.cjs": "const c=require(\"node:crypto\");\nif(flag){module.exports.g=c.generateKeyPairSync;}else{module.exports.g=other;}\n",
+        "m.cjs": "const {g}=require(\"./p.cjs\");\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-JS-30",
+      "partition": "JS",
+      "behavior": "async promise unsupported operation transfer",
+      "files": {
+        "m.mjs": "import * as c from \"node:crypto\";\nasync function f(){return unknown;}\nf().then(x=>c.encapsulate(x));\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-01",
+      "partition": "X",
+      "behavior": "historical corrected selected root A",
+      "files": {
+        "left/pkg/__init__.py": "",
+        "left/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "left/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "left"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "left/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-02",
+      "partition": "X",
+      "behavior": "historical corrected selected root B local shadow",
+      "files": {
+        "right/cryptography/__init__.py": "",
+        "right/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n"
+      },
+      "projectRoots": [
+        "right"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-03",
+      "partition": "X",
+      "behavior": "same package name in two roots collision",
+      "files": {
+        "a/pkg/__init__.py": "",
+        "a/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "a/main.py": "from pkg.provider import Key\nKey.generate()\n",
+        "b/pkg/__init__.py": "",
+        "b/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "b/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "a",
+        "b"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": "Conflicting global candidates must not select one."
+    },
+    {
+      "id": "ROOT-X-04",
+      "partition": "X",
+      "behavior": "same physical basename distinct admitted sites",
+      "files": {
+        "src/a.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n",
+        "src/sub/a.py": "from cryptography.hazmat.primitives.asymmetric import mldsa as d\nd.MLDSA65PrivateKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/a.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        },
+        {
+          "path": "src/sub/a.py",
+          "line": 2,
+          "parameter": "ML-DSA-65",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-05",
+      "partition": "X",
+      "behavior": "mixed language distinct operation authority",
+      "files": {
+        "py/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n",
+        "js/main.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"ml-dsa-65\");\n"
+      },
+      "projectRoots": [
+        "py"
+      ],
+      "nodeConfig": {
+        "roots": [
+          "js"
+        ],
+        "aliases": {},
+        "packages": {}
+      },
+      "expectedFacts": [
+        {
+          "path": "py/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        },
+        {
+          "path": "js/main.mjs",
+          "line": 2,
+          "parameter": "ML-DSA-65",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-06",
+      "partition": "X",
+      "behavior": "mixed Python operation vs JS text",
+      "files": {
+        "py/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n",
+        "js/main.mjs": "// ML-KEM-768\n"
+      },
+      "projectRoots": [
+        "py"
+      ],
+      "nodeConfig": {
+        "roots": [
+          "js"
+        ],
+        "aliases": {},
+        "packages": {}
+      },
+      "expectedFacts": [
+        {
+          "path": "py/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-07",
+      "partition": "X",
+      "behavior": "mixed JS operation vs Python text",
+      "files": {
+        "py/main.py": "# ML-DSA-65\n",
+        "js/main.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"ml-dsa-65\");\n"
+      },
+      "projectRoots": [
+        "py"
+      ],
+      "nodeConfig": {
+        "roots": [
+          "js"
+        ],
+        "aliases": {},
+        "packages": {}
+      },
+      "expectedFacts": [
+        {
+          "path": "js/main.mjs",
+          "line": 2,
+          "parameter": "ML-DSA-65",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-08",
+      "partition": "X",
+      "behavior": "Python closure with module alias in another root",
+      "files": {
+        "a/pkg/__init__.py": "",
+        "a/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "b/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "a",
+        "b"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "b/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-09",
+      "partition": "X",
+      "behavior": "unrelated sister root text no provider",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/main.py": "from pkg.provider import Key\nKey.generate()\n",
+        "docs/main.py": "# ML-KEM-768\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-10",
+      "partition": "X",
+      "behavior": "same-line two separate calls",
+      "files": {
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate(); k.MLKEM768PrivateKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        },
+        {
+          "path": "src/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-11",
+      "partition": "X",
+      "behavior": "same facts after comment insertion",
+      "files": {
+        "src/main.py": "# inert comment\nfrom cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 3,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-12",
+      "partition": "X",
+      "behavior": "same facts after CRLF conversion",
+      "files": {
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\r\nk.MLKEM768PrivateKey.generate()\r\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-13",
+      "partition": "X",
+      "behavior": "renamed provider import alias",
+      "files": {
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as z\nz.MLKEM768PrivateKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-14",
+      "partition": "X",
+      "behavior": "relative imports stable after prefix",
+      "files": {
+        "work/pkg/__init__.py": "",
+        "work/pkg/prov.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "work/pkg/main.py": "from .prov import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "work"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "work/pkg/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-15",
+      "partition": "X",
+      "behavior": "missing regular package boundary",
+      "files": {
+        "src/pkg/prov.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/pkg/main.py": "from .prov import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-16",
+      "partition": "X",
+      "behavior": "malformed sibling retains valid operation",
+      "files": {
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n",
+        "src/a.py": "bad=(\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-17",
+      "partition": "X",
+      "behavior": "JS sibling unrelated package no authority",
+      "files": {
+        "provider.mjs": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "main.mjs": "import {g} from \"./provider.mjs\";\ng(\"ml-kem-768\");\n",
+        "unrelated/index.ts": "export const g=other;\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "main.mjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-18",
+      "partition": "X",
+      "behavior": "JS duplicate module relative boundary",
+      "files": {
+        "a/p.ts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "b/p.ts": "export const g=other;\n",
+        "a/m.ts": "import {g} from \"./p.ts\";\ng(\"ml-kem-768\");\n",
+        "b/m.ts": "import {g} from \"./p.ts\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "a/m.ts",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-19",
+      "partition": "X",
+      "behavior": "mixed unresolved provider names remain nonoperational",
+      "files": {
+        "a.py": "from opaque import MLKEM768PrivateKey\nMLKEM768PrivateKey.generate()\n",
+        "b.ts": "import {g} from \"opaque\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-X-20",
+      "partition": "X",
+      "behavior": "workspace root selection changed marks coverage",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "missing"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-B-01",
+      "partition": "B",
+      "behavior": "absolute root rejected",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "/outside"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "rejected-or-limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-B-02",
+      "partition": "B",
+      "behavior": "traversal root rejected",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "../outside"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "rejected-or-limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-B-03",
+      "partition": "B",
+      "behavior": "duplicate root rejected",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "src",
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "rejected-or-limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-B-04",
+      "partition": "B",
+      "behavior": "case-conflicting roots rejected",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "src",
+        "SRC"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "rejected-or-limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-B-05",
+      "partition": "B",
+      "behavior": "overlap roots ambiguity",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        ".",
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "rejected-or-limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-B-06",
+      "partition": "B",
+      "behavior": "empty selected root no lookup",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "empty"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "rejected-or-limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-B-07",
+      "partition": "B",
+      "behavior": "missing selected root no lookup",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "missing"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "rejected-or-limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-B-08",
+      "partition": "B",
+      "behavior": "normalized duplicate root rejected",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "src",
+        "src/."
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "rejected-or-limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-B-09",
+      "partition": "B",
+      "behavior": "duplicate normalized input keys",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "workflow-control",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-B-10",
+      "partition": "B",
+      "behavior": "excluded provider path retains uncertainty",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "workflow-control",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-B-11",
+      "partition": "B",
+      "behavior": "symlink configured root rejected",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "workflow-control",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-B-12",
+      "partition": "B",
+      "behavior": "bounded graph then healthy recovery",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "workflow-control",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-G-01",
+      "partition": "G",
+      "behavior": "comment not operation credit",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "guard",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-G-02",
+      "partition": "G",
+      "behavior": "TODO no score bonus",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "guard",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-G-03",
+      "partition": "G",
+      "behavior": "dependency no runtime claim",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "guard",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-G-04",
+      "partition": "G",
+      "behavior": "unused import no runtime claim",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "guard",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-G-05",
+      "partition": "G",
+      "behavior": "conflicting roots no score credit",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "guard",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-G-06",
+      "partition": "G",
+      "behavior": "static operation no deployment claim",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "guard",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-G-07",
+      "partition": "G",
+      "behavior": "restricted config paths absent",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "guard",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-G-08",
+      "partition": "G",
+      "behavior": "malformed config raw fields absent",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "guard",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-G-09",
+      "partition": "G",
+      "behavior": "excluded source canary absent",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "guard",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-G-10",
+      "partition": "G",
+      "behavior": "paths with spaces and Unicode private",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "guard",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-G-11",
+      "partition": "G",
+      "behavior": "unknown algorithm argument canary absent",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "guard",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-G-12",
+      "partition": "G",
+      "behavior": "no persisted approval/site continuity after roots change",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "guard",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-C-01",
+      "partition": "C",
+      "behavior": "same root comparison stable",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "comparison",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-C-02",
+      "partition": "C",
+      "behavior": "different roots incomparable",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "comparison",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-C-03",
+      "partition": "C",
+      "behavior": "same total changed family population",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "comparison",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-C-04",
+      "partition": "C",
+      "behavior": "fewer admitted files no remediation",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "comparison",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-C-05",
+      "partition": "C",
+      "behavior": "missing local package comparison incomplete",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "comparison",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-C-06",
+      "partition": "C",
+      "behavior": "changed parser availability incomparable",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "comparison",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-C-07",
+      "partition": "C",
+      "behavior": "local vs restricted site continuity absent",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "comparison",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-C-08",
+      "partition": "C",
+      "behavior": "invalid contradictory report rejected",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "comparison",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-W-01",
+      "partition": "W",
+      "behavior": "CLI opt-in help",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "workflow",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-W-02",
+      "partition": "W",
+      "behavior": "missing worker exit 2",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "workflow",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-W-03",
+      "partition": "W",
+      "behavior": "invalid config exit 1",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "workflow",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-W-04",
+      "partition": "W",
+      "behavior": "output collision rejected",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "workflow",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-W-05",
+      "partition": "W",
+      "behavior": "native JSON deterministic reorder",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "workflow",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-W-06",
+      "partition": "W",
+      "behavior": "strict reader consumes CLI exact bytes",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "workflow",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-W-07",
+      "partition": "W",
+      "behavior": "local explanation controlled labels",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "workflow",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "ROOT-W-08",
+      "partition": "W",
+      "behavior": "browser keyboard and 320px zoom",
+      "files": {},
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "workflow",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ],
+      "notes": ""
+    }
+  ],
+  "mini_projects": [
+    {
+      "id": "ROOT-MINI-01",
+      "sourceCase": "ROOT-PY-01",
+      "files": {
+        "pkg/__init__.py": "",
+        "pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    },
+    {
+      "id": "ROOT-MINI-02",
+      "sourceCase": "ROOT-PY-02",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    },
+    {
+      "id": "ROOT-MINI-03",
+      "sourceCase": "ROOT-PY-04",
+      "files": {
+        "apps/tool/pkg/__init__.py": "",
+        "apps/tool/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "apps/tool/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "apps/tool"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "apps/tool/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    },
+    {
+      "id": "ROOT-MINI-04",
+      "sourceCase": "ROOT-PY-06",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/pkg/main.py": "from .provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/pkg/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    },
+    {
+      "id": "ROOT-MINI-05",
+      "sourceCase": "ROOT-PY-07",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/sub/__init__.py": "",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/pkg/sub/main.py": "from ..provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/pkg/sub/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    },
+    {
+      "id": "ROOT-MINI-06",
+      "sourceCase": "ROOT-PY-08",
+      "files": {
+        "src/pkg/__init__.py": "from .provider import Key\n",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/main.py": "from pkg import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    },
+    {
+      "id": "ROOT-MINI-07",
+      "sourceCase": "ROOT-PY-09",
+      "files": {
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/main.py": "from pkg.provider import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    },
+    {
+      "id": "ROOT-MINI-08",
+      "sourceCase": "ROOT-PY-10",
+      "files": {
+        "src/cryptography.py": "x=0\n",
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    },
+    {
+      "id": "ROOT-MINI-09",
+      "sourceCase": "ROOT-PY-11",
+      "files": {
+        "src/cryptography/__init__.py": "",
+        "src/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    },
+    {
+      "id": "ROOT-MINI-10",
+      "sourceCase": "ROOT-PY-14",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nKey=k.MLKEM768PrivateKey\n",
+        "src/pkg/provider.py": "from cryptography.hazmat.primitives.asymmetric import mldsa as d\nKey=d.MLDSA65PrivateKey\n",
+        "src/main.py": "from pkg import Key\nKey.generate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    },
+    {
+      "id": "ROOT-MINI-11",
+      "sourceCase": "ROOT-PY-21",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/factory.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\ndef make():\n    return k.MLKEM768PrivateKey.generate()\n",
+        "src/main.py": "from pkg.factory import make\nx=make()\nx.public_key().encapsulate()\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "src/pkg/factory.py",
+          "line": 3,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        },
+        {
+          "path": "src/main.py",
+          "line": 3,
+          "parameter": "ML-KEM-768",
+          "operation": "encapsulation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    },
+    {
+      "id": "ROOT-MINI-12",
+      "sourceCase": "ROOT-PY-22",
+      "files": {
+        "src/pkg/__init__.py": "",
+        "src/pkg/factory.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\ndef make():\n    return k.MLKEM768PrivateKey.generate()\n",
+        "src/main.py": "from pkg.factory import make\n"
+      },
+      "projectRoots": [
+        "src"
+      ],
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    },
+    {
+      "id": "ROOT-MINI-13",
+      "sourceCase": "ROOT-JS-01",
+      "files": {
+        "provider.mts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "main.mjs": "import {g} from \"./provider.mjs\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "main.mjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    },
+    {
+      "id": "ROOT-MINI-14",
+      "sourceCase": "ROOT-JS-02",
+      "files": {
+        "provider.mts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "main.mjs": "import {g} from \"./provider.mjs\";\ng(\"ml-kem-768\");\n",
+        "provider.mjs": "export const g=other;\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [],
+      "expectedCoverage": "limited",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    },
+    {
+      "id": "ROOT-MINI-15",
+      "sourceCase": "ROOT-JS-08",
+      "files": {
+        "pkg/index.ts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "main.mjs": "import {g} from \"./pkg\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "main.mjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    },
+    {
+      "id": "ROOT-MINI-16",
+      "sourceCase": "ROOT-JS-12",
+      "files": {
+        "src/provider.ts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "src/main.mjs": "import {g} from \"@provider\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": {
+        "roots": [
+          "."
+        ],
+        "aliases": {
+          "@provider": [
+            "src/provider.ts"
+          ]
+        },
+        "packages": {}
+      },
+      "expectedFacts": [
+        {
+          "path": "src/main.mjs",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    },
+    {
+      "id": "ROOT-MINI-17",
+      "sourceCase": "ROOT-X-05",
+      "files": {
+        "py/main.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nk.MLKEM768PrivateKey.generate()\n",
+        "js/main.mjs": "import * as c from \"node:crypto\";\nc.generateKeyPairSync(\"ml-dsa-65\");\n"
+      },
+      "projectRoots": [
+        "py"
+      ],
+      "nodeConfig": {
+        "roots": [
+          "js"
+        ],
+        "aliases": {},
+        "packages": {}
+      },
+      "expectedFacts": [
+        {
+          "path": "py/main.py",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "python-cryptography",
+          "state": "resolved"
+        },
+        {
+          "path": "js/main.mjs",
+          "line": 2,
+          "parameter": "ML-DSA-65",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    },
+    {
+      "id": "ROOT-MINI-18",
+      "sourceCase": "ROOT-X-18",
+      "files": {
+        "a/p.ts": "export {generateKeyPairSync as g} from \"node:crypto\";\n",
+        "b/p.ts": "export const g=other;\n",
+        "a/m.ts": "import {g} from \"./p.ts\";\ng(\"ml-kem-768\");\n",
+        "b/m.ts": "import {g} from \"./p.ts\";\ng(\"ml-kem-768\");\n"
+      },
+      "projectRoots": null,
+      "nodeConfig": null,
+      "expectedFacts": [
+        {
+          "path": "a/m.ts",
+          "line": 2,
+          "parameter": "ML-KEM-768",
+          "operation": "key-generation",
+          "provider": "node-crypto",
+          "state": "resolved"
+        }
+      ],
+      "expectedCoverage": "semantic",
+      "forbiddenClaims": [
+        "runtime-verified",
+        "deployment-verified",
+        "score-credit",
+        "unreviewed-approval"
+      ]
+    }
+  ]
+}

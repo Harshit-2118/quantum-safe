@@ -1,6 +1,962 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://quantumsafe.invalid/schemas/staging-1.0.schema.json",
+  "definitions": {
+    "tlsHandshake": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "outcome": {
+              "enum": [
+                "unclassified-failure",
+                "timeout",
+                "client-unavailable",
+                "certificate-failure",
+                "unsupported-client-group",
+                "protocol-rejected",
+                "network-failure",
+                "validated"
+              ]
+            },
+            "certificateValidation": {
+              "enum": [
+                "valid",
+                "failed",
+                "unknown"
+              ]
+            },
+            "protocol": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cipher": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "negotiatedGroup": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "certificateSignatureAlgorithm": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "connectedAddress": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "verifiedHybridKeyExchange": {
+              "type": "boolean"
+            },
+            "rawEvidence": {
+              "type": "string"
+            },
+            "exitCode": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "errorCode": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "outcome",
+            "certificateValidation",
+            "verifiedHybridKeyExchange",
+            "negotiatedGroup",
+            "rawEvidence"
+          ],
+          "additionalProperties": false,
+          "if": {
+            "properties": {
+              "verifiedHybridKeyExchange": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "protocol"
+            ],
+            "properties": {
+              "outcome": {
+                "const": "validated"
+              },
+              "certificateValidation": {
+                "const": "valid"
+              },
+              "protocol": {
+                "const": "TLSv1.3"
+              },
+              "negotiatedGroup": {
+                "const": "X25519MLKEM768"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "evidenceVersion": {
+              "const": "2.0"
+            },
+            "reason": {
+              "enum": [
+                "verification-passed",
+                "verification-not-reported",
+                "verification-rejected",
+                "hostname-mismatch",
+                "chain-validation-failed",
+                "contradictory-evidence",
+                "malformed-evidence",
+                "client-not-found",
+                "command-timeout",
+                "command-output-limit",
+                "command-error",
+                "command-nonzero",
+                "local-group-unsupported",
+                "capability-query-failed",
+                "capability-output-unrecognized",
+                "local-group-not-listed",
+                "protocol-rejected",
+                "connection-failed"
+              ]
+            },
+            "outcome": {
+              "enum": [
+                "unclassified-failure",
+                "timeout",
+                "client-unavailable",
+                "certificate-failure",
+                "unsupported-client-group",
+                "protocol-rejected",
+                "network-failure",
+                "validated",
+                "capability-query-failed"
+              ]
+            },
+            "certificateValidation": {
+              "enum": [
+                "valid",
+                "failed",
+                "unknown"
+              ]
+            },
+            "protocol": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cipher": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "connectedAddress": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "negotiatedGroup": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "peerHandshakeSignatureScheme": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "leafCertificatePublicKeyType": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "leafCertificateIssuerSignatureAlgorithm": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "presentedCertificateChainLength": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 32
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "verificationTargetHost": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "hostnameValidation": {
+              "enum": [
+                "valid",
+                "failed",
+                "unknown"
+              ]
+            },
+            "certificateEvidenceSource": {
+              "anyOf": [
+                {
+                  "const": "same-connection-x509"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "unknownReasons": {
+              "type": "object",
+              "properties": {
+                "protocol": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cipher": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "connectedAddress": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "negotiatedGroup": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "peerHandshakeSignatureScheme": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "leafCertificatePublicKeyType": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "leafCertificateIssuerSignatureAlgorithm": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "presentedCertificateChainLength": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "verificationTargetHost": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "hostnameValidation": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "not-reported",
+                        "ambiguous",
+                        "certificate-source-unavailable",
+                        "certificate-source-invalid",
+                        "verification-context-unavailable",
+                        "verification-not-successful",
+                        "probe-not-attempted",
+                        "signature-type-only"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "protocol",
+                "cipher",
+                "connectedAddress",
+                "negotiatedGroup",
+                "peerHandshakeSignatureScheme",
+                "leafCertificatePublicKeyType",
+                "leafCertificateIssuerSignatureAlgorithm",
+                "presentedCertificateChainLength",
+                "verificationTargetHost",
+                "hostnameValidation"
+              ],
+              "additionalProperties": false
+            },
+            "rawEvidence": {
+              "type": "string"
+            },
+            "exitCode": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "errorCode": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "verifiedHybridKeyExchange": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "evidenceVersion",
+            "reason",
+            "outcome",
+            "certificateValidation",
+            "protocol",
+            "cipher",
+            "connectedAddress",
+            "negotiatedGroup",
+            "peerHandshakeSignatureScheme",
+            "leafCertificatePublicKeyType",
+            "leafCertificateIssuerSignatureAlgorithm",
+            "presentedCertificateChainLength",
+            "verificationTargetHost",
+            "hostnameValidation",
+            "certificateEvidenceSource",
+            "unknownReasons",
+            "rawEvidence",
+            "exitCode",
+            "errorCode",
+            "verifiedHybridKeyExchange"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "protocol": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "protocol": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "protocol": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "cipher": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "cipher": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "cipher": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "connectedAddress": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "connectedAddress": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "connectedAddress": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "negotiatedGroup": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "negotiatedGroup": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "negotiatedGroup": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "peerHandshakeSignatureScheme": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "peerHandshakeSignatureScheme": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "peerHandshakeSignatureScheme": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "leafCertificatePublicKeyType": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "leafCertificatePublicKeyType": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "leafCertificatePublicKeyType": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "leafCertificateIssuerSignatureAlgorithm": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "leafCertificateIssuerSignatureAlgorithm": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "leafCertificateIssuerSignatureAlgorithm": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "presentedCertificateChainLength": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "presentedCertificateChainLength": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "presentedCertificateChainLength": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "verificationTargetHost": {
+                    "const": null
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "verificationTargetHost": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "verificationTargetHost": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "hostnameValidation": {
+                    "const": "unknown"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "hostnameValidation": {
+                        "not": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "unknownReasons": {
+                    "properties": {
+                      "hostnameValidation": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "certificateEvidenceSource": {
+                    "type": "null"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "leafCertificatePublicKeyType": {
+                    "type": "null"
+                  },
+                  "leafCertificateIssuerSignatureAlgorithm": {
+                    "type": "null"
+                  },
+                  "presentedCertificateChainLength": {
+                    "type": "null"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "verifiedHybridKeyExchange": {
+                    "const": true
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "reason": {
+                    "const": "verification-passed"
+                  },
+                  "outcome": {
+                    "const": "validated"
+                  },
+                  "certificateValidation": {
+                    "const": "valid"
+                  },
+                  "hostnameValidation": {
+                    "const": "valid"
+                  },
+                  "protocol": {
+                    "const": "TLSv1.3"
+                  },
+                  "cipher": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "negotiatedGroup": {
+                    "const": "X25519MLKEM768"
+                  },
+                  "verificationTargetHost": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "exitCode": {
+                    "const": 0
+                  },
+                  "errorCode": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
   "type": "object",
   "properties": {
     "schemaVersion": {
@@ -204,272 +1160,10 @@
                 "type": "string"
               },
               "baseline": {
-                "type": "object",
-                "properties": {
-                  "outcome": {
-                    "enum": [
-                      "unclassified-failure",
-                      "timeout",
-                      "client-unavailable",
-                      "certificate-failure",
-                      "unsupported-client-group",
-                      "protocol-rejected",
-                      "network-failure",
-                      "validated"
-                    ]
-                  },
-                  "certificateValidation": {
-                    "enum": [
-                      "valid",
-                      "failed",
-                      "unknown"
-                    ]
-                  },
-                  "protocol": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "cipher": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "negotiatedGroup": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "certificateSignatureAlgorithm": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "connectedAddress": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "verifiedHybridKeyExchange": {
-                    "type": "boolean"
-                  },
-                  "rawEvidence": {
-                    "type": "string"
-                  },
-                  "exitCode": {
-                    "anyOf": [
-                      {
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "errorCode": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "outcome",
-                  "certificateValidation",
-                  "verifiedHybridKeyExchange",
-                  "negotiatedGroup",
-                  "rawEvidence"
-                ],
-                "additionalProperties": false,
-                "if": {
-                  "properties": {
-                    "verifiedHybridKeyExchange": {
-                      "const": true
-                    }
-                  }
-                },
-                "then": {
-                  "required": [
-                    "protocol"
-                  ],
-                  "properties": {
-                    "outcome": {
-                      "const": "validated"
-                    },
-                    "certificateValidation": {
-                      "const": "valid"
-                    },
-                    "protocol": {
-                      "const": "TLSv1.3"
-                    },
-                    "negotiatedGroup": {
-                      "const": "X25519MLKEM768"
-                    }
-                  }
-                }
+                "$ref": "#/definitions/tlsHandshake"
               },
               "hybrid": {
-                "type": "object",
-                "properties": {
-                  "outcome": {
-                    "enum": [
-                      "unclassified-failure",
-                      "timeout",
-                      "client-unavailable",
-                      "certificate-failure",
-                      "unsupported-client-group",
-                      "protocol-rejected",
-                      "network-failure",
-                      "validated"
-                    ]
-                  },
-                  "certificateValidation": {
-                    "enum": [
-                      "valid",
-                      "failed",
-                      "unknown"
-                    ]
-                  },
-                  "protocol": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "cipher": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "negotiatedGroup": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "certificateSignatureAlgorithm": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "connectedAddress": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "verifiedHybridKeyExchange": {
-                    "type": "boolean"
-                  },
-                  "rawEvidence": {
-                    "type": "string"
-                  },
-                  "exitCode": {
-                    "anyOf": [
-                      {
-                        "type": "integer"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "errorCode": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "outcome",
-                  "certificateValidation",
-                  "verifiedHybridKeyExchange",
-                  "negotiatedGroup",
-                  "rawEvidence"
-                ],
-                "additionalProperties": false,
-                "if": {
-                  "properties": {
-                    "verifiedHybridKeyExchange": {
-                      "const": true
-                    }
-                  }
-                },
-                "then": {
-                  "required": [
-                    "protocol"
-                  ],
-                  "properties": {
-                    "outcome": {
-                      "const": "validated"
-                    },
-                    "certificateValidation": {
-                      "const": "valid"
-                    },
-                    "protocol": {
-                      "const": "TLSv1.3"
-                    },
-                    "negotiatedGroup": {
-                      "const": "X25519MLKEM768"
-                    }
-                  }
-                }
+                "$ref": "#/definitions/tlsHandshake"
               },
               "scope": {
                 "type": "string"
@@ -489,138 +1183,7 @@
             "additionalProperties": false
           },
           "classical": {
-            "type": "object",
-            "properties": {
-              "outcome": {
-                "enum": [
-                  "unclassified-failure",
-                  "timeout",
-                  "client-unavailable",
-                  "certificate-failure",
-                  "unsupported-client-group",
-                  "protocol-rejected",
-                  "network-failure",
-                  "validated"
-                ]
-              },
-              "certificateValidation": {
-                "enum": [
-                  "valid",
-                  "failed",
-                  "unknown"
-                ]
-              },
-              "protocol": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "cipher": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "negotiatedGroup": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "certificateSignatureAlgorithm": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "connectedAddress": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "verifiedHybridKeyExchange": {
-                "type": "boolean"
-              },
-              "rawEvidence": {
-                "type": "string"
-              },
-              "exitCode": {
-                "anyOf": [
-                  {
-                    "type": "integer"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "errorCode": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            },
-            "required": [
-              "outcome",
-              "certificateValidation",
-              "verifiedHybridKeyExchange",
-              "negotiatedGroup",
-              "rawEvidence"
-            ],
-            "additionalProperties": false,
-            "if": {
-              "properties": {
-                "verifiedHybridKeyExchange": {
-                  "const": true
-                }
-              }
-            },
-            "then": {
-              "required": [
-                "protocol"
-              ],
-              "properties": {
-                "outcome": {
-                  "const": "validated"
-                },
-                "certificateValidation": {
-                  "const": "valid"
-                },
-                "protocol": {
-                  "const": "TLSv1.3"
-                },
-                "negotiatedGroup": {
-                  "const": "X25519MLKEM768"
-                }
-              }
-            }
+            "$ref": "#/definitions/tlsHandshake"
           },
           "smoke": {
             "type": "object",

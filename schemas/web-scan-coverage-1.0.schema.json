@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "QuantumSafe web scan coverage 1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "status", "inputsAttempted", "inputsScanned", "inputsUnscanned", "omittedLines", "entries"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "status": { "enum": ["complete", "partial"] },
+    "inputsAttempted": { "type": "integer", "minimum": 1 },
+    "inputsScanned": { "type": "integer", "minimum": 0 },
+    "inputsUnscanned": { "type": "integer", "minimum": 0 },
+    "omittedLines": { "type": "integer", "minimum": 0 },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/entry" }
+    }
+  },
+  "if": { "properties": { "status": { "const": "complete" } } },
+  "then": {
+    "properties": {
+      "inputsUnscanned": { "const": 0 },
+      "omittedLines": { "const": 0 },
+      "entries": {
+        "items": {
+          "properties": {
+            "mode": { "enum": ["regex-only", "syntax"] },
+            "status": { "const": "complete" },
+            "omittedLines": { "const": 0 },
+            "reasons": { "maxItems": 0 }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input", "index", "mode", "status", "omittedLines", "reasons"],
+      "properties": {
+        "input": { "enum": ["upload", "paste"] },
+        "index": { "type": "integer", "minimum": 1 },
+        "mode": { "enum": ["regex-only", "syntax", "syntax-fallback", "unscanned"] },
+        "status": { "enum": ["complete", "partial", "unscanned"] },
+        "omittedLines": { "type": ["integer", "null"], "minimum": 0 },
+        "reasons": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "line-length-limit", "regex-error", "unsupported-syntax", "syntax-error",
+              "syntax-size-limit", "syntax-unavailable", "syntax-budget", "aes-binding-limit", "upload-read-error",
+              "invalid-utf8", "empty-file", "syntax-line-break-mismatch"
+            ]
+          }
+        }
+      },
+      "if": { "properties": { "status": { "const": "complete" } } },
+      "then": { "properties": {
+        "reasons": { "maxItems": 0 }, "omittedLines": { "const": 0 },
+        "mode": { "enum": ["regex-only", "syntax"] }
+      } },
+      "else": { "properties": { "reasons": { "minItems": 1 } } }
+    }
+  }
+}

@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { annotatePythonProject } from "../src/lib/python-source-context";
 import { scanText } from "../src/lib/scanner";
 import { identifyFindings } from "../src/lib/cli-evidence";
@@ -77,8 +80,41 @@ async function main() {
   assert.equal(badPaths.summary.status, "invalid-module-path");
   const oversized = await annotatePythonProject([{ path: "large.py", source: " ".repeat(1024 * 1024 + 1), findings: [] }], "missing-qs-python");
   assert.equal(oversized.summary.status, "project-size-limit");
-  const inert = await analyze({ "helper.py": 'raise RuntimeError("must never execute")\n' + helper, "app.py": sources["app.py"] });
-  assert(inert.findings.length > 0);
+  // Exercise non-execution with reachable code. If a regression imports or calls
+  // the synthetic target, it would leave a marker in this test-owned directory.
+  const canaries = mkdtempSync(join(tmpdir(), "qs-python-module-inert-"));
+  const importMarker = join(canaries, "imported");
+  const invokeMarker = join(canaries, "invoked");
+  try {
+    const monitoredHelper = [
+      "from pathlib import Path as CanaryPath",
+      `CanaryPath(${JSON.stringify(importMarker)}).write_text("unexpected import")`,
+      "import hashlib as h",
+      "def digest(kind, data):",
+      ` CanaryPath(${JSON.stringify(invokeMarker)}).write_text("unexpected invocation")`,
+      " return h.new(kind, data)",
+      "",
+    ].join("\n");
+    const inert = await analyze({ "helper.py": monitoredHelper, "app.py": sources["app.py"] });
+    assert(!existsSync(importMarker), "the analyzer must not import the scanned module");
+    assert(!existsSync(invokeMarker), "the analyzer must not invoke the scanned helper");
+    assert.deepEqual(inert.findings.map(item => item.rule.name).sort(), ["MD5", "SHA-1"]);
+    assert(inert.findings.every(item => item.file === "helper.py" &&
+      item.dataFlow?.callChains?.some(chain => chain.some(step =>
+        step.path === "app.py" && step.functionPath === "helper.py"))),
+    "reachable imported helpers must still resolve with cross-file call evidence");
+  } finally {
+    rmSync(canaries, { recursive: true, force: true });
+  }
+
+  // Independent reachability controls: a parsed target can contain a dead
+  // definition or a direct dead call. Neither creates bound flow evidence.
+  const unreachable = await analyze({
+    "helper.py": 'raise RuntimeError("target source is inert")\n' + helper,
+    "app.py": sources["app.py"],
+    "dead-call.py": 'import hashlib as h\nraise RuntimeError("target source is inert")\nh.new("m" + "d5", payload)',
+  });
+  assert.deepEqual(unreachable.findings, [], "no bound findings may come from code after an unconditional module exit");
   console.log("Python local-module imports, provenance, shadowing, and cycle checks passed");
 }
 void main().catch(error => { console.error(error); process.exitCode = 1; });

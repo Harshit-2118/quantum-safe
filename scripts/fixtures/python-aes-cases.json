@@ -1,0 +1,286 @@
+[
+  {
+    "id": "AES-01",
+    "expected": "Bound ECB configuration and context without payload",
+    "sources": {
+      "fixture.py": "from cryptography.hazmat.primitives.ciphers import Cipher, algorithms as alg, modes\nctx = Cipher(alg.AES(key), modes.ECB()).encryptor()"
+    }
+  },
+  {
+    "id": "AES-02",
+    "expected": "Bound ECB configuration and encryption",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\nobj = AES.new(key, AES.MODE_ECB)\nct = obj.encrypt(message)"
+    }
+  },
+  {
+    "id": "AES-03",
+    "expected": "CBC RNG-derived 16-byte IV and no payload",
+    "sources": {
+      "fixture.py": "from cryptography.hazmat.primitives.ciphers import Cipher, algorithms as alg, modes\nfrom os import urandom as draw\nvector = draw(16)\nctx = Cipher(alg.AES(key), modes.CBC(vector)).encryptor()"
+    }
+  },
+  {
+    "id": "AES-04",
+    "expected": "CBC decryption with caller inputs",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\ndef ingest(key, supplied_iv, body):\n    obj = AES.new(key, AES.MODE_CBC, iv=supplied_iv)\n    return obj.decrypt(body)"
+    }
+  },
+  {
+    "id": "AES-05",
+    "expected": "CBC omitted IV remains distinct from an explicit input",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\nobj = AES.new(key, AES.MODE_CBC)\nheader = obj.iv"
+    }
+  },
+  {
+    "id": "AES-06",
+    "expected": "CTR full-counter configuration without payload",
+    "sources": {
+      "fixture.py": "from cryptography.hazmat.primitives.ciphers import Cipher, algorithms as alg, modes\nctx = Cipher(alg.AES(key), modes.CTR(counter_block)).encryptor()"
+    }
+  },
+  {
+    "id": "AES-07",
+    "expected": "CTR prefix and initial-counter shape with encryption",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\nobj = AES.new(key, AES.MODE_CTR, nonce=prefix, initial_value=start)\nct = obj.encrypt(payload)"
+    }
+  },
+  {
+    "id": "AES-08",
+    "expected": "CTR custom counter contents remain unknown",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\ndef make(key, make_counter, material):\n    return AES.new(key, AES.MODE_CTR, counter=make_counter(material))"
+    }
+  },
+  {
+    "id": "AES-09",
+    "expected": "AEAD encryption with generated key, random nonce and appended tag",
+    "sources": {
+      "fixture.py": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM as AEAD\nfrom secrets import token_bytes\nkey = AEAD.generate_key(bit_length=256)\nnonce = token_bytes(12)\nblob = AEAD(key).encrypt(nonce, payload, header)"
+    }
+  },
+  {
+    "id": "AES-10",
+    "expected": "AEAD decryption observes the combined-tag API",
+    "sources": {
+      "fixture.py": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM as AEAD\ndef unpack(key, nonce, blob, header):\n    return AEAD(key).decrypt(nonce, blob, header)"
+    }
+  },
+  {
+    "id": "AES-11",
+    "expected": "Low-level GCM explicit verification attempt before visible consumption",
+    "sources": {
+      "fixture.py": "from cryptography.hazmat.primitives.ciphers import Cipher, algorithms as alg, modes\nctx = Cipher(alg.AES(key), modes.GCM(vector)).decryptor()\nctx.authenticate_additional_data(header)\nbuf = ctx.update(blob)\nctx.finalize_with_tag(received_tag)\nconsume(buf)"
+    }
+  },
+  {
+    "id": "AES-12",
+    "expected": "Low-level GCM tag supplied before verification; no early success claim",
+    "sources": {
+      "fixture.py": "from cryptography.hazmat.primitives.ciphers import Cipher, algorithms as alg, modes\nctx = Cipher(alg.AES(key), modes.GCM(vector, received_tag)).decryptor()\nconsume(ctx.update(blob))\nctx.finalize()"
+    }
+  },
+  {
+    "id": "AES-13",
+    "expected": "PyCryptodome GCM provider-managed nonce and separate generated tag",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\nobj = AES.new(key, AES.MODE_GCM)\nobj.update(header)\nct, tag = obj.encrypt_and_digest(payload)\nn = obj.nonce"
+    }
+  },
+  {
+    "id": "AES-14",
+    "expected": "PyCryptodome GCM decryption/verify with configured tag size",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\nobj = AES.new(key, AES.MODE_GCM, nonce=stored_nonce, mac_len=16)\nobj.update(header)\ndata = obj.decrypt_and_verify(body, received_tag)"
+    }
+  },
+  {
+    "id": "AES-15",
+    "expected": "GCM decrypt context escaped; authentication remains unknown",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\nobj = AES.new(key, AES.MODE_GCM, nonce=external_nonce)\nreturn_unchecked(obj.decrypt(body), obj)"
+    }
+  },
+  {
+    "id": "AES-16",
+    "expected": "Dynamic mode and expanded arguments do not resolve a mode",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\ndef factory(key, choice, opts):\n    return AES.new(key, choice, **opts)"
+    }
+  },
+  {
+    "id": "AES-17",
+    "expected": "Provider shadow prevents trusted classification",
+    "sources": {
+      "fixture.py": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM as AEAD\ndef fixture(AEAD, key):\n    return AEAD(key)\n# AES-GCM docstring marker only"
+    }
+  },
+  {
+    "id": "AES-18",
+    "expected": "Provider reassignment prevents trusted classification",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES as ProviderAES\nProviderAES = FakeCipher\nobj = ProviderAES.new(key, FakeCipher.MODE_GCM)"
+    }
+  },
+  {
+    "id": "AES-19",
+    "expected": "Unresolved factory does not establish an AES operation",
+    "sources": {
+      "fixture.py": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM as AEAD\ndef choose(factory, configured_key):\n    return factory(configured_key)\nobj = choose(select_runtime_provider(), key)"
+    }
+  },
+  {
+    "id": "AES-20",
+    "expected": "Literal key/nonce metadata without material disclosure",
+    "sources": {
+      "fixture.py": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM as AEAD\n# Public scanner fixture; do not run.\nctx = AEAD(b'FIXTURE_ONLY_KEY')\nblob = ctx.encrypt(b'FIXTURE_IV!!', payload, private_aad)"
+    }
+  },
+  {
+    "id": "AES-21",
+    "expected": "Unsupported EAX does not acquire GCM semantics",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\nobj = AES.new(key, AES.MODE_EAX, nonce=external_nonce)\nct, tag = obj.encrypt_and_digest(body)"
+    }
+  },
+  {
+    "id": "AES-22",
+    "expected": "Mixed mode remains unknown with no guessed IV/nonce semantics",
+    "sources": {
+      "fixture.py": "from cryptography.hazmat.primitives.ciphers import Cipher, algorithms as alg, modes\nmode = modes.CBC(iv) if setting() else modes.CTR(counter_block)\nobj = Cipher(alg.AES(key), mode)"
+    }
+  },
+  {
+    "id": "AES-X01",
+    "expected": "non-provider class lookalike; no trusted AES",
+    "sources": {
+      "fixture.py": "class AES:\n    def encrypt(self, value): return value\nAES().encrypt(body)"
+    }
+  },
+  {
+    "id": "AES-X02",
+    "expected": "project-shadowed Crypto provider; no trusted AES",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\nAES.new(key, AES.MODE_GCM).encrypt(data)",
+      "Crypto/__init__.py": "",
+      "Crypto/Cipher.py": "class AES:\n    MODE_GCM = 1\n    @staticmethod\n    def new(*args): return adaptor"
+    }
+  },
+  {
+    "id": "AES-X03",
+    "expected": "Cryptodome direct aliases and reordered keywords; one bound GCM payload observation",
+    "sources": {
+      "fixture.py": "from Cryptodome.Cipher.AES import new as make, MODE_GCM as MODE\nbox = make(mode=MODE, key=key, nonce=n)\nbox.encrypt(data)"
+    }
+  },
+  {
+    "id": "AES-X04",
+    "expected": "distinct generator calls on same key; two bound encryptions; no reuse",
+    "sources": {
+      "fixture.py": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM as G\nfrom os import urandom as draw\nkey = G.generate_key(128)\nbox = G(key)\nbox.encrypt(draw(12), body, None)\nbox.encrypt(draw(12), other, None)"
+    }
+  },
+  {
+    "id": "AES-X05",
+    "expected": "captured RNG alias passed to distinct GCM encryptions on same key; possible reuse",
+    "sources": {
+      "fixture.py": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM as G\nfrom os import urandom as draw\nnum = draw(12)\nalias = num\nkey = G.generate_key(128)\nbox = G(key)\nbox.encrypt(num, body, None)\nbox.encrypt(alias, other, None)"
+    }
+  },
+  {
+    "id": "AES-X06",
+    "expected": "same nonce with provably different generated keys; no reuse",
+    "sources": {
+      "fixture.py": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM as G\nfrom os import urandom\nn = urandom(12)\nk1 = G.generate_key(128)\nk2 = G.generate_key(128)\nG(k1).encrypt(n, body, None)\nG(k2).encrypt(n, other, None)"
+    }
+  },
+  {
+    "id": "AES-X07",
+    "expected": "shared CBC decryption IV not a second encryption; no reuse",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\nAES.new(key, AES.MODE_CBC, iv=iv).encrypt(data)\nAES.new(key, AES.MODE_CBC, iv=iv).decrypt(result)"
+    }
+  },
+  {
+    "id": "AES-X08",
+    "expected": "same streaming GCM receiver with two updates; distinct operations but no cross-init reuse",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\nfrom os import urandom\nkey = urandom(16)\nn = urandom(12)\nctx = AES.new(key, AES.MODE_GCM, nonce=n)\nctx.encrypt(first)\nctx.encrypt(second)\nctx.digest()"
+    }
+  },
+  {
+    "id": "AES-X09",
+    "expected": "verify on another receiver cannot authenticate this decrypt operation",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\na = AES.new(key, AES.MODE_GCM, nonce=n)\nb = AES.new(key, AES.MODE_GCM, nonce=m)\nplain = a.decrypt(body)\nb.verify(tag)"
+    }
+  },
+  {
+    "id": "AES-X10",
+    "expected": "receiver mutation drops details or reports explicit uncertainty; never attribute fake call",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\nctx = AES.new(key, AES.MODE_GCM, nonce=n)\nctx = adaptor\nctx.encrypt(data)"
+    }
+  },
+  {
+    "id": "AES-X11",
+    "expected": "opposite exclusive branch encryptions are not possible reuse",
+    "sources": {
+      "fixture.py": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM as G\nfrom os import urandom\nkey = G.generate_key(128)\nn = urandom(12)\nbox = G(key)\nif choose:\n    box.encrypt(n, first, None)\nelse:\n    box.encrypt(n, second, None)"
+    }
+  },
+  {
+    "id": "AES-X12",
+    "expected": "distinct real same-line AES operations; no duplicate directional records from constructor/AAD calls",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\na = AES.new(key, AES.MODE_GCM, nonce=n); b = AES.new(key, AES.MODE_GCM, nonce=m); a.encrypt(data); b.encrypt(data)"
+    }
+  },
+  {
+    "id": "AES-X13",
+    "expected": "CRLF and Unicode prefixes preserve coordinate and privacy canaries",
+    "sources": {
+      "fixture.py": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM as G\r\nemoji = \"🧪\"; G(b\"C4N4RY_SECRETKEY\").encrypt(b\"C4N4RY_NONCE\", b\"C4N4RY_PLAINTEXT\", b\"C4N4RY_AAD\")"
+    }
+  },
+  {
+    "id": "AES-X14",
+    "expected": "module-bound alias and caller key/nonce provenance when justified",
+    "sources": {
+      "fixture.py": "from kit import take\nbox = take(key)\nbox.encrypt(nonce, data, None)",
+      "kit.py": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM as G\ndef take(key):\n    return G(key)"
+    }
+  },
+  {
+    "id": "AES-X15",
+    "expected": "bounded real parser; budget truncation must not look complete",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\n\n# repeat neutral statements before the AES call\nAES.new(key, AES.MODE_GCM, nonce=n).encrypt(data)"
+    },
+    "large_neutral_prefix_lines": 20001
+  },
+  {
+    "id": "AES-X16",
+    "expected": "separate verify on the same receiver is an observed attempt, not success",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\nbox = AES.new(key, AES.MODE_GCM, nonce=n)\nplain = box.decrypt(body)\nbox.verify(tag)"
+    }
+  },
+  {
+    "id": "AES-X17",
+    "expected": "noncryptographic general random byte provenance, not a CSPRNG",
+    "sources": {
+      "fixture.py": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM as G\nimport random as rand\nG(key).encrypt(rand.randbytes(12), data, None)"
+    }
+  },
+  {
+    "id": "AES-X18",
+    "expected": "bounded repetition key and IV classified without recording value",
+    "sources": {
+      "fixture.py": "from Crypto.Cipher import AES\nkey = b\"Z\" * 16\nvector = b\"Y\" * 16\nAES.new(key, AES.MODE_CBC, iv=vector).encrypt(data)"
+    }
+  }
+]

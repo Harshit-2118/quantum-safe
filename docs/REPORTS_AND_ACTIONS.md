@@ -82,3 +82,84 @@ schema results and any deviations. Include a source threshold exit 1 and an
 invalid/missing input exit 2. Share only synthetic or reviewed restricted output.
 Record who reproduced it and when in the acceptance ledger. CI and the original
 implementer's testing do not satisfy this independent operator gate.
+
+
+## Web scan coverage 1.0 (separate from CLI inventory)
+
+The web POST result includes `coverage` conforming to
+[the web coverage 1.0 schema](../schemas/web-scan-coverage-1.0.schema.json).
+Completeness describes only the reported mode, not detection accuracy or protection.
+Pastes use regex only; two or more multipart text values are rejected instead
+of scanning only the first. Browser and CLI line limits count 2,000 UTF-16
+units of logical content: LF and CRLF terminators do not count, and a bare
+CR remains content. Multipart parsing may normalize text newlines without
+changing that per-line limit. Uploaded syntax is bounded and a parser fallback or skipped
+input makes the request partial. A fully omitted or unread input is not counted as
+scanned. A null per-input omitted-line count means unknown; the aggregate is a
+known lower bound. Reasons are fixed codes and coverage records do not contain
+source text or file names. Existing raw findings are not redacted.
+
+The scan's existing findings and summary fields are retained. Web clients must
+allow `readiness: null` and render a score only for coverage version 1.0 with
+status complete. If historical JSON has no coverage or an unrecognized version,
+treat that coverage as unknown, do not infer it from finding counts or a saved
+score, and rescan to obtain a current coverage record. JSON export carries
+coverage and an explicit coverageStatus (including unknown for historical data).
+CSV now has a record type and a coverage data row even when there are no findings;
+finding rows repeat scope for row-based consumers. PDF (browser print) includes
+the same visible coverage notice. SARIF 2.1.0 and CycloneDX 1.6 preserve their
+standard versions and use custom coverage metadata; partial or unknown coverage
+omits grade/score fields. SARIF marks an incomplete/unknown invocation as
+unsuccessful; individual results remain present, although some importers may omit them.
+Consumers of raw exports should still review privacy.
+
+## Development TLS evidence 2.0
+
+Inventory 1.13 and staging 1.0 remain enclosing archive formats. New TLS
+records declare nested evidence 2.0. The probe uses bounded OpenSSL brief
+diagnostics from the diagnostic stream; peer application output is not
+evidence. An observed handshake signature scheme is distinct from a leaf
+public key, the leaf certificate's issuer signature, or a presented chain.
+Older brief output may identify a signature family but not an exact scheme.
+The default probe does not collect certificates; these certificate-specific
+fields stay unknown with fixed reasons. A separately supplied structured
+metadata source is caller-asserted same-connection evidence, not independently
+authenticated by the report validator, and cannot confer verification.
+
+Current actions require a clean, unambiguous certificate and hostname
+verification result for the canonical invocation target and negotiated hybrid
+group. Capability-query errors and a readable list missing the local group
+do not establish endpoint rejection. A custom CA file is reported as supplied,
+not as proof that it was the exclusive trust anchor. Recorded key agreement
+does not establish post-quantum certificate authentication or downstream
+protection. Validation checks internal consistency, not external attestation.
+
+Legacy reports remain readable. The old certificate signature field is
+archival and ambiguous; it is not upgraded to trustworthy leaf evidence.
+The validator warns about older records. Restricted projections label legacy
+evidence and do not carry its verified flag forward. Redaction excludes raw
+diagnostics, hostname, peer names, addresses, and certificate details.
+
+## Web and CLI scan grammar
+
+Both paths retain the 2,000 UTF-16-unit logical line limit and original
+coordinates. Files with omitted lines or internal separators interpreted
+differently by a syntax parser fall back to regex-only for that file and
+remain visibly incomplete. Derived source metadata omits skipped long lines.
+The browser exposes the coverage reason, allows cancelling the active
+request, and never reuses stale findings after edits or export from a
+superseded result. An inconsistent score or coverage record is not graded.
+
+## Opt-in development identity
+
+`development-candidate-identity.ts` is a standalone development
+prototype, not called by the shipped inventory or frozen reporter. It
+separates source-scoped observation identity (including operation and
+statically resolved provider) from a material-evidence fingerprint. Exact
+repeats are counted; conflicting variants remain visible. Old candidate
+IDs can be linked as references only; splits, ambiguity, or changed material
+evidence require renewed review and never transfer an approval. Current CLI
+finding IDs and frozen evaluator/queue matching are unchanged. Keep the
+189 historical reviews and the 192 development candidates separate.
+
+Static TLS is a separate optional report section. See [Application TLS inventory](APPLICATION_TLS_INVENTORY.md) for coverage and disclosure.

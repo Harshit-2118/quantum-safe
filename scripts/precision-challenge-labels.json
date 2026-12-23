@@ -1,0 +1,1144 @@
+{
+  "version": 1,
+  "planHash": "224bcf4e7e37221ce65d561317f263152571e23e5c59416b11b4a2d09bb70cd8",
+  "labels": [
+    {
+      "id": "PREC-PYTHON-01",
+      "expected": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "column": 10,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-02",
+      "expected": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "column": 9,
+          "algorithm": "SHA-512",
+          "callee": "hashlib.new",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-03",
+      "expected": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "column": 18,
+          "algorithm": "SHA-224",
+          "callee": "hashlib.sha224",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-04",
+      "expected": [
+        {
+          "path": "main.py",
+          "line": 3,
+          "column": 8,
+          "algorithm": "SHA-512",
+          "callee": "hashlib.sha512",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-05",
+      "expected": [
+        {
+          "path": "main.py",
+          "line": 3,
+          "column": 7,
+          "algorithm": "SHA-1",
+          "callee": "hashlib.sha1",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-06",
+      "expected": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "column": 9,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-07",
+      "expected": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "column": 3,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        },
+        {
+          "path": "main.py",
+          "line": 2,
+          "column": 18,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 2,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-08",
+      "expected": [
+        {
+          "path": "main.py",
+          "line": 3,
+          "column": 8,
+          "algorithm": "SHA-224",
+          "callee": "hashlib.sha224",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-09",
+      "expected": [
+        {
+          "path": "main.py",
+          "line": 3,
+          "column": 1,
+          "algorithm": "SHA-384",
+          "callee": "hashlib.sha384",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-10",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "shadowed",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-11",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "shadowed",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-12",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "shadowed",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-13",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "shadowed",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-14",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "wrong-provider",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-15",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "unknown",
+      "reason": "conflict",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-16",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "unknown",
+      "reason": "unsupported-dynamic",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-17",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "unknown",
+      "reason": "unsupported-dynamic",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-18",
+      "expected": [
+        {
+          "path": "main.py",
+          "line": 3,
+          "column": 7,
+          "algorithm": "HMAC-SHA256",
+          "callee": "hmac.new",
+          "role": "mac",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-19",
+      "expected": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "column": 7,
+          "algorithm": "HMAC-SHA512",
+          "callee": "hmac.new",
+          "role": "mac",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-20",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "wrong-provider",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-21",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "reference",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-22",
+      "expected": [
+        {
+          "path": "main.py",
+          "line": 3,
+          "column": 12,
+          "algorithm": "RSA key generation",
+          "callee": "cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key",
+          "role": "key-generation",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-23",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "wrong-provider",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-24",
+      "expected": [
+        {
+          "path": "main.py",
+          "line": 5,
+          "column": 16,
+          "algorithm": "SHA-256",
+          "callee": "hashlib.sha256",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-25",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "shadowed",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-26",
+      "expected": [
+        {
+          "path": "main.py",
+          "line": 2,
+          "column": 7,
+          "algorithm": "SHA-512",
+          "callee": "hashlib.sha512",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-27",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "shadowed",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-PYTHON-28",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "unsupported",
+      "reason": "parse-error",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-01",
+      "expected": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "column": 9,
+          "algorithm": "SHA-256",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-02",
+      "expected": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "column": 9,
+          "algorithm": "SHA-512",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-03",
+      "expected": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "column": 25,
+          "algorithm": "SHA-224",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-04",
+      "expected": [
+        {
+          "path": "main.ts",
+          "line": 3,
+          "column": 2,
+          "algorithm": "SHA-1",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-05",
+      "expected": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "column": 9,
+          "algorithm": "SHA-256",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-06",
+      "expected": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "column": 9,
+          "algorithm": "SHA-512",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        },
+        {
+          "path": "main.ts",
+          "line": 2,
+          "column": 41,
+          "algorithm": "SHA-512",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 2,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-07",
+      "expected": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "column": 11,
+          "algorithm": "HMAC-SHA256",
+          "callee": "node:crypto.createHmac",
+          "role": "mac",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-08",
+      "expected": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "column": 11,
+          "algorithm": "HMAC-SHA512",
+          "callee": "node:crypto.createHmac",
+          "role": "mac",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-09",
+      "expected": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "column": 9,
+          "algorithm": "RSA",
+          "callee": "node:crypto.createVerify",
+          "role": "verification-configuration",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-10",
+      "expected": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "column": 9,
+          "algorithm": "RSA",
+          "callee": "node:crypto.createSign",
+          "role": "signature-configuration",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-11",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "unknown",
+      "reason": "unresolved-key-type",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-12",
+      "expected": [
+        {
+          "path": "main.ts",
+          "line": 1,
+          "column": 1,
+          "algorithm": "SHA-256",
+          "callee": "webcrypto.subtle.digest",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-13",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "shadowed",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-14",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "shadowed",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-15",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "wrong-provider",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-16",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "shadowed",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-17",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "reference",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-18",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "shadowed",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-19",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "unknown",
+      "reason": "unsupported-dynamic",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-20",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "unknown",
+      "reason": "conflict",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-21",
+      "expected": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "column": 1,
+          "algorithm": "SHA-512",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-22",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "wrong-provider",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-23",
+      "expected": [
+        {
+          "path": "main.cjs",
+          "line": 2,
+          "column": 1,
+          "algorithm": "SHA-256",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-24",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "negative",
+      "reason": "shadowed",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-25",
+      "expected": [
+        {
+          "path": "main.ts",
+          "line": 2,
+          "column": 34,
+          "algorithm": "SHA-224",
+          "callee": "node:crypto.createHash",
+          "role": "digest",
+          "evidence": "bound-static"
+        }
+      ],
+      "cardinality": 1,
+      "disposition": "eligible",
+      "reason": "binding",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-26",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "unknown",
+      "reason": "conflict",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-27",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "unknown",
+      "reason": "unsupported-flow",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    },
+    {
+      "id": "PREC-JAVASCRIPT-28",
+      "expected": [],
+      "cardinality": 0,
+      "disposition": "unsupported",
+      "reason": "parse-error",
+      "forbidden": [
+        "unbound-definite",
+        "duplicate-operation",
+        "wrong-role",
+        "runtime-verified",
+        "deployment-verified",
+        "unsupported-migration-claim"
+      ]
+    }
+  ]
+}

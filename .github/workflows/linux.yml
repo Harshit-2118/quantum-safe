@@ -33,6 +33,7 @@ jobs:
           npm run lint
           npx tsc --noEmit --incremental false
           npm test
+          npm run test:web-coverage
           QS_TEST_PYTHON=python3 npm run test:kdf
           npm run test:calibration
           QS_TEST_PYTHON=python3 python3 -c "import ast,pathlib; [ast.parse(p.read_text(encoding='utf-8')) for p in pathlib.Path('evaluation/calibration/cases').glob('*.py')]"
@@ -40,6 +41,14 @@ jobs:
           npm run test:handoff
           npm run test:evaluation
           npm run schemas:check
+          npm run test:tls-evidence
+          python3 -I -S -B scripts/test-python-tls-flow.py
+          QS_TEST_PYTHON=python3 npm run test:tls-source
+          python3 -I -S -B scripts/test-python-tls-wrappers.py
+          QS_TEST_PYTHON=python3 npm run test:tls-wrappers
+          python3 -I -S -B scripts/test-python-project-tls.py
+          QS_TEST_PYTHON=python3 npm run test:tls-project
+          QS_TEST_PYTHON=python3 npm run test:aes:pipeline
           npm run test:acceptance
           QS_TEST_PYTHON=python3 npm run test:cli
           npm run test:context
@@ -55,6 +64,10 @@ jobs:
           QS_TEST_PYTHON=python3 npm run test:python-flow
           QS_TEST_PYTHON=python3 npm run test:python-interprocedural
           QS_TEST_PYTHON=python3 npm run test:python-modules
+          QS_TEST_PYTHON=python3 npm run test:python-reachability
+          QS_TEST_PYTHON=python3 npm run test:python-aes
+          QS_TEST_PYTHON=python3 npm run test:cross-language
+          QS_TEST_PYTHON=python3 npm run test:development-candidate-identity
           QS_TEST_PYTHON=python3 npm run test:python-dynamic
           QS_TEST_PYTHON=python3 npm run test:python-getattr
           QS_TEST_PYTHON=python3 npm run test:python-classes
@@ -101,6 +114,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm.cmd test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run test:web-coverage
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run test:tls-evidence
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm.cmd run test:acceptance
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm.cmd run test:cli
@@ -126,4 +143,20 @@ jobs:
           npm.cmd run test:javascript-interprocedural
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm.cmd run test:javascript-modules
+          exit $LASTEXITCODE
+      - name: Python module and reachability regressions
+        shell: pwsh
+        run: |
+          $env:QS_TEST_PYTHON = (Get-Command python -CommandType Application -ErrorAction Stop).Source
+          & $env:QS_TEST_PYTHON --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run test:python-modules
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run test:python-reachability
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run test:python-aes
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run test:cross-language
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run test:development-candidate-identity
           exit $LASTEXITCODE

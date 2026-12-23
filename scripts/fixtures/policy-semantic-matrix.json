@@ -1,0 +1,1514 @@
+[
+  {
+    "after": {
+      "tls": [
+        [
+          "python",
+          "client",
+          "trust-chain",
+          "enabled"
+        ]
+      ]
+    },
+    "before": {
+      "tls": [
+        [
+          "python",
+          "client",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "after": {
+          "enabled": 1
+        },
+        "before": {
+          "disabled": 1
+        }
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "changed"
+    },
+    "family": "tls",
+    "id": "PD-A01",
+    "name": "Equal inventory counts but trust-chain policy shifts"
+  },
+  {
+    "after": {
+      "tls": [
+        [
+          "node",
+          "wrapper",
+          "trust-chain",
+          "enabled"
+        ],
+        [
+          "node",
+          "wrapper",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "before": {
+      "tls": [
+        [
+          "node",
+          "wrapper",
+          "trust-chain",
+          "disabled"
+        ],
+        [
+          "node",
+          "wrapper",
+          "trust-chain",
+          "enabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "total": 2
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "unchanged"
+    },
+    "family": "tls",
+    "id": "PD-A02",
+    "name": "Opposite caller settings swap with identical distribution"
+  },
+  {
+    "after": {
+      "tls": [
+        [
+          "node",
+          "client",
+          "hostname-check",
+          "custom"
+        ]
+      ]
+    },
+    "before": {
+      "tls": [
+        [
+          "node",
+          "client",
+          "hostname-check",
+          "default"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "after": {
+          "custom": 1
+        },
+        "before": {
+          "default": 1
+        }
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "changed"
+    },
+    "family": "tls",
+    "id": "PD-A03",
+    "name": "Known hostname fallback remains default, not enabled"
+  },
+  {
+    "after": {
+      "tls": [
+        [
+          "python",
+          "client",
+          "other",
+          "omitted"
+        ]
+      ]
+    },
+    "before": {
+      "tls": [
+        [
+          "python",
+          "client",
+          "trust-chain",
+          "unknown"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "after": {},
+        "before": {
+          "unknown": 1
+        }
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "changed"
+    },
+    "family": "tls",
+    "id": "PD-A04",
+    "name": "Unknown trust versus omitted setting"
+  },
+  {
+    "after": {
+      "tls": [
+        [
+          "node",
+          "configuration",
+          "trust-chain",
+          "enabled"
+        ]
+      ]
+    },
+    "before": {
+      "tls": [
+        [
+          "node",
+          "configuration",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "clientTotal": 0
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "unchanged-client"
+    },
+    "family": "tls",
+    "id": "PD-A05",
+    "name": "Construction is not client evidence"
+  },
+  {
+    "after": {
+      "tls": [
+        [
+          "python",
+          "declaration",
+          "trust-chain",
+          "enabled"
+        ]
+      ]
+    },
+    "before": {
+      "tls": [
+        [
+          "python",
+          "declaration",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "clientTotal": 0
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "unchanged-client"
+    },
+    "family": "tls",
+    "id": "PD-A06",
+    "name": "Uncalled declaration is not wrapper invocation"
+  },
+  {
+    "after": {
+      "tls": [
+        [
+          "python",
+          "wrapper",
+          "trust-chain",
+          "disabled"
+        ],
+        [
+          "python",
+          "wrapper",
+          "trust-chain",
+          "enabled"
+        ]
+      ]
+    },
+    "before": {
+      "tls": [
+        [
+          "python",
+          "wrapper",
+          "trust-chain",
+          "disabled"
+        ],
+        [
+          "python",
+          "wrapper",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "after": {
+          "disabled": 1,
+          "enabled": 1
+        },
+        "before": {
+          "disabled": 2
+        }
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "changed"
+    },
+    "family": "tls",
+    "id": "PD-A07",
+    "name": "Explicit caller with same provider remains separate observation"
+  },
+  {
+    "after": {},
+    "before": {
+      "tls": []
+    },
+    "expect": {
+      "checks": {
+        "afterPresent": false,
+        "beforePresent": true
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "coverage"
+    },
+    "family": "tls",
+    "id": "PD-A08",
+    "name": "Present empty TLS is known scope, absent TLS is not zero"
+  },
+  {
+    "after": {
+      "partial": "count-cap",
+      "tls": []
+    },
+    "before": {
+      "tls": [
+        [
+          "python",
+          "client",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "after": {},
+        "before": {
+          "disabled": 1
+        }
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "coverage"
+    },
+    "family": "tls",
+    "id": "PD-A09",
+    "name": "TLS present partial never treated as resolved"
+  },
+  {
+    "after": {
+      "partial": "count-cap",
+      "tls": []
+    },
+    "before": {
+      "partial": "byte-cap",
+      "tls": []
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "coverage"
+    },
+    "family": "tls",
+    "id": "PD-A10",
+    "name": "Byte-budget loss is not count-budget strength"
+  },
+  {
+    "after": {
+      "tls": [
+        [
+          "python",
+          "client",
+          "trust-chain",
+          "enabled"
+        ]
+      ]
+    },
+    "before": {
+      "partial": "parse-error",
+      "tls": []
+    },
+    "expect": {
+      "checks": {
+        "after": {
+          "enabled": 1
+        }
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "coverage"
+    },
+    "family": "tls",
+    "id": "PD-A11",
+    "name": "Partial regains observation without proving creation"
+  },
+  {
+    "after": {
+      "missing": "python",
+      "tls": []
+    },
+    "before": {
+      "tls": [
+        [
+          "python",
+          "client",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "coverage"
+    },
+    "family": "tls",
+    "id": "PD-A12",
+    "name": "Lost Python runtime does not clear trust risk"
+  },
+  {
+    "after": {
+      "missing": "node",
+      "tls": []
+    },
+    "before": {
+      "tls": [
+        [
+          "node",
+          "client",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "coverage"
+    },
+    "family": "tls",
+    "id": "PD-A13",
+    "name": "Lost Node runtime does not clear trust risk"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "enabled"
+        ]
+      ],
+      "tool": "2"
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "reason": "different-rules-or-tool"
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "blocked"
+    },
+    "family": "facts",
+    "id": "PD-A14",
+    "name": "Different valid tool version blocks detail"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "enabled"
+        ]
+      ],
+      "rules": "2"
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "reason": "different-rules-or-tool"
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "blocked"
+    },
+    "family": "facts",
+    "id": "PD-A15",
+    "name": "Different rules version blocks detail"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "enabled"
+        ]
+      ],
+      "identity": "unrelated"
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "reason": "different-project"
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "blocked"
+    },
+    "family": "facts",
+    "id": "PD-A16",
+    "name": "Same friendly root name but distinct project identity"
+  },
+  {
+    "after": {
+      "excluded": [
+        "other"
+      ],
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "enabled"
+        ]
+      ]
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "reason": "different-scan-configuration"
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "blocked"
+    },
+    "family": "facts",
+    "id": "PD-A17",
+    "name": "Different configurations block direction"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "enabled"
+        ]
+      ],
+      "idVersion": "next"
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "blocked-sites"
+    },
+    "family": "facts",
+    "id": "PD-A18",
+    "name": "Different identity version disables site continuity"
+  },
+  {
+    "after": {
+      "order": "reverse",
+      "tls": [
+        [
+          "node",
+          "client",
+          "trust-chain",
+          "enabled"
+        ],
+        [
+          "python",
+          "client",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "before": {
+      "order": "forward",
+      "tls": [
+        [
+          "python",
+          "client",
+          "trust-chain",
+          "disabled"
+        ],
+        [
+          "node",
+          "client",
+          "trust-chain",
+          "enabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "unchanged"
+    },
+    "family": "tls",
+    "id": "PD-A19",
+    "name": "Reordering paths never changes distribution"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ],
+      "rename": true
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "blocked-sites"
+    },
+    "family": "facts",
+    "id": "PD-A20",
+    "name": "Renamed source path cannot prove old site was removed"
+  },
+  {
+    "after": {
+      "tls": [
+        [
+          "node",
+          "client",
+          "trust-chain",
+          "disabled"
+        ],
+        [
+          "node",
+          "client",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "before": {
+      "tls": [
+        [
+          "node",
+          "client",
+          "trust-chain",
+          "disabled"
+        ],
+        [
+          "node",
+          "client",
+          "trust-chain",
+          "enabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "after": {
+          "disabled": 2
+        },
+        "before": {
+          "disabled": 1,
+          "enabled": 1
+        }
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "changed"
+    },
+    "family": "tls",
+    "id": "PD-A21",
+    "name": "Two same-line calls with separate columns"
+  },
+  {
+    "after": {
+      "duplicate": "identity",
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "reject"
+    },
+    "family": "validation",
+    "id": "PD-A22",
+    "name": "Two aliases with one duplicate definite consume no extra fact"
+  },
+  {
+    "after": {
+      "corrupt": "summary",
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "reject"
+    },
+    "family": "validation",
+    "id": "PD-A23",
+    "name": "Inconsistent ordinary inventory total"
+  },
+  {
+    "after": {
+      "corrupt": "caller-member",
+      "tls": [
+        [
+          "node",
+          "wrapper",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "before": {
+      "tls": [
+        [
+          "node",
+          "wrapper",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "reject"
+    },
+    "family": "validation",
+    "id": "PD-A24",
+    "name": "Cross-file caller outside virtual graph cannot prove authority"
+  },
+  {
+    "after": {
+      "corrupt": "line-zero",
+      "tls": [
+        [
+          "python",
+          "client",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "before": {
+      "tls": [
+        [
+          "python",
+          "client",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "reject"
+    },
+    "family": "validation",
+    "id": "PD-A25",
+    "name": "Zero provider or caller coordinate is invalid"
+  },
+  {
+    "after": {
+      "corrupt": "duplicate-json",
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "reject"
+    },
+    "family": "validation",
+    "id": "PD-A26",
+    "name": "Duplicate JSON key is rejected before candidate comparison"
+  },
+  {
+    "after": {
+      "corrupt": "utf8",
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "reject"
+    },
+    "family": "validation",
+    "id": "PD-A27",
+    "name": "Ill-formed encoding cannot produce a report"
+  },
+  {
+    "after": {
+      "canary": "private-metadata",
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ],
+      "opaque": true
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "no-disclosure"
+    },
+    "family": "privacy",
+    "id": "PD-A28",
+    "name": "Path and secret canaries stay protected"
+  },
+  {
+    "after": {
+      "restricted": true
+    },
+    "before": {
+      "restricted": true
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "unavailable"
+    },
+    "family": "privacy",
+    "id": "PD-A29",
+    "name": "Both protected historical slices retain no fact rows"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "before": {
+      "restricted": true
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "reject"
+    },
+    "family": "privacy",
+    "id": "PD-A30",
+    "name": "Mixed restricted/inventory is refused"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ],
+      "review": "different"
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "unchanged"
+    },
+    "family": "facts",
+    "id": "PD-A31",
+    "name": "Review-only edits neither change source nor transfer a decision"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "enabled"
+        ]
+      ],
+      "opaque": true
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ],
+      "opaque": true
+    },
+    "expect": {
+      "checks": {
+        "after": {
+          "enabled": 1
+        },
+        "before": {
+          "disabled": 1
+        }
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "changed-no-sites"
+    },
+    "family": "facts",
+    "id": "PD-A32",
+    "name": "Opaque metadata labels are not individual stable identifiers"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "enabled"
+        ],
+        [
+          "jwt",
+          "exp",
+          "disabled"
+        ]
+      ]
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ],
+        [
+          "jwt",
+          "exp",
+          "enabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "consumerCount": 1,
+        "settingCount": 2
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "changed"
+    },
+    "family": "facts",
+    "id": "PD-A33",
+    "name": "JWT signature and expiry settings independent"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "unknown"
+        ]
+      ]
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "omitted"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "changed"
+    },
+    "family": "facts",
+    "id": "PD-A34",
+    "name": "Omitted JWT policy is a different state than unknown"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "kdf",
+          "iterations",
+          240000
+        ]
+      ]
+    },
+    "before": {
+      "facts": [
+        [
+          "kdf",
+          "iterations",
+          120000
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "changed"
+    },
+    "family": "facts",
+    "id": "PD-A35",
+    "name": "Unequal PBKDF2 iteration evidence does not imply recommendation"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "kdf",
+          "N",
+          "unknown"
+        ]
+      ],
+      "witness": 16384
+    },
+    "before": {
+      "facts": [
+        [
+          "kdf",
+          "N",
+          "unknown"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "unchanged"
+    },
+    "family": "facts",
+    "id": "PD-A36",
+    "name": "Effective scrypt setting unknown stays unknown despite literal source witness"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "aes",
+          "key-source",
+          "unknown"
+        ]
+      ]
+    },
+    "before": {
+      "facts": [
+        [
+          "aes",
+          "key-source",
+          "literal"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "changed"
+    },
+    "family": "facts",
+    "id": "PD-A37",
+    "name": "AES literal to unknown is information loss, not repair"
+  },
+  {
+    "after": {
+      "corrupt": "invented-provider",
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "reject"
+    },
+    "family": "validation",
+    "id": "PD-A38",
+    "name": "Unknown provider names not projected"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "unsupported",
+          "unmeasured",
+          "disabled"
+        ]
+      ]
+    },
+    "before": {
+      "facts": [
+        [
+          "unsupported",
+          "unmeasured",
+          "unknown"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "unavailable"
+    },
+    "family": "facts",
+    "id": "PD-A39",
+    "name": "Underlying SHA family inventory does not substitute for JWT"
+  },
+  {
+    "after": {
+      "scope": "web",
+      "tls": [
+        [
+          "node",
+          "client",
+          "trust-chain",
+          "enabled"
+        ]
+      ]
+    },
+    "before": {
+      "tls": [
+        [
+          "node",
+          "client",
+          "trust-chain",
+          "enabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "coverage"
+    },
+    "family": "tls",
+    "id": "PD-A40",
+    "name": "Scope-only change cannot become a policy disappearance"
+  },
+  {
+    "after": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "disabled"
+        ]
+      ],
+      "tls": [
+        [
+          "python",
+          "client",
+          "trust-chain",
+          "enabled"
+        ]
+      ]
+    },
+    "before": {
+      "facts": [
+        [
+          "jwt",
+          "signature",
+          "enabled"
+        ]
+      ],
+      "tls": [
+        [
+          "python",
+          "client",
+          "trust-chain",
+          "disabled"
+        ]
+      ]
+    },
+    "expect": {
+      "checks": {
+        "separateFamilies": true
+      },
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "changed"
+    },
+    "family": "combined",
+    "id": "PD-A41",
+    "name": "Fact populations are independent across families with equal textual settings"
+  },
+  {
+    "after": {
+      "runtime": "synthetic-state",
+      "tls": []
+    },
+    "before": {
+      "tls": []
+    },
+    "expect": {
+      "checks": {},
+      "forbidden": [
+        "remediation",
+        "runtime-validation",
+        "automatic-review",
+        "opaque-site-continuity"
+      ],
+      "state": "unchanged"
+    },
+    "family": "tls",
+    "id": "PD-A42",
+    "name": "Runtime probe text cannot serve as a source TLS fact"
+  }
+]
