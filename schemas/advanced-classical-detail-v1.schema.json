@@ -1,0 +1,849 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Advanced classical static inventory detail v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "provider",
+        "mode",
+        "role",
+        "direction",
+        "keySource",
+        "ivSource",
+        "nonceSource",
+        "counterSource",
+        "authentication",
+        "tagFormat",
+        "reasons"
+      ],
+      "properties": {
+        "kind": {
+          "const": "aes"
+        },
+        "provider": {
+          "enum": [
+            "cryptography",
+            "pycryptodome",
+            "node-crypto",
+            "web-crypto"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "ECB",
+            "CBC",
+            "CTR",
+            "GCM",
+            "unknown",
+            "unsupported"
+          ]
+        },
+        "role": {
+          "enum": [
+            "configuration",
+            "context",
+            "encrypt",
+            "decrypt",
+            "update",
+            "aad",
+            "tag-generate",
+            "tag-verify",
+            "tag-supply",
+            "finalize",
+            "parameter-read",
+            "key-import",
+            "key-generate"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "encrypt",
+            "decrypt",
+            "unknown"
+          ]
+        },
+        "keySource": {
+          "enum": [
+            "literal",
+            "random",
+            "deterministic",
+            "non-crypto-random",
+            "generated",
+            "provider-managed",
+            "caller-supplied",
+            "unknown"
+          ]
+        },
+        "ivSource": {
+          "enum": [
+            "literal",
+            "random",
+            "deterministic",
+            "non-crypto-random",
+            "generated",
+            "provider-managed",
+            "caller-supplied",
+            "unknown",
+            "not-applicable"
+          ]
+        },
+        "nonceSource": {
+          "enum": [
+            "literal",
+            "random",
+            "deterministic",
+            "non-crypto-random",
+            "generated",
+            "provider-managed",
+            "caller-supplied",
+            "unknown",
+            "not-applicable"
+          ]
+        },
+        "counterSource": {
+          "enum": [
+            "literal",
+            "random",
+            "deterministic",
+            "non-crypto-random",
+            "generated",
+            "provider-managed",
+            "caller-supplied",
+            "unknown",
+            "not-applicable"
+          ]
+        },
+        "authentication": {
+          "enum": [
+            "unknown",
+            "not-applicable",
+            "appended-tag",
+            "separate-tag-output",
+            "tag-supplied",
+            "verify-attempt",
+            "same-context-verify-observed"
+          ]
+        },
+        "tagFormat": {
+          "enum": [
+            "appended",
+            "separate",
+            "unknown",
+            "not-applicable"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 5,
+          "items": {
+            "enum": [
+              "mode-review",
+              "literal-key",
+              "input-handling",
+              "possible-reuse",
+              "authentication-review"
+            ]
+          }
+        },
+        "keyBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "ivBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "nonceBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "tagBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "configuredKeyBits": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "counterLengthBits": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 128
+        },
+        "tagLengthBits": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 128
+        },
+        "aadSupplied": {
+          "type": "boolean"
+        },
+        "authenticationOrder": {
+          "enum": [
+            "before-check",
+            "after-check-attempt",
+            "buffered",
+            "unknown"
+          ]
+        },
+        "counterKind": {
+          "enum": [
+            "full-block",
+            "nonce-prefix-and-counter",
+            "custom",
+            "not-applicable",
+            "unknown"
+          ]
+        },
+        "ivArgument": {
+          "enum": [
+            "supplied",
+            "omitted",
+            "unknown",
+            "not-applicable"
+          ]
+        },
+        "nonceArgument": {
+          "enum": [
+            "supplied",
+            "omitted",
+            "unknown",
+            "not-applicable"
+          ]
+        },
+        "counterArgument": {
+          "enum": [
+            "supplied",
+            "omitted",
+            "unknown",
+            "not-applicable"
+          ]
+        },
+        "tagArgument": {
+          "enum": [
+            "supplied",
+            "omitted",
+            "unknown",
+            "not-applicable"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "family",
+        "purpose",
+        "passwordStorage",
+        "parameters",
+        "unknownParameters"
+      ],
+      "properties": {
+        "kind": {
+          "const": "kdf"
+        },
+        "family": {
+          "enum": [
+            "PBKDF2 API",
+            "HKDF API",
+            "scrypt API"
+          ]
+        },
+        "purpose": {
+          "enum": [
+            "key-expansion",
+            "password-based-derivation"
+          ]
+        },
+        "passwordStorage": {
+          "const": "unknown"
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "iterations": {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            },
+            "outputBytes": {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            },
+            "N": {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            },
+            "r": {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            },
+            "p": {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            },
+            "saltBytes": {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            },
+            "digest": {
+              "enum": [
+                "sha1",
+                "sha224",
+                "sha256",
+                "sha384",
+                "sha512",
+                "sha3224",
+                "sha3256",
+                "sha3384",
+                "sha3512",
+                "md5"
+              ]
+            },
+            "saltLiteral": {
+              "type": "boolean"
+            }
+          }
+        },
+        "unknownParameters": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 7,
+          "items": {
+            "enum": [
+              "iterations",
+              "outputBytes",
+              "N",
+              "r",
+              "p",
+              "saltLiteral",
+              "digest"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "family",
+        "purpose",
+        "passwordStorage",
+        "parameters"
+      ],
+      "properties": {
+        "kind": {
+          "const": "password"
+        },
+        "family": {
+          "enum": [
+            "bcrypt API",
+            "Argon2 API"
+          ]
+        },
+        "purpose": {
+          "enum": [
+            "salt-generation",
+            "hashing",
+            "verification",
+            "rehash-policy",
+            "raw-derivation"
+          ]
+        },
+        "passwordStorage": {
+          "const": "unknown"
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "saltSource"
+          ],
+          "properties": {
+            "rounds": {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            },
+            "timeCost": {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            },
+            "memoryKiB": {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            },
+            "parallelism": {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            },
+            "outputBytes": {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            },
+            "saltBytes": {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            },
+            "saltSource": {
+              "enum": [
+                "generated",
+                "provider-managed",
+                "literal",
+                "unknown",
+                "encoded-hash",
+                "rehash-target"
+              ]
+            },
+            "variant": {
+              "enum": [
+                "Argon2id",
+                "Argon2i",
+                "Argon2d"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "role",
+        "algorithmSelection",
+        "algorithms"
+      ],
+      "properties": {
+        "kind": {
+          "const": "jwt"
+        },
+        "role": {
+          "enum": [
+            "token-encoding",
+            "token-decoding"
+          ]
+        },
+        "algorithmSelection": {
+          "enum": [
+            "explicit",
+            "unknown",
+            "omitted"
+          ]
+        },
+        "algorithms": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 15,
+          "items": {
+            "enum": [
+              "none",
+              "HS256",
+              "HS384",
+              "HS512",
+              "RS256",
+              "RS384",
+              "RS512",
+              "PS256",
+              "PS384",
+              "PS512",
+              "ES256",
+              "ES384",
+              "ES512",
+              "ES256K",
+              "EdDSA"
+            ]
+          }
+        },
+        "verifySignature": {
+          "enum": [
+            "enabled",
+            "disabled",
+            "unknown",
+            "omitted"
+          ]
+        },
+        "strictAudience": {
+          "enum": [
+            "enabled",
+            "disabled",
+            "unknown",
+            "omitted"
+          ]
+        },
+        "claimChecks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "exp": {
+              "enum": [
+                "enabled",
+                "disabled",
+                "unknown",
+                "omitted"
+              ]
+            },
+            "nbf": {
+              "enum": [
+                "enabled",
+                "disabled",
+                "unknown",
+                "omitted"
+              ]
+            },
+            "iat": {
+              "enum": [
+                "enabled",
+                "disabled",
+                "unknown",
+                "omitted"
+              ]
+            },
+            "aud": {
+              "enum": [
+                "enabled",
+                "disabled",
+                "unknown",
+                "omitted"
+              ]
+            },
+            "iss": {
+              "enum": [
+                "enabled",
+                "disabled",
+                "unknown",
+                "omitted"
+              ]
+            },
+            "sub": {
+              "enum": [
+                "enabled",
+                "disabled",
+                "unknown",
+                "omitted"
+              ]
+            },
+            "jti": {
+              "enum": [
+                "enabled",
+                "disabled",
+                "unknown",
+                "omitted"
+              ]
+            }
+          }
+        },
+        "requiredClaims": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 7,
+          "items": {
+            "enum": [
+              "exp",
+              "nbf",
+              "iat",
+              "aud",
+              "iss",
+              "sub",
+              "jti"
+            ]
+          }
+        },
+        "requiredClaimsStatus": {
+          "enum": [
+            "explicit",
+            "unknown",
+            "omitted"
+          ]
+        },
+        "claimArguments": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "issuer": {
+              "enum": [
+                "supplied",
+                "null",
+                "unknown",
+                "omitted"
+              ]
+            },
+            "audience": {
+              "enum": [
+                "supplied",
+                "null",
+                "unknown",
+                "omitted"
+              ]
+            },
+            "subject": {
+              "enum": [
+                "supplied",
+                "null",
+                "unknown",
+                "omitted"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "family",
+        "role",
+        "purpose",
+        "keyEvidence"
+      ],
+      "properties": {
+        "kind": {
+          "const": "digest"
+        },
+        "family": {
+          "enum": [
+            "MD5",
+            "SHA-1",
+            "SHA-224",
+            "SHA-256",
+            "SHA-384",
+            "SHA-512",
+            "SHA3-224",
+            "SHA3-256",
+            "SHA3-384",
+            "SHA3-512",
+            "SHAKE128",
+            "SHAKE256",
+            "BLAKE2b",
+            "BLAKE2s",
+            "HMAC-MD5",
+            "HMAC-SHA1",
+            "HMAC-SHA224",
+            "HMAC-SHA256",
+            "HMAC-SHA384",
+            "HMAC-SHA512"
+          ]
+        },
+        "role": {
+          "enum": [
+            "digest",
+            "mac",
+            "mac-key-generation",
+            "mac-signing",
+            "mac-verification"
+          ]
+        },
+        "purpose": {
+          "enum": [
+            "digest-consumer-unknown",
+            "authentication-role"
+          ]
+        },
+        "keyEvidence": {
+          "enum": [
+            "not-applicable",
+            "unknown",
+            "configured",
+            "static-provenance"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "family",
+        "direction",
+        "parameterState"
+      ],
+      "properties": {
+        "kind": {
+          "const": "symmetric"
+        },
+        "family": {
+          "const": "ChaCha20-Poly1305"
+        },
+        "direction": {
+          "enum": [
+            "encrypt",
+            "decrypt",
+            "unknown"
+          ]
+        },
+        "parameterState": {
+          "const": "unknown"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "role",
+        "algorithmState",
+        "algorithms",
+        "contentEncryptionState",
+        "contentEncryptionAlgorithms",
+        "keyIdState"
+      ],
+      "properties": {
+        "kind": {
+          "const": "jose"
+        },
+        "role": {
+          "enum": [
+            "jwt-signing",
+            "jwt-verification",
+            "jws-signing",
+            "jws-verification",
+            "jwe-encryption",
+            "jwe-decryption",
+            "jwk-import",
+            "jwks-resolver"
+          ]
+        },
+        "algorithmState": {
+          "enum": [
+            "explicit",
+            "unknown",
+            "omitted"
+          ]
+        },
+        "algorithms": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "none",
+              "HS256",
+              "HS384",
+              "HS512",
+              "RS256",
+              "RS384",
+              "RS512",
+              "PS256",
+              "PS384",
+              "PS512",
+              "ES256",
+              "ES384",
+              "ES512",
+              "ES256K",
+              "EdDSA",
+              "dir",
+              "RSA-OAEP",
+              "RSA-OAEP-256",
+              "RSA-OAEP-384",
+              "RSA-OAEP-512",
+              "A128KW",
+              "A192KW",
+              "A256KW",
+              "A128GCMKW",
+              "A192GCMKW",
+              "A256GCMKW",
+              "ECDH-ES",
+              "ECDH-ES+A128KW",
+              "ECDH-ES+A192KW",
+              "ECDH-ES+A256KW",
+              "PBES2-HS256+A128KW",
+              "PBES2-HS384+A192KW",
+              "PBES2-HS512+A256KW"
+            ]
+          }
+        },
+        "contentEncryptionState": {
+          "enum": [
+            "explicit",
+            "unknown",
+            "omitted"
+          ]
+        },
+        "contentEncryptionAlgorithms": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "A128GCM",
+              "A192GCM",
+              "A256GCM",
+              "A128CBC-HS256",
+              "A192CBC-HS384",
+              "A256CBC-HS512"
+            ]
+          }
+        },
+        "keyIdState": {
+          "enum": [
+            "present",
+            "omitted",
+            "unknown"
+          ]
+        },
+        "issuerState": {
+          "enum": [
+            "present",
+            "unknown",
+            "omitted"
+          ]
+        },
+        "audienceState": {
+          "enum": [
+            "present",
+            "unknown",
+            "omitted"
+          ]
+        },
+        "clockToleranceSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "cacheMaxAgeMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "resolver": {
+          "enum": [
+            "remote-declaration",
+            "local-declaration"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 """Opt-in, source-only depth inventory. No target imports, builds, network or runtime protection claims."""
-import argparse,collections,hashlib,json,os,re,shutil,subprocess,sys,tempfile,threading,signal,stat
+import argparse,collections,hashlib,json,os,re,shutil,subprocess,sys,tempfile,threading,signal,stat,time
 from pathlib import Path,PurePosixPath
 ROOT=Path(__file__).resolve().parents[1]
 MAX_FILES=128;MAX_FILE=1024*1024;MAX_TOTAL=4*1024*1024;MAX_REPORT=16*1024*1024
@@ -42,12 +42,12 @@ def read_member(root,name):
    parts=PurePosixPath(name).parts
    for part in parts[:-1]:
     child=os.open(part,flags,dir_fd=parent);os.close(parent);parent=child
-   fd=os.open(parts[-1],os.O_RDONLY|os.O_NOFOLLOW,dir_fd=parent)
+   fd=os.open(parts[-1],os.O_RDONLY|os.O_NOFOLLOW|getattr(os,'O_NONBLOCK',0),dir_fd=parent)
   finally:os.close(parent)
- else:fd=os.open(path,os.O_RDONLY|getattr(os,'O_NOFOLLOW',0))
+ else:fd=os.open(path,os.O_RDONLY|getattr(os,'O_NOFOLLOW',0)|getattr(os,'O_NONBLOCK',0))
  with os.fdopen(fd,'rb') as stream:
   info=os.fstat(stream.fileno())
-  if not stat.S_ISREG(info.st_mode) or info.st_size>MAX_FILE:raise ValueError('file budget or nonregular')
+  if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or info.st_size>MAX_FILE:raise ValueError('file budget or nonregular')
   raw=stream.read(MAX_FILE+1)
  return raw,info
 
@@ -70,42 +70,80 @@ def admit(manifest,root):
   files.append({'ordinal':ordinal,'path':name,'sha256':v['sha256'],'language':LANG.get(PurePosixPath(name).suffix.lower(),'other'),'source':b.decode('utf8','strict')})
  return x,files
 
-def bounded_process(argv,request=None,timeout=45,output_limit=MAX_REPORT):
- # Read actual child stdout incrementally; do not allocate or spool unbounded
- # response bytes. Kill on deadline or overflow; no child stderr/source export.
+class ProcessCancelled(RuntimeError):
+ """Explicit caller cancellation before or during a trusted child invocation."""
+
+def bounded_process(argv,request=None,timeout=45,output_limit=MAX_REPORT,*,cancel_event=None,max_address_space=None):
+ # One deadline includes process execution and transport drain. A parent exit
+ # is not proof of complete output: an inherited pipe may outlive that parent.
+ if type(timeout) not in (int,float) or not 0<timeout<=900 or type(output_limit) is not int or not 0<output_limit<=MAX_REPORT:
+  raise ValueError('invalid process budget')
+ if cancel_event is not None and cancel_event.is_set():raise ProcessCancelled('cancelled')
+ # Optional Linux per-process virtual memory cap, applied before exec by
+ # the existing OS launcher. This is not an aggregate RSS/cgroup limit.
+ # No platform substitute or silent unbounded fallback is allowed.
+ if max_address_space is not None:
+  if type(max_address_space) is not int or not 16*1024*1024<=max_address_space<=4*1024*1024*1024:raise ValueError('invalid address-space budget')
+  launcher='/usr/bin/prlimit'
+  if not sys.platform.startswith('linux') or not os.path.isfile(launcher) or not os.access(launcher,os.X_OK):raise ValueError('address-space cap unavailable')
+  argv=[launcher,'--as='+str(max_address_space),'--',*argv]
  payload=None if request is None else json.dumps(request,ensure_ascii=False).encode()
  if payload is not None and len(payload)>12*1024*1024:raise ValueError('request budget')
+ deadline=time.monotonic()+timeout
  proc=subprocess.Popen(argv,cwd=ROOT,stdin=subprocess.PIPE if payload is not None else subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,start_new_session=os.name!="nt")
  def stop():
   try:
    if os.name!="nt":os.killpg(proc.pid,signal.SIGKILL)
-   else:proc.kill()
+   elif proc.poll() is None:proc.kill()
   except (ProcessLookupError,OSError):pass
- data=bytearray();overflow=threading.Event();read_error=threading.Event()
+ data=bytearray();overflow=threading.Event();read_error=threading.Event();write_error=threading.Event()
  def reader():
   try:
    while True:
-    chunk=proc.stdout.read(65536)
+    chunk=proc.stdout.read1(65536)
     if not chunk:break
     if len(data)+len(chunk)>output_limit:
      overflow.set();stop();break
     data.extend(chunk)
   except (OSError,ValueError):read_error.set()
  def writer():
-  try:proc.stdin.write(payload);proc.stdin.close()
-  except (OSError,ValueError):pass
+  try:
+   proc.stdin.write(payload);proc.stdin.close()
+  except (OSError,ValueError):write_error.set()
  rt=threading.Thread(target=reader,daemon=True);rt.start()
  wt=None
  if payload is not None:wt=threading.Thread(target=writer,daemon=True);wt.start()
- try:rc=proc.wait(timeout=timeout)
- except subprocess.TimeoutExpired:stop();proc.wait();raise
+ try:
+  while proc.poll() is None:
+   if cancel_event is not None and cancel_event.is_set():raise ProcessCancelled('cancelled')
+   remaining=deadline-time.monotonic()
+   if remaining<=0:raise subprocess.TimeoutExpired(argv,timeout)
+   try:proc.wait(timeout=min(remaining,.05))
+   except subprocess.TimeoutExpired:pass
+  rc=proc.returncode
+  # Drain genuine completed replies, but fail closed when an inherited pipe
+  # remains open past the shared deadline (including an orphaned child).
+  while rt.is_alive() or (wt is not None and wt.is_alive()):
+   if cancel_event is not None and cancel_event.is_set():raise ProcessCancelled('cancelled')
+   remaining=deadline-time.monotonic()
+   if remaining<=0:raise ValueError('response drain incomplete')
+   if rt.is_alive():rt.join(timeout=min(remaining,.05))
+   if wt is not None and wt.is_alive():wt.join(timeout=min(max(0,deadline-time.monotonic()),.05))
+  if overflow.is_set() or read_error.is_set() or write_error.is_set():raise ValueError('response budget or transport')
+  return bytes(data),rc
+ except BaseException:
+  stop()
+  if proc.poll() is None:
+   try:proc.wait(timeout=2)
+   except subprocess.TimeoutExpired:stop()
+  raise
  finally:
-  rt.join(timeout=2)
-  if rt.is_alive():stop();rt.join(timeout=2)
-  if wt:wt.join(timeout=2)
+  # Threads are daemons only as a platform fallback. Never block on closing
+  # an I/O buffer owned by a thread that could not be joined.
+  rt.join(timeout=1)
+  if wt is not None:wt.join(timeout=1)
   if not rt.is_alive():proc.stdout.close()
- if overflow.is_set() or read_error.is_set() or rt.is_alive():raise ValueError('response budget or transport')
- return bytes(data),rc
+  if wt is not None and not wt.is_alive() and not proc.stdin.closed:proc.stdin.close()
 
 def bounded(argv,request=None,timeout=45):
  raw,rc=bounded_process(argv,request,timeout)

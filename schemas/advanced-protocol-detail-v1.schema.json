@@ -1,0 +1,800 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "QuantumSafe advanced protocol declaration detail v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "role",
+        "groupMode",
+        "configuredGroups",
+        "disabledGroups",
+        "minVersion",
+        "maxVersion",
+        "override",
+        "scope",
+        "state",
+        "negotiatedGroup",
+        "observed"
+      ],
+      "properties": {
+        "kind": {
+          "const": "policy-declaration"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "client",
+            "server",
+            "unknown"
+          ]
+        },
+        "groupMode": {
+          "type": "string",
+          "enum": [
+            "explicit",
+            "provider-default",
+            "unknown"
+          ]
+        },
+        "configuredGroups": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "X25519MLKEM768",
+              "X25519",
+              "X448",
+              "secp256r1",
+              "secp384r1",
+              "secp521r1",
+              "ffdhe2048",
+              "ffdhe3072",
+              "unknown"
+            ]
+          },
+          "maxItems": 16
+        },
+        "disabledGroups": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "X25519MLKEM768",
+              "X25519",
+              "X448",
+              "secp256r1",
+              "secp384r1",
+              "secp521r1",
+              "ffdhe2048",
+              "ffdhe3072",
+              "unknown"
+            ]
+          },
+          "maxItems": 16
+        },
+        "minVersion": {
+          "type": "string",
+          "enum": [
+            "TLS1.2",
+            "TLS1.3",
+            "default",
+            "unknown"
+          ]
+        },
+        "maxVersion": {
+          "type": "string",
+          "enum": [
+            "TLS1.2",
+            "TLS1.3",
+            "default",
+            "unknown"
+          ]
+        },
+        "override": {
+          "type": "string",
+          "enum": [
+            "none",
+            "environment-reference",
+            "unknown"
+          ]
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "service-default",
+            "client-specific",
+            "unknown"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "declared",
+            "partial",
+            "conflicting"
+          ]
+        },
+        "negotiatedGroup": {
+          "type": "null"
+        },
+        "observed": {
+          "const": false
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "not": {
+              "properties": {
+                "groupMode": {
+                  "const": "explicit"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "configuredGroups": {
+                "maxItems": 0
+              },
+              "disabledGroups": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "properties": {
+                      "configuredGroups": {
+                        "contains": {
+                          "const": "X25519MLKEM768"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "disabledGroups": {
+                        "contains": {
+                          "const": "X25519MLKEM768"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "allOf": [
+                  {
+                    "properties": {
+                      "configuredGroups": {
+                        "contains": {
+                          "const": "X25519"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "disabledGroups": {
+                        "contains": {
+                          "const": "X25519"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "allOf": [
+                  {
+                    "properties": {
+                      "configuredGroups": {
+                        "contains": {
+                          "const": "X448"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "disabledGroups": {
+                        "contains": {
+                          "const": "X448"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "allOf": [
+                  {
+                    "properties": {
+                      "configuredGroups": {
+                        "contains": {
+                          "const": "secp256r1"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "disabledGroups": {
+                        "contains": {
+                          "const": "secp256r1"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "allOf": [
+                  {
+                    "properties": {
+                      "configuredGroups": {
+                        "contains": {
+                          "const": "secp384r1"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "disabledGroups": {
+                        "contains": {
+                          "const": "secp384r1"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "allOf": [
+                  {
+                    "properties": {
+                      "configuredGroups": {
+                        "contains": {
+                          "const": "secp521r1"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "disabledGroups": {
+                        "contains": {
+                          "const": "secp521r1"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "allOf": [
+                  {
+                    "properties": {
+                      "configuredGroups": {
+                        "contains": {
+                          "const": "ffdhe2048"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "disabledGroups": {
+                        "contains": {
+                          "const": "ffdhe2048"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "allOf": [
+                  {
+                    "properties": {
+                      "configuredGroups": {
+                        "contains": {
+                          "const": "ffdhe3072"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "disabledGroups": {
+                        "contains": {
+                          "const": "ffdhe3072"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "allOf": [
+                  {
+                    "properties": {
+                      "minVersion": {
+                        "const": "TLS1.3"
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "maxVersion": {
+                        "const": "TLS1.2"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "allOf": [
+                  {
+                    "properties": {
+                      "configuredGroups": {
+                        "contains": {
+                          "const": "X25519MLKEM768"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "properties": {
+                      "maxVersion": {
+                        "const": "TLS1.2"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "state": {
+                "const": "conflicting"
+              }
+            }
+          },
+          "else": {
+            "if": {
+              "anyOf": [
+                {
+                  "properties": {
+                    "role": {
+                      "const": "unknown"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "groupMode": {
+                      "const": "unknown"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "override": {
+                      "not": {
+                        "const": "none"
+                      }
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "scope": {
+                      "const": "unknown"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "configuredGroups": {
+                      "contains": {
+                        "const": "unknown"
+                      }
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "disabledGroups": {
+                      "contains": {
+                        "const": "unknown"
+                      }
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "minVersion": {
+                      "const": "unknown"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "maxVersion": {
+                      "const": "unknown"
+                    }
+                  }
+                },
+                {
+                  "allOf": [
+                    {
+                      "properties": {
+                        "groupMode": {
+                          "const": "explicit"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "configuredGroups": {
+                          "maxItems": 0
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "disabledGroups": {
+                          "maxItems": 0
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "then": {
+              "properties": {
+                "state": {
+                  "const": "partial"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "state": {
+                  "const": "declared"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "from",
+        "to",
+        "transport",
+        "state",
+        "observed"
+      ],
+      "properties": {
+        "kind": {
+          "const": "hop-declaration"
+        },
+        "from": {
+          "type": "string",
+          "enum": [
+            "browser",
+            "ingress",
+            "application",
+            "database",
+            "mesh",
+            "cdn",
+            "origin",
+            "third-party",
+            "unknown"
+          ]
+        },
+        "to": {
+          "type": "string",
+          "enum": [
+            "browser",
+            "ingress",
+            "application",
+            "database",
+            "mesh",
+            "cdn",
+            "origin",
+            "third-party",
+            "unknown"
+          ]
+        },
+        "transport": {
+          "type": "string",
+          "enum": [
+            "TLS",
+            "HTTP",
+            "redirect",
+            "unknown"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "declared",
+            "partial"
+          ]
+        },
+        "observed": {
+          "const": false
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "properties": {
+                  "from": {
+                    "const": "unknown"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "to": {
+                    "const": "unknown"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "transport": {
+                    "enum": [
+                      "unknown",
+                      "redirect"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "state": {
+                "const": "partial"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "state": {
+                "const": "declared"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "role",
+        "publicKeyFamily",
+        "signatureFamily",
+        "usage",
+        "extendedUsage",
+        "chainIndex",
+        "issuerIndex",
+        "validity",
+        "validation",
+        "referencePresent",
+        "hostReferenceCount",
+        "hostnameValidation",
+        "chainValidation"
+      ],
+      "properties": {
+        "kind": {
+          "const": "certificate-declaration"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "leaf",
+            "issuer",
+            "intermediate",
+            "root",
+            "request",
+            "unknown"
+          ]
+        },
+        "publicKeyFamily": {
+          "type": "string",
+          "enum": [
+            "RSA",
+            "EC",
+            "ECDSA",
+            "Ed25519",
+            "Ed448",
+            "DSA",
+            "ML-DSA",
+            "SLH-DSA",
+            "unknown"
+          ]
+        },
+        "signatureFamily": {
+          "type": "string",
+          "enum": [
+            "RSA",
+            "EC",
+            "ECDSA",
+            "Ed25519",
+            "Ed448",
+            "DSA",
+            "ML-DSA",
+            "SLH-DSA",
+            "unknown"
+          ]
+        },
+        "usage": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "digital-signature",
+              "key-encipherment",
+              "key-agreement",
+              "certificate-sign",
+              "crl-sign",
+              "unknown"
+            ]
+          },
+          "maxItems": 6,
+          "uniqueItems": true
+        },
+        "extendedUsage": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "server-auth",
+              "client-auth",
+              "unknown"
+            ]
+          },
+          "maxItems": 3,
+          "uniqueItems": true
+        },
+        "chainIndex": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 32
+        },
+        "issuerIndex": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 32
+        },
+        "validity": {
+          "type": "string",
+          "enum": [
+            "declared-window",
+            "expired",
+            "future",
+            "unknown"
+          ]
+        },
+        "validation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "hostname",
+            "chain",
+            "customTrust",
+            "callback",
+            "pins",
+            "clientAuth",
+            "revocation"
+          ],
+          "properties": {
+            "hostname": {
+              "type": "string",
+              "enum": [
+                "required",
+                "disabled",
+                "unknown"
+              ]
+            },
+            "chain": {
+              "type": "string",
+              "enum": [
+                "required",
+                "disabled",
+                "unknown"
+              ]
+            },
+            "customTrust": {
+              "type": "string",
+              "enum": [
+                "configured",
+                "default",
+                "unknown"
+              ]
+            },
+            "callback": {
+              "type": "string",
+              "enum": [
+                "custom",
+                "default",
+                "unknown"
+              ]
+            },
+            "pins": {
+              "type": "string",
+              "enum": [
+                "configured",
+                "disabled",
+                "unknown"
+              ]
+            },
+            "clientAuth": {
+              "type": "string",
+              "enum": [
+                "required",
+                "optional",
+                "disabled",
+                "unknown"
+              ]
+            },
+            "revocation": {
+              "type": "string",
+              "enum": [
+                "configured",
+                "disabled",
+                "unknown"
+              ]
+            }
+          }
+        },
+        "referencePresent": {
+          "type": "boolean"
+        },
+        "hostReferenceCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16
+        },
+        "hostnameValidation": {
+          "const": "not-observed"
+        },
+        "chainValidation": {
+          "const": "not-observed"
+        }
+      }
+    }
+  ]
+}

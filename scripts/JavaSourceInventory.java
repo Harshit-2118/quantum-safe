@@ -20,9 +20,9 @@ class JavaSourceInventory {
       APRIMARY="org.springframework.context.annotation.Primary", APROFILE="org.springframework.context.annotation.Profile",
       AQUAL="org.springframework.beans.factory.annotation.Qualifier", AVALUE="org.springframework.beans.factory.annotation.Value",
       APROP="org.springframework.boot.context.properties.ConfigurationProperties", ATEST="org.springframework.boot.test.context.TestConfiguration",
-      ACOND="org.springframework.boot.autoconfigure.condition.ConditionalOnProperty", JUN="org.junit.jupiter.api.Test", JUN4="org.junit.Test";
+      ACOND="org.springframework.boot.autoconfigure.condition.ConditionalOnProperty", ASCOPE="org.springframework.context.annotation.Scope", JUN="org.junit.jupiter.api.Test", JUN4="org.junit.Test";
     static final Set<String> API=Set.of(C,SG,KP,KA,MD,MAC,SKF,RAND,TLS,PARAM,ENGINE,B,P,JWT,PE);
-    static final Set<String> ANN=Set.of(ABEAN,ACONF,APRIMARY,APROFILE,AQUAL,AVALUE,APROP,ATEST,ACOND,JUN,JUN4);
+    static final Set<String> ANN=Set.of(ABEAN,ACONF,APRIMARY,APROFILE,AQUAL,AVALUE,APROP,ATEST,ACOND,ASCOPE,JUN,JUN4);
     static Map<String,Object> m(Object... a) {
         Map<String,Object> out=new LinkedHashMap<>();
         for(int i=0;i<a.length;i+=2)out.put((String)a[i],a[i+1]); return out;
@@ -121,7 +121,7 @@ class JavaSourceInventory {
         static Val inst(String o,String f,boolean p){return new Val("instance",o,f,null,null,p);}
         static Val lost(){return new Val("lost",null,"unknown",null,"receiver-unknown",false);}
         static Val injection(String f,String how){return new Val("injected",PE,f,null,how,true);}
-        boolean isInstance(){return kind.equals("instance")||kind.equals("injected");}
+        boolean isInstance(){return kind.equals("instance")||kind.equals("injected")||kind.equals("injected-collection");}
     }
     record Bean(String name,String family,boolean primary,String profile,boolean conditional,boolean test){}
     record Context(String type,boolean bean,boolean conditional){Context(String type,boolean bean){this(type,bean,false);}}
@@ -202,18 +202,50 @@ class JavaSourceInventory {
             return null;
         }
         boolean annAny(ModifiersTree mod,String... names){for(String n:names)if(ann(mod,n)!=null)return true;return false;}
+        // Detect potential relaxed-spelling conflicts in explicit synthetic
+        // input. This is a conservative ambiguity guard, not a Spring binder.
+        String propertyFold(String key){
+            if(key==null||!key.matches("[A-Za-z0-9._-]{1,128}"))return null;
+            String fold=key.replaceAll("[._-]","").toLowerCase(Locale.ROOT);
+            return fold.isEmpty()?null:fold;
+        }
+        String exactProperty(String key){
+            String value=request.properties.get(key);
+            if(value==null)return null;
+            String fold=propertyFold(key);
+            if(fold!=null)for(var e:request.properties.entrySet()){
+                if(!key.equals(e.getKey())&&fold.equals(propertyFold(e.getKey()))&&!Objects.equals(value,e.getValue()))return null;
+            }
+            return value;
+        }
+        boolean simpleProfile(String value){return value!=null&&value.matches("[A-Za-z0-9_.-]{1,128}");}
         void beans(){
             for(Tree t:tree.getTypeDecls())if(t instanceof ClassTree c){
                 typeScopes.push(classScope(c));
                 try{if(annAny(c.getModifiers(),ACONF,ATEST))for(Tree member:c.getMembers())if(member instanceof MethodTree method&&ann(method.getModifiers(),ABEAN)!=null&&method.getBody()!=null){
                 List<? extends StatementTree> statements=method.getBody().getStatements();
-                if(statements.size()!=1||!(statements.get(0) instanceof ReturnTree r))continue;
-                ExpressionTree exp=r.getExpression();String family=null;
-                if(exp instanceof NewClassTree n&&B.equals(owner(n.getIdentifier(),Map.of(),API)))family="bcrypt";
-                if(exp instanceof MethodInvocationTree mi&&mi.getMethodSelect() instanceof MemberSelectTree select&&
-                    P.equals(owner(select.getExpression(),Map.of(),API))&&select.getIdentifier().contentEquals("createDelegatingPasswordEncoder"))family="PasswordEncoder";
+                String family=null;
+                if(statements.size()==1&&statements.get(0) instanceof ReturnTree r){
+                    ExpressionTree exp=r.getExpression();
+                    if(exp instanceof NewClassTree n&&B.equals(owner(n.getIdentifier(),Map.of(),API)))family="bcrypt";
+                    if(exp instanceof MethodInvocationTree mi&&mi.getMethodSelect() instanceof MemberSelectTree select&&
+                        P.equals(owner(select.getExpression(),Map.of(),API))&&select.getIdentifier().contentEquals("createDelegatingPasswordEncoder"))family="PasswordEncoder";
+                }
+                // An explicitly typed bean with an opaque return is still a
+                // candidate. Dropping it can falsely select its known peer.
+                String declaredOwner=owner(method.getReturnType(),Map.of(),API);
+                if(family==null&&(PE.equals(declaredOwner)||B.equals(declaredOwner)))family="unknown";
+                AnnotationTree methodProfile=ann(method.getModifiers(),APROFILE), classProfile=ann(c.getModifiers(),APROFILE);
+                String mp=annString(methodProfile),cp=annString(classProfile);
+                boolean profileUncertain=methodProfile!=null&&!simpleProfile(mp)||classProfile!=null&&!simpleProfile(cp)||
+                    methodProfile!=null&&classProfile!=null&&!Objects.equals(mp,cp);
+                String profile=methodProfile!=null?mp:cp;
+                // Scope/proxy selection and annotation arguments remain
+                // unverified candidates rather than runtime assumptions.
+                boolean conditional=annAny(method.getModifiers(),ACOND,AQUAL,ASCOPE)||annAny(c.getModifiers(),ACOND,ASCOPE)||
+                    !ann(method.getModifiers(),ABEAN).getArguments().isEmpty()||profileUncertain;
                 if(family!=null)beanList.add(new Bean(method.getName().toString(),family,ann(method.getModifiers(),APRIMARY)!=null,
-                    annString(ann(method.getModifiers(),APROFILE)),annAny(method.getModifiers(),ACOND,AQUAL)||annAny(c.getModifiers(),ACOND)||!ann(method.getModifiers(),ABEAN).getArguments().isEmpty()||ann(method.getModifiers(),APROFILE)!=null&&(annString(ann(method.getModifiers(),APROFILE))==null||!annString(ann(method.getModifiers(),APROFILE)).matches("[A-Za-z0-9_.-]{1,128}"))||ann(c.getModifiers(),APROFILE)!=null,ann(c.getModifiers(),ATEST)!=null));
+                    profile,conditional,ann(c.getModifiers(),ATEST)!=null));
                 }}finally{typeScopes.pop();}
             }
         }
@@ -255,6 +287,14 @@ class JavaSourceInventory {
                     return super.visitUnary(node,unused);
                 }
             }.scan(c,null);return written;
+        }
+        // A declared List<PasswordEncoder> provides an element type,
+        // not a candidate selection or a runtime order. No other generic,
+        // collection implementation, wildcard or arbitrary factory is inferred.
+        boolean passwordEncoderList(Tree type){
+            if(!(type instanceof ParameterizedTypeTree p)||p.getTypeArguments().size()!=1)return false;
+            return "java.util.List".equals(owner(p.getType(),Map.of(),Set.of("java.util.List")))&&
+                PE.equals(owner(p.getTypeArguments().get(0),Map.of(),API));
         }
         boolean isStatic(VariableTree v){return v.getModifiers().getFlags().contains(javax.lang.model.element.Modifier.STATIC);}
         boolean isFinal(VariableTree v){return v.getModifiers().getFlags().contains(javax.lang.model.element.Modifier.FINAL);}
@@ -330,7 +370,8 @@ class JavaSourceInventory {
                     String property=annString(av);Val value=Val.unknown("unresolved-property");
                     if(property!=null&&property.startsWith("${")&&property.endsWith("}")&&property.indexOf(':')<0){
                         String key=property.substring(2,property.length()-1);
-                        if(request.properties.containsKey(key))value=new Val("literal",null,null,request.properties.get(key),null,true);
+                        String resolved=exactProperty(key);
+                        if(resolved!=null)value=new Val("literal",null,null,resolved,null,true);
                     }
                     fields.put(name,value);
                 }
@@ -340,9 +381,13 @@ class JavaSourceInventory {
             List<MethodTree> ctors=methods.getOrDefault("<init>",List.of());
             if(ctors.size()==1&&ctors.get(0).getBody()!=null){
                 MethodTree ctor=ctors.get(0);
-                for(VariableTree param:ctor.getParameters())if(PE.equals(owner(param.getType(),Map.of(),API))){
+                for(VariableTree param:ctor.getParameters()){
+                    String expectedOwner=owner(param.getType(),Map.of(),API);
+                    boolean collection=passwordEncoderList(param.getType());
+                    if(!collection&&(expectedOwner==null||!(PE.equals(expectedOwner)||factoryOwner(expectedOwner)||PARAM.equals(expectedOwner)||ENGINE.equals(expectedOwner))))continue;
                     for(Tree member:c.getMembers())if(member instanceof VariableTree field&&
-                        field.getModifiers().getFlags().contains(javax.lang.model.element.Modifier.FINAL)&&field.getInitializer()==null&&PE.equals(owner(field.getType(),Map.of(),API))){
+                        field.getModifiers().getFlags().contains(javax.lang.model.element.Modifier.FINAL)&&!isStatic(field)&&field.getInitializer()==null&&
+                        (collection?passwordEncoderList(field.getType()):expectedOwner.equals(owner(field.getType(),Map.of(),API)))){
                         String name=field.getName().toString(),pn=param.getName().toString();
                         long count=ctor.getBody().getStatements().stream().filter(st->st instanceof ExpressionStatementTree et&&et.getExpression() instanceof AssignmentTree as&&
                             ("this."+name).equals(dotted(as.getVariable()))&&pn.equals(dotted(as.getExpression()))).count();
@@ -351,10 +396,22 @@ class JavaSourceInventory {
                             @Override public Void visitAssignment(AssignmentTree node,Void unused){String target=dotted(node.getVariable());if(("this."+name).equals(target)||name.equals(target))writes[0]++;return super.visitAssignment(node,unused);}
                         }.scan(c,null);
                         if(count==1&&writes[0]==1){
-                            AnnotationTree aq=ann(param.getModifiers(),AQUAL);String q=annString(aq);
-                            fields.put(name,aq!=null&&q==null?Val.injection("unknown","qualifier-unknown"):injection(q));
-                        }else if(count!=0){fields.put(name,Val.injection("unknown","graph-incomplete"));reasons.add("ambiguous-injection");}
+                            if(collection){
+                                fields.put(name,new Val("injected-collection",PE,"unknown",null,"graph-incomplete",true));
+                                reasons.add("ambiguous-injection");
+                            }else if(PE.equals(expectedOwner)){
+                                AnnotationTree aq=ann(param.getModifiers(),AQUAL);String q=annString(aq);
+                                fields.put(name,aq!=null&&q==null?Val.injection("unknown","qualifier-unknown"):injection(q));
+                            }else fields.put(name,Val.inst(expectedOwner,"unknown",true));
+                        }else if(count!=0){fields.put(name,PE.equals(expectedOwner)?Val.injection("unknown","graph-incomplete"):Val.lost());reasons.add("ambiguous-injection");}
                     }
+                }
+            }
+            if(ctors.size()>1)for(var entry:declaredFields.entrySet()){
+                VariableTree field=entry.getValue();
+                if(isFinal(field)&&!isStatic(field)&&field.getInitializer()==null&&PE.equals(owner(field.getType(),Map.of(),API))){
+                    fields.put(entry.getKey(),Val.injection("unknown","graph-incomplete"));
+                    reasons.add("ambiguous-injection");
                 }
             }
             activeStaticEnv=staticEnvironment(fields,declaredFields);
@@ -440,6 +497,32 @@ class JavaSourceInventory {
                 return Val.unknown("dynamic");
             }
             if(node instanceof MethodInvocationTree call)return call(call,env,ctx,methods);
+            if(node instanceof SwitchExpressionTree sw){
+                Val selector=eval(sw.getExpression(),env,ctx,methods);
+                if(selector.kind.equals("literal")&&(selector.literal instanceof String||selector.literal instanceof Integer||selector.literal instanceof Character)){
+                    Val selected=null,otherwise=null;Set<Object> labels=new HashSet<>();boolean valid=true;
+                    for(CaseTree branch:sw.getCases()){
+                        if(branch.getCaseKind()!=CaseTree.CaseKind.RULE||!(branch.getBody() instanceof LiteralTree value)){valid=false;break;}
+                        Val result=Val.lit(value.getValue());
+                        // Treat only literal selectors and one explicit default;
+                        // no guarded labels, patterns, fall-through or execution.
+                        if(branch.getLabels().size()==1&&branch.getLabels().get(0).getKind()==Tree.Kind.DEFAULT_CASE_LABEL){
+                            if(otherwise!=null){valid=false;break;}otherwise=result;continue;
+                        }
+                        if(branch.getExpressions().isEmpty()||branch.getExpressions().size()!=branch.getLabels().size()){valid=false;break;}
+                        for(ExpressionTree key:branch.getExpressions()){
+                            if(!(key instanceof LiteralTree lit)||lit.getValue()==null||
+                               !lit.getValue().getClass().equals(selector.literal.getClass())||!labels.add(lit.getValue())){valid=false;break;}
+                            if(Objects.equals(lit.getValue(),selector.literal))selected=result;
+                        }
+                        if(!valid)break;
+                    }
+                    Val result=selected==null?otherwise:selected;
+                    if(valid&&result!=null)return new Val("literal",null,null,result.literal,null,selector.possible);
+                }
+                if(potentialInvocation(sw))reasons.add("unsupported-expression");
+                return Val.unknown("dynamic");
+            }
             if(node instanceof TypeCastTree cast){eval(cast.getExpression(),env,ctx,methods);return Val.unknown("cast-unresolved");}
             // Do not guess arbitrary operators/conditional expressions or execute user code.
             // AST-only coverage guard: do not issue a finding or infer binding,
@@ -460,7 +543,7 @@ class JavaSourceInventory {
                 }else if(who.equals(SG)){
                     if(a.equals("SHA256withRSA")){family="RSA";cfg.put("digest","SHA-256");}
                     else if(a.equals("Ed25519")||a.equals("Ed448"))family=a;
-                    else if(a.equals("SHA256withECDSA")){family="ECDSA";cfg.put("digest","SHA-256");}
+                    else if(a.equals("SHA256withECDSA")||a.equals("SHA384withECDSA")){family="ECDSA";cfg.put("digest",a.equals("SHA384withECDSA")?"SHA-384":"SHA-256");}
                 }else if(who.equals(KP)&&Set.of("RSA","EC","Ed25519","Ed448","X25519","X448","DSA").contains(a))family=a;
                 else if(who.equals(KA)&&Set.of("X25519","X448","ECDH","DH").contains(a))family=a;
                 else if(who.equals(MD)&&Set.of("SHA-224","SHA-256","SHA-512","SHA-384","SHA-1","MD5","SHA3-256").contains(a))family=a;
@@ -491,6 +574,11 @@ class JavaSourceInventory {
                     if(KNOWN_OPERATIONS.contains(name)||Set.of("getInstance","getDefault","withJwkSetUri","createDelegatingPasswordEncoder").contains(name))return true;
                     return super.visitMethodInvocation(t,v);
                 }
+                @Override public Boolean visitMemberReference(MemberReferenceTree t,Void v){
+                    String name=t.getName().toString();
+                    if(KNOWN_OPERATIONS.contains(name)||Set.of("getInstance","getDefault","withJwkSetUri","createDelegatingPasswordEncoder").contains(name))return true;
+                    return super.visitMemberReference(t,v);
+                }
                 @Override public Boolean visitNewClass(NewClassTree t,Void v){
                     String name=dotted(t.getIdentifier());
                     if(name!=null&&API.stream().anyMatch(o->o.equals(name)||o.endsWith("."+name)))return true;
@@ -508,8 +596,8 @@ class JavaSourceInventory {
                 name=id.getName().toString();
                 if(!methods.containsKey(name)&&!env.containsKey(name)){
                     Set<String> owners=staticImports.getOrDefault(name,Set.of());
-                    if(owners.size()==1&&staticWildcard.isEmpty()&&API.contains(owners.iterator().next()))who=owners.iterator().next();
-                    else if(name.equals("getInstance")&&(owners.stream().anyMatch(API::contains)||staticWildcard.stream().anyMatch(API::contains))){for(var a:call.getArguments())eval(a,env,ctx,methods);row(call,"unknown","unknown","factory","unknown",ctx,config());return Val.unknown("dynamic");}
+                    if(owners.size()==1&&staticWildcard.isEmpty()&&API.contains(owners.iterator().next())&&!exactDeclared.contains(owners.iterator().next()))who=owners.iterator().next();
+                    else if(name.equals("getInstance")&&(owners.stream().anyMatch(o->API.contains(o)&&!exactDeclared.contains(o))||staticWildcard.stream().anyMatch(o->API.contains(o)&&!exactDeclared.contains(o)))){for(var a:call.getArguments())eval(a,env,ctx,methods);row(call,"unknown","unknown","factory","unknown",ctx,config());return Val.unknown("dynamic");}
                 }
             }else return Val.unknown("dynamic");
             for(ExpressionTree arg:call.getArguments())args.add(eval(arg,env,ctx,methods));
@@ -526,8 +614,18 @@ class JavaSourceInventory {
             if(JWT.equals(who)&&name.equals("withJwkSetUri")&&args.size()==1){
                 row(call,"JWT",JWT+"."+name,"builder","definite",ctx,config("endpointStatus",string(args.get(0))==null?"dynamic":"specified-unverified"));return Val.inst(JWT,"JWT",true);
             }
+            if(who==null&&recv.kind.equals("injected-collection")&&name.equals("get")&&args.size()==1){
+                // List element association is unknown, even if index is literal.
+                // Do not infer order/provider from source declaration names.
+                Val index=args.get(0);
+                if(index.kind.equals("literal")&&!(index.literal instanceof Integer))return Val.unknown("dynamic");
+                return Val.injection("unknown","graph-incomplete");
+            }
             if(who==null&&recv.kind.equals("injected")&&Set.of("encode","matches").contains(name)){
-                row(call,recv.family,PE+"."+name,name.equals("encode")?"password-encoding":"password-verification",recv.family.equals("unknown")?"unknown":"possible",new Context("framework-injection",false),config("selection",recv.reason));return Val.unknown("dynamic");
+                boolean arity=name.equals("encode")?args.size()==1:args.size()==2;
+                Map<String,Object> cfg=config("selection",recv.reason);
+                if(!arity)cfg.put("operationStatus","unresolved-overload");
+                row(call,recv.family,PE+"."+name,name.equals("encode")?"password-encoding":"password-verification",!arity||recv.family.equals("unknown")?"unknown":"possible",new Context("framework-injection",false),cfg);return Val.unknown("dynamic");
             }
             if(who==null&&recv.kind.equals("instance")){
                 String o=recv.owner,f=recv.family,role=null;Map<String,Object> cfg=config();
@@ -585,7 +683,11 @@ class JavaSourceInventory {
             }
             if(who==null&&recv.kind.equals("lost")&&KNOWN_OPERATIONS.contains(name)){row(call,"unknown","unknown","operation","unknown",ctx,config());return Val.unknown("dynamic");}
             if(select instanceof IdentifierTree&&methods.containsKey(name)){
-                List<MethodTree> choices=methods.get(name);
+                List<MethodTree> allChoices=methods.get(name);
+                // For zero-argument calls preserve ambiguity if an overload
+                // might be varargs. A unique exact arity (no varargs) is safe.
+                boolean maybeVarargs=allChoices.stream().anyMatch(t->t.getParameters().stream().anyMatch(p->p.toString().contains("...")));
+                List<MethodTree> choices=maybeVarargs?allChoices:allChoices.stream().filter(t->t.getParameters().size()==args.size()).toList();
                 if(choices.size()==1&&choices.get(0).getModifiers().getFlags().contains(javax.lang.model.element.Modifier.STATIC)&&args.isEmpty()&&choices.get(0).getParameters().isEmpty()&&choices.get(0).getBody()!=null&&
                     choices.get(0).getBody().getStatements().size()==1&&choices.get(0).getBody().getStatements().get(0) instanceof ReturnTree ret&&
                     ret.getExpression() instanceof MethodInvocationTree mi&&mi.getMethodSelect() instanceof MemberSelectTree ms&&
@@ -595,7 +697,7 @@ class JavaSourceInventory {
                     try{return eval(ret.getExpression(),new HashMap<>(activeStaticEnv),ctx,Map.of());}
                     finally{emitting=old;activeStaticContext=oldStatic;activeStableFields=oldFields;}
                 }
-                if(!choices.isEmpty())return Val.lost();
+                if(!allChoices.isEmpty())return Val.lost();
             }
             if(name.equals("invoke")&&select instanceof MemberSelectTree mem&&reflectionChain(mem.getExpression(),env)){
                 row(call,"unknown","unknown","operation","unsupported",ctx,config());reasons.add("reflection-unsupported");

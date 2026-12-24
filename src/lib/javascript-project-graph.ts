@@ -35,19 +35,48 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
     }
     if (!issues.some(i => i.path === file && i.module === module && i.reason === reason)) issues.push({ path:file, module, reason });
   };
-  // One explicitly supplied, root-relative path mapping. No disk lookup,
-  // extends, plugins, fallback arrays, wildcard overlap or package takeover.
-  const alias=options.rootTsconfig && options.rootTsconfig.length<=4096
-    ? /^\s*\{\s*"compilerOptions"\s*:\s*\{\s*"paths"\s*:\s*\{\s*"(@[\w-]+\/)\*"\s*:\s*\[\s*"((?:[\w-]+\/)+)\*"\s*\]\s*\}\s*\}\s*\}\s*$/.exec(options.rootTsconfig)
-    : null;
+  // Explicitly supplied root-relative path mapping. Use strict JSON,
+  // reject duplicate keys, unsupported options and fallback arrays. A root
+  // baseUrl of "." does not change the admitted path authority.
+  let alias: [string,string]|undefined;
+  if(typeof options.rootTsconfig==="string"&&options.rootTsconfig.length<=4096){
+    try{
+      const config=JSON.parse(options.rootTsconfig);
+      const ast=ts.parseJsonText("virtual.json",options.rootTsconfig);
+      let duplicate=false;
+      const check=(n:ts.Node)=>{
+        if(ts.isObjectLiteralExpression(n)){
+          const keys=new Set<string>();
+          for(const prop of n.properties)if(ts.isPropertyAssignment(prop)){
+            if(!ts.isStringLiteral(prop.name)||keys.has(prop.name.text))duplicate=true;
+            if(ts.isStringLiteral(prop.name))keys.add(prop.name.text);
+          }
+        }
+        ts.forEachChild(n,check);
+      };
+      check(ast);
+      const own=(x:unknown,allowed:string[])=>Boolean(x&&typeof x==="object"&&!Array.isArray(x)&&
+        Object.keys(x).every(k=>allowed.includes(k)));
+      const opts=config?.compilerOptions;
+      if(!duplicate&&own(config,["compilerOptions"])&&own(opts,["baseUrl","paths"])&&
+        (opts.baseUrl===undefined||opts.baseUrl===".")&&opts.paths&&typeof opts.paths==="object"&&!Array.isArray(opts.paths)){
+        const entries=Object.entries(opts.paths);
+        if(entries.length===1){
+          const [key,values]=entries[0];
+          if(/^@(?:[\w-]+)?\/\*$/.test(key)&&Array.isArray(values)&&values.length===1&&
+            typeof values[0]==="string"&&/^(?:[\w-]+\/)*\*$/.test(values[0]))
+            alias=[key.slice(0,-1),values[0].slice(0,-1)];
+        }
+      }
+    }catch{/* invalid configuration never grants a local link */}
+  }
   const resolve = (from: string, specifier: string): string | undefined => {
-    if(/^(?:@\/|~\/|#)/.test(specifier)) {issue(from,specifier,"unsupported-path-alias");return;}
     let request=specifier;
-    if(alias && specifier.startsWith(alias[1]) && /\.[cm]?tsx?$/.test(from)){
-      const suffix=specifier.slice(alias[1].length);
+    if(alias && specifier.startsWith(alias[0]) && /\.[cm]?tsx?$/.test(from)){
+      const suffix=specifier.slice(alias[0].length);
       if(!/^[\w-]+(?:\/[\w-]+)*$/.test(suffix)){issue(from,specifier,"unsupported-path-alias");return;}
-      request="./"+"../".repeat(from.split("/").length-1)+alias[2]+suffix;
-    }
+      request="./"+"../".repeat(from.split("/").length-1)+alias[1]+suffix;
+    }else if(/^(?:@\/|~\/|#)/.test(specifier)) {issue(from,specifier,"unsupported-path-alias");return;}
     if(!request.startsWith("."))return;
     const key = from + "\0" + specifier;
     if (links.has(key)) return links.get(key);

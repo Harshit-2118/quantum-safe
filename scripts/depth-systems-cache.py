@@ -31,6 +31,38 @@ def build_key(*,project_root,project_nonce,files,options,config_digest,scanner_d
  if type(options)is not dict or type(toolchain)is not dict or len(canonical(options))>4096 or len(canonical(toolchain))>4096:raise ValueError('options or tools limit')
  # Ordered manifest, not sorted: file ordinal is output identity.
  return digest({'version':1,'scope':{'nonce':project_nonce,'root':str(root)},'members':items,'options':options,'config':config_digest,'scanner':scanner_digest,'parser':parser_digest,'tools':toolchain})
+def verified_key(**kwargs):
+ """Compute a synthetic cache key only after checking the ordered manifest's
+ current regular-file bytes. This is an intermediate-only cache contract:
+ not a snapshot of concurrent filesystem changes or final gate evidence.
+ Never traverse beyond the explicit supplied member list.
+ """
+ key=build_key(**kwargs)
+ root=Path(kwargs['project_root']);total=0
+ if os.name=='nt' or not hasattr(os,'O_NOFOLLOW') or os.open not in os.supports_dir_fd:
+  # Don't downgrade the no-follow read proof to a weaker platform check.
+  raise ValueError('verified synthetic key unsupported on this platform')
+ flags=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW
+ for item in kwargs['files']:
+  parts=PurePosixPath(item['path']).parts
+  parent=None
+  try:
+   parent=os.open(root,flags)
+   for name in parts[:-1]:
+    child=os.open(name,flags,dir_fd=parent);os.close(parent);parent=child
+   fd=os.open(parts[-1],os.O_RDONLY|os.O_NOFOLLOW|getattr(os,'O_NONBLOCK',0),dir_fd=parent)
+   with os.fdopen(fd,'rb') as stream:
+    first=os.fstat(stream.fileno())
+    if not stat.S_ISREG(first.st_mode) or first.st_size>1024*1024:raise ValueError('synthetic member budget')
+    data=stream.read(1024*1024+1);last=os.fstat(stream.fileno())
+    if (first.st_dev,first.st_ino,first.st_size,first.st_mtime_ns,first.st_ctime_ns)!=(last.st_dev,last.st_ino,last.st_size,last.st_mtime_ns,last.st_ctime_ns):raise ValueError('member changed during validation')
+    total+=len(data)
+    if len(data)>1024*1024 or len(data)!=first.st_size or total>4*1024*1024 or hashlib.sha256(data).hexdigest()!=item['sha256']:raise ValueError('stale synthetic member')
+  except OSError as exc:raise ValueError('unverified synthetic member') from exc
+  finally:
+   if parent is not None:os.close(parent)
+ return key
+
 def _strict(raw):
  def pairs(xs):
   out={}

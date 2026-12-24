@@ -119,10 +119,10 @@ export const SHA384_API_RULE:DetectionRule={
 export const HMAC_SHA256_API_RULE:DetectionRule={
   ...SHA384_API_RULE,
   name:"HMAC-SHA256",
-  explanation:"A supported source binding selects HMAC with SHA-256. A construction call provides no evidence that a MAC was consumed, verified or deployed.",
+  explanation:"A supported source binding selects HMAC with SHA-256. A construction or one-shot computation provides no evidence that a MAC was consumed, verified or deployed.",
   recommendation:"Inventory the MAC construction and confirm its key origin, message consumers and authentication purpose. No replacement is prescribed.",
   fixedExample:"Record the bound MAC construction and consuming protocol; no replacement is prescribed.",
-  commonLocation:"Bound Python hmac.new with an explicit supported SHA-256 selector.",
+  commonLocation:"Bound Python hmac.new or hmac.digest with an explicit supported SHA-256 selector.",
   detectionConfidence:"Bound static message-authentication configuration; purpose and execution remain unverified.",
   sourceReferences:["https://docs.python.org/3/library/hmac.html"],
   contentProvenance:{version:"authored-2026-12-23",license:"MIT",method:"Typed-only source-bound MAC inventory; excluded from lexical catalog."},

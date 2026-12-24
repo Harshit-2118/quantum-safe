@@ -66,7 +66,7 @@ function configs(files,selected){
    if(o.paths&&!o.baseUrl&&!options.baseUrl)options.pathsBasePath=virtual(dir);
   }
   if(c.files!==undefined){reject(Array.isArray(c.files)&&c.files.length<=LIMITS.files,'invalid-config-files');roots=[];const dir=posix.dirname(n)==='.'?'':posix.dirname(n);for(const name of c.files){const p=relative(dir,name);reject(p!==null&&files.has(p)&&SRC.test(p),'unadmitted-config-source');roots.push(p);}reject(new Set(roots).size===roots.length,'duplicate-config-source');}
-  if(c.references!==undefined){reject(Array.isArray(c.references)&&c.references.length<=LIMITS.configs,'reference-budget');for(const ref of c.references){reject(known(ref,['path']),'invalid-project-reference');const child=walk(pathOf(n,ref.path),depth+1);referenceCount++;for(const v of child.roots||[])selectedFiles.add(v);}reasons.add('project-references-not-built');}
+  if(c.references!==undefined){reject(Array.isArray(c.references)&&c.references.length<=LIMITS.configs,'reference-budget');for(const ref of c.references){reject(known(ref,['path']),'invalid-project-reference');const refPath=typeof ref.path==='string'&&!ref.path.startsWith('.')&&canonical(ref.path)?'./'+ref.path:ref.path;const child=walk(pathOf(n,refPath),depth+1);referenceCount++;for(const v of child.roots||[])selectedFiles.add(v);}reasons.add('project-references-not-built');}
   visiting.delete(n);return {options,roots};
  }
  let result=selected===null?{options:{},roots:null}:walk(selected,0);

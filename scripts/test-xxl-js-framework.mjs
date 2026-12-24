@@ -1,0 +1,60 @@
+// Authored inert source-first declaration cases; no framework package executes.
+import {fileURLToPath,pathToFileURL} from 'node:url';import {resolve,join} from 'node:path';import {deepStrictEqual} from 'node:assert';
+const root=resolve(process.env.XXL_JS_ROOT??fileURLToPath(new URL('../',import.meta.url)));
+let scan;try{({analyzeJavaScriptFrameworks:scan}=await import(pathToFileURL(join(root,'src/lib/js-framework-inventory.mjs')).href));}catch(e){if(e.code!=='ERR_MODULE_NOT_FOUND')throw e;}
+const cases=[];const add=(id,path,source,select,expected)=>cases.push({id,path,source,select,expected});
+const E='import express from "express";const app=express();';
+const N='import {Module,Global,Injectable,Inject,Scope} from "@nestjs/common";';
+const roles=x=>x.facts.map(f=>f.role);
+const only=(role,field)=>x=>x.facts.filter(f=>f.role===role).map(f=>field?f.detail[field]:f.role);
+add('12-01','server.ts',E+'app.set("trust proxy", true);',only('express:app-config-declaration','valueState'),['literal']);
+add('12-02','server.ts',E+'const router=express.Router();app.use("/private-canary",router);',only('express:mount-declaration','target'),['router']);
+add('12-03','server.ts',E+'app.use(first);app.use(second);',only('express:mount-declaration','order'),[1,2]);
+add('12-04','server.ts',E+'import {createHash as digest} from "node:crypto";app.get("/private",()=>digest("sha384"));',only('express:route-provider-reference','provider'),['node:crypto']);
+add('12-05','server.ts',E+'import {Agent} from "node:https";const agent=new Agent({rejectUnauthorized:false});',only('express:tls-agent-declaration','trustChain'),[false]);
+add('12-06','server.ts',E+'import session from "express-session";app.use(session({secret: PRIVATE_VALUE,cookie:{secure:true,httpOnly:true}}));',x=>x.facts.filter(f=>f.role==='express:session-cookie-declaration').map(f=>[f.detail.secure,f.detail.httpOnly]),[[true,true]]);
+add('12-07','server.ts',E+'import {expressjwt} from "express-jwt";app.use(expressjwt({secret: PRIVATE_VALUE,algorithms:["HS256"]}));',only('express:jwt-middleware-declaration','algorithmState'),['literal-list']);
+add('12-08','server.ts',E+'app.use((error,req,res,next)=>next(error));',only('express:error-handler-declaration'),['express:error-handler-declaration']);
+add('12-09','server.test.ts',E+'jest.mock("express");app.get("/private",handler);',x=>[x.status,roles(x)],['partial',['framework:test-replacement']]);
+add('12-10','lib/private.ts','import "server-only";export const x=1;',only('next:server-only-declaration'),['next:server-only-declaration']);
+add('12-11','components/view.tsx','"use client";export function View(){}',only('next:client-module'),['next:client-module']);
+add('12-12','app/data/route.ts','export async function GET(){return response();}',only('next:route-handler-declaration','method'),['GET']);
+add('12-13','pages/api/private.ts','export default function handler(req,res){return res.end()}',only('next:api-route-declaration'),['next:api-route-declaration']);
+add('12-14','app/action.ts','"use server";export async function action(){return 0;}',only('next:server-action-declaration'),['next:server-action-declaration']);
+add('12-15','app/route.ts','export const runtime="edge";export function POST(){}',only('next:edge-runtime-declaration'),['next:edge-runtime-declaration']);
+add('12-16','next.config.js','export default {env:{PRIVATE_CANARY:"PRIVATE_VALUE",BUILD_COUNT:2}};',only('next:build-constant-declaration','count'),[2]);
+add('12-17','next.config.ts','export default {env:{PRIVATE_CANARY:process.env.SECRET}};',only('next:dynamic-setting-declaration','count'),[1]);
+add('12-18','middleware.ts','import {NextResponse as Response} from "next/server";export function middleware(req){return Response.redirect(req.url);}',only('next:middleware-redirect-declaration'),['next:middleware-redirect-declaration']);
+add('12-19','feature.ts',N+'@Module({imports:[DatabaseModule,AuthModule]}) class Feature{}',only('nest:module-imports-declaration','count'),[2]);
+add('12-20','feature.ts',N+'@Module({providers:[{provide:"PRIVATE_TOKEN",useClass:Service}]}) class Feature{}',only('nest:custom-provider-declaration','strategy'),['class']);
+add('12-21','feature.ts',N+'@Module({providers:[{provide:Token,useFactory:()=>new Service()}]}) class Feature{}',only('nest:factory-declaration'),['nest:factory-declaration']);
+add('12-22','feature.ts',N+'@Module({providers:[{provide:Token,useFactory:async()=>new Service()}]}) class Feature{}',only('nest:async-factory-declaration'),['nest:async-factory-declaration']);
+add('12-23','feature.ts',N+'@Injectable() class Feature{constructor(@Inject("PRIVATE_TOKEN") private a:any){}}',only('nest:injection-token-declaration','tokenState'),['static-reference']);
+add('12-24','feature.ts',N+'@Global() @Module({}) class Feature{}',only('nest:global-module-declaration'),['nest:global-module-declaration']);
+add('12-25','feature.ts',N+'@Injectable({scope:Scope.REQUEST}) class Feature{}',only('nest:request-scope-declaration'),['nest:request-scope-declaration']);
+add('12-26','feature.test.ts','import {Test} from "@nestjs/testing";Test.createTestingModule({}).overrideProvider(Token).useValue(fake);',only('nest:test-override-declaration'),['nest:test-override-declaration']);
+add('12-27','feature.ts',N+'@Module({providers:[{provide:resolveToken(),useFactory:factory}]}) class Feature{}',x=>roles(x),['nest:provider-unknown']);
+// Deceptive lookalikes and unresolved states independent of primary IDs.
+add('XXL-FW-N1','server.ts','function express(){return fake};const app=express();app.get("/private",handler);',roles,[]);
+add('XXL-FW-N2','server.ts',E+'function hidden(app){app.get("/private",handler)}',only('express:route-declaration'),[]);
+add('XXL-FW-N3','server.ts',E+'app.use=mock;app.use(handler);',only('express:mount-declaration'),[]);
+add('XXL-FW-N4','server.ts',E+'eval(dynamic);app.use(handler);',x=>[x.status,x.facts.length],['partial',0]);
+add('XXL-FW-N5','server.ts',E+'import session from "express-session";app.use(session({...dynamic,cookie:{secure:true}}));',only('express:session-cookie-declaration','settings'),['unknown']);
+add('XXL-FW-N6','app/route.ts','"use client";"use server";export async function GET(){}',x=>[x.status,x.facts.length],['partial',0]);
+add('XXL-FW-N7','other/route.ts','export function GET(){}',roles,[]);
+add('XXL-FW-N8','middleware.ts','const NextResponse=other;export function middleware(req){return NextResponse.redirect(req.url);}',roles,[]);
+add('XXL-FW-N9','feature.ts','function Module(x){return identity}; @Module({providers:[{provide:Token,useFactory:()=>new Service()}]}) class Fake{}',roles,[]);
+add('XXL-FW-N10','feature.ts','import type {Module} from "@nestjs/common";@Module({imports:[Other]}) class F{}',roles,[]);
+add('XXL-FW-N11','feature.ts',N+'@Module({...dynamic}) class F{}',roles,['nest:module-metadata-unknown']);
+add('XXL-FW-N12','feature.ts',N+'@Module({providers:[{provide:Token,useFactory:factory,useValue:other}]}) class F{}',roles,['nest:provider-unknown']);
+add('XXL-FW-N13','server.ts','import express from "express";const app=;app.use(x);',x=>[x.status,x.facts.length],['partial',0]);
+add('XXL-FW-N14','../private.ts',E,x=>[x.status,x.facts.length],['rejected',0]);
+add('XXL-FW-N15','app/route.ts','export default function GET(){}',roles,[]);
+add('XXL-FW-N16','feature.ts',N+'@Global() class Plain{}',roles,[]);
+add('XXL-FW-N17','src/app/route.ts','export const POST=async()=>response();',only('next:route-handler-declaration','method'),['POST']);
+add('XXL-FW-N18','src/pages/api/private.ts','export default async (req,res)=>res.end();',only('next:api-route-declaration'),['next:api-route-declaration']);
+const rows=[];
+for(const c of cases){if(!scan){rows.push({id:c.id,state:'skip',expected:c.expected,actual:'framework-adapter-unavailable',mode:'native'});continue;}
+ let actual,state='pass';try{const x=scan({version:1,files:[{path:c.path,source:c.source}]});actual=c.select(x);deepStrictEqual(actual,c.expected);if(x.deploymentEvidence!=='not-collected'||x.readiness!==null||x.score!==null||JSON.stringify(x).includes('PRIVATE_CANARY')||JSON.stringify(x).includes('PRIVATE_VALUE')||JSON.stringify(x).includes('PRIVATE_TOKEN')||JSON.stringify(x).includes('/private')||x.facts.some(f=>f.activation!=='unknown'||f.certainty!=='source-declaration'))throw Error('privacy-or-certainty');}catch(e){state='fail';if(actual===undefined)actual={error:e.name};}rows.push({id:c.id,state,expected:c.expected,actual,mode:'native'});}
+const counts=Object.fromEntries(['pass','fail','skip'].map(s=>[s,rows.filter(r=>r.state===s).length]));
+console.log(JSON.stringify({version:1,counts,rows}));process.exitCode=counts.fail?1:counts.skip?2:0;

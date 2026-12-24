@@ -102,6 +102,33 @@ export function analyzeNodePq(inputs:Input[],project?:NodeProjectConfig,incomple
       while(t.isParenthesizedExpression(e)||t.isAsExpression(e)||t.isTypeAssertionExpression(e)||t.isSatisfiesExpression(e)||t.isNonNullExpression(e))e=e.expression;
       return e;
     };
+    // An unresolved call with a newly constructed, literal-only plain
+    // object does not escape any previously tracked handle/selector/namespace.
+    // Keep the previous conservative invalidation for aliases, unsupported
+    // syntax, nested references, and potential PQ configuration selectors.
+    // Text here can only withhold an exemption, never create a PQ fact.
+    function freshLiteralData(raw:ts.Expression|undefined):boolean{
+      if(!raw||t.isSpreadElement(raw))return false;
+      let budget=128;
+      const selectionName=/^(?:algorithm|alg|name|kem|signature|family|parameter|parameters|variant|scheme|curve|type|mode)$/i;
+      const pqToken=/(?:ml[-_]?kem|ml[-_]?dsa|slh[-_]?dsa|kyber|dilithium|sphincs)/i;
+      const pure=(input:ts.Expression,depth:number):boolean=>{
+        if(--budget<0||depth>4)return false;
+        const expr=strip(input);
+        if(t.isStringLiteralLike(expr))return expr.text.length<=256&&!pqToken.test(expr.text)&&!identify(expr.text);
+        if(t.isNumericLiteral(expr)||t.isBigIntLiteral(expr)||expr.kind===t.SyntaxKind.TrueKeyword||expr.kind===t.SyntaxKind.FalseKeyword||expr.kind===t.SyntaxKind.NullKeyword)return true;
+        if(!t.isObjectLiteralExpression(expr)||expr.properties.length>64)return false;
+        return expr.properties.every(prop=>{
+          if(!t.isPropertyAssignment(prop))return false;
+          const name=propertyName(prop.name);
+          return name!==undefined&&name.length<=128&&!['__proto__','constructor','prototype'].includes(name)&&!selectionName.test(name)&&!pqToken.test(name)&&pure(prop.initializer,depth+1);
+        });
+      };
+      return t.isObjectLiteralExpression(strip(raw))&&pure(raw,0);
+    }
+    function escapingAuthority(value:V,arg:ts.Expression|undefined):boolean{
+      return (value.tag==='object'&&!freshLiteralData(arg))||['namespace','pair','key','module','tuple'].includes(value.tag);
+    }
     function bind(name:ts.BindingName,v:V,env:Env){
       if(t.isIdentifier(name)){set(env,name,v);return;}
       if(t.isObjectBindingPattern(name)){
@@ -265,13 +292,28 @@ export function analyzeNodePq(inputs:Input[],project?:NodeProjectConfig,incomple
           return v;
         }
         if(e.expression.kind===t.SyntaxKind.ImportKeyword||t.isIdentifier(e.expression)&&e.expression.text==='require'&&(project?unboundCjs(e.expression):unbound(e.expression))){limited();if(project){clear(env);file.blocked=true;}return U;}
-        if(project&&t.isIdentifier(e.expression)&&e.expression.text==='eval'&&unbound(e.expression)){limited();clear(env);file.blocked=true;return U;}
+        // Direct eval may replace any locally bound authority. Parentheses
+        // around the identifier do not make the invocation indirect.
+        const callee=strip(e.expression);
+        if(t.isIdentifier(callee)&&callee.text==='eval'&&unbound(callee)){
+          limited();clear(env);file.blocked=true;return U;
+        }
         if(t.isPropertyAccessExpression(e.expression)&&e.expression.name.text==='export'&&!e.expression.questionDotToken&&!e.questionDotToken){
           const receiver=expr(e.expression.expression,file,env,depth+1);
+          // JavaScript evaluates arguments after the receiver/member. Visit
+          // each argument once for nested operations and authority escape.
+          // The already-selected key receiver remains source evidence only.
+          const exportArgs=e.arguments.map(argument=>expr(t.isSpreadElement(argument)?argument.expression:argument,file,env,depth+1));
           if(receiver.tag==='key'){
-            if(e.arguments.some(t.isSpreadElement)){at(file,e,'key-export','ambiguous',unknown,'unsupported-form');limited();}
+            if(e.arguments.some(t.isSpreadElement)){at(file,e,'key-export','ambiguous',unknown,'unsupported-form');limited();clear(env);}
             else at(file,e,'key-export','resolved',receiver.algorithm);
             return U;
+          }
+          // An unrelated exporter may capture a tracked argument. Apply the
+          // same escape invalidation used for ordinary unresolved calls.
+          if(exportArgs.some((a,i)=>escapingAuthority(a,e.arguments[i]))){
+            for(const a of exportArgs)if(a.tag==='module')a.file.blocked=true;
+            limited('ambiguous-binding');clear(env);
           }
           // Do not evaluate receiver twice if it may contain calls.
           return U;
@@ -282,7 +324,7 @@ export function analyzeNodePq(inputs:Input[],project?:NodeProjectConfig,incomple
            !sym(e.expression)?.declarations?.some(d=>t.isTypeOnlyImportDeclaration(d))&&
            args.some(a=>a.tag==='literal'&&identify(a.value)))limited('ambiguous-binding');
         const v=invoke(fn,file,e,args,env,depth);
-        if(fn.tag==='unknown'&&args.some(a=>a.tag==='object'||a.tag==='namespace'||a.tag==='pair'||a.tag==='key'||a.tag==='module'||a.tag==='tuple')){
+        if(fn.tag==='unknown'&&args.some((a,i)=>escapingAuthority(a,e.arguments[i]))){
           for(const a of args)if(a.tag==='module')a.file.blocked=true;
           limited('ambiguous-binding');clear(env);
         }
@@ -301,7 +343,18 @@ export function analyzeNodePq(inputs:Input[],project?:NodeProjectConfig,incomple
         }
         return U;
       }
-      if(t.isConditionalExpression(e)){limited('ambiguous-binding');clear(env);return U;}
+      if(t.isConditionalExpression(e)){
+        const condition=strip(e.condition), a=strip(e.whenTrue), b=strip(e.whenFalse);
+        if(condition.kind===t.SyntaxKind.TrueKeyword||condition.kind===t.SyntaxKind.FalseKeyword)
+          return expr(condition.kind===t.SyntaxKind.TrueKeyword?a:b,file,env,depth+1);
+        // A lexical condition and two literal strings have no modeled
+        // mutation. Retain provider authority even if the selector differs.
+        if(t.isIdentifier(condition)&&t.isStringLiteralLike(a)&&t.isStringLiteralLike(b)){
+          if(a.text===b.text)return {tag:'literal',value:a.text};
+          limited('ambiguous-binding');return U;
+        }
+        limited('ambiguous-binding');clear(env);return U;
+      }
       if(t.isArrayLiteralExpression(e)){
         if(project&&e.elements.length<=16&&!e.elements.some(t.isSpreadElement))return {tag:'tuple',members:e.elements.map(x=>t.isOmittedExpression(x)?U:expr(x,file,env,depth+1))};
         if(project)limited('unsupported-form');
@@ -331,6 +384,62 @@ export function analyzeNodePq(inputs:Input[],project?:NodeProjectConfig,incomple
         return;
       }
       if(t.isFunctionDeclaration(s)){return;} // hoisted by visitFile; never analyze dormant body
+      if(t.isEnumDeclaration(s)){
+        // Narrow top-level, non-exported string enum. No checker constant
+        // evaluation, numeric reverse maps, computed members, or ambient
+        // declarations. Store as the existing mutable object abstraction:
+        // arbitrary property writes and escapes defeat the proof.
+        const binding=sym(s.name),fields=new Map<string,V>();
+        const validFile=/\.(?:[cm]?ts|tsx)$/i.test(file.input.path);
+        if(env!==file.env||s.parent!==file.source||!validFile||hasExport(s)||
+           binding?.declarations?.length!==1||s.members.length===0||s.members.length>64||
+           s.modifiers?.some(m=>m.kind!==t.SyntaxKind.ConstKeyword)){
+          limited();clear(env);file.blocked=true;return;
+        }
+        for(const member of s.members){
+          const name=propertyName(member.name),initializer=member.initializer;
+          if(!name||['__proto__','constructor','prototype'].includes(name)||fields.has(name)||
+             !initializer||!t.isStringLiteralLike(initializer)||initializer.text.length>256){
+            limited();clear(env);file.blocked=true;return;
+          }
+          fields.set(name,{tag:'literal',value:initializer.text});
+        }
+        // Export lists/defaults and whole-object assignment/escape are not
+        // valid evidence of a privately scoped literal enum. Only member reads
+        // may refer to this enum, with write-like targets excluded.
+        let safe=true;
+        const pending:ts.Node[]=[file.source];
+        while(pending.length){
+          if(++evalCount>maxNodes*4){limited('limit');exhausted=true;safe=false;break;}
+          const node=pending.pop()!;
+          if(t.isExportSpecifier(node)&&checker.getExportSpecifierLocalTargetSymbol(node)===binding){safe=false;break;}
+          if(t.isIdentifier(node)&&node!==s.name&&sym(node)===binding){
+            let ref:ts.Node=node;
+            while(ref.parent&&t.isExpression(ref.parent)&&strip(ref.parent)===node)ref=ref.parent;
+            const access=ref.parent;
+            if(!access||!((t.isPropertyAccessExpression(access)||t.isElementAccessExpression(access))&&access.expression===ref)){
+              safe=false;break;
+            }
+            // Any write-like ancestor using this member as its target defeats
+            // the literal proof, including destructuring, delete, update,
+            // for-of/in, or assertion/parenthesis-wrapped targets.
+            let child:ts.Node=access,parent=child.parent;
+            while(parent){
+              if((t.isBinaryExpression(parent)&&parent.left===child&&parent.operatorToken.kind>=t.SyntaxKind.FirstAssignment&&parent.operatorToken.kind<=t.SyntaxKind.LastAssignment)||
+                 (t.isPrefixUnaryExpression(parent)||t.isPostfixUnaryExpression(parent))&&
+                    (parent.operator===t.SyntaxKind.PlusPlusToken||parent.operator===t.SyntaxKind.MinusMinusToken)||
+                 t.isDeleteExpression(parent)||
+                 (t.isForOfStatement(parent)||t.isForInStatement(parent))&&parent.initializer===child){safe=false;break;}
+              if(t.isStatement(parent)||t.isFunctionLike(parent))break;
+              child=parent;parent=parent.parent;
+            }
+            if(!safe)break;
+          }
+          t.forEachChild(node,child=>{pending.push(child);});
+        }
+        if(!safe){limited('ambiguous-binding');set(env,s.name,U);return;}
+        set(env,s.name,{tag:'object',fields,open:false});return;
+      }
       if(t.isVariableStatement(s)){
         if(s.modifiers?.some(m=>m.kind===t.SyntaxKind.DeclareKeyword))return;
         for(const d of s.declarationList.declarations){

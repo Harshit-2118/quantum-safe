@@ -46,15 +46,17 @@ type ContextResult = { status: string; parserVersion?: string; kinds?: string[];
 const ANALYZER_BODY = [
   "import ast, io, json, sys, tokenize",
   "text = request['source']",
+  "leading_bom = text.startswith(chr(0xfeff))",
+  "span_text = text[1:] if leading_bom else text",
   "result = dict(status='annotation-error', parserVersion=sys.version.split()[0], kinds=[])",
   "try:",
-  " tree = ast.parse(text)",
+  " tree = ast.parse(text.encode('utf-8') if leading_bom else text)",
   "except (SyntaxError, ValueError, UnicodeError):",
   " return dict(result, status='parse-error')",
   "except (RecursionError, MemoryError):",
   " return result",
   "try:",
-  " lines = text.split('\\n')",
+  " lines = span_text.split('\\n')",
   " offsets = [0]",
   " for line in lines: offsets.append(offsets[-1] + len(line) + 1)",
   " def point(line, column): return offsets[line-1] + column",
@@ -63,7 +65,7 @@ const ANALYZER_BODY = [
   "  end = len(lines[node.end_lineno-1].encode('utf-8')[:node.end_col_offset].decode('utf-8'))",
   "  return (point(node.lineno, start), point(node.end_lineno, end))",
   " spans = dict(comment=[], docstring=[], imported=[], aliased=[], call=[], argument=[], reference=[], string=[])",
-  " for token in tokenize.generate_tokens(io.StringIO(text).readline):",
+  " for token in tokenize.generate_tokens(io.StringIO(span_text).readline):",
   "  if token.type in (tokenize.COMMENT, tokenize.STRING):",
   "   kind = 'comment' if token.type == tokenize.COMMENT else 'string'",
   "   spans[kind].append((point(*token.start), point(*token.end)))",
@@ -94,7 +96,9 @@ const ANALYZER_BODY = [
   "   spans['reference'].append(node_span(node.value))",
   " for item in request['positions']:",
   "  line = lines[item['line']-1]",
-  "  column = len(line.encode('utf-16-le')[:(item['column']-1)*2].decode('utf-16-le'))",
+  "  utf16_column = item['column'] - 1 - int(leading_bom and item['line'] == 1)",
+  "  if utf16_column < 0: return result",
+  "  column = len(line.encode('utf-16-le')[:utf16_column*2].decode('utf-16-le'))",
   "  position = point(item['line'], column)",
   "  kind = 'code'",
   "  for key, label in [('comment','comment'),('docstring','docstring'),('aliased','import-alias'),('imported','import'),('reference','reference'),('call','call'),('argument','call-argument'),('string','string')]:",
@@ -209,7 +213,7 @@ function annotatePythonResult(result:ContextResult,findings:Finding[],fileName:s
       continue;
     }
     const typedRule = call.algorithm===SHA384_API_RULE.name && /^hashlib\.(?:sha384|new)$/.test(call.resolvedCallee) ? SHA384_API_RULE :
-      call.algorithm===HMAC_SHA256_API_RULE.name && call.resolvedCallee==="hmac.new" ? HMAC_SHA256_API_RULE : undefined;
+      call.algorithm===HMAC_SHA256_API_RULE.name && ["hmac.new","hmac.digest"].includes(call.resolvedCallee) ? HMAC_SHA256_API_RULE : undefined;
     const rule = aes ? { ...AES_API_RULE, name: call.algorithm } : typedRule ?? DETECTION_RULES.find(item => item.name === call.algorithm);
     if (!rule || typeof call.matchedText !== "string") continue;
     const declaredBody = call.evidence.some(step => step.kind === "declared-body-only");

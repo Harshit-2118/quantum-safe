@@ -129,9 +129,12 @@ def fixed_settings(d):
 def position(node,file_id,source):
     line=getattr(node,'lineno',1); col=getattr(node,'col_offset',0)
     # Python columns are UTF-8 bytes. Public coordinate is UTF-16 one-based.
-    lines=source.splitlines()
+    lines=re.split(r'\r\n|\r|\n',source)
     if 0<line<=len(lines):
-        col=len(lines[line-1].encode('utf-8')[:col].decode('utf-8').encode('utf-16-le'))//2
+        physical=lines[line-1]
+        bom=line==1 and physical.startswith('\ufeff')
+        if bom:physical=physical[1:]
+        col=len(physical.encode('utf-8')[:col].decode('utf-8').encode('utf-16-le'))//2+int(bom)
     return {'fileId':file_id,'line':line,'column':col+1}
 def sanitize_value(key,value):
     if value is UNKNOWN: return 'unknown',None
@@ -248,7 +251,7 @@ class Analyzer:
             if self.ast_visits>=MAX_AST_VISITS:
                 self.parse_status[path]='ast-aggregate-limit';self.reasons.add('ast-aggregate-limit');continue
             try:
-                tree=ast.parse(source,filename='<virtual-input>')
+                tree=ast.parse(source.encode('utf-8') if source.startswith('\ufeff') else source,filename='<virtual-input>')
                 nodes=0;reason=None
                 for node in ast.walk(tree):
                     if self.ast_visits>=MAX_AST_VISITS:
@@ -284,6 +287,14 @@ class Analyzer:
         for rec in list(self.records.values()):
             if (rec.get('source') or {}).get('fileId')==file_id or (':'+file_id+':') in rec['container']:
                 self.add_setting(rec['key'],UNKNOWN,'framework-config-unknown',rec['source'],rec['container'],rec['context'])
+    def source_root_present(self,mod):
+        # A present admitted root module or package can shadow a dotted
+        # external provider even when the requested child is absent. Namespace
+        # folders are similarly ambiguous; never resolve through host imports.
+        if not module_ok(mod):return False
+        first=mod.split('.',1)[0]
+        return first+'.py' in self.files or any(path.startswith(first+'/') and path.endswith('.py') for path in self.files)
+
     def module_path(self,mod):
         if not module_ok(mod):return None
         parts=mod.split('.'); stem='/'.join(parts)
@@ -327,16 +338,25 @@ class Analyzer:
             items=[rec(x) for x in node.elts]
             return UNKNOWN if any(x is UNKNOWN for x in items) else items
         if isinstance(node,ast.Dict):
-            out={}
+            out={};explicit=set()
             if len(node.keys)>MAX_ITEMS:return UNKNOWN
             for k,v in zip(node.keys,node.values):
-                if k is None:return UNKNOWN
+                if k is None:
+                    # Known admitted mapping spreads follow source order.
+                    # Unknown/dynamic mapping retains uncertainty.
+                    spread=rec(v)
+                    if not isinstance(spread,dict):return UNKNOWN
+                    out.update(spread)
+                    if len(out)>MAX_ITEMS:return UNKNOWN
+                    continue
                 kk,vv=rec(k),rec(v)
-                if not isinstance(kk,str) or kk in out:
+                if not isinstance(kk,str) or kk in explicit:
                     if isinstance(kk,str):self.reasons.add('duplicate-python-dict-key')
                     return UNKNOWN
                 if vv is UNKNOWN:return UNKNOWN
+                explicit.add(kk)
                 out[kk]=vv
+                if len(out)>MAX_ITEMS:return UNKNOWN
             return out
         if isinstance(node,ast.Attribute):
             base=rec(node.value)
@@ -416,7 +436,7 @@ class Analyzer:
                 if isinstance(vals.get(name),(list,dict)):self.invalidate_aliases(name,origin,vals,origins,binds)
             # An unknown module-level call could overwrite settings globals. Keep
             # previously known values unavailable unless explicit later layers restore.
-            touched=[k for k in vals if k in SAFE_KEYS and vals[k] is not UNKNOWN]
+            touched=[k for k in vals if (k in SAFE_KEYS or k=='DATABASES') and vals[k] is not UNKNOWN]
             if touched:self.reasons.add('unknown-settings-side-effect')
             for k in touched:vals[k]=UNKNOWN;origins[k]=origin
     def assign(self,target,value,origin,vals,origins,binds):
@@ -448,7 +468,7 @@ class Analyzer:
                     if pp and (m.asname or '.' not in m.name):
                         vv,_=self.module(pp,depth+1);vals[local]=vv.copy();binds.pop(local,None)
                     elif pp:self.reasons.add('unmodeled-dotted-import')
-                    elif m.name.replace('.','/')+'.py' in self.files or m.name.replace('.','/')+'/__init__.py' in self.files:
+                    elif self.source_root_present(m.name):
                         binds.pop(local,None);vals[local]=UNKNOWN;self.reasons.add('settings-local-import-unknown')
             elif isinstance(st,ast.ImportFrom):
                 target_mod=self.relative(path,st); localpath=self.module_path(target_mod)
@@ -475,8 +495,12 @@ class Analyzer:
                             for k in SAFE_KEYS: vals[k]=UNKNOWN;origins[k]=pos
                         else:
                             n=item.asname or item.name
-                            binds[n]=(target_mod+'.'+item.name) if target_mod else None;vals.pop(n,None)
-                            if n.isupper():vals[n]=UNKNOWN;origins[n]=pos
+                            if target_mod and self.source_root_present(target_mod):
+                                binds.pop(n,None);vals[n]=UNKNOWN;origins[n]=pos
+                                self.reasons.add('settings-local-import-unknown')
+                            else:
+                                binds[n]=(target_mod+'.'+item.name) if target_mod else None;vals.pop(n,None)
+                                if n.isupper():vals[n]=UNKNOWN;origins[n]=pos
                     if st.level:self.reasons.add('unresolved-local-import')
             elif isinstance(st,(ast.Assign,ast.AnnAssign)):
                 targets=st.targets if isinstance(st,ast.Assign) else [st.target]
@@ -624,19 +648,29 @@ class Analyzer:
             out.update(v)
         kw_seen=set()
         for kw in call.keywords:
-            if kw.arg is not None and kw.arg in kw_seen:
-                self.reasons.add('duplicate-framework-config-keyword');return out,False
-            if kw.arg is not None:kw_seen.add(kw.arg)
             if kw.arg is None:
                 v=self.eval(kw.value,vals,binds)
                 if not isinstance(v,dict):return out,False
-                # duplicate expansion ambiguity rejected for safety.
-                if out.keys()&v.keys():return out,False
+                if kw_seen&v.keys():
+                    self.reasons.add('duplicate-framework-config-keyword');return out,False
+                kw_seen.update(v)
                 out.update(v)
             else:
-                if kw.arg in out and not allow_pos:return out,False
+                if kw.arg in kw_seen:
+                    self.reasons.add('duplicate-framework-config-keyword');return out,False
+                kw_seen.add(kw.arg)
                 out[kw.arg]=self.eval(kw.value,vals,binds)
+            if len(out)>MAX_ITEMS:return out,False
         return out,True
+    @staticmethod
+    def explicit_keyword(call,name):
+        # Unknown expansions or duplicate spellings may make the call
+        # invalid or select a different argument. Do not silently choose one.
+        matches=[kw.value for kw in call.keywords if kw.arg==name]
+        if len(matches)>1 or any(kw.arg is None for kw in call.keywords):
+            return False,None
+        return True,matches[0] if matches else None
+
     def fw_expr(self,node,path,vals,binds,ctx,conditional=False,depth=0):
         self.charge()
         if node is None:return
@@ -662,6 +696,13 @@ class Analyzer:
                 self.fact('flask','extension-registration',path,node,ctx,cert if known else 'ambiguous-declaration',{'extension': k[4:], 'appBindingKnown':known})
             elif k in {'flask-app','flask-blueprint'} and attr in {'route','get','post','put','delete','patch','options','head'}:
                 self.fact('flask','route-registration-declaration',path,node,ctx,cert,{'container':'blueprint' if k=='flask-blueprint' else 'app'})
+            elif k in {'flask-app','flask-blueprint'} and attr in {'before_request','after_request','teardown_request','before_app_request','after_app_request','teardown_app_request'} and len(node.args)==1 and not node.keywords:
+                known=self.mark_kind(self.bindname(node.args[0],binds)) in {'function','async-function'}
+                self.fact('flask','request-hook-declaration',path,node,ctx,cert if known else 'ambiguous-declaration',{'hook':attr,'localCallableKnown':known})
+            elif k=='flask-app' and attr=='app_context' and not node.args and not node.keywords:
+                self.fact('flask','application-context-declaration',path,node,ctx,cert)
+            elif bound=='flask.sessions.SecureCookieSessionInterface':
+                self.fact('flask','session-signer-declaration',path,node,ctx,cert,{'provider':'flask-secure-cookie-session-interface','runtimeSigner':'unverified'})
             elif k=='flask-app' and attr=='register_blueprint':
                 known=bool(node.args and self.mark_kind(self.bindname(node.args[0],binds))=='flask-blueprint')
                 self.fact('flask','blueprint-registration-declaration',path,node,ctx,cert if known else 'ambiguous-declaration',{'blueprintBindingKnown':known})
@@ -684,9 +725,9 @@ class Analyzer:
                     self.app_settings(app,ctx,values,path,node,cert,not known)
             elif bound in {'fastapi.FastAPI','fastapi.applications.FastAPI'}:
                 self.fact('fastapi','app-declaration',path,node,ctx,cert)
-                life=next((kw.value for kw in node.keywords if kw.arg=='lifespan'),None)
-                if life is not None:
-                    known=isinstance(life,ast.Name) and self.mark_kind(self.bindname(life,binds)) in {'function','async-function'}
+                valid,life=self.explicit_keyword(node,'lifespan')
+                if life is not None or any(kw.arg=='lifespan' for kw in node.keywords):
+                    known=valid and isinstance(life,ast.Name) and self.mark_kind(self.bindname(life,binds)) in {'function','async-function'}
                     self.fact('fastapi','lifespan-declaration',path,node,ctx,cert if known else 'ambiguous-declaration',{'localCallableKnown':known})
             elif bound in {'fastapi.APIRouter','fastapi.routing.APIRouter'}:
                 self.fact('fastapi','router-declaration',path,node,ctx,cert)
@@ -698,12 +739,21 @@ class Analyzer:
             elif k in {'fastapi-app','fastapi-router'} and attr=='on_event':
                 self.fact('fastapi','event-hook-declaration',path,node,ctx,cert)
             elif bound in {'fastapi.Depends','fastapi.Security','fastapi.params.Depends','fastapi.params.Security'}:
-                dep=node.args[0] if node.args else next((kw.value for kw in node.keywords if kw.arg=='dependency'),None)
-                known=isinstance(dep,ast.Name) and self.mark_kind(self.bindname(dep,binds)) in {'function','async-function'}
-                self.fact('fastapi','dependency-declaration',path,node,ctx,cert if known else 'ambiguous-declaration',{'localCallableKnown':known})
+                valid,kw_dep=self.explicit_keyword(node,'dependency')
+                dep=node.args[0] if node.args else kw_dep
+                valid=valid and len(node.args)<=1 and not (node.args and kw_dep is not None) and not any(isinstance(arg,ast.Starred) for arg in node.args)
+                known=valid and isinstance(dep,ast.Name) and self.mark_kind(self.bindname(dep,binds)) in {'function','async-function'}
+                cache_valid,cache=self.explicit_keyword(node,'use_cache')
+                cache_value=self.eval(cache,vals,binds) if cache_valid and valid else UNKNOWN
+                cache_state='explicit-enabled' if cache_value is True else 'explicit-disabled' if cache_value is False else 'unknown'
+                self.fact('fastapi','dependency-declaration',path,node,ctx,cert if known else 'ambiguous-declaration',{'localCallableKnown':known,'cachePolicy':cache_state})
+            elif bound in {'fastapi.Header','fastapi.params.Header'}:
+                self.fact('fastapi','header-declaration',path,node,ctx,cert)
+            elif bound in {'fastapi.security.HTTPBearer','fastapi.security.HTTPBasic','fastapi.security.APIKeyHeader','fastapi.security.APIKeyCookie','fastapi.security.APIKeyQuery','fastapi.security.OAuth2PasswordBearer','fastapi.security.OAuth2AuthorizationCodeBearer','fastapi.security.OpenIdConnect'}:
+                self.fact('fastapi','security-scheme-declaration',path,node,ctx,cert,{'provider':bound.rsplit('.',1)[1],'runtimeAuthentication':'unverified'})
             elif bound in {'httpx.Client','httpx.AsyncClient'}:
-                verify=next((kw.value for kw in node.keywords if kw.arg=='verify'),None)
-                v=self.eval(verify,vals,binds)
+                valid,verify=self.explicit_keyword(node,'verify')
+                v=self.eval(verify,vals,binds) if valid else UNKNOWN
                 self.fact('http-client','client-constructor-declaration',path,node,ctx,cert,{'async':bound.endswith('AsyncClient'),'verifyState':'literal-enabled' if v is True else 'literal-disabled' if v is False else 'unknown'})
             elif bound=='django.conf.settings.configure':
                 values,known=self.dictargs(node,vals,binds,False)
@@ -715,6 +765,10 @@ class Analyzer:
                 self.app_settings(self.marker('django-override',path,node),ctx,values,path,node,cert,not known)
             elif bound in {'django.core.signing.Signer','django.core.signing.TimestampSigner'}:
                 self.fact('django','signing-provider-declaration',path,node,ctx,cert,{'provider':SIGNING.get(bound,'other-configured')})
+            elif bound in {'django.test.Client','django.test.client.Client','django.test.AsyncClient','django.test.client.AsyncClient'}:
+                self.fact('django','test-client-declaration',path,node,ctx,cert,{'runtimeRequest':'unverified'})
+            elif bound=='django.core.management.call_command':
+                self.fact('django','management-command-declaration',path,node,ctx,cert,{'runtimeInvocation':'unverified'})
             elif bound=='django.setup':
                 self.fact('django','setup-call-declaration',path,node,ctx,cert)
             elif bound in {'os.environ.setdefault','os.environ.__setitem__'} and node.args and self.eval(node.args[0],vals,binds)=='DJANGO_SETTINGS_MODULE':
@@ -785,7 +839,7 @@ class Analyzer:
                             binds[local]=mk;vals[local]=vv.copy()
                         else:
                             binds.pop(local,None);self.reasons.add('framework-dotted-import-unknown')
-                    elif m.name.replace('.','/')+'.py' in self.files or m.name.replace('.','/')+'/__init__.py' in self.files:
+                    elif self.source_root_present(m.name):
                         binds.pop(local,None);vals[local]=UNKNOWN;self.reasons.add('framework-local-import-unknown')
             elif isinstance(st,ast.ImportFrom):
                 mod=self.relative(path,st)
@@ -809,8 +863,7 @@ class Analyzer:
                     elif mod and st.level==0:
                         # An ambiguous/local unavailable module must never be mistaken
                         # for a known external framework provider.
-                        stem=mod.replace('.','/')
-                        if stem+'.py' in self.files or stem+'/__init__.py' in self.files:
+                        if self.source_root_present(mod):
                             binds.pop(name,None);vals[name]=UNKNOWN;self.reasons.add('framework-local-import-unknown')
                         else:binds[name]=mod+'.'+item.name;vals.pop(name,None)
                     else:binds.pop(name,None);vals[name]=UNKNOWN;self.reasons.add('framework-local-import-unknown')
@@ -851,7 +904,12 @@ class Analyzer:
                 # Decorators are evaluations on this declaration, not proof route called.
                 is_async=isinstance(st,ast.AsyncFunctionDef)
                 fnctx='async-function-definition' if is_async else 'function-definition'
-                for d in st.decorator_list:self.fw_expr(d,path,vals,binds,fnctx,conditional)
+                for d in st.decorator_list:
+                    # Bare Flask registration decorators are distinguishable
+                    # from merely referencing an attribute in generic code.
+                    if isinstance(d,ast.Attribute) and d.attr in {'before_request','after_request','teardown_request','before_app_request','after_app_request','teardown_app_request'} and self.mark_kind(self.bindname(d.value,binds)) in {'flask-app','flask-blueprint'}:
+                        self.fact('flask','request-hook-declaration',path,d,fnctx,cert,{'hook':d.attr,'localCallableKnown':True})
+                    self.fw_expr(d,path,vals,binds,fnctx,conditional)
                 for arg in [*st.args.posonlyargs,*st.args.args,*st.args.kwonlyargs]:
                     if arg.annotation:self.fw_expr(arg.annotation,path,vals,binds,fnctx,conditional)
                 for default in [*st.args.defaults,*st.args.kw_defaults]:
@@ -973,6 +1031,30 @@ class Analyzer:
             self.fw_module(path)
         if selected_path:
             self.fact('django','settings-module-selected-synthetic',selected_path,self.trees.get(selected_path,ast.Pass()),'selection','synthetic-selection')
+            # DATABASES is not exported as a settings value: that would
+            # expose connection names, credentials and endpoints. Project
+            # only a selected source module's closed PostgreSQL sslmode
+            # spelling and an explicit uncertainty outcome for other owners.
+            vals,origins=self.module(selected_path)
+            database=vals.get('DATABASES',UNKNOWN)
+            if isinstance(database,dict) and selected_path not in self.analysis_status and 'settings-module-cycle' not in self.reasons:
+                for entry in list(database.values())[:16]:
+                    if not isinstance(entry,dict):continue
+                    options=entry.get('OPTIONS')
+                    if not isinstance(options,dict) or 'sslmode' not in options:continue
+                    if self.framework_rows>=MAX_ROWS:
+                        self.reasons.add('framework-row-limit');break
+                    self.framework_rows+=1
+                    provider=entry.get('ENGINE')=='django.db.backends.postgresql'
+                    mode=options['sslmode']
+                    known=provider and isinstance(mode,str) and mode in {'disable','allow','prefer','require','verify-ca','verify-full'}
+                    self.framework.append(dict(framework='django',role='database-tls-configuration',
+                        source=origins.get('DATABASES'),context='selection',
+                        certainty='declared' if known else 'ambiguous-declaration',
+                        detail={'provider':'django-postgresql' if provider else 'unknown',
+                                'sslMode':mode if known else 'unknown','runtimeSelection':'unverified'},
+                        reason='static-source-declaration' if known else 'unresolved-binding-or-configuration'))
+                if len(database)>16:self.reasons.add('framework-row-limit')
         for r in list(self.records.values()):
             if r['container']=='selected-settings' and r['key'] in {'PASSWORD_HASHERS','MIDDLEWARE','INSTALLED_APPS','SIGNING_BACKEND'}:
                 if self.framework_rows>=MAX_ROWS:self.reasons.add('framework-row-limit');break

@@ -52,7 +52,7 @@ ENUM_CONFIG={
  "padding":{"NoPadding","PKCS5Padding"},
  "providerSelection":{"specified-unverified","unspecified"},
  "algorithmStatus":{"unrecognized","unresolved-overload","conflict","dynamic","unspecified","delegating-unknown","unresolved-property","unresolved-property-mapping","forward-reference"},
- "direction":{"encrypt","decrypt"},"directionStatus":{"unknown"},"digest":{"SHA-256"},"purpose":{"sign","verify"},
+ "direction":{"encrypt","decrypt"},"directionStatus":{"unknown"},"digest":{"SHA-256","SHA-384"},"purpose":{"sign","verify"},
  "protocol":{"TLS","TLSv1.3","TLSv1.2","TLSv1.1","TLSv1"},"protocolStatus":{"unknown"},
  "selection":{"single-static-candidate","qualified-static-candidate","primary-static-candidate","synthetic-profile-candidate","competing","profile-unknown","conditional-unknown","missing","graph-incomplete","qualifier-unknown"},
  "endpointStatus":{"dynamic","specified-unverified"},"activation":{"unknown"},"operationStatus":{"unresolved-overload"},
@@ -282,6 +282,13 @@ def validate_response(obj,files):
             validate_config(x["configuration"])
             if x["configuration"].get("operationStatus")=="unresolved-overload":need(x["certainty"]=="unknown")
             config=x["configuration"]
+            if "digest" in config:
+                # Digest selector is a property of the exact bound factory,
+                # not a generic family label or transferable configuration.
+                need((x["api"]=="java.security.Signature.getInstance" and
+                      (x["family"]=="ECDSA" and config["digest"] in {"SHA-256","SHA-384"} or
+                       x["family"]=="RSA" and config["digest"]=="SHA-256")) or
+                     (x["api"]=="javax.crypto.SecretKeyFactory.getInstance" and x["family"]=="PBKDF2" and config["digest"]=="SHA-256"))
             if "direction" in config or "directionStatus" in config:
                 need(x["api"]=="javax.crypto.Cipher.init" and not ("direction" in config and "directionStatus" in config))
             if "directionStatus" in config:need(x["certainty"]=="unknown")

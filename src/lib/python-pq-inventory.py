@@ -836,9 +836,24 @@ class Scanner:
                     self.functions[key] = (path, node, defaults, captures)
                     env[node.name] = ("function", key)
             elif isinstance(node, ast.Assign):
-                value = self.literal(node.value, path, env, depth)
-                for target in node.targets:
-                    self.assign(env, target, value)
+                # A flat, arity-matched literal tuple of lexical names and
+                # constants has known right-before-left evaluation. Preserve
+                # provider aliases through this assignment without inventing
+                # a tuple returned by an opaque function, iterable or
+                # destructuring pattern. The tuple never enters the flow env.
+                if (len(node.targets) == 1 and isinstance(node.targets[0], (ast.Tuple, ast.List))
+                        and isinstance(node.value, ast.Tuple)
+                        and len(node.targets[0].elts) == len(node.value.elts)
+                        and len(node.value.elts) <= 16
+                        and all(isinstance(t, ast.Name) for t in node.targets[0].elts)
+                        and all(isinstance(v, (ast.Name, ast.Constant)) for v in node.value.elts)):
+                    values = [self.literal(v, path, env, depth) for v in node.value.elts]
+                    for target, value in zip(node.targets[0].elts, values):
+                        self.assign(env, target, value)
+                else:
+                    value = self.literal(node.value, path, env, depth)
+                    for target in node.targets:
+                        self.assign(env, target, value)
             elif isinstance(node, ast.AnnAssign):
                 self.assign(env, node.target, self.literal(node.value, path, env, depth))
             elif isinstance(node, ast.AugAssign):

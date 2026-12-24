@@ -173,3 +173,53 @@ Benchmarks use fresh worker launches even for repeated input; no warm worker/ser
 or external Java project dependency is implied by these native JDK tests.
 Rollback: remove the separate Java sidecar scripts/fixture/docs and disable any
 explicit integration flag; existing default scanning remains unchanged.
+
+### XXL bounded Java authority and Spring candidate refinement
+
+The source-only JDK parser now refuses a static imported provider name when
+the same fully qualified owner is declared inside admitted source; this is
+not a classpath lookup. A method reference is an explicit unsupported
+expression, not a factory invocation. Simple zero-argument static wrappers
+can select a unique arity when there is no varargs ambiguity; arbitrary
+generic/overloaded provider factories remain unresolved. Exact scalar literal
+switch expressions may select a literal rule arm, without evaluating target
+code or treating dynamic selectors, guards, statements, fall-through or
+runtime expressions as constants. A direct one-constructor assignment from
+an exact imported JCA parameter to an exact final receiver can retain the
+owner, never an algorithm family or deployed identity.
+
+Spring candidate construction retains explicitly typed PasswordEncoder
+factories with opaque return expressions. Otherwise a known bean could
+incorrectly look like the sole candidate. A class-level simple literal profile
+may narrow a candidate only under explicitly synthetic active profiles; method
+and class profile conflicts remain unknown. Scope and proxy annotations
+withhold selection. No value, bean identity, profile string, endpoint or
+external service is exported. No actual framework runtime is loaded.
+Configuration precedence, YAML documents/profile groups, relaxed binding,
+WebClient/RestTemplate and managed deployment remain unverified.
+
+Run the distinct inert source-only controls with
+`python scripts/test-xxl-java-authority.py --scanner . --output /fresh/xxl-java.json`.
+The test helper batches compatible unique-package authority cases and
+isolates Spring project graphs (only actual native compiler parsing, no
+annotation processors or target compilation). A provider spoof group
+explicitly declares an inert local class with a JCA-looking owner; the
+analyzer never invokes that source. The original Java regression expectations
+remain unchanged. Go host-only checks do not establish native Go support;
+a genuine explicitly supplied compiler root and compiler replay are required.
+
+Multiple constructors on an explicitly typed final PasswordEncoder field now
+retain source ownership with unknown selection, rather than silently omitting
+the consumer call. Direct constructor assignment of a final exact
+`java.util.List<PasswordEncoder>` may preserve only the declared element type.
+A `get(index).encode(...)` / `matches(...)` chain remains unknown with
+`ambiguous-injection`; no collection ordering or selected identity is inferred.
+Wrong operation arity stays unknown, and local/wildcard/generic lookalikes are
+not treated as an exact collection binding.
+
+Explicit synthetic @Value property lookup remains exact. Potential collisions
+between two ASCII spellings folded by dropping period/hyphen/underscore and
+case are withheld when their values disagree. This is a conservative
+ambiguity signal, not Spring relaxed binding or precedence resolution. A
+missing exact key is never filled from its folded alias; an equal-valued alias
+does not turn a static candidate into runtime proof.

@@ -1,0 +1,3781 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "properties": {
+    "interop": {
+      "const": {
+        "cycloneDX": "not-claimed",
+        "unmapped": [
+          "external-standard-schema",
+          "runtime-provider-version",
+          "deployed-protection"
+        ]
+      }
+    },
+    "inventory": {
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "items": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "family": {
+                    "enum": [
+                      "3DES",
+                      "AES",
+                      "AES API",
+                      "AES-128",
+                      "AES-192",
+                      "AES-GCM",
+                      "ARIA",
+                      "Anonymous DH",
+                      "Argon2 API",
+                      "Blowfish",
+                      "C# DES",
+                      "C# MD5",
+                      "C# RSA PKCS1",
+                      "C# SHA1",
+                      "CAST5",
+                      "CBC Mode",
+                      "CHACHA20",
+                      "CTR without Auth",
+                      "Camellia",
+                      "ChaCha20 no Poly1305",
+                      "ChaCha20-Poly1305",
+                      "Curve448 ECDH",
+                      "DES",
+                      "DH",
+                      "DH Generic (quantum)",
+                      "DH Small Group",
+                      "DH-Group-Exchange-SHA1",
+                      "DH-Group1-SHA1",
+                      "DH-Group14-SHA1",
+                      "DSA",
+                      "EC",
+                      "EC key generation",
+                      "ECB Mode",
+                      "ECC P-192",
+                      "ECC P-224",
+                      "ECC P-384",
+                      "ECC P-521",
+                      "ECDH",
+                      "ECDH P-224",
+                      "ECDH P-256",
+                      "ECDH P-384",
+                      "ECDH P-521",
+                      "ECDH Weak Curve",
+                      "ECDSA",
+                      "Ed25519",
+                      "Ed448",
+                      "ElGamal",
+                      "FTP (unencrypted)",
+                      "GCM Static IV",
+                      "GOST 28147-89",
+                      "Go crypto/des",
+                      "Go crypto/md5",
+                      "Go crypto/rc4",
+                      "Go crypto/sha1",
+                      "HKDF API",
+                      "HMAC",
+                      "HMAC-MD5",
+                      "HMAC-SHA1",
+                      "HMAC-SHA256",
+                      "HMAC-SHA512",
+                      "HTTP (no TLS)",
+                      "IDEA",
+                      "JWT",
+                      "JWT HS256",
+                      "JWT none algorithm",
+                      "Java Cipher 3DES",
+                      "Java Cipher DES",
+                      "Java Cipher ECB",
+                      "Java Cipher RC4",
+                      "Java SecureRandom weak",
+                      "KDF",
+                      "KMS",
+                      "Kerberos DES",
+                      "Key generation API",
+                      "LDAP (no TLS)",
+                      "MD2",
+                      "MD4",
+                      "MD5",
+                      "MISTY1",
+                      "ML-DSA",
+                      "ML-KEM",
+                      "MQV",
+                      "NTRU (pre-standard)",
+                      "Node crypto DES",
+                      "Node crypto RC4",
+                      "Node crypto md5",
+                      "Node crypto sha1",
+                      "OFB Mode",
+                      "OpenSSL EVP MD5",
+                      "PBKDF2",
+                      "PBKDF2 API",
+                      "PasswordEncoder",
+                      "PyCryptodome Blowfish",
+                      "PyCryptodome DES",
+                      "PyCryptodome RC4",
+                      "PyJWT API",
+                      "PyNaCl Box API",
+                      "PyNaCl SecretBox API",
+                      "Python hashlib md5",
+                      "Python hashlib sha1",
+                      "RC2",
+                      "RC4",
+                      "RC5",
+                      "RC6",
+                      "RIPEMD-128",
+                      "RIPEMD-160",
+                      "RSA",
+                      "RSA NoPadding",
+                      "RSA PKCS#1 v1.5",
+                      "RSA key generation",
+                      "RSA-1024",
+                      "RSA-2048",
+                      "RSA-3072",
+                      "RSA-4096",
+                      "RSA-512",
+                      "RSA-Bleichenbacher",
+                      "Rabin Cryptosystem",
+                      "SEED",
+                      "SHA-0",
+                      "SHA-1",
+                      "SHA-224",
+                      "SHA-256",
+                      "SHA-384",
+                      "SHA-512",
+                      "SHA3-224",
+                      "SHA3-256",
+                      "SLH-DSA",
+                      "SMTP Plain",
+                      "SRP",
+                      "SSLv2",
+                      "SSLv3",
+                      "Schnorr Signature",
+                      "SecureRandom",
+                      "Signature API",
+                      "TLS",
+                      "TLS 1.0",
+                      "TLS 1.1",
+                      "TLS 1.2",
+                      "TLS 3DES Cipher",
+                      "TLS ANON Cipher",
+                      "TLS DES Cipher",
+                      "TLS EXPORT Cipher",
+                      "TLS MD5 MAC",
+                      "TLS NULL Cipher",
+                      "TLS RC4 Cipher",
+                      "TLS Static RSA Key Exchange",
+                      "Telnet",
+                      "Tiger",
+                      "Twofish",
+                      "WEP",
+                      "WPA",
+                      "WPA2 TKIP",
+                      "Weak PRNG",
+                      "Whirlpool",
+                      "X25519",
+                      "X448",
+                      "bcrypt",
+                      "bcrypt API",
+                      "brainpoolP256r1",
+                      "brainpoolP384r1",
+                      "certificate",
+                      "generic",
+                      "hybrid",
+                      "key",
+                      "legacy",
+                      "scrypt API",
+                      "secp256k1",
+                      "ssh-rsa",
+                      "unknown"
+                    ]
+                  },
+                  "id": {
+                    "pattern": "^c[0-9]{5}$",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "algorithm"
+                  },
+                  "parameter": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "ML-KEM-512",
+                          "ML-KEM-768",
+                          "ML-KEM-1024",
+                          "ML-DSA-44",
+                          "ML-DSA-65",
+                          "ML-DSA-87",
+                          "SLH-DSA-SHA2-128s",
+                          "SLH-DSA-SHA2-128f",
+                          "SLH-DSA-SHA2-192s",
+                          "SLH-DSA-SHA2-192f",
+                          "SLH-DSA-SHA2-256s",
+                          "SLH-DSA-SHA2-256f",
+                          "SLH-DSA-SHAKE-128s",
+                          "SLH-DSA-SHAKE-128f",
+                          "SLH-DSA-SHAKE-192s",
+                          "SLH-DSA-SHAKE-192f",
+                          "SLH-DSA-SHAKE-256s",
+                          "SLH-DSA-SHAKE-256f",
+                          "AES-128",
+                          "AES-192",
+                          "AES-256",
+                          "RSA-2048",
+                          "RSA-3072",
+                          "RSA-4096",
+                          "TLS1.2",
+                          "TLS1.3",
+                          "X25519MLKEM768"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "family",
+                  "parameter"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^c[0-9]{5}$",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "provider"
+                  },
+                  "provider": {
+                    "enum": [
+                      "unknown",
+                      "node-crypto",
+                      "python-cryptography",
+                      "experimental",
+                      "python-stdlib",
+                      "java-jca",
+                      "python-boto3-kms",
+                      "azure-keyvault",
+                      "google-cloud-kms",
+                      "python-ssl",
+                      "node-tls",
+                      "java-jsse",
+                      "python-pyjwt",
+                      "node-jose",
+                      "python-passlib",
+                      "python-bcrypt",
+                      "python-argon2",
+                      "python-requests",
+                      "python-httpx",
+                      "python-pynacl",
+                      "python-pycryptodome",
+                      "webcrypto",
+                      "go-stdlib",
+                      "source-analyzer",
+                      "pqc-provider",
+                      "java-spring",
+                      "python-x509",
+                      "python-django",
+                      "python-flask",
+                      "python-fastapi",
+                      "node-express",
+                      "node-next",
+                      "node-nest"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "provider"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^c[0-9]{5}$",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "library"
+                  },
+                  "library": {
+                    "enum": [
+                      "unknown",
+                      "node-crypto",
+                      "python-cryptography",
+                      "experimental",
+                      "python-stdlib",
+                      "java-jca",
+                      "python-boto3-kms",
+                      "azure-keyvault",
+                      "google-cloud-kms",
+                      "python-ssl",
+                      "node-tls",
+                      "java-jsse",
+                      "python-pyjwt",
+                      "node-jose",
+                      "python-passlib",
+                      "python-bcrypt",
+                      "python-argon2",
+                      "python-requests",
+                      "python-httpx",
+                      "python-pynacl",
+                      "python-pycryptodome",
+                      "webcrypto",
+                      "go-stdlib",
+                      "source-analyzer",
+                      "pqc-provider",
+                      "java-spring",
+                      "python-x509",
+                      "python-django",
+                      "python-flask",
+                      "python-fastapi",
+                      "node-express",
+                      "node-next",
+                      "node-nest"
+                    ]
+                  },
+                  "version": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "library",
+                  "version"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "context": {
+                    "enum": [
+                      "test",
+                      "conditional",
+                      "declaration",
+                      "application-or-unknown",
+                      "unknown"
+                    ]
+                  },
+                  "detail": {
+                    "anyOf": [
+                      {
+                        "oneOf": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "aadSupplied": {
+                                "type": "boolean"
+                              },
+                              "authentication": {
+                                "enum": [
+                                  "unknown",
+                                  "not-applicable",
+                                  "appended-tag",
+                                  "separate-tag-output",
+                                  "tag-supplied",
+                                  "verify-attempt",
+                                  "same-context-verify-observed"
+                                ]
+                              },
+                              "authenticationOrder": {
+                                "enum": [
+                                  "before-check",
+                                  "after-check-attempt",
+                                  "buffered",
+                                  "unknown"
+                                ]
+                              },
+                              "configuredKeyBits": {
+                                "maximum": 256,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "counterArgument": {
+                                "enum": [
+                                  "supplied",
+                                  "omitted",
+                                  "unknown",
+                                  "not-applicable"
+                                ]
+                              },
+                              "counterKind": {
+                                "enum": [
+                                  "full-block",
+                                  "nonce-prefix-and-counter",
+                                  "custom",
+                                  "not-applicable",
+                                  "unknown"
+                                ]
+                              },
+                              "counterLengthBits": {
+                                "maximum": 128,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "counterSource": {
+                                "enum": [
+                                  "literal",
+                                  "random",
+                                  "deterministic",
+                                  "non-crypto-random",
+                                  "generated",
+                                  "provider-managed",
+                                  "caller-supplied",
+                                  "unknown",
+                                  "not-applicable"
+                                ]
+                              },
+                              "direction": {
+                                "enum": [
+                                  "encrypt",
+                                  "decrypt",
+                                  "unknown"
+                                ]
+                              },
+                              "ivArgument": {
+                                "enum": [
+                                  "supplied",
+                                  "omitted",
+                                  "unknown",
+                                  "not-applicable"
+                                ]
+                              },
+                              "ivBytes": {
+                                "maximum": 256,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "ivSource": {
+                                "enum": [
+                                  "literal",
+                                  "random",
+                                  "deterministic",
+                                  "non-crypto-random",
+                                  "generated",
+                                  "provider-managed",
+                                  "caller-supplied",
+                                  "unknown",
+                                  "not-applicable"
+                                ]
+                              },
+                              "keyBytes": {
+                                "maximum": 256,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "keySource": {
+                                "enum": [
+                                  "literal",
+                                  "random",
+                                  "deterministic",
+                                  "non-crypto-random",
+                                  "generated",
+                                  "provider-managed",
+                                  "caller-supplied",
+                                  "unknown"
+                                ]
+                              },
+                              "kind": {
+                                "const": "aes"
+                              },
+                              "mode": {
+                                "enum": [
+                                  "ECB",
+                                  "CBC",
+                                  "CTR",
+                                  "GCM",
+                                  "unknown",
+                                  "unsupported"
+                                ]
+                              },
+                              "nonceArgument": {
+                                "enum": [
+                                  "supplied",
+                                  "omitted",
+                                  "unknown",
+                                  "not-applicable"
+                                ]
+                              },
+                              "nonceBytes": {
+                                "maximum": 256,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "nonceSource": {
+                                "enum": [
+                                  "literal",
+                                  "random",
+                                  "deterministic",
+                                  "non-crypto-random",
+                                  "generated",
+                                  "provider-managed",
+                                  "caller-supplied",
+                                  "unknown",
+                                  "not-applicable"
+                                ]
+                              },
+                              "provider": {
+                                "enum": [
+                                  "cryptography",
+                                  "pycryptodome",
+                                  "node-crypto",
+                                  "web-crypto"
+                                ]
+                              },
+                              "reasons": {
+                                "items": {
+                                  "enum": [
+                                    "mode-review",
+                                    "literal-key",
+                                    "input-handling",
+                                    "possible-reuse",
+                                    "authentication-review"
+                                  ]
+                                },
+                                "maxItems": 5,
+                                "type": "array",
+                                "uniqueItems": true
+                              },
+                              "role": {
+                                "enum": [
+                                  "configuration",
+                                  "context",
+                                  "encrypt",
+                                  "decrypt",
+                                  "update",
+                                  "aad",
+                                  "tag-generate",
+                                  "tag-verify",
+                                  "tag-supply",
+                                  "finalize",
+                                  "parameter-read",
+                                  "key-import",
+                                  "key-generate"
+                                ]
+                              },
+                              "tagArgument": {
+                                "enum": [
+                                  "supplied",
+                                  "omitted",
+                                  "unknown",
+                                  "not-applicable"
+                                ]
+                              },
+                              "tagBytes": {
+                                "maximum": 256,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "tagFormat": {
+                                "enum": [
+                                  "appended",
+                                  "separate",
+                                  "unknown",
+                                  "not-applicable"
+                                ]
+                              },
+                              "tagLengthBits": {
+                                "maximum": 128,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "provider",
+                              "mode",
+                              "role",
+                              "direction",
+                              "keySource",
+                              "ivSource",
+                              "nonceSource",
+                              "counterSource",
+                              "authentication",
+                              "tagFormat",
+                              "reasons"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "family": {
+                                "enum": [
+                                  "PBKDF2 API",
+                                  "HKDF API",
+                                  "scrypt API"
+                                ]
+                              },
+                              "kind": {
+                                "const": "kdf"
+                              },
+                              "parameters": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "N": {
+                                    "maximum": 2147483647,
+                                    "minimum": -2147483648,
+                                    "type": "integer"
+                                  },
+                                  "digest": {
+                                    "enum": [
+                                      "sha1",
+                                      "sha224",
+                                      "sha256",
+                                      "sha384",
+                                      "sha512",
+                                      "sha3224",
+                                      "sha3256",
+                                      "sha3384",
+                                      "sha3512",
+                                      "md5"
+                                    ]
+                                  },
+                                  "iterations": {
+                                    "maximum": 2147483647,
+                                    "minimum": -2147483648,
+                                    "type": "integer"
+                                  },
+                                  "outputBytes": {
+                                    "maximum": 2147483647,
+                                    "minimum": -2147483648,
+                                    "type": "integer"
+                                  },
+                                  "p": {
+                                    "maximum": 2147483647,
+                                    "minimum": -2147483648,
+                                    "type": "integer"
+                                  },
+                                  "r": {
+                                    "maximum": 2147483647,
+                                    "minimum": -2147483648,
+                                    "type": "integer"
+                                  },
+                                  "saltBytes": {
+                                    "maximum": 2147483647,
+                                    "minimum": -2147483648,
+                                    "type": "integer"
+                                  },
+                                  "saltLiteral": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [],
+                                "type": "object"
+                              },
+                              "passwordStorage": {
+                                "const": "unknown"
+                              },
+                              "purpose": {
+                                "enum": [
+                                  "key-expansion",
+                                  "password-based-derivation"
+                                ]
+                              },
+                              "unknownParameters": {
+                                "items": {
+                                  "enum": [
+                                    "iterations",
+                                    "outputBytes",
+                                    "N",
+                                    "r",
+                                    "p",
+                                    "saltLiteral",
+                                    "digest"
+                                  ]
+                                },
+                                "maxItems": 7,
+                                "type": "array",
+                                "uniqueItems": true
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "family",
+                              "purpose",
+                              "passwordStorage",
+                              "parameters",
+                              "unknownParameters"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "family": {
+                                "enum": [
+                                  "bcrypt API",
+                                  "Argon2 API"
+                                ]
+                              },
+                              "kind": {
+                                "const": "password"
+                              },
+                              "parameters": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "memoryKiB": {
+                                    "maximum": 2147483647,
+                                    "minimum": -2147483648,
+                                    "type": "integer"
+                                  },
+                                  "outputBytes": {
+                                    "maximum": 2147483647,
+                                    "minimum": -2147483648,
+                                    "type": "integer"
+                                  },
+                                  "parallelism": {
+                                    "maximum": 2147483647,
+                                    "minimum": -2147483648,
+                                    "type": "integer"
+                                  },
+                                  "rounds": {
+                                    "maximum": 2147483647,
+                                    "minimum": -2147483648,
+                                    "type": "integer"
+                                  },
+                                  "saltBytes": {
+                                    "maximum": 2147483647,
+                                    "minimum": -2147483648,
+                                    "type": "integer"
+                                  },
+                                  "saltSource": {
+                                    "enum": [
+                                      "generated",
+                                      "provider-managed",
+                                      "literal",
+                                      "unknown",
+                                      "encoded-hash",
+                                      "rehash-target"
+                                    ]
+                                  },
+                                  "timeCost": {
+                                    "maximum": 2147483647,
+                                    "minimum": -2147483648,
+                                    "type": "integer"
+                                  },
+                                  "variant": {
+                                    "enum": [
+                                      "Argon2id",
+                                      "Argon2i",
+                                      "Argon2d"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "saltSource"
+                                ],
+                                "type": "object"
+                              },
+                              "passwordStorage": {
+                                "const": "unknown"
+                              },
+                              "purpose": {
+                                "enum": [
+                                  "salt-generation",
+                                  "hashing",
+                                  "verification",
+                                  "rehash-policy",
+                                  "raw-derivation"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "family",
+                              "purpose",
+                              "passwordStorage",
+                              "parameters"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "algorithmSelection": {
+                                "enum": [
+                                  "explicit",
+                                  "unknown",
+                                  "omitted"
+                                ]
+                              },
+                              "algorithms": {
+                                "items": {
+                                  "enum": [
+                                    "none",
+                                    "HS256",
+                                    "HS384",
+                                    "HS512",
+                                    "RS256",
+                                    "RS384",
+                                    "RS512",
+                                    "PS256",
+                                    "PS384",
+                                    "PS512",
+                                    "ES256",
+                                    "ES384",
+                                    "ES512",
+                                    "ES256K",
+                                    "EdDSA"
+                                  ]
+                                },
+                                "maxItems": 15,
+                                "type": "array",
+                                "uniqueItems": true
+                              },
+                              "claimArguments": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "audience": {
+                                    "enum": [
+                                      "supplied",
+                                      "null",
+                                      "unknown",
+                                      "omitted"
+                                    ]
+                                  },
+                                  "issuer": {
+                                    "enum": [
+                                      "supplied",
+                                      "null",
+                                      "unknown",
+                                      "omitted"
+                                    ]
+                                  },
+                                  "subject": {
+                                    "enum": [
+                                      "supplied",
+                                      "null",
+                                      "unknown",
+                                      "omitted"
+                                    ]
+                                  }
+                                },
+                                "required": [],
+                                "type": "object"
+                              },
+                              "claimChecks": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "aud": {
+                                    "enum": [
+                                      "enabled",
+                                      "disabled",
+                                      "unknown",
+                                      "omitted"
+                                    ]
+                                  },
+                                  "exp": {
+                                    "enum": [
+                                      "enabled",
+                                      "disabled",
+                                      "unknown",
+                                      "omitted"
+                                    ]
+                                  },
+                                  "iat": {
+                                    "enum": [
+                                      "enabled",
+                                      "disabled",
+                                      "unknown",
+                                      "omitted"
+                                    ]
+                                  },
+                                  "iss": {
+                                    "enum": [
+                                      "enabled",
+                                      "disabled",
+                                      "unknown",
+                                      "omitted"
+                                    ]
+                                  },
+                                  "jti": {
+                                    "enum": [
+                                      "enabled",
+                                      "disabled",
+                                      "unknown",
+                                      "omitted"
+                                    ]
+                                  },
+                                  "nbf": {
+                                    "enum": [
+                                      "enabled",
+                                      "disabled",
+                                      "unknown",
+                                      "omitted"
+                                    ]
+                                  },
+                                  "sub": {
+                                    "enum": [
+                                      "enabled",
+                                      "disabled",
+                                      "unknown",
+                                      "omitted"
+                                    ]
+                                  }
+                                },
+                                "required": [],
+                                "type": "object"
+                              },
+                              "kind": {
+                                "const": "jwt"
+                              },
+                              "requiredClaims": {
+                                "items": {
+                                  "enum": [
+                                    "exp",
+                                    "nbf",
+                                    "iat",
+                                    "aud",
+                                    "iss",
+                                    "sub",
+                                    "jti"
+                                  ]
+                                },
+                                "maxItems": 7,
+                                "type": "array",
+                                "uniqueItems": true
+                              },
+                              "requiredClaimsStatus": {
+                                "enum": [
+                                  "explicit",
+                                  "unknown",
+                                  "omitted"
+                                ]
+                              },
+                              "role": {
+                                "enum": [
+                                  "token-encoding",
+                                  "token-decoding"
+                                ]
+                              },
+                              "strictAudience": {
+                                "enum": [
+                                  "enabled",
+                                  "disabled",
+                                  "unknown",
+                                  "omitted"
+                                ]
+                              },
+                              "verifySignature": {
+                                "enum": [
+                                  "enabled",
+                                  "disabled",
+                                  "unknown",
+                                  "omitted"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "role",
+                              "algorithmSelection",
+                              "algorithms"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "family": {
+                                "enum": [
+                                  "MD5",
+                                  "SHA-1",
+                                  "SHA-224",
+                                  "SHA-256",
+                                  "SHA-384",
+                                  "SHA-512",
+                                  "SHA3-224",
+                                  "SHA3-256",
+                                  "SHA3-384",
+                                  "SHA3-512",
+                                  "SHAKE128",
+                                  "SHAKE256",
+                                  "BLAKE2b",
+                                  "BLAKE2s",
+                                  "HMAC-MD5",
+                                  "HMAC-SHA1",
+                                  "HMAC-SHA224",
+                                  "HMAC-SHA256",
+                                  "HMAC-SHA384",
+                                  "HMAC-SHA512"
+                                ]
+                              },
+                              "keyEvidence": {
+                                "enum": [
+                                  "not-applicable",
+                                  "unknown",
+                                  "configured",
+                                  "static-provenance"
+                                ]
+                              },
+                              "kind": {
+                                "const": "digest"
+                              },
+                              "purpose": {
+                                "enum": [
+                                  "digest-consumer-unknown",
+                                  "authentication-role"
+                                ]
+                              },
+                              "role": {
+                                "enum": [
+                                  "digest",
+                                  "mac",
+                                  "mac-key-generation",
+                                  "mac-signing",
+                                  "mac-verification"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "family",
+                              "role",
+                              "purpose",
+                              "keyEvidence"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "direction": {
+                                "enum": [
+                                  "encrypt",
+                                  "decrypt",
+                                  "unknown"
+                                ]
+                              },
+                              "family": {
+                                "const": "ChaCha20-Poly1305"
+                              },
+                              "kind": {
+                                "const": "symmetric"
+                              },
+                              "parameterState": {
+                                "const": "unknown"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "family",
+                              "direction",
+                              "parameterState"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "algorithmState": {
+                                "enum": [
+                                  "explicit",
+                                  "unknown",
+                                  "omitted"
+                                ]
+                              },
+                              "algorithms": {
+                                "items": {
+                                  "enum": [
+                                    "none",
+                                    "HS256",
+                                    "HS384",
+                                    "HS512",
+                                    "RS256",
+                                    "RS384",
+                                    "RS512",
+                                    "PS256",
+                                    "PS384",
+                                    "PS512",
+                                    "ES256",
+                                    "ES384",
+                                    "ES512",
+                                    "ES256K",
+                                    "EdDSA",
+                                    "dir",
+                                    "RSA-OAEP",
+                                    "RSA-OAEP-256",
+                                    "RSA-OAEP-384",
+                                    "RSA-OAEP-512",
+                                    "A128KW",
+                                    "A192KW",
+                                    "A256KW",
+                                    "A128GCMKW",
+                                    "A192GCMKW",
+                                    "A256GCMKW",
+                                    "ECDH-ES",
+                                    "ECDH-ES+A128KW",
+                                    "ECDH-ES+A192KW",
+                                    "ECDH-ES+A256KW",
+                                    "PBES2-HS256+A128KW",
+                                    "PBES2-HS384+A192KW",
+                                    "PBES2-HS512+A256KW"
+                                  ]
+                                },
+                                "maxItems": 32,
+                                "type": "array",
+                                "uniqueItems": true
+                              },
+                              "audienceState": {
+                                "enum": [
+                                  "present",
+                                  "unknown",
+                                  "omitted"
+                                ]
+                              },
+                              "cacheMaxAgeMs": {
+                                "maximum": 2147483647,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "clockToleranceSeconds": {
+                                "maximum": 2147483647,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "contentEncryptionAlgorithms": {
+                                "items": {
+                                  "enum": [
+                                    "A128GCM",
+                                    "A192GCM",
+                                    "A256GCM",
+                                    "A128CBC-HS256",
+                                    "A192CBC-HS384",
+                                    "A256CBC-HS512"
+                                  ]
+                                },
+                                "maxItems": 32,
+                                "type": "array",
+                                "uniqueItems": true
+                              },
+                              "contentEncryptionState": {
+                                "enum": [
+                                  "explicit",
+                                  "unknown",
+                                  "omitted"
+                                ]
+                              },
+                              "issuerState": {
+                                "enum": [
+                                  "present",
+                                  "unknown",
+                                  "omitted"
+                                ]
+                              },
+                              "keyIdState": {
+                                "enum": [
+                                  "present",
+                                  "omitted",
+                                  "unknown"
+                                ]
+                              },
+                              "kind": {
+                                "const": "jose"
+                              },
+                              "resolver": {
+                                "enum": [
+                                  "remote-declaration",
+                                  "local-declaration"
+                                ]
+                              },
+                              "role": {
+                                "enum": [
+                                  "jwt-signing",
+                                  "jwt-verification",
+                                  "jws-signing",
+                                  "jws-verification",
+                                  "jwe-encryption",
+                                  "jwe-decryption",
+                                  "jwk-import",
+                                  "jwks-resolver"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "role",
+                              "algorithmState",
+                              "algorithms",
+                              "contentEncryptionState",
+                              "contentEncryptionAlgorithms",
+                              "keyIdState"
+                            ],
+                            "type": "object"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "evidence": {
+                    "enum": [
+                      "bound-call",
+                      "conditional-call",
+                      "declaration",
+                      "configured",
+                      "mention",
+                      "unknown"
+                    ]
+                  },
+                  "family": {
+                    "enum": [
+                      "3DES",
+                      "AES",
+                      "AES API",
+                      "AES-128",
+                      "AES-192",
+                      "AES-GCM",
+                      "ARIA",
+                      "Anonymous DH",
+                      "Argon2 API",
+                      "Blowfish",
+                      "C# DES",
+                      "C# MD5",
+                      "C# RSA PKCS1",
+                      "C# SHA1",
+                      "CAST5",
+                      "CBC Mode",
+                      "CHACHA20",
+                      "CTR without Auth",
+                      "Camellia",
+                      "ChaCha20 no Poly1305",
+                      "ChaCha20-Poly1305",
+                      "Curve448 ECDH",
+                      "DES",
+                      "DH",
+                      "DH Generic (quantum)",
+                      "DH Small Group",
+                      "DH-Group-Exchange-SHA1",
+                      "DH-Group1-SHA1",
+                      "DH-Group14-SHA1",
+                      "DSA",
+                      "EC",
+                      "EC key generation",
+                      "ECB Mode",
+                      "ECC P-192",
+                      "ECC P-224",
+                      "ECC P-384",
+                      "ECC P-521",
+                      "ECDH",
+                      "ECDH P-224",
+                      "ECDH P-256",
+                      "ECDH P-384",
+                      "ECDH P-521",
+                      "ECDH Weak Curve",
+                      "ECDSA",
+                      "Ed25519",
+                      "Ed448",
+                      "ElGamal",
+                      "FTP (unencrypted)",
+                      "GCM Static IV",
+                      "GOST 28147-89",
+                      "Go crypto/des",
+                      "Go crypto/md5",
+                      "Go crypto/rc4",
+                      "Go crypto/sha1",
+                      "HKDF API",
+                      "HMAC",
+                      "HMAC-MD5",
+                      "HMAC-SHA1",
+                      "HMAC-SHA256",
+                      "HMAC-SHA512",
+                      "HTTP (no TLS)",
+                      "IDEA",
+                      "JWT",
+                      "JWT HS256",
+                      "JWT none algorithm",
+                      "Java Cipher 3DES",
+                      "Java Cipher DES",
+                      "Java Cipher ECB",
+                      "Java Cipher RC4",
+                      "Java SecureRandom weak",
+                      "KDF",
+                      "KMS",
+                      "Kerberos DES",
+                      "Key generation API",
+                      "LDAP (no TLS)",
+                      "MD2",
+                      "MD4",
+                      "MD5",
+                      "MISTY1",
+                      "ML-DSA",
+                      "ML-KEM",
+                      "MQV",
+                      "NTRU (pre-standard)",
+                      "Node crypto DES",
+                      "Node crypto RC4",
+                      "Node crypto md5",
+                      "Node crypto sha1",
+                      "OFB Mode",
+                      "OpenSSL EVP MD5",
+                      "PBKDF2",
+                      "PBKDF2 API",
+                      "PasswordEncoder",
+                      "PyCryptodome Blowfish",
+                      "PyCryptodome DES",
+                      "PyCryptodome RC4",
+                      "PyJWT API",
+                      "PyNaCl Box API",
+                      "PyNaCl SecretBox API",
+                      "Python hashlib md5",
+                      "Python hashlib sha1",
+                      "RC2",
+                      "RC4",
+                      "RC5",
+                      "RC6",
+                      "RIPEMD-128",
+                      "RIPEMD-160",
+                      "RSA",
+                      "RSA NoPadding",
+                      "RSA PKCS#1 v1.5",
+                      "RSA key generation",
+                      "RSA-1024",
+                      "RSA-2048",
+                      "RSA-3072",
+                      "RSA-4096",
+                      "RSA-512",
+                      "RSA-Bleichenbacher",
+                      "Rabin Cryptosystem",
+                      "SEED",
+                      "SHA-0",
+                      "SHA-1",
+                      "SHA-224",
+                      "SHA-256",
+                      "SHA-384",
+                      "SHA-512",
+                      "SHA3-224",
+                      "SHA3-256",
+                      "SLH-DSA",
+                      "SMTP Plain",
+                      "SRP",
+                      "SSLv2",
+                      "SSLv3",
+                      "Schnorr Signature",
+                      "SecureRandom",
+                      "Signature API",
+                      "TLS",
+                      "TLS 1.0",
+                      "TLS 1.1",
+                      "TLS 1.2",
+                      "TLS 3DES Cipher",
+                      "TLS ANON Cipher",
+                      "TLS DES Cipher",
+                      "TLS EXPORT Cipher",
+                      "TLS MD5 MAC",
+                      "TLS NULL Cipher",
+                      "TLS RC4 Cipher",
+                      "TLS Static RSA Key Exchange",
+                      "Telnet",
+                      "Tiger",
+                      "Twofish",
+                      "WEP",
+                      "WPA",
+                      "WPA2 TKIP",
+                      "Weak PRNG",
+                      "Whirlpool",
+                      "X25519",
+                      "X448",
+                      "bcrypt",
+                      "bcrypt API",
+                      "brainpoolP256r1",
+                      "brainpoolP384r1",
+                      "certificate",
+                      "generic",
+                      "hybrid",
+                      "key",
+                      "legacy",
+                      "scrypt API",
+                      "secp256k1",
+                      "ssh-rsa",
+                      "unknown"
+                    ]
+                  },
+                  "id": {
+                    "pattern": "^c[0-9]{5}$",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "operation"
+                  },
+                  "language": {
+                    "enum": [
+                      "python",
+                      "javascript",
+                      "typescript",
+                      "java",
+                      "go",
+                      "config",
+                      "other"
+                    ]
+                  },
+                  "operation": {
+                    "enum": [
+                      "activate",
+                      "aead-configuration",
+                      "archive",
+                      "bean-declaration",
+                      "builder",
+                      "cancel-delete-request",
+                      "certificate-load",
+                      "certificate-parse",
+                      "certificate-request",
+                      "certificate-sign",
+                      "client-construction",
+                      "configuration",
+                      "configure",
+                      "constructor",
+                      "create",
+                      "deactivate",
+                      "decapsulation",
+                      "decrypt",
+                      "decryption",
+                      "delete-request",
+                      "dependency",
+                      "destroy",
+                      "digest",
+                      "encapsulation",
+                      "encrypt",
+                      "encryption",
+                      "factory",
+                      "factory-reference",
+                      "initialize",
+                      "key-agreement",
+                      "key-agreement-phase",
+                      "key-alias-selection",
+                      "key-derivation",
+                      "key-export",
+                      "key-generation",
+                      "key-handle",
+                      "key-import",
+                      "key-read",
+                      "key-selection",
+                      "key-write",
+                      "keystore-android",
+                      "keystore-format-unknown",
+                      "keystore-jks",
+                      "keystore-pkcs11",
+                      "keystore-pkcs12",
+                      "keystore-setup",
+                      "mac",
+                      "mac-key-generation",
+                      "mac-signing",
+                      "mac-verification",
+                      "multi-region-key-reference",
+                      "operation",
+                      "password-encoding",
+                      "password-hashing",
+                      "password-verification",
+                      "private-key-import",
+                      "protocol-selection",
+                      "public-key",
+                      "public-key-import",
+                      "random-bytes",
+                      "reference",
+                      "rehash-check",
+                      "restore",
+                      "revoke",
+                      "rotate",
+                      "rotation-policy",
+                      "rotation-policy-disable",
+                      "salt-generation",
+                      "sign",
+                      "signature-configuration",
+                      "signing",
+                      "symmetric-key-generation",
+                      "token-decoding",
+                      "token-encoding",
+                      "truststore-reference",
+                      "unknown",
+                      "unwrap",
+                      "update",
+                      "validate",
+                      "verification",
+                      "verification-configuration",
+                      "verify",
+                      "wrap"
+                    ]
+                  },
+                  "parameter": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "ML-KEM-512",
+                          "ML-KEM-768",
+                          "ML-KEM-1024",
+                          "ML-DSA-44",
+                          "ML-DSA-65",
+                          "ML-DSA-87",
+                          "SLH-DSA-SHA2-128s",
+                          "SLH-DSA-SHA2-128f",
+                          "SLH-DSA-SHA2-192s",
+                          "SLH-DSA-SHA2-192f",
+                          "SLH-DSA-SHA2-256s",
+                          "SLH-DSA-SHA2-256f",
+                          "SLH-DSA-SHAKE-128s",
+                          "SLH-DSA-SHAKE-128f",
+                          "SLH-DSA-SHAKE-192s",
+                          "SLH-DSA-SHAKE-192f",
+                          "SLH-DSA-SHAKE-256s",
+                          "SLH-DSA-SHAKE-256f",
+                          "AES-128",
+                          "AES-192",
+                          "AES-256",
+                          "RSA-2048",
+                          "RSA-3072",
+                          "RSA-4096",
+                          "TLS1.2",
+                          "TLS1.3",
+                          "X25519MLKEM768"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "policy": {
+                    "anyOf": [
+                      {
+                        "oneOf": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "consumer": {
+                                "enum": [
+                                  "python.ssl.context",
+                                  "python.ssl.wrap-socket",
+                                  "python.requests.request",
+                                  "python.requests.session",
+                                  "python.httpx.request",
+                                  "python.httpx.client",
+                                  "python.urllib.urlopen",
+                                  "python.urllib.opener",
+                                  "node.tls.connect",
+                                  "node.tls.context",
+                                  "node.https.request",
+                                  "node.https.get",
+                                  "node.https.agent",
+                                  "node.tls.environment",
+                                  "node.https.global-agent"
+                                ]
+                              },
+                              "setting": {
+                                "const": "trust-chain"
+                              },
+                              "value": {
+                                "enum": [
+                                  "enabled",
+                                  "disabled",
+                                  "default",
+                                  "custom-ca",
+                                  "optional",
+                                  "unknown"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "consumer",
+                              "setting",
+                              "value"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "consumer": {
+                                "enum": [
+                                  "python.ssl.context",
+                                  "python.ssl.wrap-socket",
+                                  "python.requests.request",
+                                  "python.requests.session",
+                                  "python.httpx.request",
+                                  "python.httpx.client",
+                                  "python.urllib.urlopen",
+                                  "python.urllib.opener",
+                                  "node.tls.connect",
+                                  "node.tls.context",
+                                  "node.https.request",
+                                  "node.https.get",
+                                  "node.https.agent",
+                                  "node.tls.environment",
+                                  "node.https.global-agent"
+                                ]
+                              },
+                              "setting": {
+                                "const": "hostname-check"
+                              },
+                              "value": {
+                                "enum": [
+                                  "enabled",
+                                  "disabled",
+                                  "default",
+                                  "custom",
+                                  "unknown"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "consumer",
+                              "setting",
+                              "value"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "consumer": {
+                                "enum": [
+                                  "python.ssl.context",
+                                  "python.ssl.wrap-socket",
+                                  "python.requests.request",
+                                  "python.requests.session",
+                                  "python.httpx.request",
+                                  "python.httpx.client",
+                                  "python.urllib.urlopen",
+                                  "python.urllib.opener",
+                                  "node.tls.connect",
+                                  "node.tls.context",
+                                  "node.https.request",
+                                  "node.https.get",
+                                  "node.https.agent",
+                                  "node.tls.environment",
+                                  "node.https.global-agent"
+                                ]
+                              },
+                              "setting": {
+                                "const": "server-hostname"
+                              },
+                              "value": {
+                                "enum": [
+                                  "present",
+                                  "omitted",
+                                  "unknown"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "consumer",
+                              "setting",
+                              "value"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "consumer": {
+                                "enum": [
+                                  "python.ssl.context",
+                                  "python.ssl.wrap-socket",
+                                  "python.requests.request",
+                                  "python.requests.session",
+                                  "python.httpx.request",
+                                  "python.httpx.client",
+                                  "python.urllib.urlopen",
+                                  "python.urllib.opener",
+                                  "node.tls.connect",
+                                  "node.tls.context",
+                                  "node.https.request",
+                                  "node.https.get",
+                                  "node.https.agent",
+                                  "node.tls.environment",
+                                  "node.https.global-agent"
+                                ]
+                              },
+                              "setting": {
+                                "const": "min-version"
+                              },
+                              "value": {
+                                "enum": [
+                                  "tls1",
+                                  "tls1.1",
+                                  "tls1.2",
+                                  "tls1.3",
+                                  "default",
+                                  "unknown"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "consumer",
+                              "setting",
+                              "value"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "consumer": {
+                                "enum": [
+                                  "python.ssl.context",
+                                  "python.ssl.wrap-socket",
+                                  "python.requests.request",
+                                  "python.requests.session",
+                                  "python.httpx.request",
+                                  "python.httpx.client",
+                                  "python.urllib.urlopen",
+                                  "python.urllib.opener",
+                                  "node.tls.connect",
+                                  "node.tls.context",
+                                  "node.https.request",
+                                  "node.https.get",
+                                  "node.https.agent",
+                                  "node.tls.environment",
+                                  "node.https.global-agent"
+                                ]
+                              },
+                              "setting": {
+                                "const": "max-version"
+                              },
+                              "value": {
+                                "enum": [
+                                  "tls1",
+                                  "tls1.1",
+                                  "tls1.2",
+                                  "tls1.3",
+                                  "default",
+                                  "unknown"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "consumer",
+                              "setting",
+                              "value"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "consumer": {
+                                "enum": [
+                                  "python.ssl.context",
+                                  "python.ssl.wrap-socket",
+                                  "python.requests.request",
+                                  "python.requests.session",
+                                  "python.httpx.request",
+                                  "python.httpx.client",
+                                  "python.urllib.urlopen",
+                                  "python.urllib.opener",
+                                  "node.tls.connect",
+                                  "node.tls.context",
+                                  "node.https.request",
+                                  "node.https.get",
+                                  "node.https.agent",
+                                  "node.tls.environment",
+                                  "node.https.global-agent"
+                                ]
+                              },
+                              "setting": {
+                                "const": "ca-source"
+                              },
+                              "value": {
+                                "enum": [
+                                  "custom",
+                                  "default",
+                                  "unknown"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "consumer",
+                              "setting",
+                              "value"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "consumer": {
+                                "enum": [
+                                  "python.ssl.context",
+                                  "python.ssl.wrap-socket",
+                                  "python.requests.request",
+                                  "python.requests.session",
+                                  "python.httpx.request",
+                                  "python.httpx.client",
+                                  "python.urllib.urlopen",
+                                  "python.urllib.opener",
+                                  "node.tls.connect",
+                                  "node.tls.context",
+                                  "node.https.request",
+                                  "node.https.get",
+                                  "node.https.agent",
+                                  "node.tls.environment",
+                                  "node.https.global-agent"
+                                ]
+                              },
+                              "setting": {
+                                "const": "context"
+                              },
+                              "value": {
+                                "enum": [
+                                  "supplied",
+                                  "default",
+                                  "unknown"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "consumer",
+                              "setting",
+                              "value"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "consumer": {
+                                "enum": [
+                                  "python.ssl.context",
+                                  "python.ssl.wrap-socket",
+                                  "python.requests.request",
+                                  "python.requests.session",
+                                  "python.httpx.request",
+                                  "python.httpx.client",
+                                  "python.urllib.urlopen",
+                                  "python.urllib.opener",
+                                  "node.tls.connect",
+                                  "node.tls.context",
+                                  "node.https.request",
+                                  "node.https.get",
+                                  "node.https.agent",
+                                  "node.tls.environment",
+                                  "node.https.global-agent"
+                                ]
+                              },
+                              "setting": {
+                                "const": "agent"
+                              },
+                              "value": {
+                                "enum": [
+                                  "supplied",
+                                  "default",
+                                  "unknown"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "consumer",
+                              "setting",
+                              "value"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "consumer": {
+                                "enum": [
+                                  "python.ssl.context",
+                                  "python.ssl.wrap-socket",
+                                  "python.requests.request",
+                                  "python.requests.session",
+                                  "python.httpx.request",
+                                  "python.httpx.client",
+                                  "python.urllib.urlopen",
+                                  "python.urllib.opener",
+                                  "node.tls.connect",
+                                  "node.tls.context",
+                                  "node.https.request",
+                                  "node.https.get",
+                                  "node.https.agent",
+                                  "node.tls.environment",
+                                  "node.https.global-agent"
+                                ]
+                              },
+                              "setting": {
+                                "const": "environment-policy"
+                              },
+                              "value": {
+                                "enum": [
+                                  "explicit-disable",
+                                  "explicit-enable",
+                                  "unknown"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "consumer",
+                              "setting",
+                              "value"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "consumer": {
+                                "enum": [
+                                  "python.ssl.context",
+                                  "python.ssl.wrap-socket",
+                                  "python.requests.request",
+                                  "python.requests.session",
+                                  "python.httpx.request",
+                                  "python.httpx.client",
+                                  "python.urllib.urlopen",
+                                  "python.urllib.opener",
+                                  "node.tls.connect",
+                                  "node.tls.context",
+                                  "node.https.request",
+                                  "node.https.get",
+                                  "node.https.agent",
+                                  "node.tls.environment",
+                                  "node.https.global-agent"
+                                ]
+                              },
+                              "setting": {
+                                "const": "configuration-conflict"
+                              },
+                              "value": {
+                                "enum": [
+                                  "present",
+                                  "unknown"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "consumer",
+                              "setting",
+                              "value"
+                            ],
+                            "type": "object"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "position": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "column": {
+                            "maximum": 1000000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "line": {
+                            "maximum": 1000000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "ordinal": {
+                            "maximum": 128,
+                            "minimum": 1,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "ordinal",
+                          "line",
+                          "column"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "protocolDetail": {
+                    "anyOf": [
+                      {
+                        "oneOf": [
+                          {
+                            "additionalProperties": false,
+                            "allOf": [
+                              {
+                                "if": {
+                                  "not": {
+                                    "properties": {
+                                      "groupMode": {
+                                        "const": "explicit"
+                                      }
+                                    }
+                                  }
+                                },
+                                "then": {
+                                  "properties": {
+                                    "configuredGroups": {
+                                      "maxItems": 0
+                                    },
+                                    "disabledGroups": {
+                                      "maxItems": 0
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "else": {
+                                  "else": {
+                                    "properties": {
+                                      "state": {
+                                        "const": "declared"
+                                      }
+                                    }
+                                  },
+                                  "if": {
+                                    "anyOf": [
+                                      {
+                                        "properties": {
+                                          "role": {
+                                            "const": "unknown"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "properties": {
+                                          "groupMode": {
+                                            "const": "unknown"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "properties": {
+                                          "override": {
+                                            "not": {
+                                              "const": "none"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "properties": {
+                                          "scope": {
+                                            "const": "unknown"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "properties": {
+                                          "configuredGroups": {
+                                            "contains": {
+                                              "const": "unknown"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "properties": {
+                                          "disabledGroups": {
+                                            "contains": {
+                                              "const": "unknown"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "properties": {
+                                          "minVersion": {
+                                            "const": "unknown"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "properties": {
+                                          "maxVersion": {
+                                            "const": "unknown"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "allOf": [
+                                          {
+                                            "properties": {
+                                              "groupMode": {
+                                                "const": "explicit"
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "properties": {
+                                              "configuredGroups": {
+                                                "maxItems": 0
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "properties": {
+                                              "disabledGroups": {
+                                                "maxItems": 0
+                                              }
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "then": {
+                                    "properties": {
+                                      "state": {
+                                        "const": "partial"
+                                      }
+                                    }
+                                  }
+                                },
+                                "if": {
+                                  "anyOf": [
+                                    {
+                                      "allOf": [
+                                        {
+                                          "properties": {
+                                            "configuredGroups": {
+                                              "contains": {
+                                                "const": "X25519MLKEM768"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "properties": {
+                                            "disabledGroups": {
+                                              "contains": {
+                                                "const": "X25519MLKEM768"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "allOf": [
+                                        {
+                                          "properties": {
+                                            "configuredGroups": {
+                                              "contains": {
+                                                "const": "X25519"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "properties": {
+                                            "disabledGroups": {
+                                              "contains": {
+                                                "const": "X25519"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "allOf": [
+                                        {
+                                          "properties": {
+                                            "configuredGroups": {
+                                              "contains": {
+                                                "const": "X448"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "properties": {
+                                            "disabledGroups": {
+                                              "contains": {
+                                                "const": "X448"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "allOf": [
+                                        {
+                                          "properties": {
+                                            "configuredGroups": {
+                                              "contains": {
+                                                "const": "secp256r1"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "properties": {
+                                            "disabledGroups": {
+                                              "contains": {
+                                                "const": "secp256r1"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "allOf": [
+                                        {
+                                          "properties": {
+                                            "configuredGroups": {
+                                              "contains": {
+                                                "const": "secp384r1"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "properties": {
+                                            "disabledGroups": {
+                                              "contains": {
+                                                "const": "secp384r1"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "allOf": [
+                                        {
+                                          "properties": {
+                                            "configuredGroups": {
+                                              "contains": {
+                                                "const": "secp521r1"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "properties": {
+                                            "disabledGroups": {
+                                              "contains": {
+                                                "const": "secp521r1"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "allOf": [
+                                        {
+                                          "properties": {
+                                            "configuredGroups": {
+                                              "contains": {
+                                                "const": "ffdhe2048"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "properties": {
+                                            "disabledGroups": {
+                                              "contains": {
+                                                "const": "ffdhe2048"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "allOf": [
+                                        {
+                                          "properties": {
+                                            "configuredGroups": {
+                                              "contains": {
+                                                "const": "ffdhe3072"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "properties": {
+                                            "disabledGroups": {
+                                              "contains": {
+                                                "const": "ffdhe3072"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "allOf": [
+                                        {
+                                          "properties": {
+                                            "minVersion": {
+                                              "const": "TLS1.3"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "properties": {
+                                            "maxVersion": {
+                                              "const": "TLS1.2"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "allOf": [
+                                        {
+                                          "properties": {
+                                            "configuredGroups": {
+                                              "contains": {
+                                                "const": "X25519MLKEM768"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "properties": {
+                                            "maxVersion": {
+                                              "const": "TLS1.2"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                "then": {
+                                  "properties": {
+                                    "state": {
+                                      "const": "conflicting"
+                                    }
+                                  }
+                                }
+                              }
+                            ],
+                            "properties": {
+                              "configuredGroups": {
+                                "items": {
+                                  "enum": [
+                                    "X25519MLKEM768",
+                                    "X25519",
+                                    "X448",
+                                    "secp256r1",
+                                    "secp384r1",
+                                    "secp521r1",
+                                    "ffdhe2048",
+                                    "ffdhe3072",
+                                    "unknown"
+                                  ],
+                                  "type": "string"
+                                },
+                                "maxItems": 16,
+                                "type": "array"
+                              },
+                              "disabledGroups": {
+                                "items": {
+                                  "enum": [
+                                    "X25519MLKEM768",
+                                    "X25519",
+                                    "X448",
+                                    "secp256r1",
+                                    "secp384r1",
+                                    "secp521r1",
+                                    "ffdhe2048",
+                                    "ffdhe3072",
+                                    "unknown"
+                                  ],
+                                  "type": "string"
+                                },
+                                "maxItems": 16,
+                                "type": "array"
+                              },
+                              "groupMode": {
+                                "enum": [
+                                  "explicit",
+                                  "provider-default",
+                                  "unknown"
+                                ],
+                                "type": "string"
+                              },
+                              "kind": {
+                                "const": "policy-declaration"
+                              },
+                              "maxVersion": {
+                                "enum": [
+                                  "TLS1.2",
+                                  "TLS1.3",
+                                  "default",
+                                  "unknown"
+                                ],
+                                "type": "string"
+                              },
+                              "minVersion": {
+                                "enum": [
+                                  "TLS1.2",
+                                  "TLS1.3",
+                                  "default",
+                                  "unknown"
+                                ],
+                                "type": "string"
+                              },
+                              "negotiatedGroup": {
+                                "type": "null"
+                              },
+                              "observed": {
+                                "const": false
+                              },
+                              "override": {
+                                "enum": [
+                                  "none",
+                                  "environment-reference",
+                                  "unknown"
+                                ],
+                                "type": "string"
+                              },
+                              "role": {
+                                "enum": [
+                                  "client",
+                                  "server",
+                                  "unknown"
+                                ],
+                                "type": "string"
+                              },
+                              "scope": {
+                                "enum": [
+                                  "service-default",
+                                  "client-specific",
+                                  "unknown"
+                                ],
+                                "type": "string"
+                              },
+                              "state": {
+                                "enum": [
+                                  "declared",
+                                  "partial",
+                                  "conflicting"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "role",
+                              "groupMode",
+                              "configuredGroups",
+                              "disabledGroups",
+                              "minVersion",
+                              "maxVersion",
+                              "override",
+                              "scope",
+                              "state",
+                              "negotiatedGroup",
+                              "observed"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "allOf": [
+                              {
+                                "else": {
+                                  "properties": {
+                                    "state": {
+                                      "const": "declared"
+                                    }
+                                  }
+                                },
+                                "if": {
+                                  "anyOf": [
+                                    {
+                                      "properties": {
+                                        "from": {
+                                          "const": "unknown"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "properties": {
+                                        "to": {
+                                          "const": "unknown"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "properties": {
+                                        "transport": {
+                                          "enum": [
+                                            "unknown",
+                                            "redirect"
+                                          ]
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                "then": {
+                                  "properties": {
+                                    "state": {
+                                      "const": "partial"
+                                    }
+                                  }
+                                }
+                              }
+                            ],
+                            "properties": {
+                              "from": {
+                                "enum": [
+                                  "browser",
+                                  "ingress",
+                                  "application",
+                                  "database",
+                                  "mesh",
+                                  "cdn",
+                                  "origin",
+                                  "third-party",
+                                  "unknown"
+                                ],
+                                "type": "string"
+                              },
+                              "kind": {
+                                "const": "hop-declaration"
+                              },
+                              "observed": {
+                                "const": false
+                              },
+                              "state": {
+                                "enum": [
+                                  "declared",
+                                  "partial"
+                                ],
+                                "type": "string"
+                              },
+                              "to": {
+                                "enum": [
+                                  "browser",
+                                  "ingress",
+                                  "application",
+                                  "database",
+                                  "mesh",
+                                  "cdn",
+                                  "origin",
+                                  "third-party",
+                                  "unknown"
+                                ],
+                                "type": "string"
+                              },
+                              "transport": {
+                                "enum": [
+                                  "TLS",
+                                  "HTTP",
+                                  "redirect",
+                                  "unknown"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "from",
+                              "to",
+                              "transport",
+                              "state",
+                              "observed"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "chainIndex": {
+                                "maximum": 32,
+                                "minimum": 1,
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "chainValidation": {
+                                "const": "not-observed"
+                              },
+                              "extendedUsage": {
+                                "items": {
+                                  "enum": [
+                                    "server-auth",
+                                    "client-auth",
+                                    "unknown"
+                                  ],
+                                  "type": "string"
+                                },
+                                "maxItems": 3,
+                                "type": "array",
+                                "uniqueItems": true
+                              },
+                              "hostReferenceCount": {
+                                "maximum": 16,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "hostnameValidation": {
+                                "const": "not-observed"
+                              },
+                              "issuerIndex": {
+                                "maximum": 32,
+                                "minimum": 1,
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "kind": {
+                                "const": "certificate-declaration"
+                              },
+                              "publicKeyFamily": {
+                                "enum": [
+                                  "RSA",
+                                  "EC",
+                                  "ECDSA",
+                                  "Ed25519",
+                                  "Ed448",
+                                  "DSA",
+                                  "ML-DSA",
+                                  "SLH-DSA",
+                                  "unknown"
+                                ],
+                                "type": "string"
+                              },
+                              "referencePresent": {
+                                "type": "boolean"
+                              },
+                              "role": {
+                                "enum": [
+                                  "leaf",
+                                  "issuer",
+                                  "intermediate",
+                                  "root",
+                                  "request",
+                                  "unknown"
+                                ],
+                                "type": "string"
+                              },
+                              "signatureFamily": {
+                                "enum": [
+                                  "RSA",
+                                  "EC",
+                                  "ECDSA",
+                                  "Ed25519",
+                                  "Ed448",
+                                  "DSA",
+                                  "ML-DSA",
+                                  "SLH-DSA",
+                                  "unknown"
+                                ],
+                                "type": "string"
+                              },
+                              "usage": {
+                                "items": {
+                                  "enum": [
+                                    "digital-signature",
+                                    "key-encipherment",
+                                    "key-agreement",
+                                    "certificate-sign",
+                                    "crl-sign",
+                                    "unknown"
+                                  ],
+                                  "type": "string"
+                                },
+                                "maxItems": 6,
+                                "type": "array",
+                                "uniqueItems": true
+                              },
+                              "validation": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "callback": {
+                                    "enum": [
+                                      "custom",
+                                      "default",
+                                      "unknown"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "chain": {
+                                    "enum": [
+                                      "required",
+                                      "disabled",
+                                      "unknown"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "clientAuth": {
+                                    "enum": [
+                                      "required",
+                                      "optional",
+                                      "disabled",
+                                      "unknown"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "customTrust": {
+                                    "enum": [
+                                      "configured",
+                                      "default",
+                                      "unknown"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "hostname": {
+                                    "enum": [
+                                      "required",
+                                      "disabled",
+                                      "unknown"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "pins": {
+                                    "enum": [
+                                      "configured",
+                                      "disabled",
+                                      "unknown"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "revocation": {
+                                    "enum": [
+                                      "configured",
+                                      "disabled",
+                                      "unknown"
+                                    ],
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "hostname",
+                                  "chain",
+                                  "customTrust",
+                                  "callback",
+                                  "pins",
+                                  "clientAuth",
+                                  "revocation"
+                                ],
+                                "type": "object"
+                              },
+                              "validity": {
+                                "enum": [
+                                  "declared-window",
+                                  "expired",
+                                  "future",
+                                  "unknown"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "role",
+                              "publicKeyFamily",
+                              "signatureFamily",
+                              "usage",
+                              "extendedUsage",
+                              "chainIndex",
+                              "issuerIndex",
+                              "validity",
+                              "validation",
+                              "referencePresent",
+                              "hostReferenceCount",
+                              "hostnameValidation",
+                              "chainValidation"
+                            ],
+                            "type": "object"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "provider": {
+                    "enum": [
+                      "unknown",
+                      "node-crypto",
+                      "python-cryptography",
+                      "experimental",
+                      "python-stdlib",
+                      "java-jca",
+                      "python-boto3-kms",
+                      "azure-keyvault",
+                      "google-cloud-kms",
+                      "python-ssl",
+                      "node-tls",
+                      "java-jsse",
+                      "python-pyjwt",
+                      "node-jose",
+                      "python-passlib",
+                      "python-bcrypt",
+                      "python-argon2",
+                      "python-requests",
+                      "python-httpx",
+                      "python-pynacl",
+                      "python-pycryptodome",
+                      "webcrypto",
+                      "go-stdlib",
+                      "source-analyzer",
+                      "pqc-provider",
+                      "java-spring",
+                      "python-x509",
+                      "python-django",
+                      "python-flask",
+                      "python-fastapi",
+                      "node-express",
+                      "node-next",
+                      "node-nest"
+                    ]
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "unsupported-provider",
+                          "unknown-algorithm",
+                          "ambiguous-binding",
+                          "unsupported-form",
+                          "limit",
+                          "unverified-text",
+                          "missing-parser",
+                          "partial-source",
+                          "runtime-unverified",
+                          "unresolved-owner",
+                          "unknown-direction",
+                          "unavailable",
+                          "version-unverified",
+                          "conflicting-evidence",
+                          "unknown",
+                          "not-applicable"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "operation",
+                  "family",
+                  "parameter",
+                  "provider",
+                  "evidence",
+                  "reason",
+                  "context",
+                  "detail",
+                  "protocolDetail",
+                  "policy",
+                  "position",
+                  "language"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^c[0-9]{5}$",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "key"
+                  },
+                  "origin": {
+                    "enum": [
+                      "generated",
+                      "provider-managed",
+                      "environment-reference",
+                      "file-reference",
+                      "literal-marker",
+                      "user-supplied",
+                      "derived",
+                      "imported",
+                      "unknown"
+                    ]
+                  },
+                  "position": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "column": {
+                            "maximum": 1000000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "line": {
+                            "maximum": 1000000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "ordinal": {
+                            "maximum": 128,
+                            "minimum": 1,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "ordinal",
+                          "line",
+                          "column"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "role": {
+                    "enum": [
+                      "public",
+                      "private",
+                      "symmetric",
+                      "unknown"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "position",
+                  "role",
+                  "origin"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^c[0-9]{5}$",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "certificate"
+                  },
+                  "position": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "column": {
+                            "maximum": 1000000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "line": {
+                            "maximum": 1000000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "ordinal": {
+                            "maximum": 128,
+                            "minimum": 1,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "ordinal",
+                          "line",
+                          "column"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "publicKeyFamily": {
+                    "enum": [
+                      "3DES",
+                      "AES",
+                      "AES API",
+                      "AES-128",
+                      "AES-192",
+                      "AES-GCM",
+                      "ARIA",
+                      "Anonymous DH",
+                      "Argon2 API",
+                      "Blowfish",
+                      "C# DES",
+                      "C# MD5",
+                      "C# RSA PKCS1",
+                      "C# SHA1",
+                      "CAST5",
+                      "CBC Mode",
+                      "CHACHA20",
+                      "CTR without Auth",
+                      "Camellia",
+                      "ChaCha20 no Poly1305",
+                      "ChaCha20-Poly1305",
+                      "Curve448 ECDH",
+                      "DES",
+                      "DH",
+                      "DH Generic (quantum)",
+                      "DH Small Group",
+                      "DH-Group-Exchange-SHA1",
+                      "DH-Group1-SHA1",
+                      "DH-Group14-SHA1",
+                      "DSA",
+                      "EC",
+                      "EC key generation",
+                      "ECB Mode",
+                      "ECC P-192",
+                      "ECC P-224",
+                      "ECC P-384",
+                      "ECC P-521",
+                      "ECDH",
+                      "ECDH P-224",
+                      "ECDH P-256",
+                      "ECDH P-384",
+                      "ECDH P-521",
+                      "ECDH Weak Curve",
+                      "ECDSA",
+                      "Ed25519",
+                      "Ed448",
+                      "ElGamal",
+                      "FTP (unencrypted)",
+                      "GCM Static IV",
+                      "GOST 28147-89",
+                      "Go crypto/des",
+                      "Go crypto/md5",
+                      "Go crypto/rc4",
+                      "Go crypto/sha1",
+                      "HKDF API",
+                      "HMAC",
+                      "HMAC-MD5",
+                      "HMAC-SHA1",
+                      "HMAC-SHA256",
+                      "HMAC-SHA512",
+                      "HTTP (no TLS)",
+                      "IDEA",
+                      "JWT",
+                      "JWT HS256",
+                      "JWT none algorithm",
+                      "Java Cipher 3DES",
+                      "Java Cipher DES",
+                      "Java Cipher ECB",
+                      "Java Cipher RC4",
+                      "Java SecureRandom weak",
+                      "KDF",
+                      "KMS",
+                      "Kerberos DES",
+                      "Key generation API",
+                      "LDAP (no TLS)",
+                      "MD2",
+                      "MD4",
+                      "MD5",
+                      "MISTY1",
+                      "ML-DSA",
+                      "ML-KEM",
+                      "MQV",
+                      "NTRU (pre-standard)",
+                      "Node crypto DES",
+                      "Node crypto RC4",
+                      "Node crypto md5",
+                      "Node crypto sha1",
+                      "OFB Mode",
+                      "OpenSSL EVP MD5",
+                      "PBKDF2",
+                      "PBKDF2 API",
+                      "PasswordEncoder",
+                      "PyCryptodome Blowfish",
+                      "PyCryptodome DES",
+                      "PyCryptodome RC4",
+                      "PyJWT API",
+                      "PyNaCl Box API",
+                      "PyNaCl SecretBox API",
+                      "Python hashlib md5",
+                      "Python hashlib sha1",
+                      "RC2",
+                      "RC4",
+                      "RC5",
+                      "RC6",
+                      "RIPEMD-128",
+                      "RIPEMD-160",
+                      "RSA",
+                      "RSA NoPadding",
+                      "RSA PKCS#1 v1.5",
+                      "RSA key generation",
+                      "RSA-1024",
+                      "RSA-2048",
+                      "RSA-3072",
+                      "RSA-4096",
+                      "RSA-512",
+                      "RSA-Bleichenbacher",
+                      "Rabin Cryptosystem",
+                      "SEED",
+                      "SHA-0",
+                      "SHA-1",
+                      "SHA-224",
+                      "SHA-256",
+                      "SHA-384",
+                      "SHA-512",
+                      "SHA3-224",
+                      "SHA3-256",
+                      "SLH-DSA",
+                      "SMTP Plain",
+                      "SRP",
+                      "SSLv2",
+                      "SSLv3",
+                      "Schnorr Signature",
+                      "SecureRandom",
+                      "Signature API",
+                      "TLS",
+                      "TLS 1.0",
+                      "TLS 1.1",
+                      "TLS 1.2",
+                      "TLS 3DES Cipher",
+                      "TLS ANON Cipher",
+                      "TLS DES Cipher",
+                      "TLS EXPORT Cipher",
+                      "TLS MD5 MAC",
+                      "TLS NULL Cipher",
+                      "TLS RC4 Cipher",
+                      "TLS Static RSA Key Exchange",
+                      "Telnet",
+                      "Tiger",
+                      "Twofish",
+                      "WEP",
+                      "WPA",
+                      "WPA2 TKIP",
+                      "Weak PRNG",
+                      "Whirlpool",
+                      "X25519",
+                      "X448",
+                      "bcrypt",
+                      "bcrypt API",
+                      "brainpoolP256r1",
+                      "brainpoolP384r1",
+                      "certificate",
+                      "generic",
+                      "hybrid",
+                      "key",
+                      "legacy",
+                      "scrypt API",
+                      "secp256k1",
+                      "ssh-rsa",
+                      "unknown"
+                    ]
+                  },
+                  "role": {
+                    "enum": [
+                      "leaf",
+                      "issuer",
+                      "intermediate",
+                      "root",
+                      "request",
+                      "unknown"
+                    ]
+                  },
+                  "signatureFamily": {
+                    "enum": [
+                      "3DES",
+                      "AES",
+                      "AES API",
+                      "AES-128",
+                      "AES-192",
+                      "AES-GCM",
+                      "ARIA",
+                      "Anonymous DH",
+                      "Argon2 API",
+                      "Blowfish",
+                      "C# DES",
+                      "C# MD5",
+                      "C# RSA PKCS1",
+                      "C# SHA1",
+                      "CAST5",
+                      "CBC Mode",
+                      "CHACHA20",
+                      "CTR without Auth",
+                      "Camellia",
+                      "ChaCha20 no Poly1305",
+                      "ChaCha20-Poly1305",
+                      "Curve448 ECDH",
+                      "DES",
+                      "DH",
+                      "DH Generic (quantum)",
+                      "DH Small Group",
+                      "DH-Group-Exchange-SHA1",
+                      "DH-Group1-SHA1",
+                      "DH-Group14-SHA1",
+                      "DSA",
+                      "EC",
+                      "EC key generation",
+                      "ECB Mode",
+                      "ECC P-192",
+                      "ECC P-224",
+                      "ECC P-384",
+                      "ECC P-521",
+                      "ECDH",
+                      "ECDH P-224",
+                      "ECDH P-256",
+                      "ECDH P-384",
+                      "ECDH P-521",
+                      "ECDH Weak Curve",
+                      "ECDSA",
+                      "Ed25519",
+                      "Ed448",
+                      "ElGamal",
+                      "FTP (unencrypted)",
+                      "GCM Static IV",
+                      "GOST 28147-89",
+                      "Go crypto/des",
+                      "Go crypto/md5",
+                      "Go crypto/rc4",
+                      "Go crypto/sha1",
+                      "HKDF API",
+                      "HMAC",
+                      "HMAC-MD5",
+                      "HMAC-SHA1",
+                      "HMAC-SHA256",
+                      "HMAC-SHA512",
+                      "HTTP (no TLS)",
+                      "IDEA",
+                      "JWT",
+                      "JWT HS256",
+                      "JWT none algorithm",
+                      "Java Cipher 3DES",
+                      "Java Cipher DES",
+                      "Java Cipher ECB",
+                      "Java Cipher RC4",
+                      "Java SecureRandom weak",
+                      "KDF",
+                      "KMS",
+                      "Kerberos DES",
+                      "Key generation API",
+                      "LDAP (no TLS)",
+                      "MD2",
+                      "MD4",
+                      "MD5",
+                      "MISTY1",
+                      "ML-DSA",
+                      "ML-KEM",
+                      "MQV",
+                      "NTRU (pre-standard)",
+                      "Node crypto DES",
+                      "Node crypto RC4",
+                      "Node crypto md5",
+                      "Node crypto sha1",
+                      "OFB Mode",
+                      "OpenSSL EVP MD5",
+                      "PBKDF2",
+                      "PBKDF2 API",
+                      "PasswordEncoder",
+                      "PyCryptodome Blowfish",
+                      "PyCryptodome DES",
+                      "PyCryptodome RC4",
+                      "PyJWT API",
+                      "PyNaCl Box API",
+                      "PyNaCl SecretBox API",
+                      "Python hashlib md5",
+                      "Python hashlib sha1",
+                      "RC2",
+                      "RC4",
+                      "RC5",
+                      "RC6",
+                      "RIPEMD-128",
+                      "RIPEMD-160",
+                      "RSA",
+                      "RSA NoPadding",
+                      "RSA PKCS#1 v1.5",
+                      "RSA key generation",
+                      "RSA-1024",
+                      "RSA-2048",
+                      "RSA-3072",
+                      "RSA-4096",
+                      "RSA-512",
+                      "RSA-Bleichenbacher",
+                      "Rabin Cryptosystem",
+                      "SEED",
+                      "SHA-0",
+                      "SHA-1",
+                      "SHA-224",
+                      "SHA-256",
+                      "SHA-384",
+                      "SHA-512",
+                      "SHA3-224",
+                      "SHA3-256",
+                      "SLH-DSA",
+                      "SMTP Plain",
+                      "SRP",
+                      "SSLv2",
+                      "SSLv3",
+                      "Schnorr Signature",
+                      "SecureRandom",
+                      "Signature API",
+                      "TLS",
+                      "TLS 1.0",
+                      "TLS 1.1",
+                      "TLS 1.2",
+                      "TLS 3DES Cipher",
+                      "TLS ANON Cipher",
+                      "TLS DES Cipher",
+                      "TLS EXPORT Cipher",
+                      "TLS MD5 MAC",
+                      "TLS NULL Cipher",
+                      "TLS RC4 Cipher",
+                      "TLS Static RSA Key Exchange",
+                      "Telnet",
+                      "Tiger",
+                      "Twofish",
+                      "WEP",
+                      "WPA",
+                      "WPA2 TKIP",
+                      "Weak PRNG",
+                      "Whirlpool",
+                      "X25519",
+                      "X448",
+                      "bcrypt",
+                      "bcrypt API",
+                      "brainpoolP256r1",
+                      "brainpoolP384r1",
+                      "certificate",
+                      "generic",
+                      "hybrid",
+                      "key",
+                      "legacy",
+                      "scrypt API",
+                      "secp256k1",
+                      "ssh-rsa",
+                      "unknown"
+                    ]
+                  },
+                  "usage": {
+                    "items": {
+                      "enum": [
+                        "digital-signature",
+                        "key-encipherment",
+                        "key-agreement",
+                        "certificate-sign",
+                        "crl-sign",
+                        "server-auth",
+                        "client-auth",
+                        "unknown"
+                      ]
+                    },
+                    "maxItems": 8,
+                    "type": "array",
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "position",
+                  "role",
+                  "publicKeyFamily",
+                  "signatureFamily",
+                  "usage"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "endpointRole": {
+                    "enum": [
+                      "client",
+                      "server",
+                      "peer",
+                      "unknown"
+                    ]
+                  },
+                  "id": {
+                    "pattern": "^c[0-9]{5}$",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "protocol"
+                  },
+                  "name": {
+                    "enum": [
+                      "TLS",
+                      "HTTPS",
+                      "JWT",
+                      "JOSE",
+                      "SSH",
+                      "unknown"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "name",
+                  "endpointRole"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^c[0-9]{5}$",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "service"
+                  },
+                  "ordinal": {
+                    "anyOf": [
+                      {
+                        "maximum": 128,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "ordinal"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^c[0-9]{5}$",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "configuration"
+                  },
+                  "position": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "column": {
+                            "maximum": 1000000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "line": {
+                            "maximum": 1000000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "ordinal": {
+                            "maximum": 128,
+                            "minimum": 1,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "ordinal",
+                          "line",
+                          "column"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "source": {
+                    "enum": [
+                      "source",
+                      "manifest",
+                      "framework",
+                      "unknown"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "source",
+                  "position"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "pattern": "^c[0-9]{5}$",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "source"
+                  },
+                  "language": {
+                    "enum": [
+                      "python",
+                      "javascript",
+                      "typescript",
+                      "java",
+                      "go",
+                      "config",
+                      "other"
+                    ]
+                  },
+                  "position": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "column": {
+                            "maximum": 1000000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "line": {
+                            "maximum": 1000000,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "ordinal": {
+                            "maximum": 128,
+                            "minimum": 1,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "ordinal",
+                          "line",
+                          "column"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "language",
+                  "position"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "maxItems": 20000,
+          "type": "array"
+        },
+        "coverage": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "language": {
+                "enum": [
+                  "python",
+                  "javascript",
+                  "typescript",
+                  "java",
+                  "go",
+                  "config",
+                  "other"
+                ]
+              },
+              "ordinal": {
+                "maximum": 128,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "unsupported-provider",
+                      "unknown-algorithm",
+                      "ambiguous-binding",
+                      "unsupported-form",
+                      "limit",
+                      "unverified-text",
+                      "missing-parser",
+                      "partial-source",
+                      "runtime-unverified",
+                      "unresolved-owner",
+                      "unknown-direction",
+                      "unavailable",
+                      "version-unverified",
+                      "conflicting-evidence",
+                      "unknown",
+                      "not-applicable"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "enum": [
+                  "parsed",
+                  "partial",
+                  "unavailable",
+                  "unsupported",
+                  "rejected"
+                ]
+              }
+            },
+            "required": [
+              "ordinal",
+              "language",
+              "status",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "maxItems": 128,
+          "type": "array"
+        },
+        "deploymentEvidence": {
+          "const": "not-collected"
+        },
+        "disclosure": {
+          "enum": [
+            "local",
+            "restricted"
+          ]
+        },
+        "humanReview": {
+          "const": "pending"
+        },
+        "kind": {
+          "const": "quantumsafe-advanced-inventory"
+        },
+        "relationships": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "pattern": "^c[0-9]{5}$",
+                "type": "string"
+              },
+              "to": {
+                "pattern": "^c[0-9]{5}$",
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "implements",
+                  "invokes",
+                  "records",
+                  "uses-algorithm",
+                  "references-algorithm",
+                  "uses-provider",
+                  "references-provider",
+                  "uses-library",
+                  "references-library",
+                  "creates",
+                  "produces-handle",
+                  "references-key",
+                  "references-certificate",
+                  "consumes",
+                  "wraps",
+                  "configured-by",
+                  "uses-protocol",
+                  "certificate-for",
+                  "supersedes",
+                  "subject-key",
+                  "issued-by"
+                ]
+              }
+            },
+            "required": [
+              "from",
+              "type",
+              "to"
+            ],
+            "type": "object"
+          },
+          "maxItems": 40000,
+          "type": "array"
+        },
+        "score": {
+          "type": "null"
+        },
+        "sourceIdentity": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "partial"
+          ]
+        },
+        "version": {
+          "const": 1
+        }
+      },
+      "required": [
+        "version",
+        "kind",
+        "disclosure",
+        "sourceIdentity",
+        "status",
+        "coverage",
+        "components",
+        "relationships",
+        "deploymentEvidence",
+        "humanReview",
+        "score"
+      ],
+      "type": "object"
+    },
+    "kind": {
+      "const": "quantumsafe-native-cbom"
+    },
+    "version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "version",
+    "kind",
+    "inventory",
+    "interop"
+  ],
+  "title": "QuantumSafe native CBOM v1",
+  "type": "object"
+}

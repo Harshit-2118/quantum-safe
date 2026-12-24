@@ -157,7 +157,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
   // escape, merging, ambient declarations, overlapping type/value identity,
   // dynamic keys and getters/spreads stay unknown. Never inspect checker
   // constant values or infer runtime properties from a type annotation.
-  type LiteralContainer = {declaration:ts.Declaration; members:Map<string,{text:string;node:ts.Node}>};
+  type LiteralContainer = {declaration:ts.Declaration; members:Map<string,{text:string;node:ts.Node}>; conditional:boolean};
   const literalContainers=new Map<ts.Symbol,LiteralContainer|null>();
   const dynamicScopeFiles=new Set<string>();
   for(const node of nodes){
@@ -199,6 +199,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if(file.isDeclarationFile||!ts.isExternalModule(file)||dynamicScopeFiles.has(file.fileName)||!/\.[cm]?[jt]sx?$/i.test(file.fileName))return;
     let pairs:{name:ts.PropertyName;value:ts.Expression|undefined}[];
     let name:ts.Identifier;
+    let conditional=false;
     if(ts.isEnumDeclaration(declaration)){
       if(!ts.isSourceFile(declaration.parent)||prototypeTouchedFiles.has(file.fileName)||declaration.modifiers?.some(m=>[ts.SyntaxKind.ExportKeyword,ts.SyntaxKind.DefaultKeyword,ts.SyntaxKind.DeclareKeyword].includes(m.kind)))return;
       name=declaration.name;
@@ -231,7 +232,23 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
            !ts.isObjectLiteralExpression(tail)||prototypeTouchedFiles.has(file.fileName))return;
         // Only the trailing literal writes are candidates. Don't infer
         // fields from unknown earlier inputs or a mutated target.
-        if(expr.arguments.slice(1,-1).some(arg=>!ts.isIdentifier(arg)))return;
+        // A preceding closed data-only literal cannot intercept a final own
+        // write. Reject accessors, spreads, computed/prototype keys and
+        // arbitrary expression evaluation; preserve the existing explicit
+        // trailing-write authority boundary.
+        const safeEarlier=(arg:ts.Expression)=>{
+          const obj=unwrap(arg);
+          // Unknown assignment sources may expose a __proto__ setter
+          // or an accessor with side effects. Carry the last literal
+          // only as possible source evidence; never an exact runtime
+          // guarantee, while preserving the historical inventory site.
+          if(ts.isIdentifier(obj)){conditional=true;return true;}
+          return ts.isObjectLiteralExpression(obj)&&obj.properties.length<=64&&obj.properties.every(prop=>
+            ts.isPropertyAssignment(prop)&&(ts.isIdentifier(prop.name)||ts.isStringLiteral(prop.name))&&
+            !["__proto__","prototype","constructor"].includes(prop.name.text)&&
+            ts.isStringLiteralLike(prop.initializer));
+        };
+        if(expr.arguments.slice(1,-1).some(arg=>!safeEarlier(arg)))return;
         fields=tail.properties;
       }else return;
       if(!fields.every(ts.isPropertyAssignment))return;
@@ -266,7 +283,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
          (ts.isPrefixUnaryExpression(parent)||ts.isPostfixUnaryExpression(parent))&&[ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(parent.operator)||
          ts.isDeleteExpression(parent))return;
     }
-    const value={declaration,members};literalContainers.set(binding,value);return value;
+    const value={declaration,members,conditional};literalContainers.set(binding,value);return value;
   };
   const resolveLiteralMember=(node:ts.PropertyAccessExpression|ts.ElementAccessExpression):Value|undefined=>{
     const base=unwrap(node.expression);if(!ts.isIdentifier(base))return;
@@ -274,7 +291,57 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     const key=literalAccessKey(node,node.expression);if(key===undefined)return;
     const container=literalContainer(binding),member=container?.members.get(key);
     if(!container||!member||container.declaration.getSourceFile()!==node.getSourceFile()||container.declaration.getEnd()>=node.getStart())return;
-    return {kind:"literal",text:member.text,evidence:[trace(member.node,"literal"),trace(container.declaration,"binding"),trace(node,"member")]};
+    return {kind:"literal",text:member.text,evidence:[trace(member.node,"literal"),trace(container.declaration,"binding"),trace(node,"member")],conditional:container.conditional};
+  };
+  // Direct destructuring of a fresh, closed literal does not require
+  // interpreting arbitrary object methods or runtime types. Restrict this
+  // separate proof to ordered top-level const bindings and ordinary own
+  // string properties/elements. Array destructuring uses an iterator, so
+  // explicit global/prototype references anywhere in the admitted project
+  // (including escapes and aliases) conservatively disable that lane.
+  const arrayIteratorUncertain=nodes.some(n=>
+    ts.isIdentifier(n)&&["Array","Symbol","Reflect","Object","globalThis","window","self"].includes(n.text)&&
+      !symbol(n)?.declarations?.length||
+    ts.isPropertyAccessExpression(n)&&["prototype","__proto__"].includes(n.name.text)||
+    ts.isElementAccessExpression(n)&&n.argumentExpression&&ts.isStringLiteralLike(unwrap(n.argumentExpression))&&
+      ["prototype","__proto__","iterator"].includes((unwrap(n.argumentExpression) as ts.StringLiteralLike).text));
+  const resolveClosedDestructure=(part:ts.BindingElement):Value|undefined=>{
+    if(part.initializer||part.dotDotDotToken||!ts.isIdentifier(part.name))return;
+    const pattern=part.parent;
+    if(!ts.isArrayBindingPattern(pattern)&&!ts.isObjectBindingPattern(pattern))return;
+    const decl=pattern.parent;
+    if(!ts.isVariableDeclaration(decl)||!decl.initializer||!ts.isVariableDeclarationList(decl.parent)||
+       !(decl.parent.flags&ts.NodeFlags.Const)||!ts.isVariableStatement(decl.parent.parent)||
+       !ts.isSourceFile(decl.parent.parent.parent)||decl.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)||
+       dynamicScopeFiles.has(decl.getSourceFile().fileName))return;
+    const init=unwrap(decl.initializer);
+    let selected:ts.StringLiteralLike|undefined;
+    if(ts.isArrayBindingPattern(pattern)){
+      if(arrayIteratorUncertain||dynamicScopeFiles.size>0||!ts.isArrayLiteralExpression(init)||
+         init.elements.length>64||pattern.elements.length>64||!init.elements.every(ts.isStringLiteralLike)||
+         !pattern.elements.every(el=>ts.isOmittedExpression(el)||ts.isBindingElement(el)&&!el.initializer&&!el.dotDotDotToken&&ts.isIdentifier(el.name)))return;
+      const index=pattern.elements.indexOf(part),value=init.elements[index];
+      if(index<0||!value||!ts.isStringLiteralLike(value))return;
+      selected=value;
+    }else{
+      if(!ts.isObjectLiteralExpression(init)||init.properties.length>64||pattern.elements.length>64)return;
+      const fields=new Map<string,ts.StringLiteralLike>();
+      for(const prop of init.properties){
+        if(!ts.isPropertyAssignment(prop)||!ts.isIdentifier(prop.name)&&!ts.isStringLiteral(prop.name)||
+           ["__proto__","prototype","constructor"].includes(prop.name.text)||fields.has(prop.name.text)||
+           !ts.isStringLiteralLike(prop.initializer))return;
+        fields.set(prop.name.text,prop.initializer);
+      }
+      const keys=new Set<string>();
+      for(const el of pattern.elements){
+        const name=el.propertyName||el.name;
+        if(el.initializer||el.dotDotDotToken||!ts.isIdentifier(el.name)||
+           !ts.isIdentifier(name)&&!ts.isStringLiteral(name)||keys.has(name.text)||!fields.has(name.text))return;
+        keys.add(name.text);
+        if(el===part)selected=fields.get(name.text);
+      }
+    }
+    return selected&&selected.text.length<=256?{kind:"literal",text:selected.text,evidence:[trace(selected,"literal"),trace(part,"binding")]}:undefined;
   };
   // KDF-only object resolution: never model arbitrary mutable JavaScript objects.
   const kdfCanonical=(binding:ts.Symbol|undefined):ts.Symbol|undefined=>{
@@ -703,6 +770,21 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         return n===undefined?undefined:integer(n,[a,b]);
       }
     }
+    // Cooked, untagged template strings are equivalent to string
+    // concatenation only when every substitution is proven a string value.
+    // No implicit object/number coercion, tagged template or execution.
+    if (ts.isTemplateExpression(node)) {
+      let text=node.head.text;
+      const parts:Value[]=[];
+      if(node.templateSpans.length>16||text.length>256)return;
+      for(const span of node.templateSpans){
+        const part=resolve(span.expression,depth+1,frame);
+        if(part?.kind!=="literal"||text.length+part.text.length+span.literal.text.length>256)return;
+        parts.push(part);text+=part.text+span.literal.text;
+      }
+      return {kind:"literal",text,evidence:[...parts.flatMap(part=>part.evidence),trace(node,"template-concatenation")].slice(-12),
+        chains:parts.flatMap(part=>part.chains||[]),conditional:parts.some(part=>part.conditional)};
+    }
     if (ts.isStringLiteralLike(node)) return node.text.length <= 256
       ? { kind: "literal", text: node.text, evidence: [trace(node, "literal")] } : undefined;
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "require" &&
@@ -773,7 +855,8 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         resolvingInitializers.add(declaration);
         try{value=resolve(declaration.initializer,depth+1,frame);}finally{resolvingInitializers.delete(declaration);}
       }
-      if (ts.isBindingElement(declaration) && !declaration.initializer && !declaration.dotDotDotToken &&
+      if(ts.isBindingElement(declaration))value=resolveClosedDestructure(declaration);
+      if (!value && ts.isBindingElement(declaration) && !declaration.initializer && !declaration.dotDotDotToken &&
         ts.isObjectBindingPattern(declaration.parent) && ts.isVariableDeclaration(declaration.parent.parent)) {
         const variable = declaration.parent.parent;
         const base = variable.initializer && resolve(variable.initializer, depth + 1, frame);

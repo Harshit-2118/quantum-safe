@@ -1,0 +1,195 @@
+// Source-first inert cases: native parser only, no target or provider execution.
+import {fileURLToPath,pathToFileURL} from 'node:url';import {resolve,join} from 'node:path';import {readFileSync} from 'node:fs';import {createRequire} from 'node:module';import {deepStrictEqual} from 'node:assert';import {spawnSync} from 'node:child_process';
+const root=resolve(process.env.XXL_CLASSICAL_ROOT??fileURLToPath(new URL('../',import.meta.url)));
+const req=createRequire(pathToFileURL(join(root,'package.json')));const Ajv=req('ajv');
+const lib=n=>import(pathToFileURL(join(root,'src/lib',n)).href);
+globalThis.__dirname=join(root,'src/lib');
+const {scanText}=await lib('scanner.ts'),{annotateJavaScriptProject}=await lib('javascript-project.ts'),{annotatePythonProject}=await lib('python-source-context.ts');
+let project,jose,validate,detailFamilyOk;try{({projectAdvancedClassical:project,detailFamilyOk}=await lib('advanced-classical.ts'));({analyzeJoseDeclarations:jose}=await lib('advanced-jose.mjs'));validate=new Ajv().compile(JSON.parse(readFileSync(join(root,'schemas/advanced-classical-detail-v1.schema.json'),'utf8')));}catch(e){if(e.code!=='ERR_MODULE_NOT_FOUND'&&e.code!=='ENOENT')throw e;}
+const python=process.argv[2]??'python3',cases=[];
+const A='import {createCipheriv as enc,createDecipheriv as dec,randomBytes as draw} from "node:crypto";';
+const K='import * as c from "node:crypto";';
+const J='import jwt\n';
+const B='import bcrypt\n';
+const L='from argon2 import low_level as a\n';
+const add=(id,lang,source,kind,selector,expected,path)=>cases.push({id,lang,source,kind,selector,expected,path});
+const js=(...args)=>add(args[0],'js',args[1],args[2],args[3],args[4],args[5]);
+const py=(...args)=>add(args[0],'py',args[1],args[2],args[3],args[4],args[5]);
+const jo=(...args)=>add(args[0],'jose',args[1],'jose',args[2],args[3],args[4]);
+const first=(field,role)=>rows=>rows.find(x=>!role||x.role===role)?.[field]??null;
+const pval=field=>rows=>rows[0]?.parameters?.[field]??null;
+const length=rows=>rows.length;
+const includes=(field,value)=>rows=>rows.some(x=>x[field]===value);
+const all=rows=>rows.map(x=>x.role).sort();
+const config=field=>first(field,'configuration');
+const label=(x)=>rows=>rows.some(r=>r.family===x);
+js('33-01',A+'enc("aes-192-gcm",Buffer.alloc(24),draw(12));','aes',config('mode'),'GCM');
+py('33-02','from cryptography.hazmat.primitives.ciphers.aead import AESCCM\nc=AESCCM(key)\nc.encrypt(nonce,data,aad)\n','aes',length,0);
+js('33-03',A+'enc("aes-256-cbc",Buffer.alloc(32),iv);','aes',config('mode'),'CBC');
+js('33-04',A+'enc("aes-128-ctr",Buffer.alloc(16),Buffer.alloc(16));','aes',config('mode'),'CTR');
+py('33-05','from cryptography.hazmat.primitives.keywrap import aes_key_wrap\naes_key_wrap(kek,key)\n','aes',length,0);
+js('33-06',A+'enc("chacha20-poly1305",key,nonce);','symmetric',first('family'),'ChaCha20-Poly1305');
+py('33-07','from Crypto.Cipher import AES\nAES.new(key)\n','aes',rows=>rows.every(x=>!["CBC","CTR","GCM"].includes(x.mode)),true);
+js('33-08',A+'enc("aes-128-custommode",key,iv);','aes',rows=>rows.every(x=>["unknown","unsupported"].includes(x.mode)),true);
+js('33-09',A+'function wrap(name){return enc(name,key,iv)}wrap("aes-128-gcm");','aes',includes('mode','GCM'),true);
+js('33-10',A+'enc("aes-256-gcm",Buffer.alloc(16),draw(12));','aes',rows=>{const r=rows.find(x=>x.role==='configuration');return [r?.configuredKeyBits,r?.keyBytes]},[256,16]);
+js('33-11',A+'enc("aes-128-gcm",key,draw(12));','aes',config('nonceSource'),'random');
+js('33-12',A+'enc("aes-128-cbc",key,Buffer.alloc(16));','aes',config('ivSource'),'literal');
+js('33-13',A+'enc("aes-128-gcm",key,nonce,{authTagLength:12});','aes',config('tagBytes'),12);
+js('33-14',A+'const ctx=enc("aes-128-gcm",key,nonce);ctx.setAAD(aad);','aes',first('aadSupplied','aad'),true);
+js('33-15',A+'function f(name=runtime){return enc(name,key,nonce)}f();','aes',rows=>rows.every(x=>!["CBC","CTR","GCM"].includes(x.mode)),true);
+js('33-16',A+'function f(name){return enc(name,key,iv)}f("aes-128-cbc");f("aes-128-ctr");','aes',rows=>[...new Set(rows.map(x=>x.mode))].sort(),['CBC','CTR']);
+js('33-17',A+'enc("aes-128-gcm",unknownKey,unknownNonce);','aes',rows=>{const x=rows.find(r=>r.role==='configuration');return x&&x.keyBytes===undefined&&x.nonceBytes===undefined},true);
+py('33-18','from Crypto.Cipher import AES\na=AES.new(b"PRIVATE_CANARY01",AES.MODE_GCM,nonce=b"PRIVATE_NONCE")\n','aes',rows=>rows.length>0&&!JSON.stringify(rows).includes('PRIVATE_'),true);
+js('33-19',A+'enc("aes-128-gcm",key,nonce);dec("aes-128-gcm",key,nonce);','aes',rows=>rows.map(x=>x.direction).sort(),['decrypt','encrypt']);
+js('33-20',A+'const ctx=dec("aes-128-gcm",key,nonce);ctx.setAuthTag(tag);ctx.update(data);ctx.final();','aes',first('authentication','finalize'),'verify-attempt');
+js('33-21',A+'const ctx=dec("aes-192-gcm",key,nonce);ctx.setAuthTag(tag);','aes',first('tagArgument','tag-supply'),'supplied');
+py('33-22','from Crypto.Cipher import AES\nc=AES.new(key,AES.MODE_GCM,nonce=nonce)\nout=c.decrypt(data)\nconsume(out)\nc.verify(tag)\n','aes',first('authenticationOrder','decrypt'),'before-check');
+js('33-23',A+'const ctx=dec("aes-128-gcm",key,nonce);if(flag)ctx.setAuthTag(tag);ctx.final();','aes',first('authentication','finalize'),'unknown');
+js('33-24',A+'const key=Buffer.alloc(16),n=draw(12);enc("aes-128-gcm",key,n);enc("aes-128-gcm",key,n);','aes',rows=>rows.some(x=>x.reasons?.includes('possible-reuse')),true);
+js('33-25',A+'const a=enc("aes-128-gcm",key,draw(12));const b=dec("aes-128-gcm",key,draw(12));a.getAuthTag();b.final();','aes',first('authentication','finalize'),'unknown');
+py('33-26','from cryptography.hazmat.primitives.ciphers.aead import AESGCM\na=AESGCM(key)\nbuf=runtime()\na.decrypt_into(nonce,data,aad,buf)\n','aes',rows=>rows.filter(x=>x.role==='decrypt').every(x=>x.authentication!=='same-context-verify-observed'&&x.authenticationOrder===undefined),true);
+js('33-27',A+'const ctx=enc("aes-128-gcm",key,nonce);ctx.update(a);ctx.update(b);ctx.final();','aes',rows=>rows.filter(x=>x.role==='update').length,2);
+js('34-01',K+'c.pbkdf2Sync(p,s,12345,32,"sha256");','kdf',first('family'),'PBKDF2 API');
+py('34-02','import hashlib\nhashlib.scrypt(p,salt=s,n=4096,r=8,p=2,dklen=32)\n','kdf',first('family'),'scrypt API');
+js('34-03',K+'c.hkdfSync("sha384",key,s,info,24);','kdf',first('family'),'HKDF API');
+py('34-04',B+'bcrypt.hashpw(p,bcrypt.gensalt(12))\n','password',rows=>rows.some(r=>r.family==='bcrypt API'&&r.purpose==='hashing'),true);
+py('34-05',L+'a.hash_secret(secret,salt,3,65536,2,32,a.Type.ID)\n','password',pval('variant'),'Argon2id');
+py('34-06',L+'a.hash_secret(secret,salt,2,32768,1,24,a.Type.I)\n','password',pval('variant'),'Argon2i');
+py('34-07',B+'make=bcrypt.hashpw\nmake(secret,bcrypt.gensalt(10))\n','password',includes('purpose','hashing'),true);
+js('34-08',K+'c.scryptSync(p,s,32);','kdf',rows=>rows[0]?.unknownParameters.includes('N')&&rows[0]?.unknownParameters.includes('r'),true);
+js('34-09','function derive(p,s){return custom(p,s)}derive(p,s);','kdf',length,0);
+py('34-10','import hashlib\nhashlib.pbkdf2_hmac("sha512",p,s,220001,48)\n','kdf',pval('iterations'),220001);
+py('34-11',B+'bcrypt.gensalt(rounds=13)\n','password',pval('rounds'),13);
+py('34-12',L+'a.hash_secret(secret,salt,2,19456,1,32,a.Type.ID)\n','password',pval('memoryKiB'),19456);
+py('34-13',L+'a.hash_secret_raw(secret,salt,2,32768,3,32,a.Type.ID)\n','password',pval('parallelism'),3);
+js('34-14',K+'c.pbkdf2Sync(p,"PRIVATE_SALT",20001,32,"sha256");','kdf',pval('saltLiteral'),true);
+js('34-15',K+'c.hkdfSync("sha512",k,s,i,64);','kdf',pval('outputBytes'),64);
+py('34-16','import hashlib\nhashlib.pbkdf2_hmac("sha384",p,s,10001,40)\n','kdf',pval('digest'),'sha384');
+py('34-17',B+'bcrypt.gensalt(rounds=11,prefix=b"2b")\n','password',rows=>rows.every(x=>!Object.hasOwn(x.parameters,'version')),true);
+js('34-18',K+'c.scryptSync(p,s,32,{N:3000,r:0,p:1});','kdf',rows=>[rows[0]?.parameters.N,rows[0]?.parameters.r],[3000,0]);
+py('34-19',B+'stored=bcrypt.hashpw(p,salt)\n','password',first('passwordStorage'),'unknown');
+py('34-20',B+'bcrypt.checkpw(pw,stored)\n','password',first('purpose'),'verification');
+js('34-21',K+'const sessionKey=c.pbkdf2Sync(shared,s,8000,32,"sha256");','kdf',first('passwordStorage'),'unknown');
+js('34-22',K+'c.hkdfSync("sha256",master,s,scope,16);','kdf',first('purpose'),'key-expansion');
+py('34-23','from argon2 import PasswordHasher\np=PasswordHasher()\np.check_needs_rehash(saved)\n','password',first('purpose'),'rehash-policy');
+py('34-24','import secrets\nreset=secrets.token_urlsafe(32)\n','kdf',length,0);
+py('34-25','import hashlib\ndef test_hash():\n    hashlib.pbkdf2_hmac("sha256",p,s,2,16)\n','kdf',pval('iterations'),2,'test_fixture.py');
+js('34-26',K+'c.scryptSync(p,s,32,{N:1024,...runtime});','kdf',rows=>rows[0]?.unknownParameters.includes('N'),true);
+py('34-27','import hashlib\nvalue=hashlib.pbkdf2_hmac("sha256",secret,salt,1002,16)\nconsume(value)\n','kdf',first('passwordStorage'),'unknown');
+js('35-01',K+'c.createHash("sha1");','digest',first('family'),'SHA-1');
+py('35-02','import hashlib\nhashlib.sha224(data)\n','digest',first('family'),'SHA-224');
+js('35-03',K+'c.createHash("sha256");','digest',first('family'),'SHA-256');
+py('35-04','import hashlib\nhashlib.new("sha384",data)\n','digest',first('family'),'SHA-384');
+js('35-05',K+'c.createHash("sha512");','digest',first('family'),'SHA-512');
+py('35-06','import hashlib\nhashlib.sha3_224(data)\n','digest',first('family'),'SHA3-224');
+py('35-07','import hashlib\nhashlib.shake_128(data)\n','digest',length,0);
+py('35-08','import hashlib\nhashlib.blake2b(data)\n','digest',length,0);
+py('35-09','from cryptography.hazmat.primitives import hashes\nvalue=hashes.SHA256()\n','digest',length,0);
+js('35-10',K+'const checksum=c.createHash("sha256").update(data).digest("hex");','digest',first('purpose'),'digest-consumer-unknown');
+py('35-11','import hashlib\ncache_key=hashlib.sha256(key).hexdigest()\n','digest',first('purpose'),'digest-consumer-unknown');
+js('35-12',K+'const address=c.createHash("sha384").update(content).digest("hex");','digest',first('purpose'),'digest-consumer-unknown');
+js('35-13',K+'c.createHmac("sha256",key).update(data);','digest',rows=>[rows[0]?.family,rows[0]?.role],['HMAC-SHA256','mac']);
+js('35-14',K+'const d=c.createHash("sha512").digest();sendForSigning(d);','digest',first('purpose'),'digest-consumer-unknown');
+py('35-15','import hashlib\nencoded=hashlib.sha256(password).digest()\n','digest',first('purpose'),'digest-consumer-unknown');
+py('35-16','from cryptography.hazmat.primitives import hashes\ncert.fingerprint(hashes.SHA256())\n','digest',length,0);
+js('35-17',K+'const manifest={hash:c.createHash("sha256").update(blob).digest("hex")};','digest',first('purpose'),'digest-consumer-unknown');
+py('35-18','import hashlib\nhashlib.sha512(payload)\n','digest',first('purpose'),'digest-consumer-unknown');
+// Exact approved development sources, each distinct historical operation.
+const real=(folder)=>readFileSync(join(root,'tests/real-sources',folder,folder+'.js'),'utf8');
+js('35-19',real('cookie-signature'),'digest',rows=>rows.some(r=>r.family==='HMAC-SHA256'&&r.role==='mac'),true,'cookie-signature.js');
+js('35-20',real('oauth-sign'),'digest',rows=>rows.some(r=>r.family==='HMAC-SHA1'&&r.role==='mac'),true,'oauth-sign.js');
+js('35-21',real('oauth-sign'),'digest',rows=>rows.some(r=>r.family==='HMAC-SHA256'&&r.role==='mac'),true,'oauth-sign.js');
+const W='import {webcrypto as w} from "node:crypto";';
+js('35-22',W+'const k=await w.subtle.generateKey({name:"HMAC",hash:"SHA-384"},false,["sign"]);','digest',rows=>rows.every(r=>r.role!=='signing'),true,'sample.mjs');
+js('35-23',W+'const k=await w.subtle.generateKey({name:"HMAC",hash:"SHA-512"},false,["sign","verify"]);await w.subtle.verify("HMAC",k,signature,data);','digest',includes('role','mac-verification'),true,'sample.mjs');
+js('35-24',W+'const k=await w.subtle.generateKey({name:"HMAC",hash:"SHA-256"},false,["sign"]);await w.subtle.sign("HMAC",k,data);','digest',includes('role','mac-signing'),true,'sample.mjs');
+js('35-25',K+'c.createHash("sha1").digest();','digest',rows=>rows.every(r=>r.role==='digest'&&!r.family.startsWith('HMAC')),true);
+js('35-26',K+'c.createHmac("sha-512",key);','digest',first('family'),'HMAC-SHA512');
+js('35-27',W+'await w.subtle.sign("HMAC",unknownKey,data);','digest',rows=>rows.every(r=>r.role!=='mac-signing'),true,'sample.mjs');
+py('36-01',J+'jwt.encode(payload,key,algorithm="RS384")\n','jwt',first('algorithms'),['RS384']);
+py('36-02',J+'jwt.decode(token,key,algorithms=["RS256","PS256"])\n','jwt',first('algorithms'),['PS256','RS256']);
+py('36-03',J+'jwt.decode(token,key,options={"verify_signature":False})\n','jwt',first('verifySignature'),'disabled');
+py('36-04',J+'jwt.decode(t,k,issuer="PRIVATE_ISSUER",algorithms=["RS256"])\n','jwt',rows=>rows[0]?.claimArguments?.issuer,'supplied');
+py('36-05',J+'jwt.decode(t,k,audience=None,algorithms=["RS256"])\n','jwt',rows=>rows[0]?.claimArguments?.audience,'null');
+py('36-06',J+'jwt.decode(t,k,options={"verify_exp":True})\n','jwt',rows=>rows[0]?.claimChecks?.exp,'enabled');
+py('36-07',J+'jwt.decode(t,k,options={"verify_nbf":False})\n','jwt',rows=>rows[0]?.claimChecks?.nbf,'disabled');
+py('36-08',J+'jwt.decode(t,k,options={"require":["iss","exp","PRIVATE_CLAIM"]})\n','jwt',rows=>[rows[0]?.requiredClaimsStatus,rows[0]?.requiredClaims],['unknown',['exp','iss']]);
+py('36-09',J+'jwt.decode(t,k,leeway=5)\n','jwt',rows=>rows.every(r=>!Object.hasOwn(r,'clockToleranceSeconds')),true);
+jo('36-10','import {CompactSign as Sign} from "jose";await new Sign(payload).setProtectedHeader({alg:"ES256"}).sign(key);',first('role'),'jws-signing');
+jo('36-11','import {compactVerify as verify} from "jose";await verify(token,key,{algorithms:["RS256"]});',first('role'),'jws-verification');
+jo('36-12','import {CompactEncrypt as Encrypt} from "jose";await new Encrypt(payload).setProtectedHeader({alg:"dir",enc:"A128GCM"}).encrypt(key);',first('role'),'jwe-encryption');
+jo('36-13','import {compactDecrypt as decrypt} from "jose";await decrypt(token,key,{keyManagementAlgorithms:["RSA-OAEP-256"]});',first('role'),'jwe-decryption');
+jo('36-14','import {CompactEncrypt as E} from "jose";await new E(payload).setProtectedHeader({alg:"ECDH-ES",enc:"A256GCM"}).encrypt(key);',first('algorithms'),['ECDH-ES']);
+jo('36-15','import {compactDecrypt} from "jose";await compactDecrypt(t,k,{contentEncryptionAlgorithms:["A128GCM","A256GCM"]});',first('contentEncryptionAlgorithms'),['A128GCM','A256GCM']);
+jo('36-16','import {importJWK} from "jose";await importJWK(jwk,"PS384");',first('role'),'jwk-import');
+jo('36-17','import {createRemoteJWKSet} from "jose";const resolver=createRemoteJWKSet(new URL("https://private.invalid/jwks"));',first('resolver'),'remote-declaration');
+jo('36-18','import {SignJWT} from "jose";await new SignJWT(payload).setProtectedHeader({alg:"RS256",kid:"PRIVATE_KID"}).sign(k);',rows=>rows[0]?.keyIdState==='present'&&!JSON.stringify(rows).includes('PRIVATE_KID'),true);
+py('36-19',J+'jwt.encode(p,k,algorithm="HS384")\njwt.decode(t,k,algorithms=["HS384"])\n','jwt',all,['token-decoding','token-encoding']);
+py('36-20',J+'jwt.encode(p,k,algorithm="RS256",headers={"alg":runtime})\n','jwt',first('algorithmSelection'),'unknown');
+py('36-21',J+'options={"verify_signature":False,**unknown,"verify_signature":True}\njwt.decode(t,k,options=options)\n','jwt',first('verifySignature'),'enabled');
+py('36-22',J+'jwt.encode(p,k)\n','jwt',first('algorithmSelection'),'omitted');
+jo('36-23','import {createRemoteJWKSet} from "jose";const r=createRemoteJWKSet(privateURL,{cacheMaxAge:12000});',first('cacheMaxAgeMs'),12000);
+jo('36-24','import {jwtVerify} from "jose";function middleware(req){return jwtVerify(req.token,k,{algorithms:["RS256"]})}',first('role'),'jwt-verification');
+py('36-25',J+'def test_decode():\n    jwt.decode(t,k,options={"verify_signature":False})\n','jwt',first('verifySignature'),'disabled','test_jwt.py');
+jo('36-26','import {jwtVerify as verify} from "jose";const alias=verify;alias(t,k);',first('role'),'jwt-verification');
+py('36-27',J+'jwt.decode(t,k,options=runtime)\n','jwt',first('verifySignature'),'unknown');
+// Deceptive controls independent of credited IDs.
+js('XXL-CLASSICAL-SHADOW','function f(crypto){crypto.createHash("sha256")}', 'digest',length,0);
+js('XXL-CLASSICAL-HMAC-AUTHORITY',W+'await w.subtle.verify("HMAC",key,tag,data);','digest',length,0,'x.mjs');
+py('XXL-CLASSICAL-PASSWORD-SHADOW','def f(bcrypt):\n    bcrypt.hashpw(a,b)\n','password',length,0);
+py('XXL-CLASSICAL-JWT-SHADOW','def f(jwt):\n    jwt.decode(t,k,algorithms=["RS256"])\n','jwt',length,0);
+jo('XXL-JOSE-LOCAL','const SignJWT=fake;new SignJWT(p).setProtectedHeader({alg:"RS256"}).sign(k);',length,0);
+jo('XXL-JOSE-TYPE','import type {jwtVerify} from "jose";jwtVerify(t,k);',length,0,'x.ts');
+jo('XXL-JOSE-MOCK','import {jwtVerify} from "jose";jest.mock("jose");jwtVerify(t,k);',length,0);
+jo('XXL-JOSE-UNKNOWN-HEADER','import {SignJWT} from "jose";new SignJWT(p).setProtectedHeader({...unknown}).sign(k);',first('algorithmState'),'unknown');
+jo('XXL-JOSE-OPAQUE-SCHEME','import {CompactEncrypt} from "jose";new CompactEncrypt(p).setProtectedHeader({alg:"PRIVATE_CANARY",enc:"other"}).encrypt(k);',rows=>[rows[0]?.algorithmState,rows[0]?.contentEncryptionState],['unknown','unknown']);
+jo('XXL-JOSE-CLOCK','import {jwtVerify} from "jose";jwtVerify(t,k,{clockTolerance:10,issuer:"PRIVATE_ISSUER"});',rows=>[rows[0]?.clockToleranceSeconds,rows[0]?.issuerState],[10,'present']);
+js('XXL-CLASSICAL-REUSE-EXECUTION-HINT',A+'const key=Buffer.alloc(16),n=draw(12);const a=enc("aes-128-gcm",key,n);const b=enc("aes-128-gcm",key,n);a.update(data);b.update(data);','aes',rows=>rows.some(x=>x.reasons?.includes('possible-reuse')),true);
+js('XXL-CLASSICAL-REUSE-DISTINCT',A+'const key=Buffer.alloc(16);const a=enc("aes-128-gcm",key,draw(12));const b=enc("aes-128-gcm",key,draw(12));a.update(data);b.update(data);','aes',rows=>rows.every(x=>!x.reasons?.includes('possible-reuse')),true);
+js('XXL-CLASSICAL-HMAC-GENERATION',W+'const k=await w.subtle.generateKey({name:"HMAC",hash:"SHA-512"},false,["sign"]);','digest',rows=>rows.some(x=>x.role==='mac-key-generation'&&x.family==='HMAC-SHA512'),true,'hmac.mjs');
+py('XXL-CLASSICAL-JWT-PRIVATE-INPUT',J+'jwt.decode(t,k,algorithms=["RS256"],audience="PRIVATE_AUD",options={"require":["PRIVATE_CLAIM","exp"]})\n','jwt',rows=>rows.length===1&&rows[0].requiredClaimsStatus==='unknown'&&rows[0].claimArguments.audience==='supplied'&&!JSON.stringify(rows).includes('PRIVATE_'),true);
+jo('XXL-JOSE-ALIAS-POSITIVE','import {jwtVerify as check} from "jose";const alias=check;alias(token,key,{algorithms:["PS256"]});',first('role'),'jwt-verification');
+jo('XXL-JOSE-ALIAS-REBOUND','import {jwtVerify as check} from "jose";let alias=check;alias=mock;alias(token,key);',length,0);
+jo('XXL-JOSE-ALIAS-SHADOW','import {jwtVerify as check} from "jose";const alias=check;function f(alias){alias(token,key)}',length,0);
+const pythonCases=cases.filter(c=>c.lang==='py');
+const pInputs=pythonCases.map((c,i)=>({path:c.path?i+'_'+c.path:'unit_'+i+'.py',source:c.source,findings:scanText(c.source,c.path?i+'_'+c.path:'unit_'+i+'.py')}));
+const pythonResult=await annotatePythonProject(pInputs,python,false,false);
+const pyBy=new Map(pythonResult.files.map(x=>[x.path,x]));const rows=[];const details=[],semantic=[];
+for(const c of cases){
+ let actual=null,state='pass',rawCount=0,detail=[];
+ try{
+  if(c.lang==='jose'){
+   if(!jose){state='skip';actual='jose-adapter-unavailable';rows.push({id:c.id,state,expected:c.expected,actual});continue;}
+   const r=jose([{ordinal:1,path:c.path??'fixture.ts',source:c.source}]);
+   if(r.status==='rejected')throw Error('unexpected rejection');
+   const facts=r.rows.flatMap(f=>f.facts);rawCount=facts.length;detail=facts.map(f=>f.detail);for(const f of facts)semantic.push([f.family,f.operation,f.detail]);
+  }else{
+   let parsed;
+   if(c.lang==='py')parsed=pyBy.get(pInputs[pythonCases.indexOf(c)].path);
+   else{const path=c.path??'fixture.js';parsed=annotateJavaScriptProject([{path,source:c.source,findings:scanText(c.source,path)}]).files[0];}
+   if(!parsed||parsed.status!=='parsed')throw Error('native-parser-unavailable');
+   const raw=parsed.findings.filter(f=>f.dataFlow);rawCount=raw.length;
+   if(!project){rows.push({id:c.id,state:'skip',expected:c.expected,actual:{nativeBoundRows:rawCount,detail:'unavailable'},rawCount});continue;}
+   detail=raw.flatMap(f=>{const p=project(f);if(p&&p.detail.kind===c.kind){semantic.push([p.family??f.dataFlow.algorithm,p.operation??f.dataFlow.operation,p.detail]);return [p.detail];}return [];});
+  }
+  if(!detail.every(d=>validate(d))||JSON.stringify(detail).includes('PRIVATE_')||JSON.stringify(detail).includes('private.invalid'))throw Error('schema-or-privacy');
+  actual=c.selector(detail);deepStrictEqual(actual,c.expected);
+ }catch(e){state='fail';if(actual===null)actual={error:e.name};}
+ rows.push({id:c.id,state,expected:c.expected,actual,rawCount});for(const d of detail)details.push(d);
+}
+if(project){
+ // Confirm stdlib validator agrees with actual Ajv on positive and forged shapes.
+ const bad=[{kind:'digest',role:'mac',secret:'PRIVATE_CANARY'}, {kind:'aes',keyBytes:999999}, {kind:'jose',role:'jwk-import',kid:'PRIVATE_KID'}];
+ const outcomes=[...details,...bad].map(d=>validate(d));
+ const r=spawnSync(python,['-I','-B','-c','import json,runpy,sys; m=runpy.run_path(sys.argv[1]);print(json.dumps([m["valid_detail"](v) for v in json.load(sys.stdin)]))',join(root,'scripts/xxl/classical_detail.py')],{input:JSON.stringify([...details,...bad]),encoding:'utf8',timeout:30000});
+ const valid=r.status===0&&JSON.stringify(JSON.parse(r.stdout))===JSON.stringify(outcomes)&&outcomes.slice(-bad.length).every(v=>!v);
+ rows.push({id:'XXL-CLASSICAL-SCHEMA-PARITY',state:valid?'pass':'fail',expected:true,actual:valid});
+ const sem=spawnSync(python,['-I','-B','-c','import json,runpy,sys;m=runpy.run_path(sys.argv[1]); print(json.dumps([m["detail_family_ok"](*v) for v in json.load(sys.stdin)]))',join(root,'scripts/xxl/classical_detail.py')],{input:JSON.stringify(semantic),encoding:'utf8',timeout:30000});
+ const ts=semantic.map(([f,o,v])=>validate(v)&&detailFamilyOk(f,o,v));
+ const py=sem.status===0?JSON.parse(sem.stdout):[];
+ const same=ts.length===py.length&&ts.every((v,i)=>v===true&&py[i]===true);
+ rows.push({id:'XXL-CLASSICAL-ACTUAL-SEMANTIC-PARITY',state:same?'pass':'fail',expected:true,actual:same?true:{count:ts.length,tsRejects:ts.filter(v=>!v).length,pyRejects:py.filter(v=>!v).length}});
+
+}
+const counts=Object.fromEntries(['pass','fail','skip'].map(s=>[s,rows.filter(r=>r.state===s).length]));console.log(JSON.stringify({version:1,counts,rows}));process.exitCode=counts.fail?1:counts.skip?2:0;
