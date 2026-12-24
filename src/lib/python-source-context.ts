@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { AES_API_RULE, SHA384_API_RULE, HMAC_SHA256_API_RULE, DETECTION_RULES, type Finding } from "./crypto-rules";
+import { AES_API_RULE, SHA384_API_RULE, HMAC_SHA256_API_RULE, HMAC_SHA512_API_RULE, DETECTION_RULES, type Finding } from "./crypto-rules";
 import {analyzeKdf,type KdfInput} from "./kdf-parameters";
 import { AES_ARGUMENT_TRACE_KINDS, AES_TRACE_KINDS, aesReviewReason, hasPotentialPythonAes, readAesEvidence } from "./aes-evidence";
 import { isInventoryRule, API_REVIEW_REASON } from "./crypto-api";
@@ -212,8 +212,9 @@ function annotatePythonResult(result:ContextResult,findings:Finding[],fileName:s
       skippedCalls["aes-evidence-invalid"] = (skippedCalls["aes-evidence-invalid"] ?? 0) + 1;
       continue;
     }
-    const typedRule = call.algorithm===SHA384_API_RULE.name && /^hashlib\.(?:sha384|new)$/.test(call.resolvedCallee) ? SHA384_API_RULE :
-      call.algorithm===HMAC_SHA256_API_RULE.name && ["hmac.new","hmac.digest"].includes(call.resolvedCallee) ? HMAC_SHA256_API_RULE : undefined;
+    const typedRule = call.algorithm===SHA384_API_RULE.name && /^hashlib\.(?:sha384|new|file_digest)$/.test(call.resolvedCallee) ? SHA384_API_RULE :
+      call.algorithm===HMAC_SHA256_API_RULE.name && ["hmac.new","hmac.digest"].includes(call.resolvedCallee) ? HMAC_SHA256_API_RULE :
+      call.algorithm===HMAC_SHA512_API_RULE.name && ["hmac.new","hmac.digest"].includes(call.resolvedCallee) ? HMAC_SHA512_API_RULE : undefined;
     const rule = aes ? { ...AES_API_RULE, name: call.algorithm } : typedRule ?? DETECTION_RULES.find(item => item.name === call.algorithm);
     if (!rule || typeof call.matchedText !== "string") continue;
     const declaredBody = call.evidence.some(step => step.kind === "declared-body-only");

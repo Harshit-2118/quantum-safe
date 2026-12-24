@@ -40,6 +40,8 @@ def detail_family_ok(family,operation,detail):
         return family==d['family'] and operation==d['role'] and ((d['role']=='digest' and not family.startswith('HMAC-') and d['purpose']=='digest-consumer-unknown' and d['keyEvidence']=='not-applicable') or (d['role']!='digest' and family in ('HMAC-MD5','HMAC-SHA1','HMAC-SHA256','HMAC-SHA512') and d['purpose']=='authentication-role' and d['keyEvidence']=={'mac':'unknown','mac-key-generation':'configured','mac-signing':'static-provenance','mac-verification':'static-provenance'}[d['role']]))
     if k=='symmetric':
         return family=='ChaCha20-Poly1305' and operation in ('aead-configuration','encryption','decryption','symmetric-key-generation') and (operation!='encryption' or d['direction']=='encrypt') and (operation!='decryption' or d['direction']=='decrypt')
+    if k=='key-lifecycle-request':
+        return family=='KMS' and operation==d['request'] and (d['state']=='literal')==('days' in d)
     if k=='jose':
         wanted={'jwt-signing':'signing','jwt-verification':'verification','jws-signing':'signing','jws-verification':'verification','jwe-encryption':'encryption','jwe-decryption':'decryption','jwk-import':'key-import','jwks-resolver':'configuration'}[d['role']]
         jwe=d['role'].startswith('jwe-')

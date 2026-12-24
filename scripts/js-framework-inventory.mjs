@@ -23,7 +23,7 @@ else{
       // Restricted profile exposes only closed aggregate counts, not
       // coordinates, source digests, per-file identities, or raw details.
       const counts=new Map();for(const row of result.facts)counts.set(row.role,(counts.get(row.role)||0)+1);
-      output({version:1,status:result.status,reasonCodes:result.reasonCodes,profile:'restricted',counts:[...counts].sort(([a],[b])=>a.localeCompare(b)).map(([role,count])=>({role,count})),readiness:null,score:null,deploymentEvidence:'not-collected'});
+      output({version:result.version,status:result.status,reasonCodes:result.reasonCodes,profile:'restricted',counts:[...counts].sort(([a],[b])=>a.localeCompare(b)).map(([role,count])=>({role,count})),readiness:null,score:null,deploymentEvidence:'not-collected'});
      }
     }
    }

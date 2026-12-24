@@ -32,6 +32,7 @@ MODULES = frozenset({
     "cryptography.hazmat.primitives.asymmetric.x25519",
     "cryptography.hazmat.primitives.asymmetric.x448",
     "cryptography.hazmat.primitives.serialization",
+    "cryptography.hazmat.primitives.keywrap",
     "cryptography.hazmat.primitives.ciphers.aead",
     "cryptography.hazmat.primitives.kdf.pbkdf2",
     "cryptography.hazmat.primitives.kdf.hkdf",
@@ -50,6 +51,10 @@ IMP = {
     "cryptography.hazmat.primitives.serialization.load_der_public_key":"public",
     "cryptography.hazmat.primitives.serialization.load_ssh_public_key":"public",
 }
+# Exact public source signatures verified locally against cryptography
+# 50.0.0. No target or provider crypto operation is executed.
+WRAP = {f"cryptography.hazmat.primitives.keywrap.{name}": ("unwrap" if "unwrap" in name else "wrap")
+        for name in ("aes_key_wrap","aes_key_unwrap","aes_key_wrap_with_padding","aes_key_unwrap_with_padding")}
 AEAD = {"cryptography.hazmat.primitives.ciphers.aead.AESGCM":"AES-GCM",
         "cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305":"ChaCha20-Poly1305"}
 DERIVE = {"cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC":"PBKDF2",
@@ -108,7 +113,7 @@ def signed_key_operation(family,role,attr,args,kwargs):
     }
     known=apis.get(family,{}).get(attr)
     return bool(known and known[0]==role and signature(args,kwargs,known[1]))
-KNOWN = set(KMS_OPS) | {"client","Session","generate_private_key","load_pem_private_key","load_pem_public_key","generate_key","public_key","derive","sign","verify","encrypt","decrypt"}
+KNOWN = set(KMS_OPS) | {q.rsplit(".",1)[-1] for q in WRAP} | {"client","Session","generate_private_key","load_pem_private_key","load_pem_public_key","generate_key","public_key","derive","sign","verify","encrypt","decrypt"}
 ALLOWED_CONTEXTS={"conditional","test","application-or-unknown"}
 @dataclass(frozen=True)
 class Value:
@@ -171,10 +176,10 @@ def census(body):
     return c
 
 class Analyzer:
-    def __init__(self,file,shadow):
+    def __init__(self,file,shadow,lifecycle_details=False):
         self.file=file
-        self.ord=file["ordinal"];self.lines=file["source"].splitlines()
-        self.shadow=shadow
+        self.ord=file["ordinal"];self.lines=file["source"].replace("\r\n","\n").replace("\r","\n").split("\n")
+        self.shadow=shadow;self.lifecycle_details=lifecycle_details
         self.facts=[];self.partial=None;self.visits=0;self.depth=0
         self.mode="application-or-unknown";self.emit=True
         self.functions=[];self.active_calls=set();self.tainted=False;self.lexical=set()
@@ -193,7 +198,7 @@ class Analyzer:
         if v.pos is None:return self.val(node,role=role or "unknown")
         if role and v.role=="unknown":return replace(v,role=role)
         return v
-    def fact(self,node,provider,family,operation,key=None,evidence=None,reason=None,configuration=False):
+    def fact(self,node,provider,family,operation,key=None,evidence=None,reason=None,configuration=False,detail=None):
         if not self.emit:return
         if len(self.facts)>=MAX_FACTS:raise Limit("fact budget")
         p=self.site(node);ev=evidence or ("conditional-call" if self.mode!="application-or-unknown" else "bound-call")
@@ -205,6 +210,7 @@ class Analyzer:
             a,b,c=key.pos
             row["key"]={"ordinal":a,"line":b,"column":c,"role":key.role,"origin":key.origin}
         if configuration:row["configuration"]="source"
+        if detail is not None:row["detail"]=detail
         self.facts.append(row)
     def enter(self):
         self.visits+=1;self.depth+=1
@@ -337,6 +343,40 @@ class Analyzer:
             key=self.val(node,origin,IMP[name],"key","key")
             self.fact(node,CRYPTO,"key","private-key-import" if IMP[name]=="private" else "public-key-import",key,reason="version-unverified")
             return key
+        if name in WRAP:
+            op=WRAP[name];slot="key_to_wrap" if op=="wrap" else "wrapped_key"
+            arg=args[1] if len(args)>1 else kwargs.get(slot,UNKNOWN)
+            wrapping=args[0] if args else kwargs.get("wrapping_key",UNKNOWN)
+            # The exact API call shape is source evidence, not proof of
+            # input contents, valid lengths, successful operation or runtime.
+            bad=invalid or not signature(args,kwargs,("wrapping_key",slot),("backend",))
+            # Exact provider call syntax may be bound with opaque source
+            # arguments, but known non-bytes receiver values/managed KeyIds
+            # cannot produce plaintext/ciphertext key provenance. File
+            # read_bytes source references and byte literals remain admissible
+            # without reading data, checking lengths, or invoking a provider.
+            def plausible_bytes(v,ciphertext=False):
+                if v.role in ("private","public"):return False
+                if v.kind=="literal":return type(v.data)is bytes
+                if v.kind=="source":return v.origin!="environment-reference"
+                if v.kind=="unknown":return True
+                if v.kind=="key":return not ciphertext
+                return ciphertext and v.kind=="ciphertext"
+            bad=bad or not plausible_bytes(wrapping) or not plausible_bytes(arg,ciphertext=op=="unwrap")
+            if bad:
+                self.fact(node,CRYPTO,"AES API",op,evidence="unknown",reason="unsupported-form")
+                self.mark("unsupported-form");return UNKNOWN
+            if op=="wrap":
+                # The single key edge describes the wrapped target, not
+                # the independent wrapping authority. The result is opaque
+                # ciphertext and cannot become an AESGCM plaintext key.
+                self.fact(node,CRYPTO,"AES API",op,self.idx(arg,node),reason="version-unverified")
+                return self.val(node,"derived",kind="ciphertext")
+            # Unwrap has no asserted input-key edge (wrapped bytes aren't
+            # plaintext keys). Later source consumers can reference this
+            # opaque returned origin without claiming runtime success.
+            self.fact(node,CRYPTO,"AES API",op,reason="version-unverified")
+            return self.val(node,"imported",family="key",kind="key")
         if name in DERIVE:
             required={"PBKDF2":("algorithm","length","salt","iterations"),"HKDF API":("algorithm","length","salt","info"),"scrypt API":("salt","length","n","r","p")}[DERIVE[name]]
             if invalid or not signature(args,kwargs,required,("backend",)):
@@ -418,6 +458,14 @@ class Analyzer:
             if k in kwargs:
                 v=kwargs[k]
                 if v.kind=="key" or v.kind=="ciphertext" or v.kind=="literal" and not isinstance(v.data,str):bad=True
+        # An explicit DryRun true or unresolved value can never supply
+        # output key material or establish an actual requested crypto role.
+        # Keep an uncertain source call, never a generated handle.
+        dry=kwargs.get("DryRun")
+        if dry is not None and not (dry.kind=="literal" and dry.data is False):
+            self.fact(node,KMS,"KMS",op,evidence="unknown",reason="runtime-unverified")
+            self.mark("unsupported-form")
+            return UNKNOWN
         if bad:
             self.fact(node,KMS,"KMS",op,evidence="unknown",reason="unsupported-form");self.mark("unsupported-form");return UNKNOWN
         ev="conditional-call" if recv.uncertain or self.mode!="application-or-unknown" else "bound-call"
@@ -444,15 +492,35 @@ class Analyzer:
                 if kwargs.get("MultiRegion",UNKNOWN).data is True:
                     self.fact(node,KMS,"KMS","multi-region-key-reference",key,evidence="configured",reason="runtime-unverified",configuration=True)
                 return Value("dict",props=(("KeyMetadata",Value("dict",props=(("KeyId",key),))),))
+            if attr=="replicate_key":
+                # ReplicaKeyMetadata is a distinct returned handle. Source
+                # cannot prove the target region, service, or version match.
+                return Value("dict",props=(("ReplicaKeyMetadata",Value("dict",props=(("KeyId",key),))),))
             if attr=="generate_data_key":
+                # The optional recipient may cause output to be encrypted for
+                # a recipient instead of the usual plaintext. Do not assume
+                # plaintext key bytes or alias its origin from opaque options.
+                if "Recipient" in kwargs:
+                    self.mark("partial-source")
+                    return Value("dict",props=(("KeyId",self.idx(ref,node)),("CiphertextBlob",self.val(node,"derived",kind="ciphertext")),("CiphertextForRecipient",self.val(node,"derived",kind="ciphertext"))))
                 # Keys share only the generation-site identity; no key bytes
                 # or ciphertext emitted. Ciphertext is not a usable data key.
                 return Value("dict",props=(("Plaintext",key),("KeyId",self.idx(ref,node)),("CiphertextBlob",self.val(node,"derived",kind="ciphertext"))))
             if attr=="get_public_key":return Value("dict",props=(("PublicKey",key),("KeyId",self.idx(ref,node))))
             return UNKNOWN
+        detail=None
+        if self.lifecycle_details and attr in ("enable_key_rotation","schedule_key_deletion"):
+            slot={"enable_key_rotation":"RotationPeriodInDays","schedule_key_deletion":"PendingWindowInDays"}[attr]
+            value=kwargs.get(slot)
+            detail={"kind":"key-lifecycle-request","request":op,"unit":"days","state":"omitted" if value is None else "unknown","effectiveState":"not-observed"}
+            if value is not None and value.kind=="literal" and type(value.data)is int and 1<=value.data<=36500:
+                # The numeric source argument is captured only. This is not
+                # the effective provider interval or API validity guarantee.
+                detail.update(state="literal",days=value.data)
+            elif value is not None:self.mark("unsupported-form")
         if attr in ("enable_key_rotation","disable_key_rotation","update_alias","create_alias"):
-            self.fact(node,KMS,"KMS",op,key,evidence="configured",reason="runtime-unverified",configuration=True)
-        else:self.fact(node,KMS,"KMS",op,key,evidence=ev,reason=reason)
+            self.fact(node,KMS,"KMS",op,key,evidence="configured",reason="runtime-unverified",configuration=True,detail=detail)
+        else:self.fact(node,KMS,"KMS",op,key,evidence=ev,reason=reason,detail=detail)
         return UNKNOWN
     def assign(self,node,v,env):
         if isinstance(node,ast.Name):env[node.id]=v;return
@@ -580,7 +648,7 @@ class Analyzer:
             finally:self.mode=old;self.lexical=old_lexical
         return self.facts
 
-def analyze(files):
+def analyze(files,lifecycle_details=False):
     if not isinstance(files,list) or len(files)>MAX_FILES:raise ValueError("file budget")
     total=0;seen=set();shadow=set()
     for f in files:
@@ -597,7 +665,7 @@ def analyze(files):
         try:
             tree=ast.parse(f["source"])
             if sum(1 for _ in ast.walk(tree))>MAX_NODES or remaining<=0:raise Limit("node budget")
-            a=Analyzer(f,shadow);facts=a.run(tree)
+            a=Analyzer(f,shadow,lifecycle_details);facts=a.run(tree)
             if a.partial:status="partial";reason=a.partial
             if len(facts)>remaining:raise Limit("batch fact budget")
             remaining-=len(facts)
@@ -607,7 +675,7 @@ def analyze(files):
     return rows
 
 def main():
-    if len(sys.argv)!=1:raise SystemExit(1)
+    if sys.argv[1:] not in ([],["--lifecycle-details"]):raise SystemExit(1)
     try:
         raw=sys.stdin.buffer.read(3*1024*1024+1)
         if len(raw)>3*1024*1024:raise ValueError("request budget")
@@ -619,7 +687,7 @@ def main():
             return d
         request=json.loads(raw.decode("utf8"),object_pairs_hook=unique)
         if not fields(request,("version","files")) or type(request["version"]) is not int or request["version"]!=1:raise ValueError("request")
-        result={"version":1,"rows":analyze(request["files"])}
+        result={"version":1,"rows":analyze(request["files"],"--lifecycle-details" in sys.argv)}
         body=json.dumps(result,sort_keys=True,separators=(",",":"),ensure_ascii=True,allow_nan=False).encode()
         if len(body)>2*1024*1024:raise ValueError("output budget")
         sys.stdout.buffer.write(body+b"\n")

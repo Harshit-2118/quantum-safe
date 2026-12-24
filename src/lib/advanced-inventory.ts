@@ -24,7 +24,14 @@ export function readAdvancedInventory(value:unknown,shape:ShapeValidator):Advanc
  const x=value as AdvancedInventory, by=new Map<string,AdvancedComponent>(),counts=new Map<string,number>();
  const expected=x.coverage.length>0&&x.coverage.every(c=>c.status==="parsed")?"complete":"partial";
  if(x.status!==expected||x.coverage.some((c,i)=>c.ordinal!==i+1||(c.status==="parsed")!==(c.reason===null)))throw Error("coverage contradiction");
- const unique=new Set<string>();const key=(o:object)=>JSON.stringify(Object.entries(o).sort(([a],[b])=>a.localeCompare(b)));
+ const unique=new Set<string>();
+ // Canonicalize nested objects as well as top-level attrs: JSON property
+ // order cannot make an otherwise identical local source site distinct.
+ function key(o:unknown):string {
+  if(Array.isArray(o))return "["+o.map(key).join(",")+"]";
+  if(o!==null&&typeof o==="object")return "{"+Object.entries(o).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>JSON.stringify(k)+":"+key(v)).join(",")+"}";
+  return JSON.stringify(o);
+ }
  const legal:Record<string,[string[],string[]]>={
  "implements":[["provider"],["algorithm"]],"invokes":[["source"],["operation"]],"records":[["source"],["operation"]],"uses-algorithm":[["operation"],["algorithm"]],"references-algorithm":[["operation"],["algorithm"]],"uses-provider":[["operation"],["provider"]],"references-provider":[["operation"],["provider"]],"uses-library":[["operation"],["library"]],"references-library":[["operation"],["library"]],"creates":[["operation"],["key","certificate"]],"produces-handle":[["operation"],["key"]],"references-key":[["operation"],["key"]],"references-certificate":[["operation"],["certificate"]],"consumes":[["operation"],["key","certificate"]],"wraps":[["operation"],["key"]],"configured-by":[["operation","protocol","key"],["configuration"]],"uses-protocol":[["service","operation"],["protocol"]],"certificate-for":[["certificate"],["protocol","service"]],"supersedes":[["key","certificate","configuration"],["key","certificate","configuration"]],"subject-key":[["certificate"],["key"]],"issued-by":[["certificate"],["certificate"]]};
  const local=x.disclosure==="local";if(!local&&x.sourceIdentity!==null)throw Error("source identity disclosure");
@@ -34,6 +41,7 @@ export function readAdvancedInventory(value:unknown,shape:ShapeValidator):Advanc
   if("position"in r){if(local?!r.position:r.position!==null)throw Error("position disclosure");if(r.position){const c=x.coverage[r.position.ordinal-1];if(!c||!["parsed","partial"].includes(c.status)||"language"in r&&r.language!==c.language)throw Error("position coverage");}}
   if(r.kind==="service"&&(local?(r.ordinal===null||!x.coverage[r.ordinal-1]||!["parsed","partial"].includes(x.coverage[r.ordinal-1].status)):r.ordinal!==null))throw Error("service disclosure");
   if(r.kind==="operation"&&((r.detail!==null&&(!detailFamilyOk(r.family,r.operation,r.detail)||!["bound-call","conditional-call","configured","unknown"].includes(r.evidence)))||(r.policy!==null&&(r.family!=="TLS"||!["configured","conditional-call","unknown"].includes(r.evidence)))||r.evidence==="unknown"&&r.reason===null||["bound-call","conditional-call"].includes(r.evidence)&&(r.provider==="unknown"||r.family==="unknown"||["reference","unknown","configuration","dependency"].includes(r.operation))))throw Error("evidence contradiction");
+  if(r.kind==="operation"&&r.detail?.kind==="key-lifecycle-request"&&r.provider!=="python-boto3-kms")throw Error("lifecycle provider contradiction");
   if((r.kind==="source"||r.kind==="operation")&&!x.coverage.some(c=>c.language===r.language&&["parsed","partial"].includes(c.status)))throw Error("unsupported source coverage");
   if((r.kind==="algorithm"||r.kind==="operation")&&r.parameter!==null&&!((["ML-KEM","ML-DSA","SLH-DSA","AES","RSA"].includes(r.family)&&r.parameter.startsWith(r.family+"-"))||r.family==="TLS"&&["TLS1.2","TLS1.3","X25519MLKEM768"].includes(r.parameter)))throw Error("family parameter mismatch");
   if(r.kind==="operation"&&r.protocolDetail!==null){
@@ -56,20 +64,28 @@ export function readAdvancedInventory(value:unknown,shape:ShapeValidator):Advanc
    }
    if(r.provider!=="source-analyzer"||!["configured","unknown"].includes(r.evidence)||!ok)throw Error("protocol detail mismatch");
   }
-  const token=key(rest);if(local&&unique.has(token))throw Error("duplicate component");unique.add(token);by.set(id,r);
+  const token=key(rest);if((local||["algorithm","provider","library","protocol"].includes(r.kind))&&unique.has(token))throw Error("duplicate component");unique.add(token);by.set(id,r);
  }
  const supported=new Set(x.components.filter((r):r is Extract<AdvancedComponent,{kind:"operation"}>=>r.kind==="operation"&&["bound-call","conditional-call"].includes(r.evidence)&&r.family!=="unknown"&&r.provider!=="unknown").map(r=>JSON.stringify([r.provider,r.family,r.parameter])));
- const seen=new Set<string>(),lineage=new Map<string,string[]>(),indeg=new Map([...by.keys()].map(k=>[k,0]));
+ const seen=new Set<string>(),lineage=new Map<string,string[]>(),adjacent=new Map<string,string[]>(),indeg=new Map([...by.keys()].map(k=>[k,0]));
  let prior="";
  const inc=(id:string,rel:string)=>{const k=id+"\0"+rel;counts.set(k,(counts.get(k)??0)+1);};
  for(const e of x.relationships){
   const a=by.get(e.from),b=by.get(e.to),k=[e.from,e.type,e.to].join("\0"),rule=legal[e.type];
   if(!a||!b||a.id===b.id||!rule||!rule[0].includes(a.kind)||!rule[1].includes(b.kind)||seen.has(k)||k<prior)throw Error("relationship integrity");
   seen.add(k);prior=k;
+  const left=adjacent.get(a.id)??[],right=adjacent.get(b.id)??[];left.push(b.id);right.push(a.id);adjacent.set(a.id,left);adjacent.set(b.id,right);
   if(["invokes","records"].includes(e.type)){if(a.kind!=="source"||b.kind!=="operation"||a.language!==b.language||local&&(!a.position||!b.position||a.position.ordinal!==b.position.ordinal||a.position.line!==b.position.line||a.position.column!==b.position.column)||(e.type==="invokes")!==["bound-call","conditional-call"].includes(b.evidence))throw Error("source mismatch");inc(b.id,"source");}
   if(["uses-algorithm","references-algorithm"].includes(e.type)){if(a.kind!=="operation"||b.kind!=="algorithm"||a.family!==b.family||a.parameter!==b.parameter||(e.type==="uses-algorithm")!==["bound-call","conditional-call"].includes(a.evidence))throw Error("algorithm mismatch");inc(a.id,"algorithm");}
   if(["uses-provider","references-provider"].includes(e.type)){if(a.kind!=="operation"||b.kind!=="provider"||a.provider!==b.provider||(e.type==="uses-provider")!==["bound-call","conditional-call"].includes(a.evidence))throw Error("provider mismatch");inc(a.id,"provider");}
-  if(["uses-library","references-library"].includes(e.type)&&(a.kind!=="operation"||(e.type==="uses-library")!==["bound-call","conditional-call"].includes(a.evidence)))throw Error("edge evidence contradiction");
+  if(["uses-library","references-library"].includes(e.type)){
+   if(a.kind!=="operation"||b.kind!=="library"||(e.type==="uses-library")!==["bound-call","conditional-call"].includes(a.evidence)||e.type==="uses-library"&&b.library!==a.provider)throw Error("edge evidence or library authority contradiction");
+   inc(a.id,"library");
+  }
+  if(e.type==="configured-by"&&a.kind==="operation"){
+   if(b.kind!=="configuration"||local&&key(a.position)!==key(b.position))throw Error("configuration site mismatch");
+   inc(a.id,"configuration");
+  }
   if(["creates","produces-handle","consumes","wraps"].includes(e.type)){
    if(a.kind!=="operation"||!["bound-call","conditional-call"].includes(a.evidence))throw Error("key evidence contradiction");
    const keyUses=["encryption","decryption","encrypt","decrypt","sign","verify","signing","verification","encapsulation","decapsulation","key-agreement","key-agreement-phase","mac","mac-signing","mac-verification","key-export","certificate-sign","certificate-request","rotate","activate","deactivate","revoke","archive","restore","delete-request","destroy","rotation-policy","rotation-policy-disable","cancel-delete-request","key-write","unwrap","initialize","password-hashing","password-verification","validate"];
@@ -83,7 +99,14 @@ export function readAdvancedInventory(value:unknown,shape:ShapeValidator):Advanc
  }
  const queue=[...indeg].filter(([,n])=>n===0).map(([id])=>id);let n=0;while(n<queue.length){for(const v of lineage.get(queue[n++])??[]){const d=(indeg.get(v)??1)-1;indeg.set(v,d);if(!d)queue.push(v);}}
  if(queue.length!==by.size)throw Error("lineage cycle");
- for(const r of x.components)if(r.kind==="operation"&&["source","algorithm","provider"].some(rel=>counts.get(r.id+"\0"+rel)!==1))throw Error("operation edge closure");
+ for(const r of x.components)if(r.kind==="operation"){
+  if(["source","algorithm","provider"].some(rel=>counts.get(r.id+"\0"+rel)!==1))throw Error("operation edge closure");
+  if(["library","configuration"].some(rel=>(counts.get(r.id+"\0"+rel)??0)>1))throw Error("operation supplemental edge cardinality");
+ }
+ // A service-only node is allowed; other evidence must reach an operation.
+ const reached=new Set(x.components.filter(r=>r.kind==="operation").map(r=>r.id)),linked=[...reached];
+ for(let i=0;i<linked.length;i++)for(const v of adjacent.get(linked[i])??[])if(!reached.has(v)){reached.add(v);linked.push(v);}
+ if(x.components.some(r=>r.kind!=="service"&&!reached.has(r.id)))throw Error("orphan evidence component");
  return x;
 }
 export function readNativeCbom(value:unknown,cbomShape:ShapeValidator,inventoryShape:ShapeValidator):NativeCbom{

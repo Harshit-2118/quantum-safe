@@ -232,6 +232,38 @@ async function main() {
       return offset===size ? bytes.subarray(0,offset) : undefined;
     } finally {await handle.close();}
   }
+  // Files beyond the ordinary 128-member Python project admit limit always
+  // received isolated analysis. Batch only that same independent context in
+  // contiguous order; no cross-spill import authority, project hash or TLS
+  // admission is added. Keep the old single-file recovery for large members.
+  const pythonSpill: {path:string;source:string;findings:Finding[]}[]=[];
+  let spillBytes=0, spillFindings=0;
+  async function flushPythonSpill() {
+    if(!pythonSpill.length)return;
+    const admitted=pythonSpill.splice(0);
+    spillBytes=0;spillFindings=0;
+    let results: Awaited<ReturnType<typeof annotatePythonProject>>["files"]|undefined;
+    try {
+      const batch=await annotatePythonProject(admitted,values["python-syntax"]!,true,false);
+      if(batch.files.length===admitted.length && batch.files.every((file,i)=>file.path===admitted[i].path && file.source===admitted[i].source))results=batch.files;
+    } catch { /* recover the same independent per-file path below */ }
+    for(const [i,entry] of admitted.entries()) {
+      try {
+        const file=results?.[i]??await annotatePython(entry.source,values["python-syntax"]!,entry.findings,entry.path);
+        syntaxAnalysis.push({path:entry.path,status:file.status,flow:file.flowSummary});
+        findings.push(...identifyFindings(file.findings,entry.source));
+      } catch {
+        noteTlsOmission(entry.path);
+        aesPrivacyUndetermined ||= canCarryAes(entry.path);
+        errors.push({path:entry.path,reason:"File could not be inspected or read"});
+      }
+    }
+  }
+  function ordinaryPythonSpill(relative:string,content:string,omitted:number) {
+    if(projectTls || !values["python-syntax"] || !/\.py$/i.test(relative) || omitted || hasNonScanLineBreak(content))return false;
+    const size=Buffer.byteLength(content);
+    return pythonProjectSizeLimit || pythonSources.length>=128 || size>1024*1024 || pythonSourceBytes+size>4*1024*1024;
+  }
   async function visit(directory: string, depth=0): Promise<void> {
     if (projectTls && depth>TLS_ADMISSION_LIMITS.depth) {inventoryWalkLimited=true;return;}
     let entries;
@@ -313,6 +345,8 @@ async function main() {
         const requestedSyntax = /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i.test(relative) ||
           (Boolean(values["python-syntax"]) && /\.py$/i.test(relative));
         if (omitted || hasNonScanLineBreak(content)) noteTlsOmission(relative);
+        // Preserve the historical finding order in mixed-language projects.
+        if(!ordinaryPythonSpill(relative,content,omitted))await flushPythonSpill();
         if (projectTls && language && !safePhysicalTlsPath(relative)) {
           noteTlsOmission(relative);
           syntaxAnalysis.push({path:relative,status:"project-invalid-virtual-path"});
@@ -336,9 +370,16 @@ async function main() {
               syntaxAnalysis.push({path:relative,status:"project-limit"});
               findings.push(...identifyFindings(rawFindings,content));
             } else {
-              const annotated = await annotatePython(content, values["python-syntax"], rawFindings, relative);
-              syntaxAnalysis.push({ path: relative, status: annotated.status, flow: annotated.flowSummary });
-              findings.push(...identifyFindings(annotated.findings, content));
+              if(size>1024*1024 || rawFindings.length>4096) {
+                await flushPythonSpill();
+                const annotated=await annotatePython(content,values["python-syntax"],rawFindings,relative);
+                syntaxAnalysis.push({path:relative,status:annotated.status,flow:annotated.flowSummary});
+                findings.push(...identifyFindings(annotated.findings,content));
+              } else {
+                if(pythonSpill.length>=64 || spillBytes+size>2*1024*1024 || spillFindings+rawFindings.length>4096)await flushPythonSpill();
+                pythonSpill.push({path:relative,source:content,findings:rawFindings});
+                spillBytes+=size;spillFindings+=rawFindings.length;
+              }
             }
           } else {
             pythonSources.push({ path: relative, source: content, findings: rawFindings });
@@ -374,6 +415,7 @@ async function main() {
     }
   }
   await visit(root);
+  await flushPythonSpill();
   if(javascriptSources.length) {
     const project=annotateJavaScriptProject(javascriptSources,javascriptLimit);
     for(const file of project.files) {

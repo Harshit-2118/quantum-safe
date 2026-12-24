@@ -182,7 +182,7 @@ def main():
                             current=hashlib.sha256((ROOT/"scripts/cli.ts").read_bytes()).hexdigest()
                             if (len(bad)!=1 or bad[0].get("id")!="PQC-W-01" or bad[0].get("pass") is not False or
                                 bad[0].get("actual")!={"newHelpExit":0,"legacyEntrypointBytesEqual":False} or
-                                current!="279f52501beb463e03d50862f666537186f7d6b1e20e4532b97f6c4f5d68644b"):
+                                current!="3bcf62165d49eb56333f577336f7bbf38c83a59741e9bfdcd3b2b3c0c1e5dfbe"):
                                 raise ValueError("CLI controls")
                             row["historicalControls"]=[{"id":"PQC-W-01","state":"historical-disagreement","originalPass":False,
                                 "expectedLegacyEntrypointSha256":"99fadc011b52f60c2897f91439e830ad35444facb6d144587ce2bcab24e51b67",
@@ -312,7 +312,7 @@ def main():
             run("implementation-mini-app-consumers",py+["scripts/test-implementation-mini-apps-cli.py",
                 "--output",str(Path(path)/"mini-apps.json")])
             policy_path=Path(path)/"policy-mini.json"
-            run("policy-native-mini-apps",py+["scripts/test-policydiff-mini-apps.py","--output",str(policy_path)],output_required=True)
+            run("policy-native-mini-apps",py+["scripts/test-policydiff-mini-apps.py","--output",str(policy_path)],output_required=True,timeout=900)
             measured=results[-1]
             try:
                 from collections import Counter
@@ -534,7 +534,7 @@ def main():
 
     # Reviewer already executed once above for all compatible intake profiles.
     results.append({"id":"closure-reviewer","state":prior_review["state"],"exit":prior_review["exit"],"sharedExecution":"pq-reviewer-controls"})
-    run("closure-entrypoint",py+["scripts/test-closure-entrypoint.py"],closure_kind="entrypoint",output_required=True)
+    run("closure-entrypoint",py+["scripts/test-closure-entrypoint-v2.py"],closure_kind="entrypoint-v2",output_required=True)
     run("closure-lead",py+["scripts/test-closure-checks.py"],closure_kind="lead",output_required=True,timeout=900)
     if desk_supported:
         prefix=[node,"--disable-warning=MODULE_TYPELESS_PACKAGE_JSON","--import",(ROOT/"scripts/pq-test-register.mjs").as_uri()]

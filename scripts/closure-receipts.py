@@ -36,6 +36,13 @@ def validate(kind,raw,exit_code,root=ROOT):
             need(exit_code==0)
             row=x["results"][0]
             return {"closureCounts":counts,"entrypointReceipt":{"currentSha256":row["currentSha256"],"priorSha256":row["priorSha256"],"optInHelpExit":row["optInHelpExit"],"optInHelpPresent":row["optInHelpPresent"],"scope":"approved-byte-revision-and-opt-in-sidecar-help-only"}},0
+    elif kind=="entrypoint-v2":
+        counts=membership(x["results"],["CLOSURE-ENTRYPOINT-02"])
+        if counts.get("pass"):
+            row=x["results"][0]
+            need(exit_code==0 and row["priorSha256"]=="279f52501beb463e03d50862f666537186f7d6b1e20e4532b97f6c4f5d68644b" and row["currentSha256"]=="3bcf62165d49eb56333f577336f7bbf38c83a59741e9bfdcd3b2b3c0c1e5dfbe")
+            need(row["scanExit"]==2 and row["scanned"]==130 and row["projectStatus"]=="project-size-limit" and row["directBound"]==1 and row["falseCrossBound"]==0 and row["optInHelpExit"]==0 and row["optInHelpPresent"] is True)
+            return {"closureCounts":counts,"entrypointReceipt":{"currentSha256":row["currentSha256"],"priorSha256":row["priorSha256"],"optInHelpExit":row["optInHelpExit"],"optInHelpPresent":row["optInHelpPresent"],"scope":"approved-spill-revision-and-real-cli-isolation"}},0
     elif kind=="js-pure":
         counts=membership(x["records"],PURE,"behavior");need(all(r["fidelity"] in ("pure-resolver","pure-classifier") for r in x["records"]) and x["nativeParserCredit"]==0)
         need(all(x["summary"][s]==counts.get(s,0) for s in ("pass","fail","skip")))

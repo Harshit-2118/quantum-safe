@@ -22,7 +22,7 @@ MAX_FILES=64
 FILE_STATUS={"parsed","partial","parse-error","parser-unavailable","timeout","canceled","invalid-response","worker-error"}
 REASONS={"compiler-unavailable","parser-failure","parse-error","analysis-limit","invalid-span","missing-parser-unit","unsupported-control-flow",
          "anonymous-class-unsupported","unsupported-assignment","reflection-unsupported","receiver-escape","size-limit","invalid-request",
-         "unsupported-protocol","invalid-parser-response","worker-error","timeout","canceled","invalid-response","ambiguous-injection","unsupported-class-initializer","unsupported-expression","unsupported-local-class","static-context-instance-field"}
+         "leading-bom-normalized","unsupported-protocol","invalid-parser-response","worker-error","timeout","canceled","invalid-response","ambiguous-injection","unsupported-class-initializer","unsupported-expression","unsupported-local-class","static-context-instance-field"}
 FAMILIES={"AES","RSA","EC","ECDSA","Ed25519","Ed448","X25519","X448","DSA","ECDH","DH","SHA-224","SHA-256","SHA-512","SHA-384","SHA-1","MD5","SHA3-256",
           "HMAC-SHA256","HMAC-SHA512","HMAC-SHA1","PBKDF2","SecureRandom","TLS","bcrypt","PasswordEncoder","JWT","unknown"}
 API_MEMBERS={
@@ -35,6 +35,7 @@ API_MEMBERS={
  "javax.crypto.SecretKeyFactory":{"getInstance","generateSecret"},
  "java.security.SecureRandom":{"","getInstance","nextBytes","setSeed"},
  "javax.net.ssl.SSLContext":{"getInstance","getDefault","init","getSocketFactory","getDefaultSSLParameters","getSupportedSSLParameters","createSSLEngine"},
+ "javax.net.ssl.SSLSocketFactory":{"createSocket"},
  "javax.net.ssl.SSLParameters":{"","setProtocols","setEndpointIdentificationAlgorithm","setCipherSuites","setNeedClientAuth","setWantClientAuth"},
  "javax.net.ssl.SSLEngine":{"getSSLParameters","setSSLParameters","setUseClientMode"},
  "org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder":{""},
@@ -69,7 +70,7 @@ OWNER_FAMILIES={
  "javax.crypto.KeyAgreement":{"X25519","X448","ECDH","DH"},
  "java.security.MessageDigest":{"SHA-224","SHA-256","SHA-512","SHA-384","SHA-1","MD5","SHA3-256"},
  "javax.crypto.Mac":{"HMAC-SHA256","HMAC-SHA512","HMAC-SHA1"}, "javax.crypto.SecretKeyFactory":{"PBKDF2"},
- "java.security.SecureRandom":{"SecureRandom"}, "javax.net.ssl.SSLContext":{"TLS"},"javax.net.ssl.SSLParameters":{"TLS"},"javax.net.ssl.SSLEngine":{"TLS"},
+ "java.security.SecureRandom":{"SecureRandom"}, "javax.net.ssl.SSLContext":{"TLS"},"javax.net.ssl.SSLSocketFactory":{"TLS"},"javax.net.ssl.SSLParameters":{"TLS"},"javax.net.ssl.SSLEngine":{"TLS"},
  "org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder":{"bcrypt"},
  "org.springframework.security.crypto.factory.PasswordEncoderFactories":{"PasswordEncoder"},
  "org.springframework.security.oauth2.jwt.NimbusJwtDecoder":{"JWT"},
@@ -90,7 +91,7 @@ for owner,members in API_MEMBERS.items():
         elif member=="doFinal":allowed={"mac" if owner.endswith(".Mac") else "operation"}
         elif member=="nextBytes":allowed={"random-bytes"}
         elif member in {"setSeed","setProtocols","setEndpointIdentificationAlgorithm","setCipherSuites","setNeedClientAuth","setWantClientAuth","setSSLParameters","setUseClientMode"}:allowed={"configure"}
-        elif member in {"getSocketFactory","getDefaultSSLParameters","getSupportedSSLParameters","createSSLEngine","getSSLParameters"}:allowed={"factory-reference"}
+        elif member in {"getSocketFactory","getDefaultSSLParameters","getSupportedSSLParameters","createSSLEngine","getSSLParameters","createSocket"}:allowed={"factory-reference"}
         elif member=="createDelegatingPasswordEncoder":allowed={"factory","bean-declaration"}
         elif member=="withJwkSetUri":allowed={"builder"}
         elif member=="build":allowed={"bean-declaration","configuration"}
@@ -185,9 +186,9 @@ def read_manifest(manifest,root):
     need(type(properties) is dict and len(properties)<=32 and all(item(k) and item(v) for k,v in properties.items()))
     return result,sorted(profiles),dict(sorted(properties.items()))
 
-def encode_request(files,profiles,properties):
+def encode_request(files,profiles,properties,canonical_anchors=False):
     def b(s):return base64.b64encode(s if isinstance(s,bytes) else s.encode("utf-8")).decode("ascii")
-    rows=[f"QSJAVA/1\t{len(files)}\t{len(profiles)}\t{len(properties)}"]
+    rows=[f"QSJAVA/{2 if canonical_anchors else 1}\t{len(files)}\t{len(profiles)}\t{len(properties)}"]
     rows += [f"F\t{i}\t{digest}\t{b(raw)}" for i,(digest,raw,_) in enumerate(files,1)]
     rows += [f"P\t{b(x)}" for x in profiles]
     rows += [f"V\t{b(k)}\t{b(v)}" for k,v in properties.items()]
@@ -258,8 +259,8 @@ def coordinates(lines,pos):
     need(1<=line<=len(lines) and 1<=col<=lines[line-1][0] and col not in lines[line-1][1])
     return line,col
 
-def validate_response(obj,files):
-    need(type(obj) is dict and set(obj)=={"version","status","files"} and obj["version"]==1 and obj["status"] in {"parsed","partial","parser-unavailable"})
+def validate_response(obj,files,*,canonical_anchors=False):
+    need(type(obj) is dict and set(obj)=={"version","status","files"} and type(obj["version"]) is int and obj["version"]==(2 if canonical_anchors else 1) and obj["status"] in {"parsed","partial","parser-unavailable"})
     arr=obj["files"];need(type(arr) is list and len(arr)==len(files))
     for i,(row,source) in enumerate(zip(arr,files),1):
         digest,_,text=source
@@ -267,14 +268,25 @@ def validate_response(obj,files):
         reasons=row["reasonCodes"];need(type(reasons) is list and len(reasons)<=64 and all(isinstance(r,str) and r in REASONS for r in reasons) and len(reasons)==len(set(reasons)))
         obs=row["observations"];need(type(obs) is list and len(obs)<=2048)
         if row["status"] not in {"parsed","partial"}:need(not obs)
+        if "leading-bom-normalized" in reasons:need(canonical_anchors and text.startswith("\ufeff") and row["status"]=="partial")
         if row["status"]=="parsed":need(not reasons)
         else:need(bool(reasons))
         seen=set();lines=line_boundaries(text)
         for x in obs:
-            need(type(x) is dict and set(x)=={"start","end","family","api","role","certainty","evidence","context","configuration"})
+            need(type(x) is dict and set(x)==({"start","end","family","api","role","certainty","evidence","context","configuration"}|({"canonicalAnchor"} if canonical_anchors else set())))
             start,end=coordinates(lines,x["start"]),coordinates(lines,x["end"]);need(start<end)
+            if canonical_anchors and x["canonicalAnchor"] is not None:
+                anchor=coordinates(lines,x["canonicalAnchor"]);need(start<=anchor<end)
+                # Validate exact UTF-16 raw token where the AST identifies a
+                # known method/constructor. Unknown API has no asserted name.
+                if x["api"]!="unknown":
+                    token=x["api"].rsplit(".",1)[-1]
+                    raw_line=re.split(r"\r\n|\r|\n",text)[anchor[0]-1].encode("utf-16-le")
+                    off=(anchor[1]-1)*2; encoded=token.encode("utf-16-le")
+                    need(raw_line[off:off+len(encoded)]==encoded)
             need(x["family"] in FAMILIES and x["api"] in APIS and x["role"] in ROLES and x["certainty"] in CERTAINTIES and x["evidence"]=="source-only" and x["context"] in CONTEXTS)
             need(x["certainty"]!="definite" or (x["family"]!="unknown" and x["api"]!="unknown"))
+            if x["api"]=="javax.net.ssl.SSLSocketFactory.createSocket":need(canonical_anchors)
             if x["api"]=="unknown":need(x["family"]=="unknown" and x["role"] in {"factory","operation"} and x["certainty"] in {"unknown","unsupported"})
             else:
                 owner,roles=API_ROLES[x["api"]]
@@ -311,23 +323,23 @@ def validate_response(obj,files):
     need((obj["status"]=="parser-unavailable")==all(x["status"]=="parser-unavailable" for x in arr))
     return obj
 
-def failure(files,status):
+def failure(files,status,canonical_anchors=False):
     reason="compiler-unavailable" if status=="parser-unavailable" else status
-    return {"version":1,"status":status,"files":[{"ordinal":i,"sha256":sha,"status":status,"reasonCodes":[reason],"observations":[]} for i,(sha,_,_) in enumerate(files,1)]}
+    return {"version":2 if canonical_anchors else 1,"status":status,"files":[{"ordinal":i,"sha256":sha,"status":status,"reasonCodes":[reason],"observations":[]} for i,(sha,_,_) in enumerate(files,1)]}
 
-def scan(files,profiles,properties,java,timeout=15.0,*,recover=False):
+def scan(files,profiles,properties,java,timeout=15.0,*,recover=False,canonical_anchors=False):
     # Recovery is an explicit adapter API option, never the default CLI.
     # Restart at most once with identical full-request bytes; do not split a
     # project (which could hide competing classes/beans). Preserve initial
     # failure visibly and never promote a retry to a complete scan.
-    need(type(recover) is bool and type(timeout) in (int,float) and 0<timeout<=15)
-    payload=encode_request(files,profiles,properties)
+    need(type(canonical_anchors) is bool and type(recover) is bool and type(timeout) in (int,float) and 0<timeout<=15)
+    payload=encode_request(files,profiles,properties,canonical_anchors)
     def attempt():
         status,obj=run_worker(payload,java,timeout)
         if status=="response":
-            try:return validate_response(obj,files)
-            except (Invalid,TypeError,KeyError,ValueError,RecursionError):return failure(files,"invalid-response")
-        return failure(files,status)
+            try:return validate_response(obj,files,canonical_anchors=canonical_anchors)
+            except (Invalid,TypeError,KeyError,ValueError,RecursionError):return failure(files,"invalid-response",canonical_anchors)
+        return failure(files,status,canonical_anchors)
     obj=attempt()
     first=obj["status"]
     if recover and first in {"timeout","invalid-response"}:
@@ -347,6 +359,7 @@ def scan(files,profiles,properties,java,timeout=15.0,*,recover=False):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--enable-java-source",action="store_true")
+    p.add_argument("--canonical-anchors",action="store_true",help="Opt-in v2 canonical AST member anchors; preserve legacy display coordinates")
     p.add_argument("--manifest",type=Path,required=True);p.add_argument("--data-root",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True);p.add_argument("--java",type=Path)
     a=p.parse_args()
@@ -355,7 +368,7 @@ def main():
         need(not a.output.exists() and not a.output.is_symlink() and not a.output.resolve().is_relative_to(a.data_root.resolve()))
         files,profiles,props=read_manifest(a.manifest,a.data_root)
         executable=str(a.java) if a.java else shutil.which("java")
-        obj=scan(files,profiles,props,executable)
+        obj=scan(files,profiles,props,executable,canonical_anchors=a.canonical_anchors)
         with a.output.open("x",encoding="utf-8",newline="\n") as f:json.dump(obj,f,sort_keys=True,separators=(",",":"),ensure_ascii=True);f.write("\n")
         print(json.dumps({"adapter":"java-source-only","status":obj["status"],"coverage":obj["coverage"]},sort_keys=True,separators=(",",":")))
         return 0 if obj["status"]=="parsed" else 2

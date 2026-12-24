@@ -13,7 +13,8 @@ export type JavaScriptProjectResult = {files:{path:string;status:string;findings
 export function annotateJavaScriptProject(input:JavaScriptInput[], sizeLimitReached=false, options:JavaScriptGraphOptions={}):JavaScriptProjectResult {
   const sorted=[...input].sort((a,b)=>a.path.localeCompare(b.path,"en"));
   const inputIdentity=sorted.map(file=>[file.path,file.source.replace(/\r\n/g,"\n")]);
-  const hash=createHash("sha256").update(JSON.stringify(options.rootTsconfig!==undefined?
+  const hash=createHash("sha256").update(JSON.stringify(options.reviewedPackageMetadata!==undefined?
+    ["reviewed-package-authority-v1",options.reviewedPackageMetadata,options.rootTsconfig??null,!!options.experimentalAwaitedLiteralImport,inputIdentity]:options.rootTsconfig!==undefined?
     ["explicit-root-tsconfig-v1",options.rootTsconfig,!!options.experimentalAwaitedLiteralImport,inputIdentity]:options.experimentalAwaitedLiteralImport===true?
     ["experimental-awaited-literal-import-v1",inputIdentity]:inputIdentity)).digest("hex");
   const issues:ModuleIssue[]=[];

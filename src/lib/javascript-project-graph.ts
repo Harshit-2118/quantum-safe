@@ -1,6 +1,7 @@
 // Copyright (c) 2026 QuantumSafe Scanner Contributors
 // SPDX-License-Identifier: MIT
 import ts from "typescript";
+import { VirtualPackageAuthority } from "./virtual-package-authority";
 import { JavaScriptProjectResolver } from "./javascript-project-resolver";
 
 export type ModuleIssue = { path: string; module: string; reason: string };
@@ -16,7 +17,7 @@ const extension = (file:string) => file.endsWith(".mts") ? ts.Extension.Mts : fi
   file.endsWith(".js") ? ts.Extension.Js : ts.Extension.Ts;
 
 /** Resolve only source text supplied by the caller. No filesystem/module loading. */
-export type JavaScriptGraphOptions = {experimentalAwaitedLiteralImport?: boolean; rootTsconfig?: string};
+export type JavaScriptGraphOptions = {experimentalAwaitedLiteralImport?: boolean; rootTsconfig?: string; reviewedPackageMetadata?: string};
 export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, options:JavaScriptGraphOptions={}): JavaScriptGraph {
   const files = new Map(sources.map(source => [source.fileName, source]));
   const issues: ModuleIssue[] = [];
@@ -70,15 +71,63 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
       }
     }catch{/* invalid configuration never grants a local link */}
   }
+  // Explicit opt-in inert reviewed metadata only. The package resolver never
+  // reads package.json or target files. Require an admitted ESM source target
+  // for this binder lane; CommonJS interoperability remains separately bounded.
+  let packages:VirtualPackageAuthority|undefined;
+  if(options.reviewedPackageMetadata!==undefined){
+    const raw=options.reviewedPackageMetadata;
+    if(typeof raw==="string"&&raw.length<=16384&&new TextEncoder().encode(raw).length<=16384)try{
+      const value=JSON.parse(raw);
+      const ast=ts.parseJsonText("package-authority.json",raw);
+      let duplicate=false;
+      const check=(node:ts.Node)=>{
+        if(ts.isObjectLiteralExpression(node)){
+          const keys=new Set<string>();
+          for(const prop of node.properties)if(ts.isPropertyAssignment(prop)&&ts.isStringLiteral(prop.name)){
+            if(keys.has(prop.name.text))duplicate=true;keys.add(prop.name.text);
+          }else duplicate=true;
+        }
+        ts.forEachChild(node,check);
+      };
+      check(ast);
+      if(!duplicate&&Array.isArray(value))packages=new VirtualPackageAuthority([...files.keys()],value,true);
+    }catch{/* invalid metadata remains unsupported */}
+    if(!packages)issue("<project>","<metadata>","unsupported-package-metadata");
+  }
   const resolve = (from: string, specifier: string): string | undefined => {
     let request=specifier;
     if(alias && specifier.startsWith(alias[0]) && /\.[cm]?tsx?$/.test(from)){
+      // A TS path mapping and reviewed package exports are separate
+      // authorities. If both potentially select this package-shaped
+      // specifier, do not let either silently override the other. The
+      // non-package "@/" alias cannot name a reviewed scoped package.
+      if(options.reviewedPackageMetadata!==undefined&&!specifier.startsWith("@/")){
+        const packageStatus=packages?.resolve(from,specifier,"import").status;
+        if(packageStatus!=="external"){
+          issue(from,specifier,"conflicting-package-path-authority");return;
+        }
+      }
       const suffix=specifier.slice(alias[0].length);
       if(!/^[\w-]+(?:\/[\w-]+)*$/.test(suffix)){issue(from,specifier,"unsupported-path-alias");return;}
       request="./"+"../".repeat(from.split("/").length-1)+alias[1]+suffix;
     }else if(/^(?:@\/|~\/|#)/.test(specifier)) {issue(from,specifier,"unsupported-path-alias");return;}
-    if(!request.startsWith("."))return;
     const key = from + "\0" + specifier;
+    if(!request.startsWith(".")){
+      // Node built-ins remain independently bound; package metadata never
+      // overrides builtin authority. Do not claim package CJS interop.
+      if(!packages||nodeProvider(specifier))return;
+      if(links.has(key))return links.get(key);
+      const result=packages.resolve(from,specifier,"import");
+      if(result.status==="external")return;
+      if(result.status!=="resolved"||!files.has(result.path)||!/\.m[jt]s$/.test(result.path)){
+        issue(from,specifier,result.status==="ambiguous"?"ambiguous-package-module":result.status==="missing"?"missing-or-excluded-package-module":"unsupported-package-module");return;
+      }
+      links.set(key,result.path);
+      if(!edges.has(from))edges.set(from,new Set());
+      edges.get(from)!.add(result.path);
+      return result.path;
+    }
     if (links.has(key)) return links.get(key);
     const resolved = resolver.resolve(from,request);
     if (resolved.status !== "resolved") {

@@ -190,6 +190,8 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if(ts.isPropertyAccessExpression(access)&&access.expression===base&&!access.questionDotToken)return access.name.text;
     if(ts.isElementAccessExpression(access)&&access.expression===base&&!access.questionDotToken&&access.argumentExpression){
       const key=unwrap(access.argumentExpression);if(ts.isStringLiteralLike(key))return key.text;
+      // Canonical own literal index only; never evaluate a computed key.
+      if(ts.isNumericLiteral(key)&&Number.isSafeInteger(Number(key.text))&&Number(key.text)>=0&&Number(key.text)<64)return String(Number(key.text));
     }
   };
   const literalContainer=(binding:ts.Symbol):LiteralContainer|undefined=>{
@@ -197,7 +199,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if(writes.has(binding)||binding.declarations?.length!==1)return;
     const declaration=binding.declarations[0],file=declaration.getSourceFile();
     if(file.isDeclarationFile||!ts.isExternalModule(file)||dynamicScopeFiles.has(file.fileName)||!/\.[cm]?[jt]sx?$/i.test(file.fileName))return;
-    let pairs:{name:ts.PropertyName;value:ts.Expression|undefined}[];
+    let pairs:{name:ts.PropertyName|string;value:ts.Expression|undefined}[]|undefined;
     let name:ts.Identifier;
     let conditional=false;
     if(ts.isEnumDeclaration(declaration)){
@@ -218,8 +220,15 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       }
       // Only explicit own fields following the last spread can survive
       // an unknown source. Retain the existing no-escape/no-write audit.
-      let fields: readonly ts.ObjectLiteralElementLike[];
-      if(ts.isObjectLiteralExpression(expr)){
+      let fields: readonly ts.ObjectLiteralElementLike[]|undefined;
+      if(ts.isArrayLiteralExpression(expr)){
+        // An array literal establishes its own present indices without
+        // iteration or type-only assertions. Keep only dense string elements;
+        // the common reference audit below excludes all writes/aliases,
+        // methods, dynamic indices, out-of-range reads and escapes.
+        if(expr.elements.length===0||expr.elements.length>64||!expr.elements.every(ts.isStringLiteralLike))return;
+        pairs=expr.elements.map((value,index)=>({name:String(index),value}));
+      }else if(ts.isObjectLiteralExpression(expr)){
         let last=-1;
         expr.properties.forEach((field,i)=>{if(ts.isSpreadAssignment(field))last=i;});
         if(!asserted && last<0)return;
@@ -251,14 +260,39 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         if(expr.arguments.slice(1,-1).some(arg=>!safeEarlier(arg)))return;
         fields=tail.properties;
       }else return;
-      if(!fields.every(ts.isPropertyAssignment))return;
-      pairs=fields.map(prop=>({name:(prop as ts.PropertyAssignment).name,value:(prop as ts.PropertyAssignment).initializer}));
+      if(fields){
+        if(!fields.every(ts.isPropertyAssignment))return;
+        pairs=fields.map(prop=>({name:(prop as ts.PropertyAssignment).name,value:(prop as ts.PropertyAssignment).initializer}));
+      }
+    }else if(ts.isBindingElement(declaration)&&declaration.dotDotDotToken&&ts.isIdentifier(declaration.name)&&
+      !declaration.initializer&&ts.isObjectBindingPattern(declaration.parent)){
+      const pattern=declaration.parent,variable=pattern.parent;
+      if(!ts.isVariableDeclaration(variable)||!variable.initializer||!ts.isVariableDeclarationList(variable.parent)||
+         !(variable.parent.flags&ts.NodeFlags.Const)||!ts.isVariableStatement(variable.parent.parent)||
+         !ts.isSourceFile(variable.parent.parent.parent)||variable.parent.parent.modifiers?.length||
+         pattern.elements.at(-1)!==declaration||pattern.elements.length>64)return;
+      const obj=unwrap(variable.initializer);
+      if(!ts.isObjectLiteralExpression(obj)||obj.properties.length>64)return;
+      const own=new Map<string,ts.PropertyAssignment>();
+      for(const prop of obj.properties){
+        if(!ts.isPropertyAssignment(prop)||!ts.isStringLiteralLike(prop.initializer))return;
+        const k=literalMemberName(prop.name);
+        if(k===undefined||["__proto__","prototype","constructor"].includes(k)||own.has(k))return;
+        own.set(k,prop);
+      }
+      for(const other of pattern.elements.slice(0,-1)){
+        if(other.dotDotDotToken||other.initializer||!ts.isIdentifier(other.name))return;
+        const k=literalMemberName(other.propertyName||other.name);
+        if(k===undefined||!own.delete(k))return;
+      }
+      name=declaration.name;
+      pairs=[...own.values()].map(prop=>({name:prop.name,value:prop.initializer}));
     }else return;
-    if(literalContainers.size>=128*scale||pairs.length===0||pairs.length>64)return;
+    if(!pairs||literalContainers.size>=128*scale||pairs.length===0||pairs.length>64)return;
     literalContainers.set(binding,null); // negative cache until the full lexical audit passes
     const members=new Map<string,{text:string;node:ts.Node}>();
     for(const pair of pairs){
-      const key=literalMemberName(pair.name),v=pair.value;
+      const key=typeof pair.name==="string"?pair.name:literalMemberName(pair.name),v=pair.value;
       if(key===undefined||["__proto__","prototype","constructor"].includes(key)||members.has(key)||!v||!ts.isStringLiteralLike(v)||v.text.length>256)return;
       members.set(key,{text:v.text,node:v});
     }
@@ -306,7 +340,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     ts.isElementAccessExpression(n)&&n.argumentExpression&&ts.isStringLiteralLike(unwrap(n.argumentExpression))&&
       ["prototype","__proto__","iterator"].includes((unwrap(n.argumentExpression) as ts.StringLiteralLike).text));
   const resolveClosedDestructure=(part:ts.BindingElement):Value|undefined=>{
-    if(part.initializer||part.dotDotDotToken||!ts.isIdentifier(part.name))return;
+    if(part.dotDotDotToken||!ts.isIdentifier(part.name))return;
     const pattern=part.parent;
     if(!ts.isArrayBindingPattern(pattern)&&!ts.isObjectBindingPattern(pattern))return;
     const decl=pattern.parent;
@@ -335,7 +369,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       const keys=new Set<string>();
       for(const el of pattern.elements){
         const name=el.propertyName||el.name;
-        if(el.initializer||el.dotDotDotToken||!ts.isIdentifier(el.name)||
+        if(el.dotDotDotToken||!ts.isIdentifier(el.name)||
            !ts.isIdentifier(name)&&!ts.isStringLiteral(name)||keys.has(name.text)||!fields.has(name.text))return;
         keys.add(name.text);
         if(el===part)selected=fields.get(name.text);
@@ -756,13 +790,72 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if (++resolutions > 100000 * scale || depth > 20) { summary.limitReached = true; return; }
     const node = unwrap(expression);
     const integer=(n:bigint,parts:Value[]=[]) => n>=BigInt(Number.MIN_SAFE_INTEGER)&&n<=BigInt(Number.MAX_SAFE_INTEGER)?{kind:"integer" as const,text:String(n),evidence:[...parts.flatMap(p=>p.evidence),trace(node,"bounded-integer")].slice(-12),conditional:parts.some(p=>p.conditional)}:undefined;
+
+    // Primitive-only short-circuit and conditional selection. Statically
+    // chosen branches do not evaluate an unused expression. On ambiguity
+    // keep only an identical string/integer value proven in both branches;
+    // callable/object identity is not established by equal labels.
+    // No implicit coercion, arbitrary property access or runtime evaluation.
+    const truth=(expr:ts.Expression):boolean|undefined=>{
+      const n=unwrap(expr);
+      if(n.kind===ts.SyntaxKind.TrueKeyword)return true;
+      if(n.kind===ts.SyntaxKind.FalseKeyword||n.kind===ts.SyntaxKind.NullKeyword)return false;
+      if(ts.isStringLiteralLike(n))return n.text.length>0;
+      if(ts.isNumericLiteral(n)&&Number.isSafeInteger(Number(n.text)))return Number(n.text)!==0;
+      if(ts.isIdentifier(n)){
+        const b=symbol(n),d=b&&runtimeDeclarations(b);
+        if(!b||writes.has(b)||!d||d.length!==1)return;
+        const decl=d[0];
+        if(!ts.isVariableDeclaration(decl)||!decl.initializer||
+           !ts.isVariableDeclarationList(decl.parent)||!(decl.parent.flags&ts.NodeFlags.Const)||
+           !ts.isVariableStatement(decl.parent.parent)||!ts.isSourceFile(decl.parent.parent.parent)||
+           decl.getSourceFile()!==n.getSourceFile()||decl.getEnd()>=n.getStart()||
+           conditionalDeclaration(decl)||dynamicScopeFiles.has(n.getSourceFile().fileName))return;
+        // Do not infer execution order through hoisted function/class bodies.
+        for(let p=n.parent;p&&!ts.isSourceFile(p);p=p.parent)
+          if(ts.isFunctionLike(p)||ts.isClassDeclaration(p)||ts.isClassExpression(p)||ts.isModuleDeclaration(p))return;
+        const value=unwrap(decl.initializer);
+        if(value.kind===ts.SyntaxKind.TrueKeyword)return true;
+        if(value.kind===ts.SyntaxKind.FalseKeyword)return false;
+      }
+      return undefined;
+    };
+    const selected=(v:Value|undefined,kind:string):Value|undefined=>v?{...v,evidence:[...v.evidence,trace(node,kind)].slice(-16)}:undefined;
+    if(ts.isConditionalExpression(node)){
+      const t=truth(node.condition);
+      if(t!==undefined)return selected(resolve(t?node.whenTrue:node.whenFalse,depth+1,frame),"literal-conditional-selection");
+      // An unknown condition can itself alter provider/module state. Do not
+      // recover identity on unknown condition by matching branch labels.
+      if(ts.isIdentifier(unwrap(node.condition))){
+        const a=resolve(node.whenTrue,depth+1,frame),b=resolve(node.whenFalse,depth+1,frame);
+        if(a&&b&&["literal","integer"].includes(a.kind)&&a.kind===b.kind&&a.text===b.text)
+          return {...a,evidence:[...a.evidence,...b.evidence,trace(node,"identical-conditional-values")].slice(-16),conditional:Boolean(a.conditional||b.conditional)};
+      }
+      return;
+    }
+    if(ts.isBinaryExpression(node)){
+      const op=node.operatorToken.kind,l=unwrap(node.left);
+      if(op===ts.SyntaxKind.QuestionQuestionToken){
+        if(l.kind===ts.SyntaxKind.NullKeyword)
+          return selected(resolve(node.right,depth+1,frame),"literal-nullish-fallback");
+        // Explicit primitive literal is definitely non-nullish. A shadowable
+        // identifier or a potentially effectful left expression stays unknown.
+        if(truth(l)!==undefined)return selected(resolve(node.left,depth+1,frame),"literal-nullish-present");
+        return;
+      }
+      if(op===ts.SyntaxKind.BarBarToken||op===ts.SyntaxKind.AmpersandAmpersandToken){
+        const t=truth(l);if(t===undefined)return;
+        return selected(resolve((op===ts.SyntaxKind.BarBarToken?!t:t)?node.right:node.left,depth+1,frame),"literal-short-circuit-selection");
+      }
+    }
     if(ts.isNumericLiteral(node)){const n=Number(node.text);return Number.isSafeInteger(n)?integer(BigInt(n)):undefined;}
     if(ts.isPrefixUnaryExpression(node)&&[ts.SyntaxKind.PlusToken,ts.SyntaxKind.MinusToken].includes(node.operator)){
       const operand=resolve(node.operand,depth+1,frame);if(operand?.kind==="integer")return integer((node.operator===ts.SyntaxKind.MinusToken?-BigInt(1):BigInt(1))*BigInt(operand.text),[operand]);
     }
     if(ts.isBinaryExpression(node)&&[ts.SyntaxKind.PlusToken,ts.SyntaxKind.MinusToken,ts.SyntaxKind.AsteriskToken,ts.SyntaxKind.SlashToken,ts.SyntaxKind.PercentToken,ts.SyntaxKind.AsteriskAsteriskToken].includes(node.operatorToken.kind)){
       const a=resolve(node.left,depth+1,frame),b=resolve(node.right,depth+1,frame);
-      if(node.operatorToken.kind===ts.SyntaxKind.PlusToken&&a?.kind==="literal"&&b?.kind==="literal"&&a.text.length+b.text.length<=256)
+      if(node.operatorToken.kind===ts.SyntaxKind.PlusToken&&a&&b&&(a.kind==="literal"||b.kind==="literal")&&
+         ["literal","integer"].includes(a.kind)&&["literal","integer"].includes(b.kind)&&a.text.length+b.text.length<=256)
         return {kind:"literal",text:a.text+b.text,evidence:[...a.evidence,...b.evidence,trace(node,"concatenation")].slice(-12),chains:[...(a.chains||[]),...(b.chains||[])],conditional:Boolean(a.conditional||b.conditional)};
       if(a?.kind==="integer"&&b?.kind==="integer"){
         const x=BigInt(a.text),y=BigInt(b.text);let n:bigint|undefined;
@@ -779,7 +872,11 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       if(node.templateSpans.length>16||text.length>256)return;
       for(const span of node.templateSpans){
         const part=resolve(span.expression,depth+1,frame);
-        if(part?.kind!=="literal"||text.length+part.text.length+span.literal.text.length>256)return;
+        // Direct safe integer literal substitutions have a deterministic
+        // decimal primitive string representation. Do not extend to numeric
+        // aliases, object coercion or tagged templates.
+        const direct=unwrap(span.expression);
+        if(!part||(part.kind!=="literal"&&!(part.kind==="integer"&&ts.isNumericLiteral(direct)))||text.length+part.text.length+span.literal.text.length>256)return;
         parts.push(part);text+=part.text+span.literal.text;
       }
       return {kind:"literal",text,evidence:[...parts.flatMap(part=>part.evidence),trace(node,"template-concatenation")].slice(-12),
@@ -1091,12 +1188,29 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     } finally { active.pop(); }
   };
   let evaluationDepth = 0;
+  // A direct earlier abrupt statement in the same statement list is
+  // sufficient to prove no fallthrough. Do not cross function/class/module
+  // boundaries: a hoisted declaration after return may have a caller.
+  const abrupt=(st:ts.Statement):boolean=>ts.isReturnStatement(st)||ts.isThrowStatement(st)||
+    ts.isTryStatement(st)&&!!st.finallyBlock&&st.finallyBlock.statements.some(s=>ts.isReturnStatement(s)||ts.isThrowStatement(s));
+  const abruptPositions=new WeakMap<ts.SourceFile|ts.Block,number>();
+  const noFallthrough=(node:ts.Node)=>{
+    for(let child:ts.Node=node,parent=node.parent;parent;child=parent,parent=parent.parent){
+      if(ts.isFunctionLike(parent)||ts.isClassDeclaration(parent)||ts.isClassExpression(parent)||ts.isModuleDeclaration(parent))break;
+      if(ts.isBlock(parent)||ts.isSourceFile(parent)){
+        let cutoff=abruptPositions.get(parent);
+        if(cutoff===undefined){const first=parent.statements.find(abrupt);cutoff=first?first.end:Infinity;abruptPositions.set(parent,cutoff);}
+        if(child.getStart()>=cutoff)return true;
+      }
+    }
+    return false;
+  };
   const evaluateCall = (node: ts.CallExpression, frame?: Frame): Value | undefined => {
     if (summary.limitReached) return;
     if (evaluationDepth >= 32) { summary.limitReached = true; skip("call-evaluation-limit"); return; }
     evaluationDepth++;
     const previousFile=accountingFile;accountingFile=node.getSourceFile().fileName;
-    try { return evaluateCallBody(node, frame); }
+    try { if(noFallthrough(node)){skip("unreachable-after-abrupt-statement");return;} return evaluateCallBody(node, frame); }
     finally { evaluationDepth--;accountingFile=previousFile; }
   };
   const aesRows = new Map<ts.CallExpression, Finding>();
@@ -1582,6 +1696,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     });
     for (const item of webAes) {
       accountingFile = item.node.getSourceFile().fileName;
+      if(noFallthrough(item.node)){skip("unreachable-after-abrupt-statement");continue;}
       if("evidence" in item){
         emitAes(item.node, item.callee, item.operation, item.evidence, Boolean(item.conditional));
       }else{

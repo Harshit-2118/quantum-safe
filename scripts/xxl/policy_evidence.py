@@ -55,6 +55,7 @@ def dependency_evidence(kind,text,scopeOrdinal=1):
  def req_line(line,role):
   line=line.strip()
   if not line or line.startswith('#'):return
+  line=line.split(' #',1)[0].strip()
   if line.startswith(('-e ','--editable ')):emit('python','unknown','editable','unsupported',reason='editable-target-not-inspected');return
   if line.startswith(('-r ','--requirement ','-c ','--constraint ')):emit('python','unknown','constraint','unknown',reason='nested-file-not-admitted');return
   # Direct VCS/path/URL references never copied or followed.
@@ -84,12 +85,12 @@ def dependency_evidence(kind,text,scopeOrdinal=1):
   if 'workspaces'in x:
    need(type(x['workspaces'])in (list,dict),'node-workspaces');emit('node','unknown','workspace','unknown',reason='workspace-resolution-not-executed')
  elif kind=='node-lock':
-  x=strict(text);need(type(x)is dict and x.get('lockfileVersion')in (2,3) and type(x.get('packages'))is dict and len(x['packages'])<=MAX_ROWS,'node-lock-shape')
+  x=strict(text);need(type(x)is dict and type(x.get('lockfileVersion'))is int and x.get('lockfileVersion')in (2,3) and type(x.get('packages'))is dict and len(x['packages'])<=MAX_ROWS,'node-lock-shape')
   for path,p in sorted(x['packages'].items()):
    need(type(path)is str and type(p)is dict,'node-lock-row')
    if not path:continue
    # Identity from the lock record and exact final node_modules path only.
-   parts=path.replace('\\','/').split('/');need('..' not in parts and not path.startswith('/'),'invalid-lock-path')
+   parts=path.replace('\\','/').split('/');need(all(p not in ('','.','..') for p in parts) and not path.startswith('/') and ':' not in path and '\\' not in path,'invalid-lock-path')
    if 'node_modules' not in parts:emit('node','unknown','workspace','unknown',reason='workspace-resolution-not-executed');continue
    ix=len(parts)-1-parts[::-1].index('node_modules');tail=parts[ix+1:];n='/'.join(tail) if len(tail)in (1,2) else 'unknown'
    if 'name' in p and p['name']!=n:emit('node','unknown','transitive','unknown',reason='lock-name-conflict');continue
@@ -105,24 +106,42 @@ def dependency_evidence(kind,text,scopeOrdinal=1):
   for parent,role in [(doc,'dependency'),*[(c,'bom') for c in children(doc,'dependencyManagement')]]:
    for section in children(parent,'dependencies'):
     for d in children(section,'dependency'):
+     # Multiple scalar children or unsupported nested expressions are
+     # contradictory, not first-wins identity or version evidence.
+     if any(len(children(d,n))>1 or any(list(e) for e in children(d,n)) for n in ('groupId','artifactId','version','type','optional')):
+      emit('java','unknown',role,'unknown',reason='version-unresolved');continue
      name=get(d,'groupId')+':'+get(d,'artifactId');v=get(d,'version') or None
      emit('java',name,'bom' if role=='bom' and get(d,'type')=='pom' else role,'declared',v,get(d,'optional')=='true','source-declaration')
   if children(doc,'profiles'):emit('java','unknown','build-profile','unknown',reason='profile-activation-not-evaluated')
  elif kind=='gradle':
-  # Deliberately bounded manifest syntax subset. No Gradle execution or plugins.
-  for line in text.splitlines():
-   line=line.strip()
-   if not line or line.startswith('//') or line in ('dependencies {','}'):continue
-   m=re.fullmatch(r'(implementation|api|testImplementation|compileOnly|runtimeOnly)\s*\(?\s*["\']([A-Za-z0-9_.:-]{1,180})["\']\s*\)?;?',line)
-   if not m:emit('java','unknown','build-profile','unsupported',reason='gradle-expression-not-resolved');continue
-   pieces=m[2].split(':');need(len(pieces)==3,'gradle-coordinate');emit('java',':'.join(pieces[:2]),'dev-dependency' if m[1]=='testImplementation' else 'dependency','declared',pieces[2])
+  # Deliberately bounded literal, top-level dependencies subset. Do not
+  # interpret comments, conditional blocks, plugin-built expressions, or
+  # declarations outside the dependency block. Unknown nested structure
+  # never grants authority to a matching invocation.
+  stack=[]
+  if '/*' in text or '*/' in text:
+   emit('java','unknown','build-profile','unsupported',reason='gradle-expression-not-resolved')
+  else:
+   for line in text.splitlines():
+    line=line.strip()
+    if not line or line.startswith('//'):continue
+    if line=='dependencies {' and not stack:stack.append('dependencies');continue
+    if line=='}':
+     need(bool(stack),'gradle-unbalanced-block');stack.pop();continue
+    if line.endswith('{'):
+     stack.append('unknown');emit('java','unknown','build-profile','unsupported',reason='gradle-expression-not-resolved');continue
+    m=re.fullmatch(r'(implementation|api|testImplementation|compileOnly|runtimeOnly)\s*\(?\s*["\']([A-Za-z0-9_.:-]{1,180})["\']\s*\)?;?',line)
+    if not m or stack!=['dependencies']:
+     emit('java','unknown','build-profile','unsupported',reason='gradle-expression-not-resolved');continue
+    pieces=m[2].split(':');need(len(pieces)==3,'gradle-coordinate');emit('java',':'.join(pieces[:2]),'dev-dependency' if m[1]=='testImplementation' else 'dependency','declared',pieces[2])
+   need(not stack,'gradle-unbalanced-block')
  elif kind=='go-mod':
   active=False
   for line in text.splitlines():
    line=line.split('//',1)[0].strip()
    if not line:continue
-   if line=='require (':active=True;continue
-   if line==')':active=False;continue
+   if line=='require (':need(not active,'go-unbalanced-block');active=True;continue
+   if line==')':need(active,'go-unbalanced-block');active=False;continue
    if line.startswith('replace '):emit('go','unknown','replace','unknown',reason='replacement-target-not-inspected');continue
    if line.startswith(('module ','go ','toolchain ')):continue
    token=line.split()
@@ -130,6 +149,7 @@ def dependency_evidence(kind,text,scopeOrdinal=1):
    elif not active:emit('go','unknown','build-profile','unsupported',reason='go-directive-unsupported');continue
    if len(token)==2:emit('go',token[0],'dependency','declared',token[1])
    else:emit('go','unknown','dependency','unknown',reason='go-requirement-unresolved')
+  need(not active,'go-unbalanced-block')
  elif kind=='go-sum':
   for line in text.splitlines():
    if not line:continue
@@ -140,7 +160,7 @@ def dependency_evidence(kind,text,scopeOrdinal=1):
  elif kind=='runtime-snapshot':
   x=strict(text);need(exact(x,('version','runtime','runtimeVersion','environmentOrdinal'),('opensslVersion','webcrypto')) and type(x['version'])is int and x['version']==1 and one(x['runtime'],('python','node','java','go')) and integer(x['environmentOrdinal'],1,128),'runtime-snapshot')
   name={'python':'python-stdlib','node':'node-runtime','java':'java-runtime','go':'go-runtime'}[x['runtime']]
-  emit('runtime',name,'runtime','snapshot-declared',x['runtimeVersion'],False,'supplied-snapshot-not-observed')
+  emit('runtime',name,'runtime','snapshot-declared' if version(x['runtimeVersion']) else 'unknown',x['runtimeVersion'],False,'supplied-snapshot-not-observed' if version(x['runtimeVersion']) else 'version-unresolved')
   if 'opensslVersion'in x:emit('runtime','openssl','runtime-openssl','snapshot-declared',x['opensslVersion'],False,'co-declared-runtime-relationship-unverified')
   if 'webcrypto'in x:
    need(type(x['webcrypto'])is bool and x['runtime']=='node','runtime-webcrypto');emit('runtime','node-runtime','runtime','snapshot-declared' if x['webcrypto'] else 'unknown',None,False,'webcrypto-provider-unverified')
@@ -155,6 +175,10 @@ def dependency_evidence(kind,text,scopeOrdinal=1):
 def model():return runpy.run_path(str(ROOT/'scripts/xxl/inventory_model.py'))
 def policy_declarations(document,d,restricted=False,model_api=None):
  m=model_api or model();m['validate'](document)
+ # A caller cannot declassify an already restricted inventory by asking
+ # for local output. Synthetic local reports without source identity
+ # remain local declarations, not verified source identities.
+ restricted=restricted or document['disclosure']=='restricted'
  need(exact(d,('version','inventoryDigest','operations','data','dependencies')) and type(d['version'])is int and d['version']==1 and d['inventoryDigest']==sha(document),'declaration-scope-mismatch')
  for k in ('operations','data','dependencies'):need(type(d[k])is list and len(d[k])<=MAX_ROWS,'declaration-budget')
  by={v['id']:v for v in document['components']};ops={k:v for k,v in by.items() if v['kind']=='operation'};services={k for k,v in by.items() if v['kind']=='service'};decl={}
@@ -172,10 +196,15 @@ def policy_declarations(document,d,restricted=False,model_api=None):
   r=decl.get(id,{});purpose=r.get('purpose','unknown');owner=r.get('owner','unknown');selection=r.get('selection','unknown');constraints=sorted(r.get('constraints',[]))
   supported=o['evidence']in ('bound-call','conditional-call') and o['family']!='unknown' and o['provider']!='unknown' and o['operation']!='unknown'
   observed_uncertainty='conditional-caller' if supported and o['evidence']=='conditional-call' else 'literal-bound' if supported else 'unknown-algorithm' if o['family']=='unknown' else 'inferred-provider' if o['provider']=='unknown' else 'unknown'
+  # A bound syntax/API request is not necessarily a fully resolved
+  # operation. Preserve source-provided uncertainty rather than calling
+  # every bound request literal-bound.
+  if supported and o['reason'] is not None and observed_uncertainty=='literal-bound':
+   observed_uncertainty={'unsupported-form':'unsupported-overload','unknown-algorithm':'unknown-algorithm','ambiguous-binding':'multiple-values','conflicting-evidence':'multiple-values','version-unverified':'inferred-provider','runtime-unverified':'runtime-only','limit':'partial-coverage','partial-source':'partial-coverage','unresolved-owner':'inferred-provider'}.get(o['reason'],'unknown')
   declared_uncertainty=r.get('uncertainty')
-  # A declaration may increase caution, never upgrade the source evidence.
+  # A declaration may increase caution, never erase a source uncertainty.
   uncertainty=observed_uncertainty
-  if supported and declared_uncertainty and declared_uncertainty!='literal-bound':uncertainty=declared_uncertainty
+  if supported and observed_uncertainty=='literal-bound' and declared_uncertainty and declared_uncertainty!='literal-bound':uncertainty=declared_uncertainty
   if document['status']!='complete':uncertainty='partial-coverage'
   age=r.get('observationAgeDays');maxage=r.get('maxObservationAgeDays');stale=age is not None and maxage is not None and age>maxage
   # Explicit purpose alone cannot turn an algorithm family into a recommendation

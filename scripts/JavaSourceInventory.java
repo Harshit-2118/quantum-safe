@@ -13,7 +13,7 @@ class JavaSourceInventory {
     static final int FILE_MAX=256*1024, TOTAL_MAX=2*1024*1024, FILE_COUNT=64, ROW_MAX=2048, OUTPUT_MAX=2*1024*1024;
     static final String C="javax.crypto.Cipher", SG="java.security.Signature", KP="java.security.KeyPairGenerator",
       KA="javax.crypto.KeyAgreement", MD="java.security.MessageDigest", MAC="javax.crypto.Mac", SKF="javax.crypto.SecretKeyFactory",
-      RAND="java.security.SecureRandom", TLS="javax.net.ssl.SSLContext", PARAM="javax.net.ssl.SSLParameters", ENGINE="javax.net.ssl.SSLEngine",
+      RAND="java.security.SecureRandom", TLS="javax.net.ssl.SSLContext", PARAM="javax.net.ssl.SSLParameters", ENGINE="javax.net.ssl.SSLEngine", SOCKET_FACTORY="javax.net.ssl.SSLSocketFactory",
       B="org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder", P="org.springframework.security.crypto.factory.PasswordEncoderFactories",
       JWT="org.springframework.security.oauth2.jwt.NimbusJwtDecoder", PE="org.springframework.security.crypto.password.PasswordEncoder";
     static final String ABEAN="org.springframework.context.annotation.Bean", ACONF="org.springframework.context.annotation.Configuration",
@@ -73,16 +73,17 @@ class JavaSourceInventory {
         catch(Exception e){throw new Fail("worker-error");}
     }
     static class InputFile extends SimpleJavaFileObject {
-        final int ordinal;final String sha,source;
-        InputFile(int o,String sha,String s){super(URI.create("mem:///Unit-"+o+".java"),Kind.SOURCE);ordinal=o;this.sha=sha;source=s;}
-        @Override public CharSequence getCharContent(boolean ignore){return source;}
+        final int ordinal;final String sha,source;final boolean normalizeBom;
+        InputFile(int o,String sha,String s,boolean normalizeBom){super(URI.create("mem:///Unit-"+o+".java"),Kind.SOURCE);ordinal=o;this.sha=sha;source=s;this.normalizeBom=normalizeBom&&s.startsWith("\ufeff");}
+        @Override public CharSequence getCharContent(boolean ignore){return normalizeBom?" "+source.substring(1):source;}
     }
-    record Request(List<InputFile> files,Set<String> profiles,Map<String,String> properties,boolean profileSupplied){}
+    record Request(List<InputFile> files,Set<String> profiles,Map<String,String> properties,boolean profileSupplied,boolean canonicalAnchors){}
     static Request request() throws IOException {
         InputStream in=new BufferedInputStream(System.in);
         String[] h=line(in,128).split("\t",-1);
         if(h.length!=4)throw new Fail("invalid-request");
-        if(!h[0].equals("QSJAVA/1"))throw new Fail("unsupported-protocol");
+        boolean canonical=h[0].equals("QSJAVA/2");
+        if(!h[0].equals("QSJAVA/1")&&!canonical)throw new Fail("unsupported-protocol");
         int count=integer(h[1],FILE_COUNT), pc=integer(h[2],32), vc=integer(h[3],32),total=0;
         if(count==0)throw new Fail("invalid-request");
         List<InputFile> files=new ArrayList<>();
@@ -92,7 +93,7 @@ class JavaSourceInventory {
             String src=decode(r[3],FILE_MAX);total+=src.getBytes(StandardCharsets.UTF_8).length;
             if(total>TOTAL_MAX)throw new Fail("size-limit");
             if(!sha(src).equals(r[2]))throw new Fail("invalid-request");
-            files.add(new InputFile(i,r[2],src));
+            files.add(new InputFile(i,r[2],src,canonical));
         }
         Set<String> profiles=new TreeSet<>();Map<String,String> props=new TreeMap<>();
         for(int i=0;i<pc;i++){
@@ -104,7 +105,7 @@ class JavaSourceInventory {
             if(r.length!=3||!r[0].equals("V")||props.putIfAbsent(decode(r[1],256),decode(r[2],256))!=null)throw new Fail("invalid-request");
         }
         if(!line(in,16).equals("END")||in.read()!=-1)throw new Fail("invalid-request");
-        return new Request(files,profiles,props,pc>0);
+        return new Request(files,profiles,props,pc>0,canonical);
     }
     static class Budget extends TreeScanner<Void,Void> {
         int count=0,depth=0;
@@ -155,6 +156,7 @@ class JavaSourceInventory {
                 else if(s.charAt(p)=='\n')starts.add(p+1);
             }
             lines=starts.stream().mapToInt(Integer::intValue).toArray();
+            if(i.normalizeBom)reasons.add("leading-bom-normalized");
         }
         Pos pos(long i){
             if(i<0||i>input.source.length())throw new Fail("invalid-span");
@@ -166,8 +168,31 @@ class JavaSourceInventory {
             if(rows.size()>=ROW_MAX)throw new Fail("analysis-limit");
             long s=positions.getStartPosition(tree,node),e=positions.getEndPosition(tree,node);if(e<s||s<0)throw new Fail("invalid-span");
             Pos start=pos(s),end=pos(e);
-            rows.add(m("start",m("line",start.line,"column",start.column),"end",m("line",end.line,"column",end.column),
-                "family",family,"api",api,"role",role,"certainty",certain,"evidence","source-only","context",ctx.type,"configuration",config));
+            Map<String,Object> row=m("start",m("line",start.line,"column",start.column),"end",m("line",end.line,"column",end.column),
+                "family",family,"api",api,"role",role,"certainty",certain,"evidence","source-only","context",ctx.type,"configuration",config);
+            if(request.canonicalAnchors)row.put("canonicalAnchor",canonicalAnchor(node,s,e));
+            rows.add(row);
+        }
+        // AST member-name anchor, not the start of the receiver expression.
+        // Unicode-translated identifiers have no exact spelling at this span;
+        // report null instead of fabricating source columns.
+        Object canonicalAnchor(Tree node,long start,long end) {
+            Tree selector;String name;
+            if(node instanceof MethodInvocationTree call){
+                selector=call.getMethodSelect();
+                if(selector instanceof MemberSelectTree m)name=m.getIdentifier().toString();
+                else if(selector instanceof IdentifierTree i)name=i.getName().toString();
+                else return null;
+            }else if(node instanceof NewClassTree ctor){
+                selector=ctor.getIdentifier();
+                if(selector instanceof MemberSelectTree m)name=m.getIdentifier().toString();
+                else if(selector instanceof IdentifierTree i)name=i.getName().toString();
+                else return null;
+            }else return null;
+            long e=positions.getEndPosition(tree,selector),s=e-name.length();
+            if(s<start||e>end||e>input.source.length()||s<0||
+               !input.source.substring((int)s,(int)e).equals(name))return null;
+            Pos p=pos(s);return m("line",p.line,"column",p.column);
         }
         static String dotted(Tree t){
             if(t instanceof IdentifierTree i)return i.getName().toString();
@@ -190,6 +215,7 @@ class JavaSourceInventory {
         }
         Set<String> classScope(ClassTree c){
             Set<String> names=new HashSet<>();names.add(c.getSimpleName().toString());
+            for(TypeParameterTree param:c.getTypeParameters())names.add(param.getName().toString());
             for(Tree member:c.getMembers())if(member instanceof ClassTree nested)names.add(nested.getSimpleName().toString());
             return names;
         }
@@ -423,7 +449,11 @@ class JavaSourceInventory {
                 String ctx=annAny(method.getModifiers(),JUN,JUN4)?"test-only":classContext;
                 Map<String,Val> env=new HashMap<>(activeStaticContext?activeStaticEnv:fields);
                 for(VariableTree p:method.getParameters())env.put(p.getName().toString(),Val.unknown("parameter-unknown"));
-                block(method.getBody().getStatements(),env,new Context(ctx,bean,ann(method.getModifiers(),ACOND)!=null||ann(c.getModifiers(),ACOND)!=null),methods);
+                Set<String> methodTypes=new HashSet<>();
+                for(TypeParameterTree p:method.getTypeParameters())methodTypes.add(p.getName().toString());
+                typeScopes.push(methodTypes);
+                try{block(method.getBody().getStatements(),env,new Context(ctx,bean,ann(method.getModifiers(),ACOND)!=null||ann(c.getModifiers(),ACOND)!=null),methods);}
+                finally{typeScopes.pop();}
             }else if(member instanceof ClassTree nested){
                 Map<String,Val> enclosing=new HashMap<>(inheritedStatic);
                 for(var entry:declaredFields.entrySet())if(isStatic(entry.getValue())&&isFinal(entry.getValue())){
@@ -434,24 +464,68 @@ class JavaSourceInventory {
             }finally{activeMutableFields=priorMutable;activeStableFields=priorStable;activeStaticEnv=priorStaticEnv;activeStaticContext=priorStaticContext;typeScopes.pop();}
         }
         Map<String,Object> config(Object... a){return m(a);}
-        void stmt(StatementTree node,Map<String,Val> env,Context ctx,Map<String,List<MethodTree>> methods){
-            if(node==null)return;
+        // True means every modeled continuation terminates here. Only a
+        // surviving branch contributes bindings after the join. Unsupported
+        // control flow is partial, never a proof of termination.
+        boolean stmt(StatementTree node,Map<String,Val> env,Context ctx,Map<String,List<MethodTree>> methods){
+            if(node==null)return false;
             if(node instanceof VariableTree var){String name=var.getName().toString();Val v=eval(var.getInitializer(),env,ctx,methods);env.put(name,v);}
             else if(node instanceof ExpressionStatementTree expr)eval(expr.getExpression(),env,ctx,methods);
-            else if(node instanceof ReturnTree ret)eval(ret.getExpression(),env,ctx,methods);
+            else if(node instanceof ReturnTree ret){eval(ret.getExpression(),env,ctx,methods);return true;}
+            else if(node instanceof ThrowTree thr){eval(thr.getExpression(),env,ctx,methods);return true;}
             else if(node instanceof BlockTree block){
                 Map<String,Val> inner=new HashMap<>(env);Set<String> local=new HashSet<>();
                 for(var st:block.getStatements())if(st instanceof VariableTree v)local.add(v.getName().toString());else if(st instanceof ClassTree t)local.add(t.getSimpleName().toString());
-                block(block.getStatements(),inner,ctx,methods);for(String key:new ArrayList<>(env.keySet()))if(!local.contains(key)&&inner.containsKey(key))env.put(key,inner.get(key));
+                boolean terminal=block(block.getStatements(),inner,ctx,methods);
+                for(String key:new ArrayList<>(env.keySet()))if(!local.contains(key)&&inner.containsKey(key))env.put(key,inner.get(key));
+                return terminal;
             }else if(node instanceof IfTree branch){
-                Val test=eval(branch.getCondition(),env,ctx,methods);if(test.literal instanceof Boolean b){stmt(b?branch.getThenStatement():branch.getElseStatement(),env,ctx,methods);return;}Map<String,Val> l=new HashMap<>(env),r=new HashMap<>(env);
-                stmt(branch.getThenStatement(),l,ctx,methods);stmt(branch.getElseStatement(),r,ctx,methods);
-                for(String n:new ArrayList<>(env.keySet())){Val a=l.get(n),b=r.get(n);if(Objects.equals(a,b))env.put(n,a);else env.put(n,a!=null&&(a.isInstance()||a.kind.equals("lost"))||b!=null&&(b.isInstance()||b.kind.equals("lost"))?Val.lost():Val.unknown("conflict"));}
+                Val test=eval(branch.getCondition(),env,ctx,methods);
+                if(test.literal instanceof Boolean b)return stmt(b?branch.getThenStatement():branch.getElseStatement(),env,ctx,methods);
+                Map<String,Val> l=new HashMap<>(env),r=new HashMap<>(env),priorStable=activeStableFields;
+                boolean leftTerminal=stmt(branch.getThenStatement(),l,ctx,methods);Map<String,Val> leftStable=activeStableFields;
+                activeStableFields=priorStable;
+                boolean rightTerminal=stmt(branch.getElseStatement(),r,ctx,methods);Map<String,Val> rightStable=activeStableFields;
+                if(leftTerminal&&rightTerminal){activeStableFields=priorStable;return true;}
+                if(leftTerminal||rightTerminal){
+                    Map<String,Val> surviving=leftTerminal?r:l;
+                    for(String n:new ArrayList<>(env.keySet()))env.put(n,surviving.get(n));
+                    activeStableFields=leftTerminal?rightStable:leftStable;return false;
+                }
+                for(String n:new ArrayList<>(env.keySet()))env.put(n,join(l.get(n),r.get(n)));
+                Map<String,Val> stableJoin=new HashMap<>();
+                for(String n:priorStable.keySet())stableJoin.put(n,join(leftStable.get(n),rightStable.get(n)));
+                activeStableFields=stableJoin;
+            }else if(node instanceof TryTree guarded&&guarded.getResources().isEmpty()&&guarded.getCatches().isEmpty()&&guarded.getFinallyBlock()!=null){
+                // A finally clause executes on modeled normal and abrupt
+                // continuations. With arbitrary effects before it, throwing
+                // paths may observe a different state, so do not transfer
+                // post-try bindings as definite.
+                List<? extends StatementTree> statements=guarded.getBlock().getStatements();
+                boolean simple=statements.isEmpty()||statements.size()==1&&
+                    (statements.get(0) instanceof ReturnTree ret&&(ret.getExpression()==null||ret.getExpression() instanceof LiteralTree)||
+                     statements.get(0) instanceof ThrowTree thr&&thr.getExpression() instanceof LiteralTree);
+                boolean beforeTerminal=stmt(guarded.getBlock(),env,ctx,methods);
+                if(!simple){
+                    reasons.add("unsupported-control-flow");
+                    env.replaceAll((k,v)->v.isInstance()||v.kind.equals("lost")?Val.lost():Val.unknown("control-flow-unknown"));
+                    Map<String,Val> widened=new HashMap<>(activeStableFields);
+                    widened.replaceAll((k,v)->v.isInstance()||v.kind.equals("lost")?Val.lost():Val.unknown("control-flow-unknown"));
+                    activeStableFields=widened;
+                }
+                boolean finallyTerminal=stmt(guarded.getFinallyBlock(),env,ctx,methods);
+                return beforeTerminal||finallyTerminal;
             }else if(node instanceof ClassTree localClass){env.put(localClass.getSimpleName().toString(),Val.unknown("local-type-shadow"));if(potentialInvocation(localClass))reasons.add("unsupported-local-class");}
             else if(node instanceof EmptyStatementTree){}else {reasons.add("unsupported-control-flow");env.replaceAll((k,v)->v.isInstance()?Val.lost():Val.unknown("control-flow-unknown"));}
+            return false;
         }
-        void block(List<? extends StatementTree> ss,Map<String,Val> env,Context ctx,Map<String,List<MethodTree>> methods){
-            for(StatementTree s:ss){stmt(s,env,ctx,methods);if(s instanceof ReturnTree||s instanceof ThrowTree)break;}
+        Val join(Val a,Val b){
+            if(Objects.equals(a,b)&&(a==b||a==null||!a.isInstance()))return a==null?Val.unknown("conflict"):a;
+            return a!=null&&(a.isInstance()||a.kind.equals("lost"))||b!=null&&(b.isInstance()||b.kind.equals("lost"))?Val.lost():Val.unknown("conflict");
+        }
+        boolean block(List<? extends StatementTree> ss,Map<String,Val> env,Context ctx,Map<String,List<MethodTree>> methods){
+            for(StatementTree s:ss)if(stmt(s,env,ctx,methods))return true;
+            return false;
         }
         Val eval(ExpressionTree node,Map<String,Val> env,Context ctx,Map<String,List<MethodTree>> methods){
             if(node==null)return Val.unknown("dynamic");
@@ -469,6 +543,24 @@ class JavaSourceInventory {
                 return value;
             }
             if(node instanceof ParenthesizedTree p)return eval(p.getExpression(),env,ctx,methods);
+            if(node instanceof ConditionalExpressionTree choice){
+                Val cond=eval(choice.getCondition(),env,ctx,methods);
+                if(cond.literal instanceof Boolean b)
+                    return eval(b?choice.getTrueExpression():choice.getFalseExpression(),env,ctx,methods);
+                ExpressionTree left=choice.getTrueExpression(),right=choice.getFalseExpression();
+                // Two equal literal values are stable without evaluating
+                // either arm. Competing dynamic/effectful arms stay unknown.
+                if(left instanceof LiteralTree a&&right instanceof LiteralTree b){
+                    Object x=a.getValue(),y=b.getValue();
+                    if(Objects.equals(x,y))return Val.lit(x);
+                    return Val.unknown("conflict");
+                }
+                reasons.add("unsupported-expression");
+                env.replaceAll((k,v)->v.isInstance()||v.kind.equals("lost")?Val.lost():Val.unknown("control-flow-unknown"));
+                Map<String,Val> widened=new HashMap<>(activeStableFields);
+                widened.replaceAll((k,v)->v.isInstance()||v.kind.equals("lost")?Val.lost():Val.unknown("control-flow-unknown"));
+                activeStableFields=widened;return Val.unknown("dynamic");
+            }
             if(node instanceof MemberSelectTree ms){
                 String name=dotted(ms);if(name!=null&&name.startsWith("this.")){if(activeStaticContext){reasons.add("static-context-instance-field");return Val.unknown("static-context-instance-field");}return activeStableFields.getOrDefault(name.substring(5),Val.unknown("field-unknown"));}
                 if(C.equals(owner(ms.getExpression(),env,API))&&Set.of("ENCRYPT_MODE","DECRYPT_MODE").contains(ms.getIdentifier().toString()))return Val.lit(ms.getIdentifier().contentEquals("ENCRYPT_MODE")?1:2);
@@ -484,17 +576,19 @@ class JavaSourceInventory {
             }
             if(node instanceof NewArrayTree arr){
                 if(arr.getInitializers()==null)return Val.unknown("dynamic");
-                List<Object> vals=new ArrayList<>();for(ExpressionTree e:arr.getInitializers()){Val x=eval(e,env,ctx,methods);if(!x.kind.equals("literal")){if(potentialInvocation(arr))reasons.add("unsupported-expression");return Val.unknown("dynamic");}vals.add(x.literal);}
+                List<Object> vals=new ArrayList<>();List<Val> values=new ArrayList<>();boolean closed=true;
+                for(ExpressionTree e:arr.getInitializers()){Val x=eval(e,env,ctx,methods);values.add(x);if(!x.kind.equals("literal"))closed=false;else vals.add(x.literal);}
+                if(!closed){invalidateEscapes(values,arr.getInitializers(),env);if(potentialInvocation(arr))reasons.add("unsupported-expression");return Val.unknown("dynamic");}
                 return Val.lit(vals);
             }
             if(node instanceof NewClassTree n){
                 List<Val> args=n.getArguments().stream().map(a->eval(a,env,ctx,methods)).toList();
-                if(n.getClassBody()!=null){reasons.add("anonymous-class-unsupported");return Val.unknown("dynamic");}
+                if(n.getClassBody()!=null){invalidateEscapes(args,n.getArguments(),env);reasons.add("anonymous-class-unsupported");return Val.unknown("dynamic");}
                 String who=owner(n.getIdentifier(),env,API);
                 if(RAND.equals(who)){row(n,"SecureRandom",RAND,"constructor","definite",ctx,config("algorithmStatus","unspecified"));return Val.inst(RAND,"SecureRandom",false);}
                 if(PARAM.equals(who)){row(n,"TLS",PARAM,"constructor","definite",ctx,config());return Val.inst(PARAM,"TLS",false);}
                 if(B.equals(who)){Map<String,Object> cfg=config();if(ctx.bean&&ctx.conditional)cfg.put("activation","unknown");row(n,"bcrypt",B,ctx.bean?"bean-declaration":"constructor","definite",ctx,cfg);return Val.inst(B,"bcrypt",false);}
-                return Val.unknown("dynamic");
+                invalidateEscapes(args,n.getArguments(),env);return Val.unknown("dynamic");
             }
             if(node instanceof MethodInvocationTree call)return call(call,env,ctx,methods);
             if(node instanceof SwitchExpressionTree sw){
@@ -561,7 +655,10 @@ class JavaSourceInventory {
             if(dynamicProvider&&!family.equals("unknown"))cfg.put("providerOverload","unknown");
             boolean possible=av.possible||dynamicProvider||args.size()==2&&args.get(1).possible;
             String certainty=family.equals("unknown")?"unknown":possible?"possible":"definite";
-            row(call,family,api,"factory",certainty,ctx,cfg);return Val.inst(who,family,possible);
+            row(call,family,api,"factory",certainty,ctx,cfg);
+            if(request.canonicalAnchors&&TLS.equals(who))
+                return new Val("instance",who,family,cfg.get("protocol"),null,possible);
+            return Val.inst(who,family,possible);
         }
         static final Set<String> KNOWN_OPERATIONS=Set.of("doFinal","init","initSign","initVerify","sign","verify","initialize","generateKeyPair","doPhase","generateSecret","update","digest","nextBytes","setSeed","getSocketFactory","getDefaultSSLParameters","getSupportedSSLParameters","createSSLEngine","getSSLParameters","setSSLParameters","setUseClientMode","setProtocols","setEndpointIdentificationAlgorithm","setCipherSuites","setNeedClientAuth","setWantClientAuth","encode","matches","build");
         boolean potentialInvocation(Tree root){
@@ -648,7 +745,11 @@ class JavaSourceInventory {
                 else if(SKF.equals(o)&&name.equals("generateSecret"))role="key-derivation";
                 else if(RAND.equals(o))role=switch(name){case "nextBytes"->"random-bytes";case "setSeed"->"configure";default->null;};
                 else if(TLS.equals(o))role=switch(name){case "init"->"initialize";case "getSocketFactory","getDefaultSSLParameters","getSupportedSSLParameters","createSSLEngine"->"factory-reference";default->null;};
-                else if(PARAM.equals(o)){
+                else if(request.canonicalAnchors&&SOCKET_FACTORY.equals(o)&&name.equals("createSocket")){
+                    role="factory-reference";
+                    if(recv.literal instanceof String protocol)cfg.put("protocol",protocol);
+                    else cfg.put("protocolStatus","unknown");
+                }else if(PARAM.equals(o)){
                     if(Set.of("setProtocols","setEndpointIdentificationAlgorithm","setCipherSuites","setNeedClientAuth","setWantClientAuth").contains(name)){
                         role="configure";
                         if(args.size()==1){
@@ -677,43 +778,94 @@ class JavaSourceInventory {
                     row(call,f,o+"."+name,role,!validArity||f.equals("unknown")||"unknown".equals(cfg.get("directionStatus"))?"unknown":recv.possible?"possible":"definite",ctx,cfg);
                     if(validArity&&TLS.equals(o)&&Set.of("getDefaultSSLParameters","getSupportedSSLParameters").contains(name))return Val.inst(PARAM,"TLS",recv.possible);
                     if(validArity&&TLS.equals(o)&&name.equals("createSSLEngine"))return Val.inst(ENGINE,"TLS",recv.possible);
+                    if(validArity&&request.canonicalAnchors&&TLS.equals(o)&&name.equals("getSocketFactory"))
+                        return new Val("instance",SOCKET_FACTORY,recv.family,recv.literal,null,recv.possible);
                     if(validArity&&ENGINE.equals(o)&&name.equals("getSSLParameters"))return Val.inst(PARAM,"TLS",recv.possible);
                     return Val.unknown("dynamic");
                 }
             }
-            if(who==null&&recv.kind.equals("lost")&&KNOWN_OPERATIONS.contains(name)){row(call,"unknown","unknown","operation","unknown",ctx,config());return Val.unknown("dynamic");}
+            if(who==null&&recv.kind.equals("lost")&&(KNOWN_OPERATIONS.contains(name)||request.canonicalAnchors&&name.equals("createSocket"))){row(call,"unknown","unknown","operation","unknown",ctx,config());return Val.unknown("dynamic");}
             if(select instanceof IdentifierTree&&methods.containsKey(name)){
                 List<MethodTree> allChoices=methods.get(name);
                 // For zero-argument calls preserve ambiguity if an overload
                 // might be varargs. A unique exact arity (no varargs) is safe.
                 boolean maybeVarargs=allChoices.stream().anyMatch(t->t.getParameters().stream().anyMatch(p->p.toString().contains("...")));
                 List<MethodTree> choices=maybeVarargs?allChoices:allChoices.stream().filter(t->t.getParameters().size()==args.size()).toList();
-                if(choices.size()==1&&choices.get(0).getModifiers().getFlags().contains(javax.lang.model.element.Modifier.STATIC)&&args.isEmpty()&&choices.get(0).getParameters().isEmpty()&&choices.get(0).getBody()!=null&&
+                if(!maybeVarargs&&choices.size()==1&&choices.get(0).getModifiers().getFlags().contains(javax.lang.model.element.Modifier.STATIC)&&choices.get(0).getParameters().size()==args.size()&&choices.get(0).getBody()!=null&&
                     choices.get(0).getBody().getStatements().size()==1&&choices.get(0).getBody().getStatements().get(0) instanceof ReturnTree ret&&
                     ret.getExpression() instanceof MethodInvocationTree mi&&mi.getMethodSelect() instanceof MemberSelectTree ms&&
-                    ms.getIdentifier().contentEquals("getInstance")&&owner(ms.getExpression(),Map.of(),API)!=null){
+                    ms.getIdentifier().contentEquals("getInstance")&&owner(ms.getExpression(),Map.of(),API)!=null&&
+                    owner(ms.getExpression(),Map.of(),API).equals(owner(choices.get(0).getReturnType(),Map.of(),API))&&
+                    helperUnshadowed(choices.get(0),ms.getExpression())&&
+                    (args.isEmpty()||(allChoices.size()==1&&mi.getArguments().stream().allMatch(a->a instanceof LiteralTree)))){
                     boolean old=emitting,oldStatic=activeStaticContext;Map<String,Val> oldFields=activeStableFields;
                     emitting=false;activeStaticContext=true;activeStableFields=Map.of();
-                    try{return eval(ret.getExpression(),new HashMap<>(activeStaticEnv),ctx,Map.of());}
+                    try{
+                        Val result=eval(ret.getExpression(),new HashMap<>(activeStaticEnv),ctx,Map.of());
+                        // Parameter-bearing helpers have only source-level
+                        // selection (no overload type checking). No argument
+                        // is replayed or used to derive a factory parameter.
+                        return !args.isEmpty()&&result.isInstance()?Val.inst(result.owner,result.family,true):result;
+                    }
                     finally{emitting=old;activeStaticContext=oldStatic;activeStableFields=oldFields;}
                 }
-                if(!allChoices.isEmpty())return Val.lost();
+                if(!allChoices.isEmpty()){
+                    invalidateEscapes(args,call.getArguments(),env);
+                    invalidateMutableFields(env);return Val.lost();
+                }
             }
             if(name.equals("invoke")&&select instanceof MemberSelectTree mem&&reflectionChain(mem.getExpression(),env)){
                 row(call,"unknown","unknown","operation","unsupported",ctx,config());reasons.add("reflection-unsupported");
             }
-            // Calls to opaque functions cannot preserve aliases passed to them.
-            boolean[] escaped={recv.isInstance()};
-            for(ExpressionTree arg:call.getArguments())new TreeScanner<Void,Void>(){
-                @Override public Void visitIdentifier(IdentifierTree id,Void unused){Val v=env.get(id.getName().toString());if(v!=null&&v.isInstance())escaped[0]=true;return null;}
-            }.scan(arg,null);
-            if(escaped[0]){env.replaceAll((n,v)->v.isInstance()?Val.lost():v);reasons.add("receiver-escape");}
-            env.replaceAll((n,v)->activeMutableFields.contains(n)&&!"static-context-instance-field".equals(v.reason)?v.isInstance()||v.kind.equals("lost")?Val.lost():Val.unknown("field-unknown"):v);
+            List<Val> possibleEscapes=new ArrayList<>(args);possibleEscapes.add(recv);
+            invalidateEscapes(possibleEscapes,call.getArguments(),env);
+            if(recv.isInstance())reasons.add("receiver-escape");
+            invalidateMutableFields(env);
             return Val.unknown("dynamic");
+        }
+        void invalidateMutableFields(Map<String,Val> env){
+            env.replaceAll((n,v)->activeMutableFields.contains(n)&&!"static-context-instance-field".equals(v.reason)?v.isInstance()||v.kind.equals("lost")?Val.lost():Val.unknown("field-unknown"):v);
+        }
+        void invalidateEscapes(List<Val> values,List<? extends ExpressionTree> expressions,Map<String,Val> env){
+            // Calls to opaque functions cannot preserve escaped receivers,
+            // but independent constructions (even of the same algorithm) do
+            // not share object identity. A branch-lost reference is different:
+            // it may alias any tracked object, so widen conservatively.
+            Set<Val> escaped=Collections.newSetFromMap(new IdentityHashMap<>());
+            boolean[] ambiguous={false};
+            java.util.function.Consumer<Val> collect=v->{
+                if(v==null)return;
+                if(v.isInstance())escaped.add(v);
+                else if(v.kind.equals("lost"))ambiguous[0]=true;
+            };
+            values.forEach(collect);
+            for(ExpressionTree arg:expressions)new TreeScanner<Void,Void>(){
+                @Override public Void visitIdentifier(IdentifierTree id,Void unused){collect.accept(env.get(id.getName().toString()));return null;}
+                @Override public Void visitMemberSelect(MemberSelectTree mem,Void unused){
+                    if("this".equals(dotted(mem.getExpression())))collect.accept(activeStableFields.get(mem.getIdentifier().toString()));
+                    return super.visitMemberSelect(mem,unused);
+                }
+            }.scan(arg,null);
+            java.util.function.Predicate<Val> affected=v->v.isInstance()&&(ambiguous[0]||escaped.contains(v));
+            if(env.values().stream().anyMatch(affected)||activeStableFields.values().stream().anyMatch(affected)){
+                java.util.function.Function<Val,Val> lose=v->affected.test(v)?Val.lost():v;
+                env.replaceAll((n,v)->lose.apply(v));
+                Map<String,Val> retained=new HashMap<>(activeStableFields);
+                retained.replaceAll((n,v)->lose.apply(v));activeStableFields=retained;
+                reasons.add("receiver-escape");
+            }
+        }
+        boolean helperUnshadowed(MethodTree method,Tree receiver){
+            String q=dotted(receiver),ret=dotted(method.getReturnType());
+            if(q==null||ret==null)return false;
+            String first=q.split("\\.",2)[0],returnFirst=ret.split("\\.",2)[0];
+            return method.getParameters().stream().noneMatch(p->p.getName().contentEquals(first))&&
+                method.getTypeParameters().stream().noneMatch(t->t.getName().contentEquals(first)||t.getName().contentEquals(returnFirst));
         }
         static final Set<String> TLS_SUITES=Set.of("TLS_AES_128_GCM_SHA256","TLS_AES_256_GCM_SHA384","TLS_CHACHA20_POLY1305_SHA256");
         boolean receiverArity(String owner,String name,int n){
             return switch(owner){
+                case SOCKET_FACTORY -> name.equals("createSocket")&&(n==0||n==2||n==3||n==4);
                 case C -> switch(name){case "init"->n>=2&&n<=4;case "doFinal"->n<=5;case "update"->n>=1&&n<=5;default->false;};
                 case SG -> switch(name){case "initSign"->n==1||n==2;case "initVerify"->n==1;case "sign"->n==0||n==3;case "verify"->n==1||n==3;case "update"->n==1||n==3;default->false;};
                 case KP -> name.equals("initialize")?n==1||n==2:name.equals("generateKeyPair")&&n==0;
@@ -740,7 +892,7 @@ class JavaSourceInventory {
     }
     static Map<String,Object> result(Request request){
         JavaCompiler compiler=ToolProvider.getSystemJavaCompiler();
-        if(compiler==null)return m("version",1,"status","parser-unavailable","files",request.files.stream().map(f->file(f,"parser-unavailable",List.of("compiler-unavailable"),List.of())).toList());
+        if(compiler==null)return m("version",request.canonicalAnchors?2:1,"status","parser-unavailable","files",request.files.stream().map(f->file(f,"parser-unavailable",List.of("compiler-unavailable"),List.of())).toList());
         DiagnosticCollector<JavaFileObject> diagnostics=new DiagnosticCollector<>();
         List<CompilationUnitTree> units=new ArrayList<>();List<Map<String,Object>> output=new ArrayList<>();
         Map<URI,InputFile> inputs=new HashMap<>();for(InputFile f:request.files)inputs.put(f.toUri(),f);
@@ -788,8 +940,8 @@ class JavaSourceInventory {
                     if(!state.reasons.isEmpty())partial=true;output.add(file(f,state.reasons.isEmpty()?"parsed":"partial",state.reasons,state.rows));}
                 catch(Fail e){partial=true;output.add(file(f,"partial",List.of(e.reason),List.of()));}
             }
-            return m("version",1,"status",partial?"partial":"parsed","files",output);
-        }catch(IOException|RuntimeException e){return m("version",1,"status","partial","files",request.files.stream().map(f->file(f,"partial",List.of("parser-failure"),List.of())).toList());}
+            return m("version",request.canonicalAnchors?2:1,"status",partial?"partial":"parsed","files",output);
+        }catch(IOException|RuntimeException e){return m("version",request.canonicalAnchors?2:1,"status","partial","files",request.files.stream().map(f->file(f,"partial",List.of("parser-failure"),List.of())).toList());}
     }
     public static void main(String[] args){
         Request req=null;Map<String,Object> res;

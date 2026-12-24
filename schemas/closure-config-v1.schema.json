@@ -1,0 +1,329 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://quantumsafe.invalid/schema/config-declarations-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "version",
+    "status",
+    "services",
+    "deploymentEvidence",
+    "humanReview",
+    "consumerBound"
+  ],
+  "properties": {
+    "kind": {
+      "const": "quantumsafe-config-declarations"
+    },
+    "version": {
+      "const": 1
+    },
+    "status": {
+      "enum": [
+        "complete",
+        "partial"
+      ]
+    },
+    "services": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "service",
+          "status",
+          "layers",
+          "facts"
+        ],
+        "properties": {
+          "service": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64
+          },
+          "status": {
+            "enum": [
+              "complete",
+              "partial"
+            ]
+          },
+          "layers": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "layer",
+                "input",
+                "precedence",
+                "parser",
+                "status"
+              ],
+              "properties": {
+                "layer": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 8
+                },
+                "input": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 128
+                },
+                "precedence": {
+                  "enum": [
+                    "base",
+                    "profile",
+                    "cli"
+                  ]
+                },
+                "parser": {
+                  "enum": [
+                    "json-stdlib",
+                    "toml-stdlib",
+                    "yaml-safe",
+                    "none"
+                  ]
+                },
+                "status": {
+                  "enum": [
+                    "parsed",
+                    "scope-missing",
+                    "unsupported",
+                    "unavailable",
+                    "rejected"
+                  ]
+                }
+              }
+            }
+          },
+          "facts": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "field",
+                "state",
+                "value",
+                "reason",
+                "layers"
+              ],
+              "properties": {
+                "field": {
+                  "enum": [
+                    "tls_minimum",
+                    "tls_maximum",
+                    "verify_peer",
+                    "kdf_iterations",
+                    "key_reference"
+                  ]
+                },
+                "state": {
+                  "enum": [
+                    "declared",
+                    "conditional-default",
+                    "reference-only",
+                    "unknown"
+                  ]
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "enum": [
+                        "TLS1.0",
+                        "TLS1.1",
+                        "TLS1.2",
+                        "TLS1.3"
+                      ]
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    }
+                  ]
+                },
+                "reason": {
+                  "enum": [
+                    "literal",
+                    "secret-reference",
+                    "environment-reference",
+                    "invalid-default",
+                    "unsupported-value",
+                    "literal-or-invalid-reference-withheld",
+                    "missing-field",
+                    "same-precedence-conflict",
+                    "conflicting-tls-range",
+                    "layer-scope-missing",
+                    "layer-unsupported",
+                    "layer-unavailable",
+                    "layer-rejected"
+                  ]
+                },
+                "layers": {
+                  "type": "array",
+                  "minItems": 0,
+                  "maxItems": 8,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "unknown",
+                          "reference-only"
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "value": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "declared",
+                          "conditional-default"
+                        ]
+                      },
+                      "field": {
+                        "enum": [
+                          "tls_minimum",
+                          "tls_maximum"
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "value": {
+                        "enum": [
+                          "TLS1.0",
+                          "TLS1.1",
+                          "TLS1.2",
+                          "TLS1.3"
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "declared",
+                          "conditional-default"
+                        ]
+                      },
+                      "field": {
+                        "enum": [
+                          "verify_peer"
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "value": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "declared",
+                          "conditional-default"
+                        ]
+                      },
+                      "field": {
+                        "enum": [
+                          "kdf_iterations"
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "value": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                      }
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "field": {
+                        "enum": [
+                          "key_reference"
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "state": {
+                        "enum": [
+                          "unknown",
+                          "reference-only"
+                        ]
+                      },
+                      "value": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "deploymentEvidence": {
+      "const": "not-collected"
+    },
+    "humanReview": {
+      "const": "pending"
+    },
+    "consumerBound": {
+      "const": false
+    }
+  }
+}

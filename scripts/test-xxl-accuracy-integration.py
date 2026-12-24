@@ -1,5 +1,5 @@
 """Task-addressable integration audit checks, using existing validated receipts."""
-import argparse,collections,json,pathlib,sys
+import argparse,collections,json,pathlib,runpy,sys
 P=pathlib.Path
 p=argparse.ArgumentParser();p.add_argument('--audit',required=True,type=P);p.add_argument('--expectation-events',type=P,action='append',default=[]);a=p.parse_args();x=json.load(open(a.audit));st=x['stages'];b=st['baseline'];f=st.get('final',b);ch=x.get('challenge',{});ph=ch.get('phases',{});current=ph.get('post',ph.get('first',{}));rows=[]
 def add(id,state,expected,first,observed,reason=None):
@@ -7,12 +7,20 @@ def add(id,state,expected,first,observed,reason=None):
 def status(ok):return 'pass' if ok else 'fail'
 add('21-01','disputed','historical extended192 rubric separately preserved; exact original 192 replay needs missing V3 annotation',x['reference']['historicalExtended192'],f['development']['combined'],'expanded V3 label ledger absent; frozen V2 denominator173 only')
 bb=b['development']['laneTotals'];ff=f['development']['laneTotals']
+regression=runpy.run_path(str(P(__file__).resolve().parent/'xxl-accuracy-integration.py'))['exact_regression']
+def check_exact(group,k=None):
+ try:
+  left=b['development'][group];right=f['development'][group]
+  return regression(left[k] if k else left,right[k] if k else right)
+ except (ValueError,KeyError,TypeError):return {'preserved':False,'reason':'missing or inconsistent exact membership'}
 add('21-02',status(bb['python']['eligible']==153 and bb['python']['tp']==153 and ff['python']['eligible']==153 and ff['python']['tp']==153),'153 isolated Python anchors remain measured and exact',bb['python'],ff['python'])
-add('21-03',status(bb['javascript']['eligible']==20 and ff['javascript']['eligible']==20),'original 20 JS/TS frozen eligible anchors preserved',bb['javascript'],ff['javascript'])
+exact_js=check_exact('anchorMembership','javascript')
+add('21-03',status(bb['javascript']['eligible']==20 and ff['javascript']['eligible']==20 and exact_js['preserved']),'original 20 JS/TS frozen eligible anchors and previously matched IDs preserved',bb['javascript'],{'totals':ff['javascript'],'exactRegression':exact_js})
 anchors=b['rooted']['historicFourAnchors'];new=f['rooted']['historicFourAnchors']
 add('21-04',status(len(anchors)==len(new)==4 and all(r['state']=='pass' for r in anchors+new)),'exact four previously missing rooted declaration-derived Requests anchors retained',anchors,new)
 add('21-05',status(f['rooted']['restrictedFileCount']==12 and f['rooted']['parserParsed']==12),'12 restricted file rows with explicit parser/partial coverage and no coordinate export',b['rooted'],f['rooted'])
-add('21-06',status(b['development']['contextEligible']==138 and b['development']['narrowContext']['match']==135 and f['development']['contextEligible']==138),'135 historical current context matches among138, explicit unknown and no full-purpose score',b['development']['narrowContext'],f['development']['narrowContext'])
+exact_ctx=check_exact('contextMembership')
+add('21-06',status(b['development']['contextEligible']==138 and b['development']['narrowContext']['match']>=135 and f['development']['contextEligible']==138 and f['development']['narrowContext'].get('match',0)>=135 and exact_ctx['preserved']),'at least 135 narrow-context matches and all previously correct IDs retained; full purpose unmeasured',b['development']['narrowContext'],{'counts':f['development']['narrowContext'],'exactRegression':exact_ctx})
 add('21-07','disputed','111 old public synthetic cases and exact plan hash retained; old raw predictions not supplied',x['reference']['historicalPublicPlan'],x['reference']['historicalPublicPlan'],'historical raw prediction receipt absent; fresh 169 case challenge separately scored')
 gate=x['gates'];pq=next(r for r in gate['rows'] if r['id']=='pq-independent-worker')
 add('21-08',status(pq['baseline'].get('miniCounts',{}).get('disputed')==1),'historic prefixed combined PQ layout remains an explicit disputed mini-project, not native pass',pq['baseline'],pq['final'] or pq['baseline'])

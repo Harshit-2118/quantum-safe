@@ -10,9 +10,10 @@ HASHES = {
     "ripemd128": "RIPEMD-128", "ripemd160": "RIPEMD-160", "whirlpool": "Whirlpool",
 }
 MODULE_ATTRIBUTES = {
-    "hashlib": {"pbkdf2_hmac", "scrypt", "new", "md5", "sha1", "sha224", "sha256", "sha384", "sha512",
+    "hashlib": {"pbkdf2_hmac", "scrypt", "new", "file_digest", "md5", "sha1", "sha224", "sha256", "sha384", "sha512",
                 "sha3_224", "sha3_256", "sha3_384", "sha3_512", "shake_128", "shake_256", "blake2b", "blake2s"},
-    "hmac": {"new", "digest"},
+    "hmac": {"new", "digest", "compare_digest"},
+    "functools": {"partial"}, "dataclasses": {"dataclass"}, "asyncio": {"run", "gather"},
     "importlib": {"import_module"},
     "builtins": {"bytes", "__import__", "getattr", "setattr", "delattr", "staticmethod", "classmethod", "property", "object", "isinstance", "issubclass", "super"},
 }
@@ -281,7 +282,7 @@ def jwt_configuration(node, encoding, literal):
 
 
 def external_provider(module, project=None):
-    if module not in CRYPTOGRAPHY_MODULES and module not in ("hashlib", "hmac", "importlib", "builtins"):
+    if module not in CRYPTOGRAPHY_MODULES and module not in ("hashlib", "hmac", "importlib", "builtins", "functools", "dataclasses", "asyncio"):
         return False
     root = module.split(".")[0]
     return not (project and any(name == root or name.startswith(root + ".") for name in project.index))
@@ -502,6 +503,54 @@ def analyze_flow(tree, text, filename="", project=None):
         digest_assignment_cache[display] = True
         return True
 
+    sequence_authority_cache={}
+    sequence_candidate_names={ref.value.id for ref in parents if isinstance(ref,ast.Subscript)
+                              and isinstance(ref.value,ast.Name) and isinstance(ref.ctx,ast.Load)}
+    def static_sequence_index(index):
+        sign=1
+        if isinstance(index,ast.UnaryOp) and isinstance(index.op,(ast.UAdd,ast.USub)):
+            sign=-1 if isinstance(index.op,ast.USub) else 1
+            index=index.operand
+        return sign*index.value if isinstance(index,ast.Constant) and type(index.value) is int else None
+    def literal_sequence_allowed(display):
+        # Direct list displays or one lexical assignment with only bounded
+        # constant-index reads. Never generalize a mutable escaped list.
+        if not isinstance(display,(ast.List,ast.Tuple)) or not (0<len(display.elts)<=32) or not all(
+                isinstance(v,ast.Constant) and type(v.value) is str and len(v.value)<=128 for v in display.elts):
+            return False
+        if display in sequence_authority_cache:return sequence_authority_cache[display]
+        sequence_authority_cache[display]=False
+        use=parents.get(display)
+        if isinstance(use,ast.Subscript) and use.value is display and isinstance(use.ctx,ast.Load):
+            return static_sequence_index(use.slice) is not None
+        if not (isinstance(use,ast.Assign) and use.value is display and len(use.targets)==1 and isinstance(use.targets[0],ast.Name)):
+            return False
+        dest=use.targets[0];name=dest.id;owner=digest_lexical_owner(use)
+        if (name not in sequence_candidate_names or integer_writes.get(name)!=1 or len(parents)>12000
+                or not isinstance(owner,(ast.Module,ast.FunctionDef,ast.AsyncFunctionDef))
+                or project and (project.invalidated or isinstance(owner,ast.Module) and len(project.sources)!=1)):
+            return False
+        hazards={"globals","locals","vars","exec","eval","__import__","__dict__","__globals__","__builtins__","modules","import_module"}
+        for ref in parents:
+            if not charged_iterator_step():return False
+            if (isinstance(ref,ast.Name) and ref.id in hazards or isinstance(ref,ast.Attribute) and ref.attr in hazards
+                    or isinstance(ref,ast.Constant) and type(ref.value) is str and ref.value in hazards):
+                return False
+            if isinstance(ref,ast.Name) and ref.id==name and ref is not dest:
+                read=parents.get(ref)
+                if (not isinstance(ref.ctx,ast.Load) or not isinstance(read,ast.Subscript) or read.value is not ref
+                        or not isinstance(read.ctx,ast.Load) or static_sequence_index(read.slice) is None
+                        or digest_lexical_owner(ref) is not owner):
+                    return False
+            elif isinstance(ref,(ast.Import,ast.ImportFrom)) and any(a.name=="*" or (a.asname or a.name.split(".")[0])==name for a in ref.names):
+                return False
+            elif isinstance(ref,ast.arg) and ref.arg==name or isinstance(ref,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef,ast.ExceptHandler,ast.MatchAs,ast.MatchStar)) and ref.name==name:
+                return False
+            elif isinstance(ref,ast.MatchMapping) and ref.rest==name or isinstance(ref,(ast.Global,ast.Nonlocal)) and name in ref.names:
+                return False
+        sequence_authority_cache[display]=True
+        return True
+
     def digest_selector_subscript(node, env):
         if (project and project.invalidated or not isinstance(node, ast.Subscript) or not isinstance(node.ctx, ast.Load)
                 or not isinstance(node.slice, ast.Constant) or type(node.slice.value) is not str):
@@ -695,6 +744,80 @@ def analyze_flow(tree, text, filename="", project=None):
             return None
         return found
 
+    namespace_authority_cache={}
+    def closed_stdlib_namespace(root):
+        if root not in namespace_authority_cache:
+            namespace_authority_cache[root]=compute_stdlib_namespace_authority(root)
+        return namespace_authority_cache[root]
+
+    def compute_stdlib_namespace_authority(root):
+        # The fresh lanes admit only a canonical, nonescaping imported
+        # namespace; direct members may be captured as aliases by the normal
+        # value flow, but module object mutation or reflection denies proof.
+        names, members = set(), set()
+        for n in parents:
+            if isinstance(n, ast.Import):
+                names.update(a.asname or root for a in n.names if a.name == root)
+            elif isinstance(n, ast.ImportFrom) and n.level==0 and n.module==root:
+                members.update(a.asname or a.name for a in n.names if a.name in MODULE_ATTRIBUTES[root])
+        if len(parents) > 12000:
+            return False
+        for n in parents:
+            if isinstance(n, ast.Name) and n.id in names:
+                access = parents.get(n)
+                if (not isinstance(n.ctx, ast.Load) or not isinstance(access, ast.Attribute)
+                        or access.value is not n or access.attr not in MODULE_ATTRIBUTES[root]
+                        or not isinstance(access.ctx, ast.Load)):
+                    return False
+            if isinstance(n,ast.Name) and n.id in members:
+                use=parents.get(n)
+                if (not isinstance(n.ctx,ast.Load) or
+                        not ((isinstance(use,ast.Call) and use.func is n) or
+                             root=="dataclasses" and isinstance(use,ast.ClassDef) and n in use.decorator_list)):
+                    return False
+            if isinstance(n, ast.Name) and n.id in ("globals", "locals", "vars", "exec", "eval", "__import__"):
+                return False
+            if isinstance(n, ast.Attribute) and n.attr in ("__dict__", "__getattribute__", "__setattr__"):
+                return False
+        return True
+
+    def simple_partial(node, binding, env):
+        # A zero-bound-argument partial over a supported digest constructor
+        # is a callable alias only when no use can inspect or mutate it.
+        if (identity(binding) != ("symbol", "functools.partial") or
+                "functools" in mutated_roots() or not closed_stdlib_namespace("functools") or len(node.args) != 1 or
+                node.keywords or isinstance(node.args[0], ast.Starred)):
+            return None
+        wrapped = resolve(node.args[0], env)
+        if not (wrapped and wrapped["kind"] == "symbol" and
+                wrapped["value"] in {"hashlib."+m for m in MODULE_ATTRIBUTES["hashlib"]
+                                     if m not in ("new", "file_digest", "scrypt", "pbkdf2_hmac")}):
+            return None
+        parent = parents.get(node)
+        if isinstance(parent, ast.Call) and parent.func is node:
+            return value("symbol", wrapped["value"], wrapped["trace"] + [evidence(node, "assignment")])
+        if (not isinstance(parent, ast.Assign) or len(parent.targets) != 1
+                or not isinstance(parent.targets[0], ast.Name) or
+                (project and len(project.sources) != 1)):
+            return None
+        name = parent.targets[0].id
+        owner = digest_lexical_owner(node)
+        if len(parents) > 12000 or integer_writes.get(name) != 1:
+            return None
+        for ref in parents:
+            if isinstance(ref, ast.Name) and ref.id in ("globals", "locals", "vars", "eval", "exec", "__dict__"):
+                return None
+            if isinstance(ref, ast.Name) and ref.id == name and ref is not parent.targets[0]:
+                use = parents.get(ref)
+                if (not isinstance(ref.ctx, ast.Load) or not isinstance(use, ast.Call) or
+                        use.func is not ref or digest_lexical_owner(ref) is not owner):
+                    return None
+            if isinstance(ref, ast.arg) and ref.arg == name:
+                return None
+            if isinstance(ref, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and ref.name == name:
+                return None
+        return value("symbol", wrapped["value"], wrapped["trace"] + [evidence(node, "assignment")])
+
     def resolve(node, env, depth=0):
         if depth > 20:
             return None
@@ -712,6 +835,14 @@ def analyze_flow(tree, text, filename="", project=None):
                 return value("kdf-dictionary", captured[2], [evidence(node, "kdf-dictionary-value")])
             return None
         if isinstance(node, ast.Subscript):
+            if isinstance(node.ctx,ast.Load) and isinstance(node.value,(ast.Name,ast.List,ast.Tuple)):
+                binding=resolve(node.value,env,depth+1)
+                fact=iterator_facts.get(binding["value"]) if binding and binding["kind"]=="provider-iterator" else None
+                literals=fact.get("literalValues") if fact else None
+                index=static_sequence_index(node.slice)
+                if literals and index is not None and -len(literals)<=index<len(literals):
+                    result=literals[index]
+                    return value("literal",result["value"],binding["trace"]+result["trace"]+[evidence(node,"literal")])
             if (isinstance(node.ctx, ast.Load) and isinstance(node.value, ast.Tuple)
                     and 0 < len(node.value.elts) <= 32
                     and all(isinstance(v, ast.Constant) and type(v.value) is str and len(v.value) <= 128
@@ -881,6 +1012,32 @@ def analyze_flow(tree, text, filename="", project=None):
             return None
         owner, item = find_member(key, name, after)
         opaque = owner is not None and item is None and name not in classes[owner]["plainAttrs"]
+        # A property is a data descriptor, hence it takes precedence over
+        # instance fields. Only a one-return, non-calling getter which returns
+        # a direct module-owned digest constructor is admitted. No execution.
+        if owner is not None and classes[owner]["modes"].get(name) == "property":
+            if base["kind"] != "instance" or proxy or owner[0] != filename:
+                return None
+            getter = definitions.get(item["value"][1]) if item else None
+            if getter is None:
+                return None
+            expr=getter.body[0].value
+            base_expr=expr
+            while isinstance(base_expr,ast.Attribute):base_expr=base_expr.value
+            # A getter returning another descriptor could recursively invoke
+            # an arbitrary global instance. Restrict to direct symbol roots.
+            root_binding=global_scope.get(base_expr.id) if isinstance(base_expr,ast.Name) else None
+            if not root_binding or root_binding["kind"]!="symbol":
+                return None
+            result = resolve(expr, global_scope)
+            if (not result or result["kind"] != "symbol" or
+                    not closed_callable_symbol(result["value"]) or
+                    result["value"].split(".")[0] in mutated_roots()):
+                return None
+            if not class_record(node, spec, name, "property", "resolved", defined_by=owner):
+                return None
+            return value(result["kind"], result["value"], base["trace"] + result["trace"]
+                         + [evidence(getter, "method-definition"), evidence(node, "method-binding")])
         if base["kind"] == "instance" and not proxy and not opaque:
             fields = runtime["instances"].get(base["value"], {})
             if name in fields:
@@ -918,7 +1075,38 @@ def analyze_flow(tree, text, filename="", project=None):
         classes[key] = spec
         def reject(reason):
             spec.update(supported=False, reason=reason)
-        if node.decorator_list or node.keywords:
+        dc = (len(node.decorator_list) == 1 and
+              identity(resolve(node.decorator_list[0], env)) == ("symbol", "dataclasses.dataclass") and
+              "dataclasses" not in mutated_roots() and closed_stdlib_namespace("dataclasses") and not node.bases and not node.keywords)
+        if dc:
+            # Narrow generated initializer: plain object annotations only,
+            # no base classes, post-init hooks, descriptors or field factories.
+            fields = {}
+            optional = False
+            for stmt in node.body:
+                if isinstance(stmt, ast.Pass) or (isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Constant) and isinstance(stmt.value.value, str)):
+                    continue
+                if (not isinstance(stmt, ast.AnnAssign) or not isinstance(stmt.target, ast.Name) or
+                        stmt.target.id.startswith("__") or stmt.target.id in fields or
+                        identity(resolve(stmt.annotation, env)) != ("symbol", "builtins.object")):
+                    reject("unsupported-dataclass-field")
+                    break
+                default = None
+                if stmt.value is not None:
+                    optional = True
+                    default = resolve(stmt.value, env)
+                    if (not default or default["kind"] != "symbol" or
+                            not closed_callable_symbol(default["value"])):
+                        reject("unsupported-dataclass-default")
+                        break
+                elif optional:
+                    reject("invalid-dataclass-field-order")
+                    break
+                fields[stmt.target.id] = (stmt.value is not None, default)
+            if len(fields) > 32:
+                reject("dataclass-field-limit")
+            spec["dataclassFields"] = fields
+        elif node.decorator_list or node.keywords:
             reject("metaclass-or-class-decorator")
         for base_node in node.bases:
             base = resolve(base_node, env)
@@ -967,8 +1155,20 @@ def analyze_flow(tree, text, filename="", project=None):
                 if mode == "unsupported":
                     reject("unsupported-method-decorator")
                 if mode == "descriptor":
-                    spec["attrs"][statement.name] = None
-                    continue
+                    positional = statement.args.posonlyargs + statement.args.args
+                    direct = (isinstance(statement, ast.FunctionDef) and len(positional) == 1
+                              and not statement.args.defaults and not statement.args.kwonlyargs
+                              and not statement.args.vararg and not statement.args.kwarg
+                              and len(statement.body) == 1 and isinstance(statement.body[0], ast.Return)
+                              and isinstance(statement.body[0].value, (ast.Name, ast.Attribute)))
+                    target = statement.body[0].value if direct else None
+                    while isinstance(target, ast.Attribute):
+                        target = target.value
+                    if direct and isinstance(target, ast.Name) and target.id != positional[0].arg:
+                        mode = "property"
+                    else:
+                        spec["attrs"][statement.name] = None
+                        continue
                 definitions[statement.lineno] = statement
                 method_modes[statement.lineno] = "constructor" if statement.name == "__init__" and mode == "instance" else mode
                 method_classes[statement.lineno] = key
@@ -1031,7 +1231,19 @@ def analyze_flow(tree, text, filename="", project=None):
             return unknown("unsupported-constructor")
         if any(isinstance(arg, ast.Starred) for arg in node.args) or any(kw.arg is None for kw in node.keywords):
             return unknown("expanded-arguments")
-        if not init and (node.args or node.keywords):
+        dc_fields = spec.get("dataclassFields")
+        if dc_fields is not None:
+            names = list(dc_fields)
+            named = [kw.arg for kw in node.keywords]
+            if (len(arguments) > len(names) or len(set(named)) != len(named)
+                    or any(n not in dc_fields or n in names[:len(arguments)] for n in named)):
+                return unknown("invalid-dataclass-arguments")
+            fields = dict(zip(names, arguments))
+            fields.update(zip(named, keywords))
+            if any(n not in fields and not dc_fields[n][0] for n in names):
+                return unknown("missing-dataclass-field")
+            fields.update((n, dc_fields[n][1]) for n in names if n not in fields)
+        elif not init and (node.args or node.keywords):
             return unknown("invalid-arguments")
         if len(runtime.setdefault("instances", {})) >= 256:
             runtime["limitReached"] = True
@@ -1055,7 +1267,7 @@ def analyze_flow(tree, text, filename="", project=None):
             if any(arg.arg not in supplied and arg.arg not in captured for arg in positional + function.args.kwonlyargs):
                 return unknown("invalid-arguments")
         instance = value("instance", (*key, len(runtime["instances"])), binding["trace"] + [evidence(node, "instance-construction", call_file)])
-        runtime["instances"][instance["value"]] = {}
+        runtime["instances"][instance["value"]] = fields if dc_fields is not None else {}
         if init:
             initializing = runtime.setdefault("initializing", set())
             initializing.add(instance["value"])
@@ -1072,7 +1284,7 @@ def analyze_flow(tree, text, filename="", project=None):
                     hierarchy_invalid(key) or runtime["limitReached"]):
                 return unknown("constructor-analysis-incomplete")
         if not class_record(node, spec, "__init__", "constructor", "resolved", origin=call_file, column=call_column,
-                            defined_by=init_owner or OBJECT_KEY):
+                            defined_by=key if dc_fields is not None else init_owner or OBJECT_KEY):
             return None
         return instance
 
@@ -1090,7 +1302,7 @@ def analyze_flow(tree, text, filename="", project=None):
                 if isinstance(child, (ast.Attribute, ast.Subscript)) and isinstance(child.ctx, (ast.Store, ast.Del)):
                     owner, item = find_member(key, child.attr) if isinstance(child, ast.Attribute) else (None, None)
                     if (not isinstance(child, ast.Attribute) or not isinstance(child.value, ast.Name) or child.value.id != receiver or
-                            child.attr.startswith("__") or (owner is not None and item is None and child.attr not in classes[owner]["plainAttrs"])):
+                            child.attr.startswith("__") or (owner is not None and (classes[owner]["modes"].get(child.attr) == "property" or item is None and child.attr not in classes[owner]["plainAttrs"]))):
                         return "unsupported-constructor-write"
         return ""
 
@@ -2291,6 +2503,14 @@ def analyze_flow(tree, text, filename="", project=None):
                     if bits in (512, 1024, 2048, 3072, 4096):
                         algorithm = "RSA-" + str(bits)
                     argument = value("evidence", None, [evidence(sizes[0], "key-size-literal")])
+        elif callee == "hashlib.file_digest":
+            # Standard API exposes an explicit stream digest selector.
+            # File object and digest are positional-only; no file is opened.
+            if len(node.args)!=2 or any(isinstance(arg,ast.Starred) for arg in node.args) or node.keywords:
+                unresolved.add((filename,node.lineno,node.col_offset))
+                return
+            selected=node.args[1]
+            argument=resolve(selected,env) or digest_selector_subscript(selected,env)
         elif callee in ("hashlib.new", "hmac.new", "hmac.digest"):
             # Dynamic * and ** may provide or conflict with the algorithm,
             # including when a literal explicit keyword is also present. Do
@@ -2318,11 +2538,11 @@ def analyze_flow(tree, text, filename="", project=None):
                          "hashlib.sha224": "SHA-224", "hashlib.sha256": "SHA-256", "hashlib.sha384": "SHA-384", "hashlib.sha512": "SHA-512",
                          "hashlib.sha3_224": "SHA3-224"}.get(callee)
         if not api and argument and (argument["kind"] == "literal" or
-                callee in ("hmac.new", "hmac.digest") and argument["kind"] == "symbol" and argument["value"].startswith("hashlib.")):
+                callee in ("hmac.new", "hmac.digest", "hashlib.file_digest") and argument["kind"] == "symbol" and argument["value"].startswith("hashlib.")):
             label = argument["value"].removeprefix("hashlib.") if argument["kind"] == "symbol" else argument["value"]
             algorithm = HASHES.get(label.replace("_", "").replace("-", "").lower())
         if callee in ("hmac.new", "hmac.digest"):
-            algorithm = {"MD5": "HMAC-MD5", "SHA-1": "HMAC-SHA1", "SHA-256": "HMAC-SHA256"}.get(algorithm)
+            algorithm = {"MD5": "HMAC-MD5", "SHA-1": "HMAC-SHA1", "SHA-256": "HMAC-SHA256", "SHA-512":"HMAC-SHA512"}.get(algorithm)
         if not algorithm:
             unresolved.add((filename, node.lineno, node.col_offset))
             return
@@ -2331,7 +2551,27 @@ def analyze_flow(tree, text, filename="", project=None):
         if dictionary_steps:
             kdf_trace = [step for step in kdf_trace if step["kind"] not in ("kdf-dictionary-constant", "kdf-factory-return")] + list({step["kind"]: step for step in dictionary_steps}.values())
         context = [step for trace in runtime.get("contextTraces", []) for step in trace]
-        trace = binding["trace"] + context + (argument["trace"] if argument else []) + kdf_trace + [evidence(node, "call")]
+        # Source-only direct consumption of a known primitive result. We do
+        # not infer semantic purpose from variable names, and reject dynamic
+        # arguments or opaque outer consumers. The trace is intersected across
+        # all modeled paths to this site.
+        consumer=[]
+        outer=parents.get(node)
+        if isinstance(outer,ast.Call) and isinstance(outer.func,(ast.Name,ast.Attribute)) and not outer.keywords:
+            selected_outer=resolve(outer.func,env)
+            owner=selected_outer["value"] if selected_outer and selected_outer["kind"]=="symbol" else ""
+            if owner.split(".")[0] not in mutated_roots():
+                if (callee=="hmac.digest" and owner=="hmac.compare_digest" and len(outer.args)==2 and
+                        sum(a is node for a in outer.args)==1 and all(a is node or isinstance(a,(ast.Name,ast.Constant)) for a in outer.args)
+                        and all(isinstance(a,(ast.Name,ast.Attribute,ast.Constant)) for a in node.args)
+                        and not node.keywords):
+                    consumer.append(evidence(outer,"consumer-mac-comparison"))
+                if (callee in ("hashlib.pbkdf2_hmac","hashlib.scrypt") and owner in (AES_HIGH,_CHACHA_AEAD)
+                        and len(outer.args)==1 and outer.args[0] is node and
+                        all(isinstance(a,(ast.Name,ast.Constant)) for a in node.args)
+                        and all(kw.arg is not None and isinstance(kw.value,(ast.Name,ast.Constant)) for kw in node.keywords)):
+                    consumer.append(evidence(outer,"consumer-aead-key"))
+        trace = binding["trace"] + context + (argument["trace"] if argument else []) + kdf_trace + consumer + [evidence(node, "call")]
         trace = value("evidence", None, trace)["trace"]
         # For fixed digest constructors, display text may be re-used only
         # from the actual callable token, never from nested argument calls or
@@ -2339,7 +2579,7 @@ def analyze_flow(tree, text, filename="", project=None):
         # call span and its start independent of this projection constraint.
         matched_text = ast.get_source_segment(syntax_text, node.func)
         display_span = None
-        if callee in ("hashlib.new", "hmac.new", "hmac.digest"):
+        if callee in ("hashlib.new", "hashlib.file_digest", "hmac.new", "hmac.digest"):
             # Reuse text only at the explicit algorithm selector, not the
             # message, key, data or unrelated nested call. A computed
             # selector has no single lexical token to re-use.
@@ -2709,8 +2949,9 @@ def analyze_flow(tree, text, filename="", project=None):
             if not closed_callable_symbol(path):
                 return False
             if await_mode:
-                if isinstance(use,ast.Return) and isinstance(digest_lexical_owner(use),ast.AsyncFunctionDef) and digest_lexical_owner(use).name in factories:
-                    continue
+                if isinstance(use,(ast.Return,ast.Yield)) and isinstance(digest_lexical_owner(use),ast.AsyncFunctionDef) and digest_lexical_owner(use).name in factories:
+                    if isinstance(use,ast.Return) or (len(digest_lexical_owner(use).body)==1 and isinstance(parents.get(use),ast.Expr)):
+                        continue
                 call=use if isinstance(use,ast.Call) else parents.get(use) if isinstance(use,ast.keyword) else None
                 if (isinstance(call,ast.Call) and isinstance(call.func,ast.Name) and call.func.id in factories
                         and isinstance(parents.get(call),ast.Await) and parents[call].value is call):
@@ -3248,6 +3489,60 @@ def analyze_flow(tree, text, filename="", project=None):
             for _ in range(tokens):
                 aes_branches.pop()
 
+    def simple_scheduler(node, binding, env):
+        kind = identity(binding)
+        if (kind not in (("symbol", "asyncio.run"), ("symbol", "asyncio.gather"))
+                or "asyncio" in mutated_roots() or not closed_stdlib_namespace("asyncio")
+                or node.keywords or not (0 < len(node.args) <= 8)
+                or project and len(project.sources)>1):
+            return None
+        parent = parents.get(node)
+        gather = kind == ("symbol", "asyncio.gather")
+        if gather:
+            if not (isinstance(parent, ast.Await) and parent.value is node and
+                    isinstance(digest_lexical_owner(parent), ast.AsyncFunctionDef)):
+                return None
+        elif len(node.args) != 1 or digest_lexical_owner(node) is not tree:
+            return None
+        if not returned_closure_authority(True):
+            return None
+        results = []
+        for arg in node.args:
+            if not isinstance(arg, ast.Call) or arg.args or arg.keywords:
+                return None
+            factory = resolve(arg.func, env)
+            if (not factory or factory["kind"] != "function" or factory["value"][0] != filename):
+                return None
+            fn = definitions.get(factory["value"][1])
+            if (not isinstance(fn, ast.AsyncFunctionDef) or fn.decorator_list or
+                    fn.args.args or fn.args.posonlyargs or fn.args.kwonlyargs or fn.args.vararg or fn.args.kwarg or
+                    parents.get(fn) is not tree or len(fn.body) != 1 or not isinstance(fn.body[0], ast.Return)
+                    or not isinstance(fn.body[0].value, (ast.Name, ast.Attribute))):
+                return None
+            item = resolve(fn.body[0].value, global_scope)
+            if (not item or item["kind"] != "symbol" or not closed_callable_symbol(item["value"])
+                    or item["value"].split(".")[0] in mutated_roots()):
+                return None
+            results.append(value(item["kind"], item["value"], item["trace"] +
+                                 factory["trace"] + [evidence(node, "return-call")]))
+        if not gather:
+            return results[0]
+        # Result order is argument order, not scheduling order. Expose only
+        # direct unpacking at this await expression, never a mutable tuple alias.
+        assignment = parents.get(parent)
+        if (not isinstance(assignment, ast.Assign) or len(assignment.targets) != 1
+                or not isinstance(assignment.targets[0], (ast.Tuple, ast.List))
+                or len(assignment.targets[0].elts) != len(results)
+                or any(not isinstance(t, ast.Name) for t in assignment.targets[0].elts)):
+            return None
+        token = object()
+        scheduled_tuple_values[token] = results
+        result = value("scheduled-tuple", token, [evidence(node,"return-call")])
+        await_snapshots[(id(env),id(parent))] = (env,result)
+        return result
+
+    scheduled_tuple_values = {}
+
     def expression(node, env, conditional):
         if node is None:
             return
@@ -3428,7 +3723,9 @@ def analyze_flow(tree, text, filename="", project=None):
                               "unavailable-module", "invalid-arguments", "receiver-state-invalidated",
                               "invalid-object-initializer-arguments")
             before_opaque = sum(skipped.get(reason, 0) for reason in opaque_reasons) if nested_context else 0
-            call_values[(id(env), id(node))] = imported if imported is not None else dispatched if dispatched is not None else proxy if proxy is not None else invoke(node, binding, env)
+            partial = simple_partial(node, binding, env)
+            scheduled = simple_scheduler(node, binding, env)
+            call_values[(id(env), id(node))] = imported if imported is not None else dispatched if dispatched is not None else proxy if proxy is not None else partial if partial is not None else scheduled if scheduled is not None else invoke(node, binding, env)
             opaque_summary = nested_context and sum(skipped.get(reason, 0) for reason in opaque_reasons) > before_opaque
             if binding and binding["kind"] == "symbol" and binding["value"] in PROVIDER_FACTORIES:
                 provider = PROVIDER_FACTORIES[binding["value"]]
@@ -3575,7 +3872,36 @@ def analyze_flow(tree, text, filename="", project=None):
         for child in ast.iter_child_nodes(node):
             expression(child, env, conditional)
 
+    def assignment_target_expressions(target, env, conditional, depth=0):
+        # Assignment evaluates RHS first, then target addressing expressions.
+        # Do not treat a stored name as a read; subscript/receiver calls remain
+        # real source operations. Nested destructuring is bounded.
+        if depth>20:
+            skip("control-flow-binding-join")
+            return
+        if isinstance(target,ast.Attribute):
+            expression(target.value,env,conditional)
+        elif isinstance(target,ast.Subscript):
+            expression(target.value,env,conditional)
+            expression(target.slice,env,conditional)
+        elif isinstance(target,(ast.Tuple,ast.List)):
+            for item in target.elts:assignment_target_expressions(item,env,conditional,depth+1)
+        elif isinstance(target,ast.Starred):
+            assignment_target_expressions(target.value,env,conditional,depth+1)
+
     def assign(target, binding, env, node):
+        if (isinstance(target, (ast.Tuple, ast.List)) and binding and binding["kind"]=="scheduled-tuple"
+                and len(target.elts)==len(scheduled_tuple_values[binding["value"]])):
+            for dest, item in zip(target.elts,scheduled_tuple_values[binding["value"]]):
+                assign(dest,item,env,node)
+            return
+        if isinstance(target,(ast.Tuple,ast.List)) and binding and binding["kind"]=="provider-iterator":
+            fact=iterator_facts.get(binding["value"],{})
+            slots=fact.get("flatSlots")
+            if slots and len(slots)==len(target.elts) and all(isinstance(t,ast.Name) for t in target.elts):
+                for dest,item in zip(target.elts,slots):
+                    assign(dest,item,env,node)
+                return
         if isinstance(target, (ast.Tuple, ast.List)) and binding_scope(binding) == 2:
             # Destructuring is not a proven provider binding; report the
             # source evidence that cannot be propagated to its targets.
@@ -3714,7 +4040,17 @@ def analyze_flow(tree, text, filename="", project=None):
         parent = parents.get(node)
         assigned_list = (isinstance(node, ast.List) and isinstance(parent, (ast.Assign, ast.AnnAssign))
                          and parent.value is node)
-        if not scope and not direct_singleton and not assigned_list:
+        literals=slots if bounded and plain and literal_sequence_allowed(node) and all(
+            item and item["kind"]=="literal" for item in slots) else None
+        unpack_target=parent.targets[0] if isinstance(parent,ast.Assign) and parent.value is node and len(parent.targets)==1 else None
+        flat_slots=(slots if isinstance(node,ast.Tuple) and bounded and plain and isinstance(unpack_target,(ast.Tuple,ast.List))
+                    and len(unpack_target.elts)==len(slots) and all(isinstance(t,ast.Name) for t in unpack_target.elts)
+                    and len({t.id for t in unpack_target.elts})==len(slots) and all(
+                    item and item["kind"]=="symbol" and item["value"].startswith("hashlib.")
+                    and item["value"].split(".",1)[1] in MODULE_ATTRIBUTES["hashlib"]
+                    and item["value"] not in ("hashlib.pbkdf2_hmac","hashlib.scrypt","hashlib.new","hashlib.file_digest")
+                    and live_iterator_member(item) for item in slots) else None)
+        if not scope and not direct_singleton and not assigned_list and not literals:
             return
         common = slots[0] if bounded and plain and slots and (scope or direct_singleton) else None
         if common and len(slots) > 1:
@@ -3729,7 +4065,8 @@ def analyze_flow(tree, text, filename="", project=None):
         token = len(iterator_facts)
         iterator_facts[token] = dict(common=common, scope=scope, count=len(node.elts) if plain else None,
                                      mutable=isinstance(node, ast.List),
-                                     items=[item for item in slots if binding_scope(item) == 2])
+                                     items=[item for item in slots if binding_scope(item) == 2],
+                                     literalValues=literals,flatSlots=flat_slots)
         # Keep env alive as other source summaries do; Python can recycle ids.
         iterator_snapshots[(id(env), id(node))] = (env, token)
 
@@ -4125,6 +4462,23 @@ def analyze_flow(tree, text, filename="", project=None):
             iterable = resolve(iterator, entry)
             fact = iterator_facts[iterable["value"]] if iterable and iterable["kind"] == "provider-iterator" else None
             iterator_scope = max(2 if scope_hint else 0, fact["scope"] if fact else 0)
+            if isinstance(node, ast.AsyncFor) and isinstance(iterator, ast.Call) and not iterator.args and not iterator.keywords:
+                # Model only an explicitly consumed, local, plain one-yield
+                # async generator. A value cannot be generalized from a
+                # scheduled, stored, decorated or cross-module generator.
+                factory = resolve(iterator.func, entry)
+                fn = definitions.get(factory["value"][1]) if factory and factory["kind"]=="function" and factory["value"][0]==filename else None
+                if (isinstance(fn,ast.AsyncFunctionDef) and not fn.decorator_list and parents.get(fn) is tree
+                        and not (project and len(project.sources)>1)
+                        and not (fn.args.args or fn.args.posonlyargs or fn.args.kwonlyargs or fn.args.vararg or fn.args.kwarg)
+                        and len(fn.body)==1 and isinstance(fn.body[0],ast.Expr) and isinstance(fn.body[0].value,ast.Yield)
+                        and isinstance(fn.body[0].value.value,(ast.Name,ast.Attribute))
+                        and returned_closure_authority(True)):
+                    item=resolve(fn.body[0].value.value,global_scope)
+                    if item and item["kind"]=="symbol" and closed_callable_symbol(item["value"]) and live_iterator_member(item):
+                        common_target=item
+                        iterator_scope=2
+                        once=True
             if isinstance(node, ast.For):
                 # A named mutable list may have been changed or exposed. A
                 # fresh display or tracked immutable tuple keeps its slots.
@@ -4278,8 +4632,11 @@ def analyze_flow(tree, text, filename="", project=None):
                 binding = resolve(node.value, env) if node.value is not None else None
                 targets = node.targets if isinstance(node, ast.Assign) else [node.target]
                 for target in targets:
+                    if node.value is not None:
+                        assignment_target_expressions(target,env,conditional)
                     assign(target, binding, env, node)
             elif isinstance(node, ast.AugAssign):
+                assignment_target_expressions(node.target,env,conditional)
                 expression(node.value, env, conditional)
                 target = resolve(node.target, env) if isinstance(node.target, ast.Name) else None
                 if (isinstance(node.op, ast.Add) and target and target["kind"] == "provider-iterator" and
@@ -4291,6 +4648,7 @@ def analyze_flow(tree, text, filename="", project=None):
                     invalidate_target(node.target, env)
             elif isinstance(node, ast.Delete):
                 for target in node.targets:
+                    assignment_target_expressions(target, env, conditional)
                     invalidate_target(target, env)
             elif isinstance(node, ast.If):
                 expression(node.test, env, conditional)
@@ -4629,6 +4987,9 @@ def flow_result(runtime):
         if key not in unique:
             unique[key] = call
         else:
+            markers={"consumer-mac-comparison","consumer-aead-key"}
+            current=[x for x in call["evidence"] if x["kind"] in markers]
+            unique[key]["evidence"]=[x for x in unique[key]["evidence"] if x["kind"] not in markers or x in current]
             if "aes" in call:
                 prior = unique[key]["aes"]
                 current = call["aes"]

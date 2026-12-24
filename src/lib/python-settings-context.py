@@ -31,7 +31,7 @@ SAFE_KEYS = {
     'SECURE_SSL_REDIRECT', 'SESSION_COOKIE_SECURE', 'CSRF_COOKIE_SECURE',
     'SESSION_COOKIE_HTTPONLY', 'CSRF_COOKIE_HTTPONLY',
     'SECURE_HSTS_SECONDS', 'SECURE_HSTS_INCLUDE_SUBDOMAINS',
-    'SECURE_HSTS_PRELOAD', 'SECURE_PROXY_SSL_HEADER', 'DEBUG',
+    'SECURE_HSTS_PRELOAD', 'SECURE_PROXY_SSL_HEADER', 'DEBUG', 'EMAIL_USE_TLS', 'EMAIL_USE_SSL', 'CACHES',
     'SESSION_COOKIE_SAMESITE', 'CSRF_COOKIE_SAMESITE',
     'SESSION_COOKIE_SECURE', 'SESSION_COOKIE_HTTPONLY',
     'WTF_CSRF_ENABLED', 'WTF_CSRF_SSL_STRICT', 'TESTING',
@@ -42,7 +42,7 @@ BOOL_KEYS = SAFE_KEYS - {
     'PASSWORD_HASHERS', 'SIGNING_BACKEND', 'INSTALLED_APPS', 'MIDDLEWARE',
     'SECURE_HSTS_SECONDS', 'SECURE_PROXY_SSL_HEADER',
     'SESSION_COOKIE_SAMESITE', 'CSRF_COOKIE_SAMESITE', 'SECRET_KEY',
-    'SECRET_KEY_FALLBACKS', 'SECURITY_PASSWORD_HASH', 'SECURITY_PASSWORD_SALT',
+    'SECRET_KEY_FALLBACKS', 'SECURITY_PASSWORD_HASH', 'SECURITY_PASSWORD_SALT', 'CACHES',
 }
 # Fixed public taxonomy only. Never emit input-controlled values, paths, env names,
 # route names/URLs, identifiers, or exception text.
@@ -157,6 +157,19 @@ def sanitize_value(key,value):
         if not isinstance(value,list) or not all(isinstance(v,str) for v in value):return 'unknown',None
         table={'PASSWORD_HASHERS':HASHERS,'INSTALLED_APPS':APPS,'MIDDLEWARE':MIDDLEWARE}[key]
         return 'known',{'count':len(value),'recognized': [table.get(v,'other-configured') for v in value]}
+    if key=='CACHES':
+        # Only bounded public backend families; aliases and location/options
+        # may contain private material, and are never included.
+        if not isinstance(value,dict) or len(value)>16:return 'unknown',None
+        table={'django.core.cache.backends.locmem.LocMemCache':'django-local-memory',
+               'django.core.cache.backends.redis.RedisCache':'django-redis',
+               'django.core.cache.backends.db.DatabaseCache':'django-database',
+               'django.core.cache.backends.dummy.DummyCache':'django-dummy',
+               'django.core.cache.backends.filebased.FileBasedCache':'django-file',
+               'django.core.cache.backends.memcached.PyMemcacheCache':'django-memcached'}
+        if any(not isinstance(item,dict) or not isinstance(item.get('BACKEND'),str) for item in value.values()):
+            return 'unknown',None
+        return 'known',{'count':len(value),'recognized':sorted(table.get(item['BACKEND'],'other-configured') for item in value.values())}
     if key in {'SIGNING_BACKEND','SECURITY_PASSWORD_HASH'} and isinstance(value,str):
         return 'known', (SIGNING if key=='SIGNING_BACKEND' else PASSWORD_ALGORITHMS).get(value,'other-configured')
     return 'unknown',None
@@ -238,7 +251,7 @@ class Analyzer:
         self.ids={p:f'input-{i+1}' for i,p in enumerate(sorted(files))}
         self.trees={};self.cache={};self.visiting=set();self.reasons=set();self.framework=[]
         self.records={};self.config_count=0;self.framework_rows=0;self.scanned=set()
-        self.fw_exports={};self.fw_visiting=set();self.namespace_exports={};self.config_status={}
+        self.fw_exports={};self.fw_visiting=set();self.namespace_exports={};self.config_status={};self.function_lifetimes={}
         self.ast_nodes={};self.ast_visits=0;self.total_ast_nodes=0;self.parse_status={}
         self.analysis_status={};self.analysis_steps={};self.total_analysis_steps=0;self.active_path=None
         self._parse()
@@ -680,6 +693,7 @@ class Analyzer:
         if isinstance(node,ast.Lambda):
             return # target lambda body not a verified dependency or invocation
         if isinstance(node,ast.Call):
+            facts_before=self.framework_rows
             f=node.func; bound=self.bindname(f,binds)
             obj=self.bindname(f.value,binds) if isinstance(f,ast.Attribute) else None
             k=self.mark_kind(obj); attr=f.attr if isinstance(f,ast.Attribute) else None
@@ -736,6 +750,23 @@ class Analyzer:
             elif k in {'fastapi-app','fastapi-router'} and attr=='include_router':
                 known=bool(node.args and self.mark_kind(self.bindname(node.args[0],binds))=='fastapi-router')
                 self.fact('fastapi','router-registration-declaration',path,node,ctx,cert if known else 'ambiguous-declaration',{'routerBindingKnown':known})
+            elif k=='fastapi-app' and attr=='mount':
+                valid,application=self.explicit_keyword(node,'app')
+                app_arg=node.args[1] if 2<=len(node.args)<=3 else application if len(node.args)<=1 else None
+                keys=[kw.arg for kw in node.keywords];positional=set(('path','app','name')[:len(node.args)])
+                shape=(len(node.args)<=3 and not any(isinstance(a,ast.Starred) for a in node.args)
+                       and len(set(keys))==len(keys) and set(keys)<={'path','app','name'}
+                       and not positional.intersection(keys) and {'path','app'}<=positional.union(keys))
+                known=shape and valid and self.mark_kind(self.bindname(app_arg,binds))=='fastapi-app'
+                self.fact('fastapi','app-mount-declaration',path,node,ctx,cert if known else 'ambiguous-declaration',{'appBindingKnown':known,'runtimeSelection':'unverified'})
+            elif bound in {'fastapi.BackgroundTasks','fastapi.background.BackgroundTasks'}:
+                self.fact('fastapi','background-tasks-declaration',path,node,ctx,cert,{'runtimeInvocation':'unverified'})
+            elif k=='fastapi-background' and attr=='add_task':
+                keys=[kw.arg for kw in node.keywords]
+                known=bool(node.args and not any(isinstance(arg,ast.Starred) for arg in node.args)
+                           and len(set(keys))==len(keys) and None not in keys and 'func' not in keys
+                           and self.mark_kind(self.bindname(node.args[0],binds)) in {'function','async-function'})
+                self.fact('fastapi','background-task-declaration',path,node,ctx,cert if known else 'ambiguous-declaration',{'localCallableKnown':known,'runtimeInvocation':'unverified'})
             elif k in {'fastapi-app','fastapi-router'} and attr=='on_event':
                 self.fact('fastapi','event-hook-declaration',path,node,ctx,cert)
             elif bound in {'fastapi.Depends','fastapi.Security','fastapi.params.Depends','fastapi.params.Security'}:
@@ -746,7 +777,7 @@ class Analyzer:
                 cache_valid,cache=self.explicit_keyword(node,'use_cache')
                 cache_value=self.eval(cache,vals,binds) if cache_valid and valid else UNKNOWN
                 cache_state='explicit-enabled' if cache_value is True else 'explicit-disabled' if cache_value is False else 'unknown'
-                self.fact('fastapi','dependency-declaration',path,node,ctx,cert if known else 'ambiguous-declaration',{'localCallableKnown':known,'cachePolicy':cache_state})
+                self.fact('fastapi','dependency-declaration',path,node,ctx,cert if known else 'ambiguous-declaration',{'localCallableKnown':known,'cachePolicy':cache_state,'providerLifetime':self.function_lifetimes.get(self.bindname(dep,binds),'unknown') if known else 'unknown'})
             elif bound in {'fastapi.Header','fastapi.params.Header'}:
                 self.fact('fastapi','header-declaration',path,node,ctx,cert)
             elif bound in {'fastapi.security.HTTPBearer','fastapi.security.HTTPBasic','fastapi.security.APIKeyHeader','fastapi.security.APIKeyCookie','fastapi.security.APIKeyQuery','fastapi.security.OAuth2PasswordBearer','fastapi.security.OAuth2AuthorizationCodeBearer','fastapi.security.OpenIdConnect'}:
@@ -764,7 +795,9 @@ class Analyzer:
                 self.fact('django','settings-override-declaration',path,node,ctx,cert if known else 'ambiguous-declaration',{'scope':'test-or-context-override'})
                 self.app_settings(self.marker('django-override',path,node),ctx,values,path,node,cert,not known)
             elif bound in {'django.core.signing.Signer','django.core.signing.TimestampSigner'}:
-                self.fact('django','signing-provider-declaration',path,node,ctx,cert,{'provider':SIGNING.get(bound,'other-configured')})
+                valid,salt=self.explicit_keyword(node,'salt')
+                sval=self.eval(salt,vals,binds) if valid and salt is not None else UNKNOWN
+                self.fact('django','signing-provider-declaration',path,node,ctx,cert,{'provider':SIGNING.get(bound,'other-configured'),'saltState':'literal-configured' if isinstance(sval,str) else 'not-explicit' if valid and salt is None and not node.args else 'unknown'})
             elif bound in {'django.test.Client','django.test.client.Client','django.test.AsyncClient','django.test.client.AsyncClient'}:
                 self.fact('django','test-client-declaration',path,node,ctx,cert,{'runtimeRequest':'unverified'})
             elif bound=='django.core.management.call_command':
@@ -773,10 +806,40 @@ class Analyzer:
                 self.fact('django','setup-call-declaration',path,node,ctx,cert)
             elif bound in {'os.environ.setdefault','os.environ.__setitem__'} and node.args and self.eval(node.args[0],vals,binds)=='DJANGO_SETTINGS_MODULE':
                 self.fact('django','settings-module-declaration',path,node,ctx,'ambiguous-declaration',{'reason':'environment-selection-unverified'})
+            opaque_call = self.framework_rows==facts_before
             # Recurse into arguments/types for Depends, constructors and nested calls.
         for q in ast.iter_child_nodes(node):
             if isinstance(q,ast.expr) or isinstance(q,ast.keyword):
                 self.fw_expr(q,path,vals,binds,ctx,conditional,depth+1)
+        if isinstance(node,ast.Call) and opaque_call:
+            # Opaque calls receiving a concrete app/router/extension can
+            # mutate it. Invalidate only affected identity aliases, not
+            # unrelated service instances. Literal containers can expose
+            # those same identities without executing or reading them.
+            pending=[a.value if isinstance(a,ast.Starred) else a for a in node.args]
+            pending.extend(kw.value for kw in node.keywords)
+            if isinstance(f,ast.Attribute):
+                pending.append(f.value)
+            count=0
+            while pending and count<128:
+                expr=pending.pop();count+=1;self.charge()
+                if isinstance(expr,(ast.List,ast.Tuple,ast.Set)):
+                    pending.extend(x.value if isinstance(x,ast.Starred) else x for x in expr.elts)
+                elif isinstance(expr,ast.Dict):
+                    pending.extend(x for x in expr.keys if x is not None)
+                    pending.extend(expr.values)
+                elif isinstance(expr,(ast.Name,ast.Attribute,ast.Subscript)):
+                    base=expr
+                    while isinstance(base,(ast.Attribute,ast.Subscript)):base=base.value
+                    mark=self.mark_kind(self.bindname(base,binds))
+                    if mark in {'flask-app','flask-blueprint','fastapi-app','fastapi-router','fastapi-background'} or mark and mark.startswith('ext-'):
+                        self.fw_invalidate(base,vals,binds)
+            if pending:
+                self.reasons.add('framework-control-conditional')
+                for name,binding in list(binds.items()):
+                    mark=self.mark_kind(binding)
+                    if mark in {'flask-app','flask-blueprint','fastapi-app','fastapi-router','fastapi-background'} or mark and mark.startswith('ext-'):
+                        self.fw_invalidate(ast.Name(id=name),vals,binds)
     def rhs_marker(self,node,path,binds):
         if isinstance(node,ast.Name):return self.bindname(node,binds)
         if not isinstance(node,ast.Call):return None
@@ -784,7 +847,8 @@ class Analyzer:
         kind={'flask.Flask':'flask-app','flask.app.Flask':'flask-app',
               'flask.Blueprint':'flask-blueprint',
               'fastapi.FastAPI':'fastapi-app','fastapi.applications.FastAPI':'fastapi-app',
-              'fastapi.APIRouter':'fastapi-router','fastapi.routing.APIRouter':'fastapi-router'}.get(f)
+              'fastapi.APIRouter':'fastapi-router','fastapi.routing.APIRouter':'fastapi-router',
+              'fastapi.BackgroundTasks':'fastapi-background','fastapi.background.BackgroundTasks':'fastapi-background'}.get(f)
         if f in EXTENSIONS:kind='ext-'+EXTENSIONS[f]
         return self.marker(kind,path,node) if kind else None
     def fw_invalidate(self,target,vals,binds):
@@ -949,7 +1013,18 @@ class Analyzer:
                     kind=self.mark_kind(obj)
                     recognized_route=kind in {'flask-app','flask-blueprint','fastapi-app','fastapi-router'} and isinstance(target,ast.Attribute) and target.attr in {'route','get','post','put','delete','patch','options','head','api_route','websocket','on_event'}
                     if bnd not in {'contextlib.asynccontextmanager','contextlib.contextmanager','django.test.override_settings','django.test.utils.override_settings'} and not recognized_route:safe_dec=False
-                if safe_dec:binds[st.name]=self.marker('async-function' if is_async else 'function',path,st)
+                if safe_dec:
+                    marker=self.marker('async-function' if is_async else 'function',path,st)
+                    binds[st.name]=marker
+                    # Only lexical yield ownership, not dependency cleanup,
+                    # request lifetime or observed execution. Exclude nested scopes.
+                    stack=list(st.body);has_yield=False
+                    while stack:
+                        q=stack.pop();self.charge()
+                        if isinstance(q,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef,ast.Lambda)):continue
+                        if isinstance(q,(ast.Yield,ast.YieldFrom)):has_yield=True
+                        stack.extend(ast.iter_child_nodes(q))
+                    self.function_lifetimes[marker]='yield-declaration' if has_yield else 'callable-declaration'
                 else:
                     binds.pop(st.name,None);self.reasons.add('framework-unknown-decorator')
                 vals[st.name]=UNKNOWN
@@ -996,6 +1071,10 @@ class Analyzer:
                 for n in self.walk_nodes(st):
                     if isinstance(n,ast.Name) and isinstance(n.ctx,(ast.Store,ast.Del)):
                         binds.pop(n.id,None);vals[n.id]=UNKNOWN
+            elif isinstance(st,(ast.Return,ast.Raise)):
+                for q in ast.iter_child_nodes(st):
+                    if isinstance(q,ast.expr):self.fw_expr(q,path,vals,binds,ctx,conditional)
+                return
             elif isinstance(st,ast.Delete):
                 for t in st.targets:
                     if isinstance(t,ast.Name):binds.pop(t.id,None);vals[t.id]=UNKNOWN
@@ -1055,11 +1134,21 @@ class Analyzer:
                                 'sslMode':mode if known else 'unknown','runtimeSelection':'unverified'},
                         reason='static-source-declaration' if known else 'unresolved-binding-or-configuration'))
                 if len(database)>16:self.reasons.add('framework-row-limit')
+            elif 'DATABASES' in origins and origins['DATABASES']:
+                # Preserve the v1 row contract: no database TLS record when
+                # the selected mapping could not be evaluated. Expose a bounded
+                # coverage reason rather than silently treating it as complete.
+                line=origins['DATABASES']['line']
+                for stmt in self.trees[selected_path].body:
+                    targets=stmt.targets if isinstance(stmt,ast.Assign) else [stmt.target] if isinstance(stmt,ast.AnnAssign) else []
+                    if getattr(stmt,'lineno',None)!=line or not any(isinstance(t,ast.Name) and t.id=='DATABASES' for t in targets):continue
+                    if isinstance(stmt.value,ast.Dict) and any(isinstance(n,ast.Constant) and n.value=='sslmode' for n in ast.walk(stmt.value)):
+                        self.reasons.add('framework-database-tls-unresolved')
         for r in list(self.records.values()):
-            if r['container']=='selected-settings' and r['key'] in {'PASSWORD_HASHERS','MIDDLEWARE','INSTALLED_APPS','SIGNING_BACKEND'}:
+            if r['container']=='selected-settings' and r['key'] in {'PASSWORD_HASHERS','MIDDLEWARE','INSTALLED_APPS','SIGNING_BACKEND','CACHES'}:
                 if self.framework_rows>=MAX_ROWS:self.reasons.add('framework-row-limit');break
                 self.framework_rows+=1
-                self.framework.append(dict(framework='django',role={'PASSWORD_HASHERS':'password-hashers-configured','MIDDLEWARE':'middleware-configured','INSTALLED_APPS':'applications-configured','SIGNING_BACKEND':'signing-backend-configured'}[r['key']],source=r['source'],context='selection',certainty='synthetic-selection' if r['state']=='known' else 'ambiguous-declaration',detail=r['value'],reason='explicit-synthetic-selection' if r['state']=='known' else 'unresolved-binding-or-configuration'))
+                self.framework.append(dict(framework='django',role={'PASSWORD_HASHERS':'password-hashers-configured','MIDDLEWARE':'middleware-configured','INSTALLED_APPS':'applications-configured','SIGNING_BACKEND':'signing-backend-configured','CACHES':'cache-backends-configured'}[r['key']],source=r['source'],context='selection',certainty='synthetic-selection' if r['state']=='known' else 'ambiguous-declaration',detail=r['value'],reason='explicit-synthetic-selection' if r['state']=='known' else 'unresolved-binding-or-configuration'))
     def output(self,state):
         records=sorted(self.records.values(),key=lambda r:(r['container'],r['context'],r['key']))
         facts=sorted(self.framework,key=lambda r:((r['source'] or {}).get('fileId',''),(r['source'] or {}).get('line') or 0,(r['source'] or {}).get('column') or 0,r['framework'],r['role'],r['context']))

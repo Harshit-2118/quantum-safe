@@ -1,0 +1,421 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "QuantumSafe opt-in JS framework source declarations v2",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "status",
+        "reasonCodes",
+        "deploymentEvidence",
+        "readiness",
+        "score",
+        "files",
+        "facts"
+      ],
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "rejected",
+            "unavailable"
+          ]
+        },
+        "reasonCodes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "invalid-envelope",
+              "invalid-source",
+              "source-budget",
+              "node-budget",
+              "syntax-diagnostics",
+              "checker-unavailable",
+              "fact-budget",
+              "dynamic-scope",
+              "test-replacement",
+              "conflicting-next-directives",
+              "invalid-arguments",
+              "request-budget",
+              "invalid-json",
+              "parser-unavailable",
+              "safe-parser-error"
+            ]
+          }
+        },
+        "deploymentEvidence": {
+          "const": "not-collected"
+        },
+        "readiness": {
+          "type": "null"
+        },
+        "score": {
+          "type": "null"
+        },
+        "parserVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9.-]+)?$"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ordinal",
+              "sha256",
+              "status"
+            ],
+            "properties": {
+              "ordinal": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 64
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "status": {
+                "enum": [
+                  "parsed",
+                  "partial"
+                ]
+              }
+            }
+          },
+          "maxItems": 64
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "file",
+              "line",
+              "column",
+              "role",
+              "certainty",
+              "activation",
+              "detail"
+            ],
+            "properties": {
+              "file": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 64
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 262144
+              },
+              "column": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 262144
+              },
+              "role": {
+                "enum": [
+                  "express:app-config-declaration",
+                  "express:app-declaration",
+                  "express:error-handler-declaration",
+                  "express:jwt-middleware-declaration",
+                  "express:mount-declaration",
+                  "express:route-declaration",
+                  "express:route-provider-reference",
+                  "express:router-declaration",
+                  "express:session-cookie-declaration",
+                  "express:tls-agent-declaration",
+                  "express:tls-server-declaration",
+                  "framework:test-replacement",
+                  "nest:async-factory-declaration",
+                  "nest:custom-provider-declaration",
+                  "nest:factory-declaration",
+                  "nest:global-module-declaration",
+                  "nest:injection-token-declaration",
+                  "nest:module-imports-declaration",
+                  "nest:module-metadata-unknown",
+                  "nest:provider-unknown",
+                  "nest:request-scope-declaration",
+                  "nest:test-override-declaration",
+                  "next:api-route-declaration",
+                  "next:build-constant-declaration",
+                  "next:client-module",
+                  "next:dynamic-setting-declaration",
+                  "next:edge-runtime-declaration",
+                  "next:middleware-matcher-declaration",
+                  "next:middleware-redirect-declaration",
+                  "next:public-env-reference",
+                  "next:route-handler-declaration",
+                  "next:server-action-declaration",
+                  "next:server-module",
+                  "next:server-only-declaration"
+                ]
+              },
+              "certainty": {
+                "const": "source-declaration"
+              },
+              "activation": {
+                "const": "unknown"
+              },
+              "detail": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [],
+                "properties": {
+                  "container": {
+                    "enum": [
+                      "app",
+                      "router"
+                    ]
+                  },
+                  "valueState": {
+                    "enum": [
+                      "literal",
+                      "unknown"
+                    ]
+                  },
+                  "order": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50000
+                  },
+                  "target": {
+                    "enum": [
+                      "app",
+                      "router",
+                      "unknown"
+                    ]
+                  },
+                  "settings": {
+                    "enum": [
+                      "literal-object",
+                      "unknown"
+                    ]
+                  },
+                  "secure": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "httpOnly": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "algorithmState": {
+                    "enum": [
+                      "literal-list",
+                      "unknown"
+                    ]
+                  },
+                  "method": {
+                    "enum": [
+                      "get",
+                      "post",
+                      "put",
+                      "delete",
+                      "patch",
+                      "all",
+                      "head",
+                      "options",
+                      "GET",
+                      "POST",
+                      "PUT",
+                      "PATCH",
+                      "DELETE",
+                      "HEAD",
+                      "OPTIONS"
+                    ]
+                  },
+                  "provider": {
+                    "const": "node:crypto"
+                  },
+                  "trustChain": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "count": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 50000
+                  },
+                  "strategy": {
+                    "enum": [
+                      "factory",
+                      "value",
+                      "class",
+                      "existing"
+                    ]
+                  },
+                  "tokenState": {
+                    "enum": [
+                      "static-reference",
+                      "unknown"
+                    ]
+                  },
+                  "matcherState": {
+                    "enum": [
+                      "literal-string",
+                      "literal-list",
+                      "unknown"
+                    ]
+                  },
+                  "clientCertificateRequested": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "clientTrustChain": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "maxItems": 4096
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "status",
+        "reasonCodes",
+        "deploymentEvidence",
+        "readiness",
+        "score",
+        "profile",
+        "counts"
+      ],
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "rejected",
+            "unavailable"
+          ]
+        },
+        "reasonCodes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "invalid-envelope",
+              "invalid-source",
+              "source-budget",
+              "node-budget",
+              "syntax-diagnostics",
+              "checker-unavailable",
+              "fact-budget",
+              "dynamic-scope",
+              "test-replacement",
+              "conflicting-next-directives",
+              "invalid-arguments",
+              "request-budget",
+              "invalid-json",
+              "parser-unavailable",
+              "safe-parser-error"
+            ]
+          }
+        },
+        "deploymentEvidence": {
+          "const": "not-collected"
+        },
+        "readiness": {
+          "type": "null"
+        },
+        "score": {
+          "type": "null"
+        },
+        "profile": {
+          "const": "restricted"
+        },
+        "counts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "role",
+              "count"
+            ],
+            "properties": {
+              "role": {
+                "enum": [
+                  "express:app-config-declaration",
+                  "express:app-declaration",
+                  "express:error-handler-declaration",
+                  "express:jwt-middleware-declaration",
+                  "express:mount-declaration",
+                  "express:route-declaration",
+                  "express:route-provider-reference",
+                  "express:router-declaration",
+                  "express:session-cookie-declaration",
+                  "express:tls-agent-declaration",
+                  "express:tls-server-declaration",
+                  "framework:test-replacement",
+                  "nest:async-factory-declaration",
+                  "nest:custom-provider-declaration",
+                  "nest:factory-declaration",
+                  "nest:global-module-declaration",
+                  "nest:injection-token-declaration",
+                  "nest:module-imports-declaration",
+                  "nest:module-metadata-unknown",
+                  "nest:provider-unknown",
+                  "nest:request-scope-declaration",
+                  "nest:test-override-declaration",
+                  "next:api-route-declaration",
+                  "next:build-constant-declaration",
+                  "next:client-module",
+                  "next:dynamic-setting-declaration",
+                  "next:edge-runtime-declaration",
+                  "next:middleware-matcher-declaration",
+                  "next:middleware-redirect-declaration",
+                  "next:public-env-reference",
+                  "next:route-handler-declaration",
+                  "next:server-action-declaration",
+                  "next:server-module",
+                  "next:server-only-declaration"
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4096
+              }
+            }
+          },
+          "maxItems": 31,
+          "uniqueItems": true
+        }
+      }
+    }
+  ]
+}

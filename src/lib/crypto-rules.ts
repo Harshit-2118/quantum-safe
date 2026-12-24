@@ -127,3 +127,10 @@ export const HMAC_SHA256_API_RULE:DetectionRule={
   sourceReferences:["https://docs.python.org/3/library/hmac.html"],
   contentProvenance:{version:"authored-2026-12-23",license:"MIT",method:"Typed-only source-bound MAC inventory; excluded from lexical catalog."},
 };
+
+export const HMAC_SHA512_API_RULE:DetectionRule={
+  ...HMAC_SHA256_API_RULE,
+  name:"HMAC-SHA512",
+  explanation:"A supported source binding selects HMAC with SHA-512. A construction or one-shot computation provides no evidence that a MAC was consumed, verified or deployed.",
+  commonLocation:"Bound Python hmac.new or hmac.digest with an explicit supported SHA-512 selector.",
+};

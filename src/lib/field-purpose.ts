@@ -46,6 +46,12 @@ export function auditFieldFinding(input:unknown):FieldAdvice{
   }
   if(webHash&&callee==="webcrypto.subtle.digest"&&hasTrace("webcrypto-digest-algorithm")&&algorithmStatus!=="unresolved-key-type")
     return result("bound-operation","verify-context","digest-purpose","Confirm the digest purpose and format compatibility, and whether the result is used for authentication, identifiers or a test. No replacement is prescribed without consumer evidence.");
+  if(callee==="hashlib.file_digest")
+    return result("bound-operation","purpose-supported","digest-purpose","The bound stream digest API selects a digest for file or file-like input. Verify the caller's stream and output consumer; integrity comparison and execution are not established.");
+  if(callee==="hmac.digest"&&hasTrace("consumer-mac-comparison"))
+    return result("bound-operation","purpose-supported","authentication-purpose","The source passes the MAC directly to a bound constant-time comparison API. Verify the expected tag's trust, the compared data and whether the comparison result is enforced; authentication success is unverified.");
+  if((callee==="hashlib.pbkdf2_hmac"||callee==="hashlib.scrypt")&&hasTrace("consumer-aead-key"))
+    return result("bound-operation","purpose-supported","derivation-purpose","The derived bytes are passed directly to a bound AEAD key constructor. Review the password or key source, salt, cost and configured key length; source configuration is not runtime protection.");
   if(role==="signing"||role==="verification"||role==="signature-configuration"||role==="verification-configuration")
     return result("bound-operation","purpose-supported","signature-purpose","Review the signature key identity, signing or verification responsibility, message format and consumers. If production use and migration requirements are independently established, evaluate a supported signature migration and compatibility tests.");
   if(role==="key-derivation"||role==="password-hashing"||role==="password-verification"||role==="salt-generation"||role==="rehash-check")

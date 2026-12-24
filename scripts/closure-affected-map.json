@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "scope": "focused-development-only; unknown changes select every listed suite; not a release gate",
+  "suites": {
+    "python-truth": {"suite": "scripts/test-python-evidence-truth.py", "narrow": ["scripts/test-python-evidence-truth.py", "scripts/fixtures/python-evidence-truth.json"]},
+    "python-scope": {"suite": "scripts/test-xxl-python-namespace-scope.py", "narrow": ["scripts/test-xxl-python-namespace-scope.py"]},
+    "js-admission": {"suite": "scripts/test-xxl-js-admission.py", "narrow": ["scripts/test-xxl-js-admission.py"]},
+    "coordinates": {"suite": "scripts/test-xxl-coordinates.mjs", "narrow": ["scripts/test-xxl-coordinates.mjs"]},
+    "graph": {"suite": "scripts/test-xxl-systems-graph.mjs", "narrow": ["scripts/test-xxl-systems-graph.mjs"]}
+  },
+  "global": ["src/", "schemas/", "package.json", "tsconfig.json", "scripts/pq-test-register.mjs", "scripts/closure-affected.py", "scripts/closure-affected-map.json"],
+  "environment": ["python", "node", "typescript", "ajv", "platform", "scopeFlags"],
+  "cache": "none; plan and clean receipts only, final gates uncached"
+}

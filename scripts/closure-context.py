@@ -140,6 +140,65 @@ class ContextIndex:
         self.setup_calls = set()
         try:self._walk(self.tree.body, {}, depth=0)
         except RecursionError:raise ValueError("context-depth-limit") from None
+        self.exports=set();self.benchmarks=set();self.main_guards=set()
+        self._explicit_contexts()
+
+    def _explicit_contexts(self):
+        # These are lexical source contexts, not evidence that a command,
+        # export or benchmark was actually invoked. No filename heuristic.
+        nodes=list(self.parents)
+        if any(isinstance(n,ast.Name) and n.id in {"exec","eval","globals","locals","vars"}
+               or isinstance(n,ast.Attribute) and n.attr in {"__dict__","__globals__"} for n in nodes):
+            return
+        def stable_name(name,definition=None,allowed_reference=None):
+            for n in nodes:
+                if n is definition:continue
+                if isinstance(n,ast.Name) and n.id==name:
+                    if not isinstance(n.ctx,ast.Load) or allowed_reference is not None and not allowed_reference(n):
+                        return False
+                elif isinstance(n,BOUNDARIES+(ast.ExceptHandler,ast.MatchAs,ast.MatchStar)) and getattr(n,"name",None)==name:return False
+                elif isinstance(n,ast.MatchMapping) and n.rest==name:return False
+                elif isinstance(n,ast.arg) and n.arg==name:return False
+                elif isinstance(n,(ast.Global,ast.Nonlocal)) and name in n.names:return False
+                elif isinstance(n,(ast.Import,ast.ImportFrom)) and any((a.asname or a.name.split(".")[0])==name for a in n.names):return False
+            return True
+        if stable_name("__name__"):
+            for stmt in self.tree.body:
+                if not isinstance(stmt,ast.If):continue
+                test=stmt.test
+                if (isinstance(test,ast.Compare) and len(test.ops)==1 and isinstance(test.ops[0],ast.Eq)
+                     and len(test.comparators)==1):
+                    lhs,rhs=test.left,test.comparators[0]
+                    if isinstance(rhs,ast.Name):lhs,rhs=rhs,lhs
+                    if isinstance(lhs,ast.Name) and lhs.id=="__name__" and isinstance(rhs,ast.Constant) and rhs.value=="__main__":
+                        self.main_guards.add(stmt)
+        functions={f.name:f for f in self.tree.body if isinstance(f,ast.FunctionDef) and not f.decorator_list}
+        exports=[stmt for stmt in self.tree.body if isinstance(stmt,ast.Assign) and len(stmt.targets)==1
+                 and isinstance(stmt.targets[0],ast.Name) and stmt.targets[0].id=="__all__"]
+        if len(exports)==1:
+            declaration=exports[0];target=declaration.targets[0]
+            names=declaration.value
+            if (isinstance(names,(ast.List,ast.Tuple)) and len(names.elts)<=128
+                    and all(isinstance(n,ast.Constant) and type(n.value) is str for n in names.elts)
+                    and stable_name("__all__",target,lambda _:False)):
+                self.exports={functions[n.value] for n in names.elts if n.value in functions and stable_name(n.value,functions[n.value])}
+        imports=[]
+        for stmt in self.tree.body:
+            if isinstance(stmt,ast.ImportFrom) and stmt.level==0 and stmt.module=="timeit":
+                imports.extend((a.asname or a.name,stmt) for a in stmt.names if a.name=="timeit")
+        if len(imports)==1:
+            alias,decl=imports[0]
+            invocations=[]
+            for stmt in self.tree.body:
+                if isinstance(stmt,ast.Expr) and isinstance(stmt.value,ast.Call):
+                    call=stmt.value
+                    if (isinstance(call.func,ast.Name) and call.func.id==alias and len(call.args)==1 and not call.keywords
+                        and isinstance(call.args[0],ast.Name) and call.args[0].id in functions):
+                        invocations.append((call,functions[call.args[0].id]))
+            if len(decl.names)==1 and invocations and stable_name(alias,decl,lambda n:any(c.func is n for c,f in invocations)):
+                for call,fn in invocations:
+                    if self.tree.body.index(decl)<self.tree.body.index(self.parents[call]) and self.tree.body.index(fn)<self.tree.body.index(self.parents[call]) and stable_name(fn.name,fn,lambda n:n is call.args[0]):
+                        self.benchmarks.add(fn)
 
     def _mark_expr(self, node):
         if node is None or isinstance(node, ast.Lambda):
@@ -487,6 +546,14 @@ class ContextIndex:
                 return _result("test-body","explicit-pytest-mark")
             if node in self.setup_calls:
                 return _result("test-body","direct-setup-for-explicit-pytest-raises")
+            if not unknown_context and fn in self.benchmarks:
+                return _result("benchmark-harness","direct-timeit-callable-declaration")
+            if not unknown_context and fn in self.exports:
+                return _result("library-export","explicit-static-export-declaration")
+        if not any(isinstance(p,BOUNDARIES) for p in parents):
+            for p in parents:
+                if p in self.main_guards and self._in_body(p,node,parents):
+                    return _result("cli-command","explicit-main-guard-source-context")
         return _result("unknown","purpose-not-established")
 
 

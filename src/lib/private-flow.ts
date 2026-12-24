@@ -1,4 +1,4 @@
-import { AES_API_RULE, DETECTION_RULES, naclSources, naclWarnings, type Finding, type JwtAnalysis } from "./crypto-rules";
+import { AES_API_RULE, SHA384_API_RULE, HMAC_SHA256_API_RULE, HMAC_SHA512_API_RULE, DETECTION_RULES, naclSources, naclWarnings, type Finding, type JwtAnalysis } from "./crypto-rules";
 import { AES_ARGUMENT_TRACE_KINDS, AES_TRACE_KINDS, aesReviewReason, readAesEvidence } from "./aes-evidence";
 import { classifyNodeApi, type CryptoOperation } from "./crypto-api";
 import { analyzeKdf, type KdfInput } from "./kdf-parameters";
@@ -14,6 +14,22 @@ function list<T>(value: unknown, allowed: readonly T[], cap = 32): T[] | undefin
 }
 const coord = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 const rules = new Map([...DETECTION_RULES, AES_API_RULE].map(rule => [rule.name, rule]));
+// These rules are intentionally excluded from lexical scoring. A protected
+// source report may retain their canonical inventory-only family label when
+// the fresh scanner supplied a matching, supported source binding. Never
+// reuse the caller's rule object/text, raw site or trace, or infer execution.
+export function privateTypedDigestRule(hit:Finding) {
+  const f=hit.dataFlow;
+  if(hit.assessment!=="inventory-only" || !f || f.algorithm!==hit.rule.name ||
+     typeof f.conditional!=="boolean" || typeof f.resolvedCallee!=="string")return;
+  if(hit.rule.name===SHA384_API_RULE.name && /^(?:hashlib\.(?:sha384|new|file_digest)|node:crypto\.(?:createHash|hash)|(?:node:crypto\.)?webcrypto\.subtle\.digest)$/.test(f.resolvedCallee))
+    return SHA384_API_RULE;
+  if(["hmac.new","hmac.digest"].includes(f.resolvedCallee)) {
+    if(hit.rule.name===HMAC_SHA256_API_RULE.name)return HMAC_SHA256_API_RULE;
+    if(hit.rule.name===HMAC_SHA512_API_RULE.name)return HMAC_SHA512_API_RULE;
+  }
+}
+
 const traces = [...AES_TRACE_KINDS, "key-size-literal", "bounded-private-site", "declared-body-only",
   "node-util-promisify", "kdf-dictionary-constant", "kdf-factory-return", "kdf-options-dictionary", "kdf-options-object"];
 const flags = ["enabled", "disabled", "unknown", "omitted"] as const;
@@ -177,7 +193,7 @@ export function projectPrivateFlow(hit: Finding, alias?: (file:string)=>string):
 
 export function privateFindingMetadata(hit: Finding, alias?: (file:string)=>string) {
   const dataFlow = projectPrivateFlow(hit,alias);
-  const rule = dataFlow?.aes ? {...AES_API_RULE,name:dataFlow.algorithm} : rules.get(hit.rule.name) ?? AES_API_RULE;
+  const rule = dataFlow?.aes ? {...AES_API_RULE,name:dataFlow.algorithm} : rules.get(hit.rule.name) ?? privateTypedDigestRule(hit) ?? AES_API_RULE;
   const explanation = dataFlow?.aes ? aesReviewReason(dataFlow.aes) : rule.explanation;
   const assessment = dataFlow?.aes
     ? (dataFlow.aes.reasons.length || dataFlow.aes.authenticationOrder === "before-check" ? "needs-review" : "inventory-only")

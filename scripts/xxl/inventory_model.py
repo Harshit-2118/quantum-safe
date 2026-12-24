@@ -80,7 +80,9 @@ def check_fact(f):
  if 'configuration' in f:require(enum(f['configuration'],('source','manifest','framework','unknown')),'configuration')
  if 'library' in f:require(enum(f['library'],LIBRARIES),'library')
  if 'protocolDetail' in f:require(protocol_detail_ok(f['protocolDetail'],f['family'],f['parameter'],f['operation'],f['provider'],f['evidence']),'protocol detail fact')
- if 'detail' in f:require(detail_ok(f['detail'],f['family'],f['operation']) and f['evidence'] in ('bound-call','conditional-call','configured','unknown'),'classical detail fact')
+ if 'detail' in f:
+  require(detail_ok(f['detail'],f['family'],f['operation']) and f['evidence'] in ('bound-call','conditional-call','configured','unknown'),'classical detail fact')
+  if f['detail'] and f['detail']['kind']=='key-lifecycle-request':require(f['provider']=='python-boto3-kms','lifecycle provider contradiction')
  if 'policy' in f:require(policy_ok(f['policy']) and f['family']=='TLS' and f['evidence'] in ('configured','conditional-call','unknown'),'TLS policy fact')
  if 'context' in f:require(enum(f['context'],('test','conditional','declaration','application-or-unknown','unknown')),'context')
  return f
@@ -149,6 +151,7 @@ def validate(x):
   if k in ('algorithm','operation'):require(enum(r['family'],FAMILIES) and family_param(r['family'],r['parameter']),'algorithm family/parameter')
   if k in ('provider','operation'):require(enum(r['provider'],PROVIDERS),'provider')
   if k=='operation':require(enum(r['operation'],OPERATIONS) and enum(r['language'],LANG) and evidence(r) and r['context'] in ('test','conditional','declaration','application-or-unknown','unknown') and protocol_detail_ok(r['protocolDetail'],r['family'],r['parameter'],r['operation'],r['provider'],r['evidence']) and detail_ok(r['detail'],r['family'],r['operation']) and (r['detail'] is None or r['evidence'] in ('bound-call','conditional-call','configured','unknown')) and policy_ok(r['policy']) and (r['policy'] is None or r['family']=='TLS' and r['evidence'] in ('configured','conditional-call','unknown')) and not (r['evidence'] in ('bound-call','conditional-call') and (r['provider']=='unknown' or r['family']=='unknown' or r['operation'] in ('reference','unknown','configuration','dependency'))),'operation fields')
+  if k=='operation' and r['detail'] and r['detail']['kind']=='key-lifecycle-request':require(r['provider']=='python-boto3-kms','lifecycle provider contradiction')
   if k in ('source','operation'):require(enum(r['language'],LANG) and any(v['language']==r['language'] and v['status'] in ('parsed','partial') for v in cov),'source language coverage')
   if k=='key':require(enum(r['role'],KEY_ROLES) and enum(r['origin'],ORIGINS),'key metadata')
   if k=='certificate':require(enum(r['role'],CERT_ROLES) and enum(r['publicKeyFamily'],FAMILIES) and enum(r['signatureFamily'],FAMILIES) and type(r['usage']) is list and r['usage']==sorted(set(r['usage'])) and all(enum(v,USAGES) for v in r['usage']),'certificate metadata')
@@ -157,24 +160,34 @@ def validate(x):
   if k=='service':require(positive(r['ordinal'],MAX_FILES) and r['ordinal'] in covmap and covmap[r['ordinal']]['status'] in ('parsed','partial') if local else r['ordinal'] is None,'service identity')
   if k=='configuration':require(enum(r['source'],('source','manifest','framework','unknown')),'configuration')
   by[r['id']]=r
-  # Exact duplicate components forbidden locally (restricted rows may have identical descriptions).
+  # Restriction removes only positional/site identity fields. Global
+  # metadata components cannot become equivalent as a result, so these
+  # remain unique even in restricted reports.
   v=canonical({a:b for a,b in r.items() if a!='id'})
-  if local:require(v not in positions,'duplicate component value');positions.add(v)
+  if local or k in ('algorithm','provider','library','protocol'):require(v not in positions,'duplicate component value');positions.add(v)
  require(all(exact(v,('from','type','to')) and all(type(v[k]) is str for k in ('from','type','to')) for v in edges),'relationship fields')
  require(edges==sorted(edges,key=lambda v:(v.get('from',''),v.get('type',''),v.get('to',''))),'relationship order')
- seen=set();lineage=collections.defaultdict(list);invoked=collections.Counter();algorithms=collections.Counter();providers=collections.Counter();implementations={(r['provider'],r['family'],r['parameter']) for r in rows if r['kind']=='operation' and r['evidence'] in ('bound-call','conditional-call') and r['provider']!='unknown' and r['family']!='unknown'}
+ seen=set();lineage=collections.defaultdict(list);adjacent=collections.defaultdict(list);invoked=collections.Counter();algorithms=collections.Counter();providers=collections.Counter();libraries=collections.Counter();configurations=collections.Counter();implementations={(r['provider'],r['family'],r['parameter']) for r in rows if r['kind']=='operation' and r['evidence'] in ('bound-call','conditional-call') and r['provider']!='unknown' and r['family']!='unknown'}
  if local:require(rows==sorted(rows,key=lambda r:component_key(r['kind'],{k:v for k,v in r.items() if k not in ('id','kind')})),'component sorting')
  for e in edges:
   require(exact(e,('from','type','to')) and e['from'] in by and e['to'] in by and e['from']!=e['to'] and e['type'] in RELATIONS,'edge integrity')
   a,b=by[e['from']],by[e['to']];types=RELATIONS[e['type']];require(a['kind'] in types[0] and b['kind'] in types[1],'edge role')
-  k=(e['from'],e['type'],e['to']);require(k not in seen,'duplicate edge');seen.add(k)
+  k=(e['from'],e['type'],e['to']);require(k not in seen,'duplicate edge');seen.add(k);adjacent[e['from']].append(e['to']);adjacent[e['to']].append(e['from'])
   if e['type']=='supersedes':require(a['kind']==b['kind'],'lineage kind mismatch')
   if e['type'] in ('supersedes','issued-by'):lineage[e['from']].append(e['to'])
   if e['type'] in ('invokes','records'):
    require(a['language']==b['language'] and (not local or a['position']==b['position']) and (e['type']=='invokes')==(b['evidence'] in ('bound-call','conditional-call')),'source mismatch or evidence');invoked[e['to']]+=1
   if e['type'] in ('uses-algorithm','references-algorithm'):require((a['family'],a['parameter'])==(b['family'],b['parameter']) and (e['type']=='uses-algorithm')==(a['evidence'] in ('bound-call','conditional-call')),'algorithm mismatch');algorithms[e['from']]+=1
   if e['type'] in ('uses-provider','references-provider'):require(a['provider']==b['provider'] and (e['type']=='uses-provider')==(a['evidence'] in ('bound-call','conditional-call')),'provider mismatch');providers[e['from']]+=1
-  if e['type'] in ('uses-library','references-library'):require((e['type']=='uses-library')==(a['evidence'] in ('bound-call','conditional-call')),'edge evidence contradiction')
+  if e['type'] in ('uses-library','references-library'):
+   require((e['type']=='uses-library')==(a['evidence'] in ('bound-call','conditional-call')),'edge evidence contradiction')
+   require(e['type']!='uses-library' or b['library']==a['provider'],'library authority contradiction')
+   libraries[e['from']]+=1
+  if e['type']=='configured-by' and a['kind']=='operation':
+   # v1 facts have a single site-local configuration reference. There is
+   # no provenance field that could prove a cross-site config association.
+   require(not local or a['position']==b['position'],'configuration site mismatch')
+   configurations[e['from']]+=1
   if e['type'] in ('creates','produces-handle','consumes','wraps'):require(a['evidence'] in ('bound-call','conditional-call') and usage_relation(e['type'],a['operation'],b['kind']),'key/certificate role contradiction')
   if e['type'] in ('creates','produces-handle'):
    require(not local or a['position']==b['position'],'output handle site mismatch')
@@ -192,7 +205,17 @@ def validate(x):
    if indeg[v]==0:q.append(v)
  require(count==len(by),'lineage cycle')
  for r in rows:
-  if r['kind']=='operation':require(invoked[r['id']]==algorithms[r['id']]==providers[r['id']]==1,'operation relationship closure')
+  if r['kind']=='operation':
+   require(invoked[r['id']]==algorithms[r['id']]==providers[r['id']]==1,'operation relationship closure')
+   require(libraries[r['id']]<=1 and configurations[r['id']]<=1,'operation supplemental edge cardinality')
+ # Each evidence component must be connected to a source operation.
+ # An explicitly admitted service-only component is a valid exception;
+ # it may have no identified protocol/operation association yet.
+ reachable={r['id'] for r in rows if r['kind']=='operation'};q=collections.deque(reachable)
+ while q:
+  for v in adjacent[q.popleft()]:
+   if v not in reachable:reachable.add(v);q.append(v)
+ require(all(r['kind']=='service' or r['id'] in reachable for r in rows),'orphan evidence component')
  return x
 def restrict(x):
  validate(x)

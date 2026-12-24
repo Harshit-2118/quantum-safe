@@ -1,5 +1,5 @@
 import { restrictTlsSource, type TlsSourceReport } from "./source-tls-report";
-import { AES_API_RULE, SHA384_API_RULE, HMAC_SHA256_API_RULE, DETECTION_RULES } from "./crypto-rules";
+import { AES_API_RULE, SHA384_API_RULE, HMAC_SHA256_API_RULE, HMAC_SHA512_API_RULE, DETECTION_RULES } from "./crypto-rules";
 import type { MigrationAction } from "./migration-actions";
 import { assertContract } from "./report-contracts";
 import { toolVersion, type EvidenceScope, type RecordStatus, type Review } from "./cli-evidence";
@@ -21,7 +21,7 @@ export function redactReport(report: Input) {
   const s = report.summary;
   let reviewRequired = 0, staleReviews = 0, metadataMatchedReviews = 0, scopeUnknownReviews = 0;
   const inventory = report.inventory.map(item => {
-    const typedRule=item.algorithm===SHA384_API_RULE.name?SHA384_API_RULE:item.algorithm===HMAC_SHA256_API_RULE.name?HMAC_SHA256_API_RULE:undefined;
+    const typedRule=item.algorithm===SHA384_API_RULE.name?SHA384_API_RULE:item.algorithm===HMAC_SHA256_API_RULE.name?HMAC_SHA256_API_RULE:item.algorithm===HMAC_SHA512_API_RULE.name?HMAC_SHA512_API_RULE:undefined;
     // Typed-only inventory labels are not lexical catalog
     // match. Protected source reports may omit flow details; require at least
     // one location and inventory-only assessment before projecting it.

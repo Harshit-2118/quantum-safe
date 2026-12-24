@@ -12,6 +12,9 @@ def date(v):
  except ValueError:return False
 def evaluate(x,records,today,restricted=True):
  M['validate'](x);M['require'](type(records)is list and len(records)<=M['MAX_FACTS'] and date(today),'invalid review request');cur=datetime.date.fromisoformat(today)
+ # Disclosing a previously restricted input is never reversible, even with an
+ # explicit local output flag. No local digest or component review rows emerge.
+ restricted=restricted or x['disclosure']!='local' or x['sourceIdentity'] is None
  d=M['digest'](x);sites={r['id']:r for r in x['components'] if r['kind']=='operation'};by=collections.defaultdict(list);unknown=0
  for r in records:
   M['require'](M['exact'](r,('reportDigest','component','scope','decision','owner','expires')) and type(r['reportDigest'])is str and len(r['reportDigest'])==64 and all(c in '0123456789abcdef' for c in r['reportDigest']) and type(r['component'])is str and M['ID'].fullmatch(r['component']) and r['scope'] in ('source-document','metadata-only') and r['decision'] in DECISIONS and r['owner'] in OWNERS and date(r['expires']),'review row')

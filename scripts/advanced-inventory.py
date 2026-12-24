@@ -1,5 +1,5 @@
 """Offline opt-in source inventory/CBOM. Only explicit digest-checked manifest inputs."""
-import argparse,hashlib,json,os,re,runpy,shutil,sys,stat
+import argparse,hashlib,json,os,re,runpy,shutil,sys,stat,subprocess
 from pathlib import Path,PurePosixPath
 ROOT=Path(__file__).resolve().parents[1]
 M=runpy.run_path(str(ROOT/'scripts/xxl/inventory_model.py'));D=runpy.run_path(str(ROOT/'scripts/depth-inventory.py'));W=runpy.run_path(str(ROOT/'scripts/xxl/review_workflow.py'))
@@ -62,13 +62,36 @@ def read_report(p):
  x=D['strict'](raw);require(type(x)is dict,'report object')
  if x.get('kind')=='quantumsafe-native-cbom':return M['read_cbom'](x)['inventory']
  return M['validate'](x)
+def source_sites(files):
+ # Precompute source line lengths in UTF-16 units lazily by ordinal. Python
+ # treats CR/LF only as line separators; JS additionally uses U+2028/2029.
+ by={f['ordinal']:f for f in files};cache={};encoded={}
+ def valid(ref):
+  try:
+   if type(ref['ordinal'])is not int or type(ref['line'])is not int or type(ref['column'])is not int:return False
+   i=ref['ordinal'];f=by[i]
+   if i not in cache:
+    src=f['source'].replace('\r\n','\n').replace('\r','\n')
+    if f['language'] in ('javascript','typescript'):src=src.replace('\u2028','\n').replace('\u2029','\n')
+    cache[i]=src.split('\n')
+   lines=cache[i]
+   if not 1<=ref['line']<=len(lines) or ref['column']<1:return False
+   k=(i,ref['line']);line=encoded.get(k)
+   if line is None:line=encoded[k]=lines[ref['line']-1].encode('utf-16-le','strict')
+   offset=(ref['column']-1)*2
+   # UTF-16 little-endian low surrogate at the offset is inside a
+   # supplementary character, not an independent source anchor.
+   return offset<len(line) and not 0xdc<=line[offset+1]<=0xdf
+  except (KeyError,TypeError,ValueError,UnicodeError):return False
+ return valid
+
 def pq_facts(result,files):
  # Do not trust raw labels or operation state from a child without closed vocab validation.
  require(exact(result,('status','facts','reasons')) and result['status'] in ('bounded','partial','failed','unsupported','unavailable') and type(result['facts'])is list and len(result['facts'])<=4096 and type(result['reasons'])is list,'PQ envelope')
  if result['status'] not in ('bounded','partial'):require(not result['facts'],'PQ status contradiction')
- by={f['ordinal']:f for f in files};rows=[]
+ by={f['ordinal']:f for f in files};rows=[];valid_site=source_sites(files)
  for fact in result['facts']:
-  require(exact(fact,('input','line','column','provider','provenance','family','parameter','operation','state','reason')) and fact['input'] in by and fact['provider'] in ('node-crypto','python-cryptography','experimental','unknown') and fact['family'] in ('ML-KEM','ML-DSA','SLH-DSA','hybrid','legacy','generic','unknown') and fact['state'] in ('text','import','configured','resolved','operation-unknown','ambiguous','unsupported'),'PQ fields')
+  require(exact(fact,('input','line','column','provider','provenance','family','parameter','operation','state','reason')) and type(fact['input'])is int and fact['input'] in by and fact['provider'] in ('node-crypto','python-cryptography','experimental','unknown') and fact['family'] in ('ML-KEM','ML-DSA','SLH-DSA','hybrid','legacy','generic','unknown') and fact['state'] in ('text','import','configured','resolved','operation-unknown','ambiguous','unsupported'),'PQ fields')
   prov=fact['provenance'];state=fact['state'];family=fact['family'];param=None if fact['parameter']=='unknown' else fact['parameter']
   require(prov in ('documented','experimental','none') and M['family_param'](family,param),'PQ provenance')
   if state=='resolved' and prov=='documented':
@@ -81,9 +104,14 @@ def pq_facts(result,files):
   if prov=='experimental':e='unknown';reason='unsupported-provider'
   x={'ordinal':fact['input'],'line':fact['line'],'column':fact['column'],'language':by[fact['input']]['language'],'family':family,'parameter':param,'provider':fact['provider'],'operation':fact['operation'],'evidence':e,'reason':reason}
   if fact['provider'] not in ('unknown','experimental'):x['library']=fact['provider']
-  M['check_fact'](x);rows.append(x)
+  M['check_fact'](x);require(valid_site(x),'PQ coordinate outside source');rows.append(x)
  return rows
-def scan(files,java,root):
+def scan(files,java,root,lifecycle_details=False):
+ valid_site=source_sites(files)
+ def checked_fact(v):
+  M['check_fact'](v);require(valid_site(v),'fact coordinate outside source')
+  for k in ('key','certificate'):
+   if k in v:require(valid_site(v[k]),'related coordinate outside source')
  native=[f for f in files if f['language'] in ('python','javascript','typescript')];java_files=[f for f in files if f['language']=='java'];py=[f for f in native if f['language']=='python'];js=[f for f in native if f['language']!='python']
  def valid_reason(r):return r['reason'] is None if r['status']=='parsed' else r['reason'] in M['REASONS']
  coverage={f['ordinal']:{'ordinal':f['ordinal'],'language':f['language'],'status':'unsupported' if f['language']!='go' else 'unavailable','reason':'unsupported-form' if f['language']!='go' else 'missing-parser'} for f in files};facts=[]
@@ -99,29 +127,41 @@ def scan(files,java,root):
    if res['status']!='bounded':partial(fs,'partial-source')
   except (ValueError,TypeError,KeyError):partial(fs,'unsupported-form')
  if native:
-  node_pq=None
+  node_pq=None;bad_native=set();native_bad_exit=False
   try:
    node=shutil.which('node');require(node,'native node absent')
    out,rc=D['bounded']([node,'--disable-warning=MODULE_TYPELESS_PACKAGE_JSON','--import',(ROOT/'scripts/pq-test-register.mjs').resolve().as_uri(),str(ROOT/'scripts/xxl/advanced-source-driver.mjs'),sys.executable],{'version':1,'files':native},timeout=100)
-   require(exact(out,('version','rows','nodePq')) and out['version']==1,'source envelope');node_pq=out['nodePq'];require(type(out['rows'])is list and len(out['rows'])==len(native),'source rows')
-   by={x['ordinal']:x for x in out['rows']};require(set(by)=={x['ordinal'] for x in native},'source membership')
+   native_bad_exit=rc!=0;require(not native_bad_exit,'native worker unsuccessful exit')
+   require(exact(out,('version','rows','nodePq')) and type(out['version'])is int and out['version']==1,'source envelope');node_pq=out['nodePq'];require(type(out['rows'])is list and len(out['rows'])==len(native),'source rows')
+   by={x['ordinal']:x for x in out['rows']};require(len(by)==len(out['rows']) and set(by)=={x['ordinal'] for x in native},'source membership')
    for f in native:
-    r=by[f['ordinal']];require(exact(r,('ordinal','sha256','status','reason','facts')) and r['sha256']==f['sha256'] and r['status'] in M['STATUSES'] and type(r['facts'])is list and len(r['facts'])<=4096,'source row')
-    if not valid_reason(r):coverage[f['ordinal']].update(status='partial',reason='unsupported-form');continue
+    r=by[f['ordinal']];require(exact(r,('ordinal','sha256','status','reason','facts')) and type(r['ordinal'])is int and r['sha256']==f['sha256'] and r['status'] in M['STATUSES'] and type(r['facts'])is list and len(r['facts'])<=4096,'source row')
+    if not valid_reason(r):bad_native.add(f['ordinal']);coverage[f['ordinal']].update(status='partial',reason='unsupported-form');continue
     try:
-     for v in r['facts']:M['check_fact'](v);require(v['ordinal']==f['ordinal'] and v['language']==f['language'],'fact membership')
+     for v in r['facts']:checked_fact(v);require(v['ordinal']==f['ordinal'] and v['language']==f['language'],'fact membership')
      require(r['status'] in ('parsed','partial') or not r['facts'],'source status contradiction')
-    except (ValueError,TypeError,KeyError):coverage[f['ordinal']].update(status='partial',reason='unsupported-form');continue
+    except (ValueError,TypeError,KeyError,UnicodeError,RecursionError):bad_native.add(f['ordinal']);coverage[f['ordinal']].update(status='partial',reason='unsupported-form');continue
     coverage[f['ordinal']].update(status=r['status'],reason=r['reason']);facts.extend(r['facts'])
-  except (ValueError,TypeError,KeyError,OSError):
+  except (ValueError,TypeError,KeyError,OSError,subprocess.SubprocessError,RecursionError,UnicodeError):
    # Discard all native rows on malformed response, not a partially validated prefix.
+   node_pq=None
    facts=[f for f in facts if f['ordinal'] not in {x['ordinal'] for x in native}]
-   for f in native:coverage[f['ordinal']].update(status='unavailable',reason='missing-parser')
-  if js and node_pq is not None:pq(node_pq,js)
+   for f in native:coverage[f['ordinal']].update(status='partial' if native_bad_exit else 'unavailable',reason='unsupported-form' if native_bad_exit else 'missing-parser')
+  if js and node_pq is not None:
+   if bad_native:
+    # A malformed member row cannot lend authority to another result in
+    # the same child response. Retain other valid member PQ facts only.
+    try:
+     require(type(node_pq)is dict and type(node_pq.get('facts'))is list,'PQ member filtering')
+     known={f['ordinal'] for f in js}
+     require(all(type(v)is dict and type(v.get('input'))is int and v['input'] in known for v in node_pq['facts']),'PQ invalid member')
+     node_pq={**node_pq,'facts':[v for v in node_pq['facts'] if v['input'] not in bad_native]}
+    except (ValueError,TypeError,KeyError):node_pq=None
+   if node_pq is not None:pq(node_pq,[f for f in js if f['ordinal'] not in bad_native])
  if py:
   try:
-   out,rc=D['bounded']([sys.executable,'-I','-S','-B',str(ROOT/'src/lib/python-pq-inventory.py')],{'files':[{'path':f['path'],'source':f['source'],'input':f['ordinal']} for f in py]},timeout=45);pq(out,py)
-  except (ValueError,TypeError,KeyError,OSError):partial(py,'unsupported-form')
+   out,rc=D['bounded']([sys.executable,'-I','-S','-B',str(ROOT/'src/lib/python-pq-inventory.py')],{'files':[{'path':f['path'],'source':f['source'],'input':f['ordinal']} for f in py]},timeout=45);require(rc==0,'PQ worker unsuccessful exit');pq(out,py)
+  except (ValueError,TypeError,KeyError,OSError,subprocess.SubprocessError,RecursionError,UnicodeError):partial(py,'unsupported-form')
  # Native Java adapter projection preserves family/role/site but does not reveal provider authority.
  if java_files:
   try:
@@ -130,29 +170,36 @@ def scan(files,java,root):
     f=next(x for x in java_files if x['ordinal']==r['ordinal']);coverage[f['ordinal']].update(status=r['status'] if r['status'] in M['STATUSES'] else 'partial',reason=None if r['status']=='parsed' else 'partial-source')
     for o in r['observations']:
      if 'line' not in o or 'column' not in o or o['family'] not in M['FAMILIES'] or o['role'] not in M['OPERATIONS']:continue
-     facts.append({'ordinal':f['ordinal'],'line':o['line'],'column':o['column'],'language':'java','family':o['family'],'parameter':None,'provider':'unknown','operation':o['role'],'evidence':'unknown','reason':'unresolved-owner'})
-  except (ValueError,TypeError,KeyError,OSError):pass
+     v={'ordinal':f['ordinal'],'line':o['line'],'column':o['column'],'language':'java','family':o['family'],'parameter':None,'provider':'unknown','operation':o['role'],'evidence':'unknown','reason':'unresolved-owner'}
+     if valid_site(v):facts.append(v)
+     else:partial([f],'unsupported-form')
+  except (ValueError,TypeError,KeyError,OSError,subprocess.SubprocessError,RecursionError,UnicodeError):pass
  # Supplemental adapters independently prove their admitted static facts.
  def supplement(name,argv,fs,allow_config=False):
   if not fs:return
   try:
    obj,rc=D['bounded'](argv,{'version':1,'files':fs},timeout=100)
-   require(exact(obj,('version','rows')) and obj['version']==1 and type(obj['rows'])is list and len(obj['rows'])==len(fs),'supplement envelope')
+   require(rc==0,'supplement worker unsuccessful exit')
+   require(exact(obj,('version','rows')) and type(obj['version'])is int and obj['version']==1 and type(obj['rows'])is list and len(obj['rows'])==len(fs),'supplement envelope')
    by={f['ordinal']:f for f in fs};seen=set();pending=[]
    for r in obj['rows']:
-    require(exact(r,('ordinal','sha256','status','reason','facts'),('details',)) and r['ordinal'] in by and r['ordinal'] not in seen and r['sha256']==by[r['ordinal']]['sha256'] and r['status'] in M['STATUSES'] and type(r['facts'])is list and len(r['facts'])<=4096,'supplement row')
+    require(type(r)is dict and type(r.get('ordinal'))is int and r['ordinal'] in by and r['ordinal'] not in seen and r.get('sha256')==by[r['ordinal']]['sha256'],'supplement row identity')
     seen.add(r['ordinal']);f=by[r['ordinal']]
-    require(valid_reason(r) and (r['status'] in ('parsed','partial') or not r['facts']),'supplement status')
-    for v in r['facts']:M['check_fact'](v);require(v['ordinal']==r['ordinal'] and v['language']==f['language'],'supplement membership')
+    try:
+     require(exact(r,('ordinal','sha256','status','reason','facts'),('details',)) and r['status'] in M['STATUSES'] and type(r['facts'])is list and len(r['facts'])<=4096,'supplement row')
+     require(valid_reason(r) and (r['status'] in ('parsed','partial') or not r['facts']),'supplement status')
+     for v in r['facts']:checked_fact(v);require(v['ordinal']==r['ordinal'] and v['language']==f['language'],'supplement membership')
+    except (ValueError,TypeError,KeyError,UnicodeError,RecursionError):
+     pending.append((f,{'status':'partial','reason':'unsupported-form','facts':[]}));continue
     pending.append((f,r))
    require(seen==set(by),'supplement missing member')
    for f,r in pending:
     # Config is a specifically authorized, parsed metadata input; unsupported code remains partial.
     c=coverage[f['ordinal']]
     if allow_config and f['language']=='config':c.update(status=r['status'],reason=r['reason'])
-    elif r['status']!='parsed' or r['facts'] and c['status'] not in ('parsed','partial'):c.update(status='partial',reason='partial-source')
+    elif c['status'] in ('parsed','partial') and r['status']!='parsed' or r['facts'] and c['status'] not in ('parsed','partial'):c.update(status='partial',reason='partial-source')
     if r['facts']:facts.extend(r['facts'])
-  except (ValueError,TypeError,KeyError,OSError,AttributeError):
+  except (ValueError,TypeError,KeyError,OSError,AttributeError,subprocess.SubprocessError,RecursionError,UnicodeError):
    partial(fs,'unsupported-form')
  protocol=ROOT/'scripts/xxl/protocol_worker.mjs'
  if protocol.is_file():
@@ -161,7 +208,7 @@ def scan(files,java,root):
   if node:supplement('tls',[node,'--disable-warning=MODULE_TYPELESS_PACKAGE_JSON','--import',(ROOT/'scripts/pq-test-register.mjs').resolve().as_uri(),str(protocol),sys.executable],fs,True)
   else:partial(fs,'missing-parser')
  keys=ROOT/'scripts/xxl/key_inventory.py'
- if keys.is_file():supplement('keys',[sys.executable,'-I','-S','-B',str(keys)],py)
+ if keys.is_file():supplement('keys',[sys.executable,'-I','-S','-B',str(keys)]+(['--lifecycle-details'] if lifecycle_details else []),py)
  java_keys=ROOT/'scripts/xxl/java_keystore_inventory.py'
  if java_keys.is_file():supplement('java-keys',[sys.executable,'-I','-S','-B',str(java_keys)]+(['--java',java] if java else []),java_files)
  # Consolidate identical source operation identities only when metadata fields agree.
@@ -177,17 +224,28 @@ def scan(files,java,root):
  return M['build'](facts,[coverage[k] for k in sorted(coverage)],source_identity=M['digest']([[f['ordinal'],f['language'],f['sha256']] for f in files]))
 def main():
  p=argparse.ArgumentParser(description=__doc__);sp=p.add_subparsers(dest='command',required=True)
- s=sp.add_parser('scan');s.add_argument('--manifest',type=Path,required=True);s.add_argument('--data-root',type=Path,required=True);s.add_argument('--output',type=Path,required=True);s.add_argument('--local',action='store_true');s.add_argument('--cbom',action='store_true');s.add_argument('--java')
+ s=sp.add_parser('scan');s.add_argument('--manifest',type=Path,required=True);s.add_argument('--data-root',type=Path,required=True);s.add_argument('--output',type=Path,required=True);s.add_argument('--local',action='store_true');s.add_argument('--cbom',action='store_true');s.add_argument('--java');s.add_argument('--lifecycle-details',action='store_true',help='capture bounded source request intervals, never effective state')
  for c in ('export','validate','explain','review-plan'):
   s=sp.add_parser(c);s.add_argument('report',type=Path);s.add_argument('--output',type=Path,required=True)
   if c in ('export','review-plan'):s.add_argument('--local',action='store_true')
  s=sp.add_parser('review-check');s.add_argument('report',type=Path);s.add_argument('--records',type=Path,required=True);s.add_argument('--today',required=True);s.add_argument('--local',action='store_true');s.add_argument('--output',type=Path,required=True)
  s=sp.add_parser('compare');s.add_argument('before',type=Path);s.add_argument('after',type=Path);s.add_argument('--output',type=Path,required=True)
+ s=sp.add_parser('config',help='explicit inert service configuration declarations only');s.add_argument('--manifest',type=Path,required=True);s.add_argument('--data-root',type=Path,required=True);s.add_argument('--plan',type=Path,required=True);s.add_argument('--output',type=Path,required=True)
+ s=sp.add_parser('config-validate',help='validate restricted config declaration document');s.add_argument('report',type=Path);s.add_argument('--output',type=Path,required=True)
  a=p.parse_args()
  try:
+  if a.command in ('config','config-validate'):
+   C=runpy.run_path(str(ROOT/'scripts/xxl/closure_config.py'))
+   if a.command=='config':
+    require(a.data_root.is_absolute() and a.data_root.resolve()==a.data_root and not a.output.is_relative_to(a.data_root),'root/output')
+    plan=D['strict'](read_bounded_file(a.plan,64*1024));files=admit(a.manifest,a.data_root)
+    require(all(f['language']=='config' for f in files),'configuration members only')
+    x=C['validate'](C['analyze'](plan,files));output(a.output,x);return 0 if x['status']=='complete' else 2
+   x=C['validate'](D['strict'](read_bounded_file(a.report,1024*1024)))
+   output(a.output,{'version':1,'valid':True,'status':x['status'],'deploymentEvidence':'not-collected','humanReview':'pending'});return 0 if x['status']=='complete' else 2
   if a.command=='scan':
    require(a.data_root.is_absolute() and a.data_root.resolve()==a.data_root and not a.output.is_relative_to(a.data_root),'root/output')
-   x=scan(admit(a.manifest,a.data_root),a.java,a.data_root)
+   x=scan(admit(a.manifest,a.data_root),a.java,a.data_root,a.lifecycle_details)
    if not a.local:x=M['restrict'](x)
    output(a.output,M['cbom'](x) if a.cbom else x);return 0 if x['status']=='complete' else 2
   if a.command=='compare':
@@ -201,6 +259,6 @@ def main():
   elif a.command=='validate':out={'version':1,'valid':True,'status':x['status'],'deploymentEvidence':'not-collected','humanReview':'pending'}
   else:out={'version':1,'status':x['status'],'counts':{k:sum(r['kind']==k for r in x['components']) for k in M['KINDS']},'review':'confirm source ownership, consumers, provider availability, compatibility and rollback; no operation implies protection','humanReview':'pending','deploymentEvidence':'not-collected'}
   output(a.output,out);return 0 if x['status']=='complete' else 2
- except (ValueError,TypeError,KeyError,OSError,UnicodeError,RecursionError,AttributeError):
+ except (ValueError,TypeError,KeyError,OSError,UnicodeError,RecursionError,AttributeError,subprocess.SubprocessError):
   sys.stderr.write('invalid or unusable advanced inventory request\n');return 1
 if __name__=='__main__':sys.exit(main())

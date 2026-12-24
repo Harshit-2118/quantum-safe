@@ -1,4 +1,4 @@
-import { projectPrivateFlow } from "./private-flow";
+import { projectPrivateFlow, privateTypedDigestRule } from "./private-flow";
 import type { Finding } from "./crypto-rules";
 import { AES_API_RULE, DETECTION_RULES } from "./crypto-rules";
 import { AES_ARGUMENT_TRACE_KINDS, AES_TRACE_KINDS, aesReviewReason, readAesEvidence } from "./aes-evidence";
@@ -28,7 +28,7 @@ export function browserAesFlow(finding: Finding): Finding["dataFlow"] {
 export function discloseBrowserAesScope(finding: Finding, ordinal: number, inputOrdinal: number): Finding | null {
   const dataFlow = finding.dataFlow?.aes ? browserAesFlow(finding) : projectPrivateFlow(finding);
   if (finding.dataFlow?.aes && !dataFlow) return null;
-  const rule = dataFlow?.aes ? { ...AES_API_RULE, name: dataFlow.algorithm } : rules.get(finding.rule.name);
+  const rule = dataFlow?.aes ? { ...AES_API_RULE, name: dataFlow.algorithm } : rules.get(finding.rule.name) ?? privateTypedDigestRule(finding);
   if (!rule || !coordinate(finding.line)) return null;
   const explanation = dataFlow?.aes ? aesReviewReason(dataFlow.aes) : rule.explanation;
   return {

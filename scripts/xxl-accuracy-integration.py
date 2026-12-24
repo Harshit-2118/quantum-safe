@@ -4,7 +4,7 @@ Consumes existing frozen evaluator results, source index/labels and sanitized
 internal challenge summaries. Never opens private challenge labels or rescans
 source; never promotes old/historical or unavailable rows to current scores.
 """
-import argparse,collections,hashlib,json,math,pathlib,re,sys
+import argparse,collections,hashlib,json,math,pathlib,re,runpy,sys
 P=pathlib.Path
 def need(ok,why):
  if not ok:raise ValueError(why)
@@ -49,6 +49,32 @@ def suffix_lang(path):
  if path.endswith('.java'):return 'java'
  if path.endswith('.go'):return 'go'
  return 'unsupported'
+def identity_partition(matched,missed):
+ need(type(matched)is list and type(missed)is list and all(type(v)is str and v for v in matched+missed) and len(set(matched+missed))==len(matched+missed),'duplicate or malformed label membership')
+ return {'eligible':sorted(matched+missed),'matched':sorted(matched),'missed':sorted(missed)}
+def context_partition(context):
+ rows=context['rows'];eligible=context['eligibleSourceContextLabels']
+ need(type(rows)is list and type(eligible)is int and eligible==len(rows),'context roster count')
+ by={}
+ for r in rows:
+  need(type(r)is dict and set(r)=={'sourceLabelId','expected','actual','state'},'context row shape')
+  id=r['sourceLabelId']; want=r['expected']; got=r['actual']
+  need(type(id)is str and id not in by and want in ('expected-error-test','test-body') and type(got)is str,'context row identity')
+  need(r['state']==('match' if want==got else 'unknown' if got=='unknown' else 'mismatch'),'context state contradiction')
+  by[id]=r
+ need(dict(collections.Counter(r['state'] for r in rows))==context['counts'] and context['fullPurposeAccuracy'] is None,'context counts or scope')
+ return {'eligible':sorted(by),'matched':sorted(id for id,r in by.items() if r['state']=='match'),'expectations':{id:r['expected'] for id,r in sorted(by.items())}}
+def exact_regression(before,after):
+ """No same-denominator substitution or lost previously correct observation."""
+ for p in (before,after):
+  need(type(p)is dict and set(p)>={'eligible','matched'},'missing exact evidence roster')
+  need(all(type(p[k])is list and all(type(v)is str for v in p[k]) and len(set(p[k]))==len(p[k]) for k in ('eligible','matched')),'invalid regression roster')
+  need(set(p['matched'])<=set(p['eligible']),'matched outside eligible')
+  if 'expectations' in p:need(type(p['expectations'])is dict and set(p['expectations'])==set(p['eligible']),'context expectation roster')
+ eligible=set(before['eligible'])==set(after['eligible'])
+ expectation=before.get('expectations')==after.get('expectations')
+ lost=sorted(set(before['matched'])-set(after['matched']))
+ return {'preserved':eligible and expectation and not lost,'sameEligible':eligible,'sameExpectation':expectation,'lostCorrectIds':lost,'gainedCorrectIds':sorted(set(after['matched'])-set(before['matched']))}
 def development_audit(metrics,native,index,labels,rubric):
  sources={r['id']:r for r in index['rows']};need(len(sources)==len(index['rows']),'duplicate exposed source id')
  known=label_index(labels,rubric);pred={};statuses={}
@@ -57,13 +83,37 @@ def development_audit(metrics,native,index,labels,rubric):
   statuses[id]=f['status']
   for r in f['rows']:
    k=f"{id}:{r['ordinal']}";need(k not in pred,'duplicate prediction id');pred[k]=(id,r)
- family={};lang={};project={};role=collections.Counter();locations=collections.Counter();missing=[];extra=[];total={}
+ # Membership is independently recomputed from the supplied exposed rubric,
+ # source hashes and parser status, never trusted from the scored denominator.
+ old=runpy.run_path(str(P(__file__).resolve().parent/'field-evaluation.py'))
+ file_by_sha={v['sha256']:v for v in native['files']}
+ need(len(file_by_sha)==len(native['files']),'duplicate source digest')
+ canonical,_=old['deduplicate_labels'](labels['labels'],index)
+ python_expected={v['id'] for v in canonical if v['sha256'] in file_by_sha and old['scored_file'](file_by_sha[v['sha256']]) and old['supported'](v)}
+ rubric_by={v['id']:v for v in rubric['labels']};need(len(rubric_by)==len(rubric['labels']),'duplicate JS rubric IDs')
+ groups=collections.defaultdict(lambda:collections.defaultdict(list));order={v['id']:i for i,v in enumerate(rubric['entries'])}
+ for id in rubric['eligibleLabelIds']:
+  v=rubric_by[id];need(v['disposition']=='eligible-anchor','ineligible JS rubric ID')
+  groups[v['sha256']][v['entryId']].append(id)
+ js_expected=set();unavailable=set()
+ for dg,by in groups.items():
+  rep=by[min(by,key=lambda id:order[id])]
+  (js_expected if file_by_sha.get(dg,{}).get('status')=='parsed' else unavailable).update(rep)
+ need(set(metrics['javascript']['unavailableAnchorIds'])==unavailable,'unavailable JS roster drift')
+ expected_rosters={'python':python_expected,'javascript':js_expected}
+ ctx=context_partition(metrics['context'])
+ context_canonical,_=old['deduplicate_labels'](labels['labels'])
+ contexts={v['id']:('expected-error-test' if v['context']=='expected-error-test' else 'test-body') for v in context_canonical if old['supported'](v) and (v['context']=='expected-error-test' or v['context'].startswith('test body;') or v['context'].startswith('test fixture;'))}
+ need(ctx['expectations']==contexts,'context label or expectation drift')
+ family={};lang={};project={};role=collections.Counter();locations=collections.Counter();missing=[];extra=[];total={};anchor_membership={}
  for lane in ('python','javascript'):
   section=metrics[lane]['analyzerAnchorCore'];check_metric(section)
   matches=section['matches'];miss=section['missed'];extras=section['extra']
   need(len(matches)==section['tp'] and len(miss)==section['fn'] and len(extras)==section['fp'],'match partition count drift')
   eids=[r['expectedId'] for r in matches];pids=[r['predictionId'] for r in matches]
   need(len(set(eids+miss))==len(eids+miss) and len(set(pids+extras))==len(pids+extras),'reused anchor match')
+  anchor_membership[lane]=identity_partition(eids,miss)
+  need(set(anchor_membership[lane]['eligible'])==expected_rosters[lane],'exact eligible roster drift')
   def add_expected(id,kind):
    r=known[id];src=sources[r['entryId']];bump(family,r['family'],kind);bump(lang,suffix_lang(src['path']),kind);bump(project,src['repo'],kind);return r
   for pair in matches:
@@ -79,7 +129,7 @@ def development_audit(metrics,native,index,labels,rubric):
   total[lane]={**metric(section),'anchorScope':'frozen v2 exact anchor; matched expected family and extra observed family are separate taxonomy'}
  merged=sums(total.values())
  for group in (family,lang,project):need(sums(group.values())==merged,'slice conservation')
- return {'version':1,'laneTotals':total,'combined':metric(merged),'families':slices(family),'languages':slices(lang),'projects':slices(project),'roleMatchedTaxonomy':[{'expectedRole':a,'observedOperation':b,'count':v} for (a,b),v in sorted(role.items())],'roleScope':'exact matched sites only; untyped-bound is not evidence of semantic role equivalence','displayMinusAnchorDeltas':[{'lineDelta':a,'columnDelta':b,'count':v} for (a,b),v in sorted(locations.items())],'missing':missing,'extra':extra,'sourceStatuses':dict(collections.Counter(statuses.values())),'uniqueFiles':len(statuses),'labelConflicts':metrics['python']['duplicateLabelDisputes'],'narrowContext':metrics['context']['counts'],'contextEligible':metrics['context']['eligibleSourceContextLabels'],'fullPurposeAccuracy':metrics['context']['fullPurposeAccuracy']}
+ return {'version':1,'laneTotals':total,'combined':metric(merged),'families':slices(family),'languages':slices(lang),'projects':slices(project),'roleMatchedTaxonomy':[{'expectedRole':a,'observedOperation':b,'count':v} for (a,b),v in sorted(role.items())],'roleScope':'exact matched sites only; untyped-bound is not evidence of semantic role equivalence','displayMinusAnchorDeltas':[{'lineDelta':a,'columnDelta':b,'count':v} for (a,b),v in sorted(locations.items())],'missing':missing,'extra':extra,'sourceStatuses':dict(collections.Counter(statuses.values())),'uniqueFiles':len(statuses),'labelConflicts':metrics['python']['duplicateLabelDisputes'],'anchorMembership':anchor_membership,'contextMembership':ctx,'narrowContext':metrics['context']['counts'],'contextEligible':metrics['context']['eligibleSourceContextLabels'],'fullPurposeAccuracy':metrics['context']['fullPurposeAccuracy']}
 def rooted_audit(local,restricted,index,labels):
  ls=local['files'];rs=restricted['files'];unique={r['sha256'] for r in index['rows']};need(len(ls)==len(rs)==len(unique)==12,'rooted admitted roster mismatch')
  by={r['sha256']:r for r in ls};need(set(by)==unique,'rooted source hash mismatch')
@@ -99,12 +149,30 @@ def gate_rows(doc):
  seen={}
  for r in doc['results']:
   k=r['id'];need(type(k)is str and k not in seen and r['state'] in ('pass','fail','skipped','historical-disagreement'),'gate identity/state')
-  if r['state']=='pass':need(r['exit']==0,'gate success nonzero exit')
+  if r['state']=='pass':need(type(r['exit'])is int and r['exit']==0,'gate success nonzero exit')
+  if 'sharedExecution' in r:outlink=r['sharedExecution'];need(type(outlink)is str and outlink!=k,'invalid parent reference')
+  if 'candidate' in r:need(type(r['candidate'])is str and HEX.fullmatch(r['candidate']) is not None,'invalid gate candidate')
   out={'id':k,'state':r['state'],'exit':r.get('exit'),'reason':r.get('reason') or ('exit0' if r['state']=='pass' else 'raw nonpassing gate')}
-  for n in ('fieldCounts','fieldMiniCounts','fieldVariantCounts','pqCounts','miniCounts','rootsCounts','rootsMiniCounts','counts'):
+  for n in ('fieldCounts','fieldMiniCounts','fieldVariantCounts','pqCounts','miniCounts','rootsCounts','rootsMiniCounts','registryTotals','nestedCounts','projectCounts','counts'):
    if n in r and isinstance(r[n],dict):out[n]=r[n]
+  for field in ('sharedExecution','candidate'):
+   if field in r:out[field]=r[field]
   seen[k]=out
+ for k,row in seen.items():
+  if 'sharedExecution' not in row:continue
+  p=seen.get(row['sharedExecution']);need(p is not None and 'sharedExecution' not in p,'missing or cyclic gate parent')
+  if 'candidate' in row:need(row['candidate']==p.get('candidate'),'stale linked child')
+  if p['state']=='pass':need(row['state']=='pass','green parent has nonpassing child')
+  if row['sharedExecution']=='pq-reviewer-controls':need((row['state'],row['exit'])==(p['state'],p['exit']),'alias gate disagrees')
  return seen
+def gate_disposition(doc,exit_code,expected_ids):
+ # Run receipts are separate from source identities; absent/partial manifests
+ # cannot be reclassified as green by a successful neighboring child.
+ rows=gate_rows(doc);need(type(expected_ids)is list and len(set(expected_ids))==len(expected_ids) and set(rows)==set(expected_ids),'missing or unexpected gate roster')
+ counts=dict(collections.Counter(r['state'] for r in rows.values()))
+ strict=1 if counts.get('fail') else 2 if counts.get('skipped') else 0
+ need(type(exit_code)is int and exit_code==strict,'strict process exit contradiction')
+ return {'counts':counts,'strictExit':strict,'allGreen':strict==0 and not counts.get('historical-disagreement') and bool(rows)}
 def gates(before,after=None):
  b=gate_rows(before);a=gate_rows(after) if after else {};all_ids=sorted(set(b)|set(a))
  rows=[{'id':k,'baseline':b.get(k),'final':a.get(k),'transition':(b[k]['state'] if k in b else 'not-listed')+'->'+(a[k]['state'] if k in a else 'not-measured')} for k in all_ids]

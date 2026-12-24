@@ -33,7 +33,21 @@ def main():
         rc,obj=direct(java,payload);return rc!=0 and obj["status"]==wanted and obj["files"]==[],obj["status"]
     files=[input_file()]
     run("JAVA-B01",lambda:(adapter.scan(files,[],{},"/nonexistent/qs-java")["status"]=="parser-unavailable","coverage-unavailable"),"host")
-    run("JAVA-B02",lambda:raw_status(b"QSJAVA/2\t1\t0\t0\nEND\n","unsupported-protocol"))
+    # Protocol 2 now opts into canonical anchors. The original truncated
+    # payload is malformed, while an unknown version must still be rejected.
+    run("JAVA-B02",lambda:raw_status(b"QSJAVA/3\t1\t0\t0\nEND\n","unsupported-protocol"))
+    run("JAVA-B02-MALFORMED-V2",lambda:raw_status(b"QSJAVA/2\t1\t0\t0\nEND\n","invalid-request"))
+    def protocol_compatibility():
+        default=adapter.scan(files,[],{},java)
+        canonical=adapter.scan(files,[],{},java,canonical_anchors=True)
+        before=default["files"][0]["observations"]
+        after=canonical["files"][0]["observations"]
+        ok=(default["version"]==1 and canonical["version"]==2 and
+            len(before)==len(after)==1 and "canonicalAnchor" not in before[0] and
+            bool(after[0].get("canonicalAnchor")) and
+            before[0]=={k:v for k,v in after[0].items() if k!="canonicalAnchor"})
+        return ok,"default-v1-and-opt-in-v2"
+    run("JAVA-B02-COMPAT",protocol_compatibility)
     run("JAVA-B03",lambda:raw_status(b"QSJAVA/1\t65\t0\t0\nEND\n","size-limit"))
     def bad_payload(encoded):
         return b"QSJAVA/1\t1\t0\t0\nF\t1\t"+b"a"*64+b"\t"+encoded+b"\nEND\n"

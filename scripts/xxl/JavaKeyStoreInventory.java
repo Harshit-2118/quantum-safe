@@ -237,13 +237,27 @@ class JavaKeyStoreInventory {
             if(SYS.equals(who)&&method.equals("setProperty")&&n==2&&("javax.net.ssl.trustStore".equals(first)||"javax.net.ssl.keyStore".equals(first))){
                 fact(call,"javax.net.ssl.trustStore".equals(first)?"truststore-reference":"keystore-setup","configured","runtime-unverified",null,null,true);return Val.unknown();
             }
-            if((TM.equals(who)||KM.equals(who))&&method.equals("getInstance")&&n>=1&&n<=2&&(!args.get(0).kind.equals("literal")||first instanceof String))return Val.obj(TM.equals(who)?"trust-manager":"key-manager","");
-            if(SIG.equals(who)&&method.equals("getInstance")&&n>=1&&n<=2&&(!args.get(0).kind.equals("literal")||first instanceof String))return Val.obj("signature","");
-            if(recv.kind.equals("trust-manager")&&method.equals("init")&&n==1&&args.get(0).kind.equals("store")){
-                fact(call,"truststore-reference","configured","runtime-unverified",null,null,true);return Val.unknown();
+            if((TM.equals(who)||KM.equals(who)||SIG.equals(who))&&method.equals("getInstance")){
+                // All supported factory overloads have a String algorithm
+                // and an optional String or Provider. A wrong scalar literal
+                // must not manufacture receiver ownership for a later init.
+                if(n<1||n>2||args.get(0).kind.equals("literal")&&!(first instanceof String)||
+                    n==2&&args.get(1).kind.equals("literal")&&!(args.get(1).literal instanceof String)){
+                    partial("unsupported-form");return Val.unknown();
+                }
+                return Val.obj(TM.equals(who)?"trust-manager":KM.equals(who)?"key-manager":"signature","");
             }
-            if(recv.kind.equals("key-manager")&&method.equals("init")&&n==2&&args.get(0).kind.equals("store")){
-                fact(call,"keystore-setup","configured","runtime-unverified",null,null,true);return Val.unknown();
+            if(recv.kind.equals("trust-manager")&&method.equals("init")){
+                if(n==1&&args.get(0).kind.equals("store"))
+                    fact(call,"truststore-reference","configured","runtime-unverified",null,null,true);
+                else unknown(call,"truststore-reference");
+                return Val.unknown();
+            }
+            if(recv.kind.equals("key-manager")&&method.equals("init")){
+                if(n==2&&args.get(0).kind.equals("store"))
+                    fact(call,"keystore-setup","configured","runtime-unverified",null,null,true);
+                else unknown(call,"keystore-setup");
+                return Val.unknown();
             }
             if(recv.kind.equals("store")){
                 if(Set.of("load","getKey","getEntry","getCertificate","getCertificateChain","setEntry","setKeyEntry","deleteEntry").contains(method)){

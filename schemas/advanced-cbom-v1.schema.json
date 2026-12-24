@@ -1220,6 +1220,77 @@
                               "keyIdState"
                             ],
                             "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "days": {
+                                "maximum": 36500,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "effectiveState": {
+                                "const": "not-observed"
+                              },
+                              "kind": {
+                                "const": "key-lifecycle-request"
+                              },
+                              "request": {
+                                "enum": [
+                                  "rotation-policy",
+                                  "delete-request"
+                                ]
+                              },
+                              "state": {
+                                "const": "literal"
+                              },
+                              "unit": {
+                                "const": "days"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "request",
+                              "unit",
+                              "effectiveState",
+                              "state",
+                              "days"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "effectiveState": {
+                                "const": "not-observed"
+                              },
+                              "kind": {
+                                "const": "key-lifecycle-request"
+                              },
+                              "request": {
+                                "enum": [
+                                  "rotation-policy",
+                                  "delete-request"
+                                ]
+                              },
+                              "state": {
+                                "enum": [
+                                  "omitted",
+                                  "unknown"
+                                ]
+                              },
+                              "unit": {
+                                "const": "days"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "request",
+                              "unit",
+                              "effectiveState",
+                              "state"
+                            ],
+                            "type": "object"
                           }
                         ]
                       },
