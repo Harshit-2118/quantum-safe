@@ -826,7 +826,10 @@ def analyze_flow(tree, text, filename="", project=None):
                 return None
         return value("symbol", wrapped["value"], wrapped["trace"] + [evidence(node, "assignment")])
 
+    cross_module_escaped_names = None
+
     def resolve(node, env, depth=0):
+        nonlocal cross_module_escaped_names
         if depth > 20:
             return None
         if isinstance(node, (ast.List, ast.Tuple)):
@@ -882,15 +885,31 @@ def analyze_flow(tree, text, filename="", project=None):
         if isinstance(node, ast.Name):
             found = env.get(node.id)
             if project and found and found["kind"] == "function" and found["value"][0] != filename:
-                for ref in ast.walk(tree):
-                    runtime["steps"] += 1
-                    if runtime["steps"] > 20000:
-                        runtime["limitReached"] = True
-                        return None
-                    if isinstance(ref, ast.Name) and isinstance(ref.ctx, ast.Load) and ref.id == node.id:
-                        parent = parents.get(ref)
-                        if not isinstance(parent, ast.Call) or parent.func is not ref:
-                            unsafe_factories.add(found["value"])
+                # This test is purely lexical over an immutable parsed tree;
+                # re-walking the entire file on every imported function lookup
+                # exhausted the shared project budget before unrelated direct
+                # calls could be inspected. Charge one full bounded pass, then
+                # apply the same escape test to each actual binding (including
+                # a later rebinding of the same local name).
+                if cross_module_escaped_names is None:
+                    escaped = set()
+                    for ref in ast.walk(tree):
+                        runtime["steps"] += 1
+                        if runtime["steps"] > 20000:
+                            runtime["limitReached"] = True
+                            return None
+                        if isinstance(ref, ast.Name) and isinstance(ref.ctx, ast.Load):
+                            parent = parents.get(ref)
+                            if not isinstance(parent, ast.Call) or parent.func is not ref:
+                                escaped.add(ref.id)
+                                # Preserve an already-observed escape of the
+                                # current binding even if a later node exhausts
+                                # the budget before the index can be published.
+                                if ref.id == node.id:
+                                    unsafe_factories.add(found["value"])
+                    cross_module_escaped_names = escaped
+                if node.id in cross_module_escaped_names:
+                    unsafe_factories.add(found["value"])
             if found and found["kind"] == "kdf-dictionary" and not safe_kdf_name(node.id, env):
                 invalid_dictionaries.add(found["value"])
                 return None

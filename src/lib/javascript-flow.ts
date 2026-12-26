@@ -25,6 +25,10 @@ type Value = { adaptedCallback?: boolean; aesContext?: NodeAesContext; options?:
   fn?: Fn; closure?: Frame; chains?: Edge[][]; conditional?: boolean };
 const APIS = new Set(["pbkdf2","pbkdf2Sync","scrypt","scryptSync","hkdf","hkdfSync","createHash", "createHmac", "hash","generateKeyPair","generateKeyPairSync",
   "createCipheriv","createDecipheriv","randomBytes","createSign","createVerify","sign","verify"]);
+// Signature callback overloads are a binder-local authority with their own
+// exact arity guard. Keep the legacy shared callback classifier unchanged.
+const isSignatureCallback = (callee:string) => callee==="sign" || callee==="verify";
+const isReviewedNodeCallback = (callee:string) => isNodeAdaptableCallback(callee) || isSignatureCallback(callee);
 const HASHES: Record<string, string> = { md5: "MD5", sha1: "SHA-1", "sha-1": "SHA-1", sha224: "SHA-224", "sha-224": "SHA-224",
   sha256: "SHA-256", "sha-256": "SHA-256", sha384:"SHA-384","sha-384":"SHA-384", sha512: "SHA-512", "sha-512": "SHA-512", "sha3-224": "SHA3-224",
   ripemd160: "RIPEMD-160", "ripemd-160": "RIPEMD-160" };
@@ -913,7 +917,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       const wrapper = resolve(node.expression,depth+1,frame);
       if(wrapper?.kind === "promisifier" && node.arguments.length===1 && !node.questionDotToken) {
         const callback = resolve(node.arguments[0],depth+1,frame);
-        if(callback?.kind === "callee" && isNodeAdaptableCallback(callback.text) && !callback.adaptedCallback && !promisifyUnsafe)
+        if(callback?.kind === "callee" && isReviewedNodeCallback(callback.text) && !callback.adaptedCallback && !promisifyUnsafe)
           return {...callback,adaptedCallback:true,evidence:[...callback.evidence,...wrapper.evidence,trace(node,"node-util-promisify")].slice(-16)};
       }
       return flowEnabled ? evaluateCall(node, frame) : undefined;
@@ -1036,13 +1040,13 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
   const mayAdaptationPart = (expression: ts.Expression, seen=new Set<ts.Symbol>(), depth=0):boolean => {
     if (++resolutions > 100000*scale || depth>20) {summary.limitReached=true;return false;}
     const node=unwrap(expression), value=resolve(node);
-    if(value?.kind==="promisifier" || value?.kind==="callee"&&isNodeAdaptableCallback(value.text))return true;
+    if(value?.kind==="promisifier" || value?.kind==="callee"&&isReviewedNodeCallback(value.text))return true;
     if(ts.isIdentifier(node)) {
       const binding=symbol(node); if(!binding||seen.has(binding))return false;
       const next=new Set(seen).add(binding);
       return (binding.declarations||[]).some(decl=>{
         const imported=importValue(decl);
-        if(imported?.kind==="promisifier"||imported?.kind==="callee"&&isNodeAdaptableCallback(imported.text))return true;
+        if(imported?.kind==="promisifier"||imported?.kind==="callee"&&isReviewedNodeCallback(imported.text))return true;
         if(ts.isVariableDeclaration(decl)&&decl.initializer)return mayAdaptationPart(decl.initializer,next,depth+1);
         return false;
       })||(possible.get(binding)||[]).some(candidate=>mayAdaptationPart(candidate,next,depth+1));
@@ -1059,7 +1063,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       // Only the one exact provider-backed adaptation accepts the callback.
       const target=resolve(part.expression), value=resolve(arg);
       const exact=part.arguments.length===1&&!part.questionDotToken&&target?.kind==="promisifier"&&
-        value?.kind==="callee"&&isNodeAdaptableCallback(value.text)&&!value.adaptedCallback;
+        value?.kind==="callee"&&isReviewedNodeCallback(value.text)&&!value.adaptedCallback;
       if(!exact&&mayAdaptationPart(arg))promisifyUnsafe=true;
     }
     if((ts.isReturnStatement(part)&&part.expression)||ts.isPropertyAssignment(part)||ts.isShorthandPropertyAssignment(part)){
@@ -1589,6 +1593,15 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if (callee?.kind === 'function') return invoke(node, callee, frame);
     if (callee?.kind !== 'callee') { count("unresolvedCalls",node); return; }
     if (providerTainted) { count("unresolvedCalls",node); skip('provider-mutation-or-escape'); return; }
+    // Node sign/verify support the callback overload, so the exact native
+    // util.promisify adaptation can be resolved without a synchronous call.
+    // The added callback is supplied by promisify itself; extra, missing or
+    // spread operands do not establish the documented overload.
+    if (callee.adaptedCallback && isSignatureCallback(callee.text) &&
+        (node.arguments.length !== (callee.text === "sign" ? 3 : 4) ||
+         node.arguments.some(ts.isSpreadElement) || node.questionDotToken)) {
+      count("unresolvedCalls",node); skip("unsupported-signature-callback-arguments"); return;
+    }
     const argument = node.arguments[0] && resolve(node.arguments[0], 0, frame);
     if (callee.text === "randomBytes") return; // Source is classified only on a modeled AES argument.
     if ((callee.text === "createCipheriv" || callee.text === "createDecipheriv") &&
