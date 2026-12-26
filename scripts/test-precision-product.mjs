@@ -1,0 +1,45 @@
+// Native product and coordinate/provenance checks. Fixture code is not executed.
+import assert from 'node:assert/strict';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import Ajv from 'ajv';
+import {coordinateIndex,precisionOrigin,collectPrecisionFacts,restrictPrecisionReport} from '../src/lib/recovery-precision.mjs';
+import {collectRecoveryFacts} from '../src/lib/recovery-inventory.mjs';
+const python=process.argv[2];if(!python)throw Error('absolute Python required');
+const cli=fileURLToPath(new URL('./recovery-inventory.mjs',import.meta.url));
+const schema=JSON.parse(readFileSync(new URL('../schemas/recovery-precision-v2.schema.json',import.meta.url),'utf8'));
+const oldSchema=JSON.parse(readFileSync(new URL('../schemas/recovery-source-v1.schema.json',import.meta.url),'utf8'));
+const ajv=new Ajv({allErrors:true});const valid=ajv.compile(schema),oldValid=ajv.compile(oldSchema);
+const tmp=mkdtempSync(join(tmpdir(),'qs-precision-'));const root=join(tmp,'root');mkdirSync(root);
+const canary='PRIVATE_PRECISION_CANARY_3892';
+const py='\ufeff# 🦄 '+canary+'\r\nfrom OpenSSL import SSL as S\r\nctx=S.Context(0)\r\nctx.set_verify(mode,None)\r\nimport hashlib\r\nx="😀"; hashlib.sha256(b"x"); hashlib.sha512(b"y")\r\n';
+const js='\ufeff// 🦄 '+canary+'\r\nimport {createHash as make} from "node:crypto";\r\n\tconst h=make("sha256"); h.update(x).digest();\r\n';
+writeFileSync(join(root,'identity.py'),py);writeFileSync(join(root,'identity.js'),js);
+writeFileSync(join(root,'decl.d.ts'),'export declare function createHash(x:string):object;');
+writeFileSync(join(root,'invalid.py'),'def broken(');
+const run=args=>spawnSync(process.execPath,[cli,...args],{encoding:'utf8',timeout:60000,maxBuffer:8*1024*1024});
+const base=['--root',root,'--python',python,'--file','identity.py','--file','identity.js','--file','decl.d.ts'];
+let tests={},fails=0,local,old,restricted;
+const check=async(id,fn)=>{try{await fn();tests[id]='pass';}catch(e){tests[id]='fail';fails++;console.error(id+': '+e.message);}};
+const parse=(r,v)=>{assert.ok(r.stdout,r.stderr);const x=JSON.parse(r.stdout);assert.ok(v(x),JSON.stringify(v.errors));return x;};
+try{
+ await check('PR-C01-opt-in-version',()=>{const r=run([...base,'--precision']);assert.equal(r.status,0);local=parse(r,valid);assert.equal(local.version,2);assert.equal(local.scope,'local-source-precision');});
+ await check('PR-C02-v1-unchanged-contract',()=>{const r=run(base);assert.equal(r.status,0);old=parse(r,oldValid);assert.equal(old.version,1);assert.deepEqual(local.files.map(f=>f.facts.map(({provenance,coordinates,...o})=>o)),old.files.map(f=>f.facts));});
+ await check('PR-C03-exact-coordinate-units',()=>{const source='\ufeffA😀\tÉ\r\nB';const idx=coordinateIndex(source);assert.equal(idx.length,8);for(let i=0;i<=idx.length;i++){const prefix=Array.from(source).slice(0,i).join(''),p=idx.point(i);assert.equal(p.utf8,Buffer.byteLength(prefix));assert.equal(p.utf16,prefix.length);assert.equal(p.line,prefix.split('\n').length);assert.equal(p.column,prefix.length-prefix.lastIndexOf('\n'));}assert.throws(()=>idx.point(9));assert.throws(()=>idx.span(3,2));});
+ await check('PR-C04-roundtrip-actual-cli',()=>{for(const [file,src] of [[local.files[0],py],[local.files[1],js]]){assert.ok(file.facts.length>=2);for(const fact of file.facts){for(const [range,s,z] of [[fact.coordinates.operation,fact.start,fact.end],[fact.coordinates.selector,fact.anchorStart,fact.anchorEnd]]){assert.equal(range.start.codepoint,s);assert.equal(range.end.codepoint,z);const slice=Array.from(src).slice(s,z).join('');assert.equal(Buffer.from(src).subarray(range.start.utf8,range.end.utf8).toString(),slice);assert.equal(src.slice(range.start.utf16,range.end.utf16),slice);}}}});
+ await check('PR-C05-pyopenssl-package-provenance',()=>{const f=local.files[0].facts.find(x=>x.provider==='OpenSSL.SSL'&&x.role==='verification');assert.ok(f);assert.equal(f.provenance.lexicalProvider,'OpenSSL.SSL');assert.equal(f.provenance.canonicalProvider,'OpenSSL');assert.equal(f.provenance.packageMapping,'explicit-pyopenssl-package-root');assert.equal(f.provenance.runtimeOwnership,'not-established');});
+ await check('PR-C06-module-name-not-caller',()=>{let x=precisionOrigin({provider:'internal/crypto/mac',operation:'mac',family:'HMAC'},'javascript');assert.equal(x.lexicalProvider,x.canonicalProvider);assert.equal(x.providerEvidence,'literal-module-request');assert.equal(x.runtimeOwnership,'not-established');});
+ await check('PR-C07-compare-family-explicit',()=>{const f=precisionOrigin({provider:'secrets',operation:'comparison',family:'constant-time-comparison'},'python');assert.equal(f.canonicalFamily,'constant-time-compare');assert.equal(f.canonicalOperation,'constant-time-compare');const q=precisionOrigin({provider:'secrets',operation:'verification',family:'constant-time-comparison'},'python');assert.equal(q.canonicalFamily,'constant-time-comparison');});
+ await check('PR-C08-privacy-precision',()=>{const r=run([...base,'--precision','--redact']);assert.equal(r.status,0);restricted=parse(r,valid);assert.equal(restricted.scope,'restricted-source-precision');assert.ok(!r.stdout.includes(canary));for(const k of ['rec1-','sha256','path','coordinates','explanation','anchorStart'])assert.ok(!r.stdout.includes(k));assert.equal(restricted.groups.reduce((n,g)=>n+g.count,0),local.files.reduce((n,f)=>n+f.facts.length,0));});
+ await check('PR-C09-contradictory-provenance',()=>{const forged=structuredClone(local);forged.files[0].facts[0].provenance.canonicalProvider='wrong';assert.throws(()=>restrictPrecisionReport(forged));forged.files[0].facts[0].provider=canary;assert.throws(()=>restrictPrecisionReport(forged));});
+ await check('PR-C10-identity-moved-input-id',async()=>{const a={id:'one',path:'same.py',source:py,language:'python',group:'group'};const x=await collectPrecisionFacts([a],{python}),y=await collectPrecisionFacts([{...a,id:'two'}],{python});assert.deepEqual(x.files[0].facts,y.files[0].facts);});
+ await check('PR-C11-declaration-and-partial',()=>{assert.equal(local.files[2].facts.length,0);const r=run(['--root',root,'--file','invalid.py','--python',python,'--precision']);assert.equal(r.status,2);assert.notEqual(parse(r,valid).files[0].status,'parsed');});
+ await check('PR-C12-mixed-graph-refusal',()=>{const r=run([...base,'--precision','--graph']);assert.equal(r.status,2);assert.equal(r.stdout,'');});
+ await check('PR-C13-reexports-root-isolation',async()=>{const e=[{id:'a',path:'main.js',group:'one',language:'javascript',source:'import {hash} from "./bridge.js"; hash("sha256");'},{id:'b',path:'bridge.js',group:'one',language:'javascript',source:'export {createHash as hash} from "node:crypto";'},{id:'c',path:'main.js',group:'two',language:'javascript',source:'import {hash} from "./bridge.js"; hash("sha256");'},{id:'d',path:'bridge.js',group:'two',language:'javascript',source:'export const hash=(x)=>x;'}];const project=await collectRecoveryFacts(e,{python,mode:'project'}),isolated=await collectRecoveryFacts(e,{python,mode:'isolated'});assert.ok(project.files[0].facts.some(f=>f.provider==='node:crypto'));assert.equal(project.files[2].facts.length,0);assert.equal(isolated.files[0].facts.length,0);});
+ await check('PR-C14-v2-cannot-import-approval',()=>{const r=run([...base,'--precision','--reviews','arbitrary']);assert.equal(r.status,2);assert.equal(r.stdout,'');});
+ await check('PR-C15-nested-multiline-selector',()=>{const e=local.files[1].facts;assert.ok(e.length>=3);const distinct=new Set(e.map(x=>x.id));assert.equal(distinct.size,e.length);assert.ok(e.some(a=>e.some(b=>a.id!==b.id&&a.start===b.start&&a.end!==b.end)));});
+}finally{rmSync(tmp,{recursive:true,force:true});}
+console.log(JSON.stringify({tests,pass:Object.values(tests).filter(x=>x==='pass').length,fail:fails}));process.exitCode=fails?1:0;

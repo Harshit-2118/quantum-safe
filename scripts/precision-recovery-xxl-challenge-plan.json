@@ -1,0 +1,1747 @@
+{
+  "version": 1,
+  "scope": "fresh synthetic internal development only",
+  "policy": "strict exact operation span and taxonomy; normalized exact span plus closed aliases; targeted positive/negative/unknown, not exhaustive census",
+  "cases": [
+    {
+      "id": "PC-P01-p",
+      "pair": "PC-P01",
+      "language": "python",
+      "polarity": "positive",
+      "source": "from hashlib import sha256 as h\nh(data)\n",
+      "start": 32,
+      "end": 39,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "hashlib"
+      },
+      "variant": "normal",
+      "sha256": "832e1b0f4b380b9ed5f3ba6387779422917b57ee6de5a0ad0b342b2fcbdbfdbf"
+    },
+    {
+      "id": "PC-P01-n",
+      "pair": "PC-P01",
+      "language": "python",
+      "polarity": "negative",
+      "source": "from localhash import sha256 as h\nh(data)\n",
+      "start": 34,
+      "end": 41,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "b642a41e2ef0b565fe345e75715556c03e197f338d60db3aa0ff6f95ac4eb4b9"
+    },
+    {
+      "id": "PC-P02-p",
+      "pair": "PC-P02",
+      "language": "python",
+      "polarity": "positive",
+      "source": "import hashlib as lib\nlib.sha512(data)\n",
+      "start": 22,
+      "end": 38,
+      "expected": {
+        "family": "SHA-512",
+        "operation": "digest",
+        "provider": "hashlib"
+      },
+      "variant": "normal",
+      "sha256": "38ab9c8f2bd7affdd29c2ebd8c9bf6d9a4d3d56f55eb6e0019cd3e30acd92c86"
+    },
+    {
+      "id": "PC-P02-n",
+      "pair": "PC-P02",
+      "language": "python",
+      "polarity": "negative",
+      "source": "import fakehash as lib\nlib.sha512(data)\n",
+      "start": 23,
+      "end": 39,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "ee29ec35d9bcd27e646e91020a34dc1819380c1ff39f843096e7a47bf7daecc5"
+    },
+    {
+      "id": "PC-P03-p",
+      "pair": "PC-P03",
+      "language": "python",
+      "polarity": "positive",
+      "source": "from hmac import digest as d\nd(k,m,\"sha256\")\n",
+      "start": 29,
+      "end": 44,
+      "expected": {
+        "family": "HMAC-SHA256",
+        "operation": "mac",
+        "provider": "hmac"
+      },
+      "variant": "normal",
+      "sha256": "b8562a666c7908abfd4b464a49948d19a881e322e935a3e45bf42c4135cd4191"
+    },
+    {
+      "id": "PC-P03-n",
+      "pair": "PC-P03",
+      "language": "python",
+      "polarity": "negative",
+      "source": "from misc import digest as d\nd(k,m,\"sha256\")\n",
+      "start": 29,
+      "end": 44,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "064a458667343686c4a9a03c8f9854852daea5b17c3346d36faa2a13dd2f606f"
+    },
+    {
+      "id": "PC-P04-p",
+      "pair": "PC-P04",
+      "language": "python",
+      "polarity": "positive",
+      "source": "import hashlib\nhashlib.pbkdf2_hmac(\"sha256\",p,s,10000)\n",
+      "start": 15,
+      "end": 54,
+      "expected": {
+        "family": "PBKDF2",
+        "operation": "kdf",
+        "provider": "hashlib"
+      },
+      "variant": "normal",
+      "sha256": "36d0e2a9f480b56dd6a56b6ce91e8469adf7921b755b951ca1ae015d614e8ff3"
+    },
+    {
+      "id": "PC-P04-n",
+      "pair": "PC-P04",
+      "language": "python",
+      "polarity": "negative",
+      "source": "import hashlib\nhashlib=unknown\nhashlib.pbkdf2_hmac(\"sha256\",p,s,10000)\n",
+      "start": 31,
+      "end": 70,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "3d79b494fb0ad1a918f7770ff7300739273e940b7617644e19db26cd1a1cf0fb"
+    },
+    {
+      "id": "PC-P05-p",
+      "pair": "PC-P05",
+      "language": "python",
+      "polarity": "positive",
+      "source": "from hashlib import scrypt as sc\nsc(p,salt=s,n=1024,r=8,p=1)\n",
+      "start": 33,
+      "end": 60,
+      "expected": {
+        "family": "scrypt",
+        "operation": "kdf",
+        "provider": "hashlib"
+      },
+      "variant": "normal",
+      "sha256": "e543ffadf0fb1fa0f85e34e57282f903b692210ccc980eed4f685d70f69e7541"
+    },
+    {
+      "id": "PC-P05-n",
+      "pair": "PC-P05",
+      "language": "python",
+      "polarity": "negative",
+      "source": "def sc(*a,**k):return 0\nsc(p,salt=s,n=1024,r=8,p=1)\n",
+      "start": 24,
+      "end": 51,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "a4faa2a9295665ed3ff4e6787d8045981f69f7e5dbbead87da005a076c94d2a8"
+    },
+    {
+      "id": "PC-P06-p",
+      "pair": "PC-P06",
+      "language": "python",
+      "polarity": "positive",
+      "source": "from secrets import token_hex as t\nt(16)\n",
+      "start": 35,
+      "end": 40,
+      "expected": {
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "provider": "secrets"
+      },
+      "variant": "normal",
+      "sha256": "258b32a08151e9394953712149302f8e7b11e16c915bbab88fd2c1056d459434"
+    },
+    {
+      "id": "PC-P06-n",
+      "pair": "PC-P06",
+      "language": "python",
+      "polarity": "negative",
+      "source": "from testsupport import token_hex as t\nt(16)\n",
+      "start": 39,
+      "end": 44,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "fbf160e311e12ddf7ab1d2c57f799e88add08e9992794cb091252ae52c912c23"
+    },
+    {
+      "id": "PC-P07-p",
+      "pair": "PC-P07",
+      "language": "python",
+      "polarity": "positive",
+      "source": "from django.utils.crypto import get_random_string as r\nr(24)\n",
+      "start": 55,
+      "end": 60,
+      "expected": {
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "provider": "django.utils.crypto"
+      },
+      "variant": "normal",
+      "sha256": "e18a0e75945af8c0e8825d5847d0658932c7f6ebaccefbf41283d55c2886efdf"
+    },
+    {
+      "id": "PC-P07-n",
+      "pair": "PC-P07",
+      "language": "python",
+      "polarity": "negative",
+      "source": "def get_random_string(n):return \"x\"*n\nget_random_string(24)\n",
+      "start": 38,
+      "end": 59,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "747a0b42c41a6a0933eed17a7a20f584d7bdba4d9d031727a37cd3830a183d69"
+    },
+    {
+      "id": "PC-P08-p",
+      "pair": "PC-P08",
+      "language": "python",
+      "polarity": "positive",
+      "source": "import hmac as hm\nhm.compare_digest(a,b)\n",
+      "start": 18,
+      "end": 40,
+      "expected": {
+        "family": "constant-time-compare",
+        "operation": "constant-time-compare",
+        "provider": "hmac"
+      },
+      "variant": "normal",
+      "sha256": "13d76e434feadae37402edb2e3783b906d54d3529c52688f9c94fb878ca59027"
+    },
+    {
+      "id": "PC-P08-n",
+      "pair": "PC-P08",
+      "language": "python",
+      "polarity": "negative",
+      "source": "import hmac as hm\nhm=other\nhm.compare_digest(a,b)\n",
+      "start": 27,
+      "end": 49,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "e5a12a8a81b213e8b5c86f51adc65d6d20d410cd2e415697fb3d62bb7c5c9789"
+    },
+    {
+      "id": "PC-P09-p",
+      "pair": "PC-P09",
+      "language": "python",
+      "polarity": "positive",
+      "source": "from secrets import token_bytes as t\ndef f():\n    return t(12)\n",
+      "start": 57,
+      "end": 62,
+      "expected": {
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "provider": "secrets"
+      },
+      "variant": "normal",
+      "sha256": "4a754b2f913f634cbc3d67ed297350d63c76e3ea0897011443a146d810c59830"
+    },
+    {
+      "id": "PC-P09-n",
+      "pair": "PC-P09",
+      "language": "python",
+      "polarity": "negative",
+      "source": "from secrets import token_bytes as t\ndef f(t):\n    return t(12)\n",
+      "start": 58,
+      "end": 63,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "67e59b8f4a87fee84dda43bec89f246b0c32081540bc32322d04cdc2bdfc382f"
+    },
+    {
+      "id": "PC-P10-p",
+      "pair": "PC-P10",
+      "language": "python",
+      "polarity": "positive",
+      "source": "from hashlib import sha256 as h\ndef f():\n    return h(x)\n",
+      "start": 52,
+      "end": 56,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "hashlib"
+      },
+      "variant": "normal",
+      "sha256": "6fa65d4e9c5935457ea33c1a240e8ba21e39017d3d294a4e8ac9926c8dbf5f9c"
+    },
+    {
+      "id": "PC-P10-n",
+      "pair": "PC-P10",
+      "language": "python",
+      "polarity": "negative",
+      "source": "from hashlib import sha256 as h\ndef f():\n    h(x)\n    h=local\n",
+      "start": 45,
+      "end": 49,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "ed42d1428cb6222fd940acf1fb731f710fcd6e6364630617f97203e6f072c1a4"
+    },
+    {
+      "id": "PC-P11-p",
+      "pair": "PC-P11",
+      "language": "python",
+      "polarity": "positive",
+      "source": "import hashlib as m\ndef f():\n    import hashlib as a\n    return a.sha1(x)\n",
+      "start": 64,
+      "end": 73,
+      "expected": {
+        "family": "SHA-1",
+        "operation": "digest",
+        "provider": "hashlib"
+      },
+      "variant": "normal",
+      "sha256": "cb373b9202991dc30a9a1b017e8d14969a4dfa7084032134cde894439c7084c9"
+    },
+    {
+      "id": "PC-P11-n",
+      "pair": "PC-P11",
+      "language": "python",
+      "polarity": "negative",
+      "source": "import hashlib as m\ndef f():\n    import ownmodule as a\n    return a.sha1(x)\n",
+      "start": 66,
+      "end": 75,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "1ba0a048790244ba0fd7d8cdacf8bdc07a997801a7b37bd4509d054e4c04cebe"
+    },
+    {
+      "id": "PC-P12-p",
+      "pair": "PC-P12",
+      "language": "python",
+      "polarity": "positive",
+      "source": "import hashlib as h\nq=h\nq.sha256(x)\n",
+      "start": 24,
+      "end": 35,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "hashlib"
+      },
+      "variant": "normal",
+      "sha256": "342ca765babc936b1c0e876225c956767224fd5c4846a47fbfe506112d8fc276"
+    },
+    {
+      "id": "PC-P12-n",
+      "pair": "PC-P12",
+      "language": "python",
+      "polarity": "negative",
+      "source": "import hashlib as h\nq=h\nq=other\nq.sha256(x)\n",
+      "start": 32,
+      "end": 43,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "2c5acde2ead521428c6fa664c8e4b0762585a839ff858d38c21964851b5f5dd2"
+    },
+    {
+      "id": "PC-P13-p",
+      "pair": "PC-P13",
+      "language": "python",
+      "polarity": "positive",
+      "source": "from hashlib import sha256 as h\na=h\na(x)\n",
+      "start": 36,
+      "end": 40,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "hashlib"
+      },
+      "variant": "normal",
+      "sha256": "eb186d0fe5a1dad2556dbd9ebf8f145278f23e903f6d03246fba6837c4a32165"
+    },
+    {
+      "id": "PC-P13-n",
+      "pair": "PC-P13",
+      "language": "python",
+      "polarity": "negative",
+      "source": "from hashlib import sha256 as h\na=h\na=other\na(x)\n",
+      "start": 44,
+      "end": 48,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "f2b466b299ecf402354476fefe84fae5f21278d1a4a38044a0a3584bdfb0adb9"
+    },
+    {
+      "id": "PC-P14-p",
+      "pair": "PC-P14",
+      "language": "python",
+      "polarity": "positive",
+      "source": "from hashlib import sha256 as h\ndef get():\n    return h\nget()(x)\n",
+      "start": 56,
+      "end": 64,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "hashlib"
+      },
+      "variant": "normal",
+      "sha256": "aba1bceb9fd274023e8fcd0f9d4f93f16c66180c81c96077001d637085ca7be4"
+    },
+    {
+      "id": "PC-P14-n",
+      "pair": "PC-P14",
+      "language": "python",
+      "polarity": "negative",
+      "source": "from hashlib import sha256 as h\n@opaque\ndef get():\n    return h\nget()(x)\n",
+      "start": 64,
+      "end": 72,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "0a97e795aa04fd1017e6999e471270ae912b45e781a2b12b3cd600cf43078510"
+    },
+    {
+      "id": "PC-P15-p",
+      "pair": "PC-P15",
+      "language": "python",
+      "polarity": "positive",
+      "source": "import hashlib\ndef get():\n    return hashlib.sha512\nget()(x)\n",
+      "start": 52,
+      "end": 60,
+      "expected": {
+        "family": "SHA-512",
+        "operation": "digest",
+        "provider": "hashlib"
+      },
+      "variant": "normal",
+      "sha256": "af810fb8c045969c468a728c9f9a7fdc269699bb31dbb251e40d1656803a69c5"
+    },
+    {
+      "id": "PC-P15-n",
+      "pair": "PC-P15",
+      "language": "python",
+      "polarity": "negative",
+      "source": "import hashlib\ndef get():\n    if flag:return hashlib.sha512\n    return other\nget()(x)\n",
+      "start": 77,
+      "end": 85,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "6a46e76465fed10545f1368739ac9198ac39e2894673ff2085dfd3179bdcfdbe"
+    },
+    {
+      "id": "PC-P16-p",
+      "pair": "PC-P16",
+      "language": "python",
+      "polarity": "positive",
+      "source": "from hashlib import sha256\nsha256(\n    data\n)\n",
+      "start": 27,
+      "end": 45,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "hashlib"
+      },
+      "variant": "multiline",
+      "sha256": "cc4eb96f294af9d54b13e2a0cb30c1bc07c048cd893235d7e94028d03f24cef3"
+    },
+    {
+      "id": "PC-P16-n",
+      "pair": "PC-P16",
+      "language": "python",
+      "polarity": "negative",
+      "source": "from somefake import sha256\nsha256(\n    data\n)\n",
+      "start": 28,
+      "end": 46,
+      "expected": null,
+      "variant": "multiline",
+      "sha256": "3328dca6eb4350e91faa5fb674150dc3f42d06d74d8953f03310bbb2cd37a1f1"
+    },
+    {
+      "id": "PC-P17-p",
+      "pair": "PC-P17",
+      "language": "python",
+      "polarity": "positive",
+      "source": "# 😀 astral\r\nimport hashlib as h\r\nif True:\r\n\th.sha256(x)\r\n",
+      "start": 44,
+      "end": 55,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "hashlib"
+      },
+      "variant": "crlf-tab-astral",
+      "sha256": "e6207dd1d6681acb30e7bf57f66aa4f895e7877ccd455cc5e7c39b07c5c27e36"
+    },
+    {
+      "id": "PC-P17-n",
+      "pair": "PC-P17",
+      "language": "python",
+      "polarity": "negative",
+      "source": "# 😀 astral\r\nimport pretend as h\r\nif True:\r\n\th.sha256(x)\r\n",
+      "start": 44,
+      "end": 55,
+      "expected": null,
+      "variant": "crlf-tab-astral",
+      "sha256": "8bd7f89196dbd01359c9568fa0d951f0f943523340f0625767bfdc70ea0c450c"
+    },
+    {
+      "id": "PC-P18-p",
+      "pair": "PC-P18",
+      "language": "python",
+      "polarity": "positive",
+      "source": "﻿import hashlib as h\nh.sha256(x)\n",
+      "start": 21,
+      "end": 32,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "hashlib"
+      },
+      "variant": "bom",
+      "sha256": "44839450ce6bbf45fb211803fa16e6516712f6422a52e12867ba455740fd300a"
+    },
+    {
+      "id": "PC-P18-n",
+      "pair": "PC-P18",
+      "language": "python",
+      "polarity": "negative",
+      "source": "﻿import fake as h\nh.sha256(x)\n",
+      "start": 18,
+      "end": 29,
+      "expected": null,
+      "variant": "bom",
+      "sha256": "a10b19b6ba9282e3171ad59b61cf524ae8c51b650abc7d4c65aa41cdc55798c9"
+    },
+    {
+      "id": "PC-P19-p",
+      "pair": "PC-P19",
+      "language": "python",
+      "polarity": "positive",
+      "source": "import hashlib\nx=\"😀\"; hashlib.sha256(data)\n",
+      "start": 22,
+      "end": 42,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "hashlib"
+      },
+      "variant": "same-line-astral",
+      "sha256": "1c9f1f4dc9cd96eec67dca58fb00fc614634c080d109efd641c5a11b6b80354a"
+    },
+    {
+      "id": "PC-P19-n",
+      "pair": "PC-P19",
+      "language": "python",
+      "polarity": "negative",
+      "source": "import dummy as hashlib\nx=\"😀\"; hashlib.sha256(data)\n",
+      "start": 31,
+      "end": 51,
+      "expected": null,
+      "variant": "same-line-astral",
+      "sha256": "9ee630bcfa002c9db6ba38fe017dc18992c2f1f3d28312a560815087a7f1af0f"
+    },
+    {
+      "id": "PC-P20-p",
+      "pair": "PC-P20",
+      "language": "python",
+      "polarity": "positive",
+      "source": "import ssl\na=ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)\na.set_ciphers(value)\n",
+      "start": 53,
+      "end": 73,
+      "expected": {
+        "family": "TLS",
+        "operation": "tls-policy",
+        "provider": "ssl"
+      },
+      "variant": "normal",
+      "sha256": "b41992fbf55e05c1a742dfbcc77a5844cab81174ea62cc0abae11ad19318c38c"
+    },
+    {
+      "id": "PC-P20-n",
+      "pair": "PC-P20",
+      "language": "python",
+      "polarity": "negative",
+      "source": "a=another_factory()\na.set_ciphers(value)\n",
+      "start": 20,
+      "end": 40,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "f7df3d97c325951cde01ba10cf8be507b4ea0633636496f44602e0c9824bb31c"
+    },
+    {
+      "id": "PC-P21-p",
+      "pair": "PC-P21",
+      "language": "python",
+      "polarity": "positive",
+      "source": "import ssl\na=ssl.create_default_context()\na.load_verify_locations(cafile=trust)\n",
+      "start": 42,
+      "end": 79,
+      "expected": {
+        "family": "TLS",
+        "operation": "tls-policy",
+        "provider": "ssl"
+      },
+      "variant": "normal",
+      "sha256": "6b090a0ce8cb68db76492b3d80ff5812ab17e415f6ec17962f51224506c0741a"
+    },
+    {
+      "id": "PC-P21-n",
+      "pair": "PC-P21",
+      "language": "python",
+      "polarity": "negative",
+      "source": "import fake_ssl as ssl\na=ssl.create_default_context()\na.load_verify_locations(cafile=trust)\n",
+      "start": 54,
+      "end": 91,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "39d0eabacdb2778a658fe6cdb3dd8da640150d69da20e00e349f9aab92ac57ad"
+    },
+    {
+      "id": "PC-P22-p",
+      "pair": "PC-P22",
+      "language": "python",
+      "polarity": "positive",
+      "source": "from OpenSSL import SSL\na=SSL.Context(SSL.TLS_METHOD)\na.set_verify(policy,None)\n",
+      "start": 54,
+      "end": 79,
+      "expected": {
+        "family": "TLS",
+        "operation": "tls-policy",
+        "provider": "OpenSSL.SSL"
+      },
+      "variant": "normal",
+      "sha256": "a4f3163dbf4cf44c018f5a5261414129124d7bc48dba9a2e3447f0c81bc8f62f"
+    },
+    {
+      "id": "PC-P22-n",
+      "pair": "PC-P22",
+      "language": "python",
+      "polarity": "negative",
+      "source": "from fake import SSL\na=SSL.Context(SSL.TLS_METHOD)\na.set_verify(policy,None)\n",
+      "start": 51,
+      "end": 76,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "1498e385505acada88616642d0b654400da3eb67efea4c4ff82f223a043eb1bc"
+    },
+    {
+      "id": "PC-P23-p",
+      "pair": "PC-P23",
+      "language": "python",
+      "polarity": "positive",
+      "source": "import hashlib as h\nh.sha256(x)\n",
+      "start": 20,
+      "end": 31,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "hashlib"
+      },
+      "variant": "normal",
+      "sha256": "63f29c15a203b3bf4880c1605b9894e777d42acbd8990e930380ffc330acd067"
+    },
+    {
+      "id": "PC-P23-n",
+      "pair": "PC-P23",
+      "language": "python",
+      "polarity": "negative",
+      "source": "import hashlib as h\nopaque(h)\nh.sha256(x)\n",
+      "start": 30,
+      "end": 41,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "c5a1f94bea87baa2258de1663c8727cd4fcba9d4d92651c152298b93990b0af4"
+    },
+    {
+      "id": "PC-P24-p",
+      "pair": "PC-P24",
+      "language": "python",
+      "polarity": "positive",
+      "source": "import hashlib as h\nh.sha256(x)\n",
+      "start": 20,
+      "end": 31,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "hashlib"
+      },
+      "variant": "normal",
+      "sha256": "63f29c15a203b3bf4880c1605b9894e777d42acbd8990e930380ffc330acd067"
+    },
+    {
+      "id": "PC-P24-n",
+      "pair": "PC-P24",
+      "language": "python",
+      "polarity": "negative",
+      "source": "import hashlib as h\nq=h\nq.sha256=other\nh.sha256(x)\n",
+      "start": 39,
+      "end": 50,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "b7f19c6db120c9673fa56747ac39d3d8bc7a0f9d5e68919a4d0ad33896d09711"
+    },
+    {
+      "id": "PC-P25-p",
+      "pair": "PC-P25",
+      "language": "python",
+      "polarity": "positive",
+      "source": "import hashlib as h\ndef g():\n    return h.sha256(x)\n",
+      "start": 40,
+      "end": 51,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "hashlib"
+      },
+      "variant": "normal",
+      "sha256": "a6e0f9c603a7b58af668bb5012f3ab5db12858779078f1343fdf945790ae70b7"
+    },
+    {
+      "id": "PC-P25-n",
+      "pair": "PC-P25",
+      "language": "python",
+      "polarity": "negative",
+      "source": "import hashlib as h\ndef g():\n    global h\n    h=other\n    return h.sha256(x)\n",
+      "start": 65,
+      "end": 76,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "6907fc49116aacb7f251f46c1f91b624c0d36a5261011a9e6303334cea9fa2e3"
+    },
+    {
+      "id": "PC-P26-p",
+      "pair": "PC-P26",
+      "language": "python",
+      "polarity": "positive",
+      "source": "from os import urandom\nurandom(16)\n",
+      "start": 23,
+      "end": 34,
+      "expected": {
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "provider": "os"
+      },
+      "variant": "normal",
+      "sha256": "2a7400aa71d3ae24239d9ce9fde3ecef37c6109cb34bd888b80cf4a0ab47805b"
+    },
+    {
+      "id": "PC-P26-n",
+      "pair": "PC-P26",
+      "language": "python",
+      "polarity": "negative",
+      "source": "from local import urandom\nurandom(16)\n",
+      "start": 26,
+      "end": 37,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "e47078bec674d6e8361647e7582b117e6fd09aa0547897b9db8a6b0e93d606fd"
+    },
+    {
+      "id": "PC-P27-p",
+      "pair": "PC-P27",
+      "language": "python",
+      "polarity": "positive",
+      "source": "import secrets\nsecrets.token_urlsafe(16)\n",
+      "start": 15,
+      "end": 40,
+      "expected": {
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "provider": "secrets"
+      },
+      "variant": "normal",
+      "sha256": "1979d7a410ecc40ac8be986ae4ce34af058193f42b512d7dc79caab3432dfb07"
+    },
+    {
+      "id": "PC-P27-n",
+      "pair": "PC-P27",
+      "language": "python",
+      "polarity": "negative",
+      "source": "import secrets\nif flag:secrets=other\nsecrets.token_urlsafe(16)\n",
+      "start": 37,
+      "end": 62,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "a023d0b6b9fbd47cd90a3212b069032e55fb8076b9849c3e84118f09c8a6ae25"
+    },
+    {
+      "id": "PC-P28-p",
+      "pair": "PC-P28",
+      "language": "python",
+      "polarity": "positive",
+      "source": "from django.utils.crypto import constant_time_compare as c\nc(a,b)\n",
+      "start": 59,
+      "end": 65,
+      "expected": {
+        "family": "constant-time-compare",
+        "operation": "constant-time-compare",
+        "provider": "django.utils.crypto"
+      },
+      "variant": "normal",
+      "sha256": "8a3f5337c882a79f822ab171abbd27663eeeb5dee7ff5749208e3728e4705109"
+    },
+    {
+      "id": "PC-P28-n",
+      "pair": "PC-P28",
+      "language": "python",
+      "polarity": "negative",
+      "source": "from local.crypto import constant_time_compare as c\nc(a,b)\n",
+      "start": 52,
+      "end": 58,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "f8034d641f073b50228129c545b3f24da54840b9c89b860c5aad7c9fa89729ed"
+    },
+    {
+      "id": "PC-P29-p",
+      "pair": "PC-P29",
+      "language": "python",
+      "polarity": "positive",
+      "source": "import hmac\nhmac.digest(k,d,\"sha512\")\n",
+      "start": 12,
+      "end": 37,
+      "expected": {
+        "family": "HMAC-SHA512",
+        "operation": "mac",
+        "provider": "hmac"
+      },
+      "variant": "normal",
+      "sha256": "474a227ca57bbb58d192efa30a3fd004f7d25903da018939dff129e833976713"
+    },
+    {
+      "id": "PC-P29-n",
+      "pair": "PC-P29",
+      "language": "python",
+      "polarity": "negative",
+      "source": "import hmac\nhmac=object()\nhmac.digest(k,d,\"sha512\")\n",
+      "start": 26,
+      "end": 51,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "3de0537d7cdfe8b3b7c927c32be6c0adf9625d9a973926f419d67f18b96f89d9"
+    },
+    {
+      "id": "PC-P30-p",
+      "pair": "PC-P30",
+      "language": "python",
+      "polarity": "positive",
+      "source": "import hashlib as h\nh.sha256(x)\n",
+      "start": 20,
+      "end": 31,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "hashlib"
+      },
+      "variant": "comment-string-control",
+      "sha256": "63f29c15a203b3bf4880c1605b9894e777d42acbd8990e930380ffc330acd067"
+    },
+    {
+      "id": "PC-P30-n",
+      "pair": "PC-P30",
+      "language": "python",
+      "polarity": "negative",
+      "source": "import hashlib as h\ns=\"h.sha256(x)\"\n",
+      "start": 23,
+      "end": 34,
+      "expected": null,
+      "variant": "comment-string-control",
+      "sha256": "9f78d1f9c8090e08ed7e1f2102cf9ff5ba1436985febbe8e1436dbeb552f4899"
+    },
+    {
+      "id": "PC-J01-p",
+      "pair": "PC-J01",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "import {createHash as h} from 'node:crypto';\nh('sha256');",
+      "start": 45,
+      "end": 56,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "caf57c220f7dcc89fdf09b5793194334c93e05fb235638b2e80a38ee7d925f8f"
+    },
+    {
+      "id": "PC-J01-n",
+      "pair": "PC-J01",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "import {createHash as h} from 'fake';\nh('sha256');",
+      "start": 38,
+      "end": 49,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "1a8d4cf7dcd4b67d81662b4236f71f63ca909c04cf73359e49199bb81d9121e5"
+    },
+    {
+      "id": "PC-J02-p",
+      "pair": "PC-J02",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "import * as c from 'crypto';\nc.createHash('sha512');",
+      "start": 29,
+      "end": 51,
+      "expected": {
+        "family": "SHA-512",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "c96ad53daccb1dbcbc4a1cdba95693fa091379313c2cc145243374910b201ab0"
+    },
+    {
+      "id": "PC-J02-n",
+      "pair": "PC-J02",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "import * as c from 'mycrypto';\nc.createHash('sha512');",
+      "start": 31,
+      "end": 53,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "7a13847cadccd762dca32431a07d6dec5694b85012819128c5cc483db6456630"
+    },
+    {
+      "id": "PC-J03-p",
+      "pair": "PC-J03",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "const {randomBytes:r}=require('node:crypto');\nr(16);",
+      "start": 46,
+      "end": 51,
+      "expected": {
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "0e3a9c4e7e66af1f183e403fd881f837b541c514981975eb0e3374b362a0e422"
+    },
+    {
+      "id": "PC-J03-n",
+      "pair": "PC-J03",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "const {randomBytes:r}=require('fake');\nr(16);",
+      "start": 39,
+      "end": 44,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "c788c657c448ad3be4e0d6351b2f974debc240beb6f590cd1fe2bae995af5be4"
+    },
+    {
+      "id": "PC-J04-p",
+      "pair": "PC-J04",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "const {timingSafeEqual:t}=require('crypto');\nt(a,b);",
+      "start": 45,
+      "end": 51,
+      "expected": {
+        "family": "constant-time-compare",
+        "operation": "constant-time-compare",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "9d0578fc743e5e659ba2ba78980f93f99945a9547e1d27b5477ef3b1c9b471c0"
+    },
+    {
+      "id": "PC-J04-n",
+      "pair": "PC-J04",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "const {timingSafeEqual:t}=obj;\nt(a,b);",
+      "start": 31,
+      "end": 37,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "54f136dd0a931956caa5bc005f5692198897f12f7f1f0ce70d4aaa30c9cce388"
+    },
+    {
+      "id": "PC-J05-p",
+      "pair": "PC-J05",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "import {createHmac as h} from 'node:crypto';\nh('sha256',key);",
+      "start": 45,
+      "end": 60,
+      "expected": {
+        "family": "HMAC-SHA256",
+        "operation": "mac",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "fc28a5eba0a7d6069fbc0dde88c8c8083c52810743dfd58d18b92cdead848c59"
+    },
+    {
+      "id": "PC-J05-n",
+      "pair": "PC-J05",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "function h(a,b){return a};\nh('sha256',key);",
+      "start": 27,
+      "end": 42,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "583a9fc8da5705612f5577da5f686b1e9b9453e1e8823b02857405e8c75e1d27"
+    },
+    {
+      "id": "PC-J06-p",
+      "pair": "PC-J06",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.digest('SHA-256',d);",
+      "start": 44,
+      "end": 72,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "webcrypto"
+      },
+      "variant": "normal",
+      "sha256": "b982874071b9af3dbcd4c934201e3f8aa1be2be93df372109eaa85a035afb811"
+    },
+    {
+      "id": "PC-J06-n",
+      "pair": "PC-J06",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "import {webcrypto as w} from 'fake';\nw.subtle.digest('SHA-256',d);",
+      "start": 37,
+      "end": 65,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "40f10be455c194c7519d9ed1fb0e8c19b64bb0202c160e870d650578881212c0"
+    },
+    {
+      "id": "PC-J07-p",
+      "pair": "PC-J07",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "import {subtle as s} from 'node:crypto';\ns.digest('SHA-512',d);",
+      "start": 41,
+      "end": 62,
+      "expected": {
+        "family": "SHA-512",
+        "operation": "digest",
+        "provider": "webcrypto"
+      },
+      "variant": "normal",
+      "sha256": "93a08a98ed2f6a9bbfccce01efa833fde68f060e7a5b750bc6413d0279dc64b4"
+    },
+    {
+      "id": "PC-J07-n",
+      "pair": "PC-J07",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "const s={digest(){}};\ns.digest('SHA-512',d);",
+      "start": 22,
+      "end": 43,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "414eaea4580eac11aa70b8c3642c3e589b015e7e3908a2a6aea30643933710ae"
+    },
+    {
+      "id": "PC-J08-p",
+      "pair": "PC-J08",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "const c=require('crypto');\nconst d=c;\nd.createHash('sha256');",
+      "start": 38,
+      "end": 60,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "92f957f5bb3ce7cd0fc8fb1eae787edafa8e013cea1861a553c7b54059e8ae93"
+    },
+    {
+      "id": "PC-J08-n",
+      "pair": "PC-J08",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "const c=require('crypto');\nconst d=c;d.createHash=other;\nc.createHash('sha256');",
+      "start": 57,
+      "end": 79,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "26aeaceae043bfa899ef04722b96e9bdc3884bac13ddda27d07d97215c34cc5d"
+    },
+    {
+      "id": "PC-J09-p",
+      "pair": "PC-J09",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "import {createHash as h} from 'crypto';\nfunction f(){return h('sha256');}",
+      "start": 60,
+      "end": 71,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "37e0bab355343f6a2427ef5e5c6b7c788f3cb190f9e8806cb69e952649866bec"
+    },
+    {
+      "id": "PC-J09-n",
+      "pair": "PC-J09",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "import {createHash as h} from 'crypto';\nfunction f(h){return h('sha256');}",
+      "start": 61,
+      "end": 72,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "b542988f078f7cc45317b331986438862d501911f7cb3c827e5c0eaf325193ef"
+    },
+    {
+      "id": "PC-J10-p",
+      "pair": "PC-J10",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "const c=require('crypto');function f(){return c.createHash('sha1');}",
+      "start": 46,
+      "end": 66,
+      "expected": {
+        "family": "SHA-1",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "691b4a82d0b9587d9f0c9013768031c317d6f666f4bed80d58bd4526c59269ee"
+    },
+    {
+      "id": "PC-J10-n",
+      "pair": "PC-J10",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "const c=require('crypto');function f(){const c=local;return c.createHash('sha1');}",
+      "start": 60,
+      "end": 80,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "aa8cbea8c5ad310115e7b3cabe93a7c1a92451d0f0914a14e91f224ba4adf811"
+    },
+    {
+      "id": "PC-J11-p",
+      "pair": "PC-J11",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "const c=require('crypto');\nc.createHash('sha256');",
+      "start": 27,
+      "end": 49,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "2a141cc83f29054b5dcc84ae4355b3c39ff26835399f9575a0b66f1988f33da0"
+    },
+    {
+      "id": "PC-J11-n",
+      "pair": "PC-J11",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "function f(require){const c=require('crypto');c.createHash('sha256');}",
+      "start": 46,
+      "end": 68,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "b5a89b2b5951a9505fd5cae667bf3a7292c9b7d824a53f40f3724dc168ea88b6"
+    },
+    {
+      "id": "PC-J12-p",
+      "pair": "PC-J12",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "const c=require('crypto');\nc.createHash('sha256');",
+      "start": 27,
+      "end": 49,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "2a141cc83f29054b5dcc84ae4355b3c39ff26835399f9575a0b66f1988f33da0"
+    },
+    {
+      "id": "PC-J12-n",
+      "pair": "PC-J12",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "const c=require('crypto');Object.assign(c,{createHash:other});\nc.createHash('sha256');",
+      "start": 63,
+      "end": 85,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "08196de9374eef523f054286d30694a73ff624d3da7e0347641014683320f131"
+    },
+    {
+      "id": "PC-J13-p",
+      "pair": "PC-J13",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "const c=require('crypto');\nconst h=c.createHash;\nh('sha256');",
+      "start": 49,
+      "end": 60,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "2efebf057909d0938842ee82cee252a21f968c38b3e87c1d151086c563d8562a"
+    },
+    {
+      "id": "PC-J13-n",
+      "pair": "PC-J13",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "const c=require('crypto');\nlet h=c.createHash;h=other;\nh('sha256');",
+      "start": 55,
+      "end": 66,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "6d29d48930ab97efc706c1f159fa3a4eddbacca17779c73200a56215f434f0a7"
+    },
+    {
+      "id": "PC-J14-p",
+      "pair": "PC-J14",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "import {createHash as h} from 'crypto';\nconst get=()=>h;\nget()('sha256');",
+      "start": 57,
+      "end": 72,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "468d882a7df30f5a69e57aeab2fe5a28166f5dbccd94f631ce83305f7e012586"
+    },
+    {
+      "id": "PC-J14-n",
+      "pair": "PC-J14",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "import {createHash as h} from 'crypto';\nconst get=()=>flag?h:other;\nget()('sha256');",
+      "start": 68,
+      "end": 83,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "cc22fcc2f081d8a656299cf9d82548e496096f8917d27da84867306dcccede35"
+    },
+    {
+      "id": "PC-J15-p",
+      "pair": "PC-J15",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "import * as c from 'crypto';\nfunction get(){return c.createHash;}\nget()('sha512');",
+      "start": 66,
+      "end": 81,
+      "expected": {
+        "family": "SHA-512",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "af9cad7f8ae06ea2fc0d8488c87d64504f4a41084896d81d66c145d846ac414c"
+    },
+    {
+      "id": "PC-J15-n",
+      "pair": "PC-J15",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "import * as c from 'crypto';\nfunction get(){if(flag)return c.createHash;return other;}\nget()('sha512');",
+      "start": 87,
+      "end": 102,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "b073235bace130ce494106d9159292b163d0c04f0e0eddf28e974e3f75ee3723"
+    },
+    {
+      "id": "PC-J16-p",
+      "pair": "PC-J16",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "import c from 'node:crypto';\nc.createHash(\n'sha256'\n);",
+      "start": 29,
+      "end": 53,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "multiline",
+      "sha256": "146bf562fc94d065845bf8895d32e199a5687fc24101698e7b1830a00f60cf7c"
+    },
+    {
+      "id": "PC-J16-n",
+      "pair": "PC-J16",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "import c from 'lookalike';\nc.createHash(\n'sha256'\n);",
+      "start": 27,
+      "end": 51,
+      "expected": null,
+      "variant": "multiline",
+      "sha256": "0ac63b7d4226be5f2b66ecfc5640e5d8e97ca1021c27bcb3e0c1ebb3cb81437a"
+    },
+    {
+      "id": "PC-J17-p",
+      "pair": "PC-J17",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "// 🐙\r\nimport c from 'crypto';\r\n\tc.createHash('sha256');\r\n",
+      "start": 32,
+      "end": 54,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "crlf-tab-astral",
+      "sha256": "344265bc207c39668b1e9c0a27e27a51ba4ad30618f1fbe7162192a4d99f55a0"
+    },
+    {
+      "id": "PC-J17-n",
+      "pair": "PC-J17",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "// 🐙\r\nimport c from 'fake';\r\n\tc.createHash('sha256');\r\n",
+      "start": 30,
+      "end": 52,
+      "expected": null,
+      "variant": "crlf-tab-astral",
+      "sha256": "a2f4a484932351975b67a55e587516b3a88afa78382ee3141b484c0291bd4066"
+    },
+    {
+      "id": "PC-J18-p",
+      "pair": "PC-J18",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "﻿import c from 'crypto';\nc.createHash('sha256');",
+      "start": 25,
+      "end": 47,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "bom",
+      "sha256": "7e23a645a44dde5ad3d6dbff5bd384c5fcd3f054e623c8e7783248cf5829dcf5"
+    },
+    {
+      "id": "PC-J18-n",
+      "pair": "PC-J18",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "﻿import c from 'fake';\nc.createHash('sha256');",
+      "start": 23,
+      "end": 45,
+      "expected": null,
+      "variant": "bom",
+      "sha256": "20ae4c07c3b2d6a694f5be17aa7b844d1ce1c918d51c019f9abcfd78c45e7ef9"
+    },
+    {
+      "id": "PC-J19-p",
+      "pair": "PC-J19",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "import c from 'crypto';const emoji='😀';c.createHash('sha256');",
+      "start": 39,
+      "end": 61,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "same-line-astral",
+      "sha256": "af45458efbc7ec0a7b2e01959c8d9b3c3502b0c83ed488c29c8781708c22ee02"
+    },
+    {
+      "id": "PC-J19-n",
+      "pair": "PC-J19",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "import c from 'fake';const emoji='😀';c.createHash('sha256');",
+      "start": 37,
+      "end": 59,
+      "expected": null,
+      "variant": "same-line-astral",
+      "sha256": "5847f608909ed88e35141188d2407c45254d3d00b8a03648ee6a14da21170599"
+    },
+    {
+      "id": "PC-J20-p",
+      "pair": "PC-J20",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "import c from 'crypto';\nc.createHash('sha256').digest();",
+      "start": 24,
+      "end": 55,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "chain",
+      "sha256": "58d416416dfb24c62621cdf464c0b1558af5fcd35e1732c33d40a4525622b8dd"
+    },
+    {
+      "id": "PC-J20-n",
+      "pair": "PC-J20",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "import c from 'fake';\nc.createHash('sha256').digest();",
+      "start": 22,
+      "end": 53,
+      "expected": null,
+      "variant": "chain",
+      "sha256": "a53972414b37ca43a268534d9dd4ddf1c819a38fff56e0701430135cef996f64"
+    },
+    {
+      "id": "PC-J21-p",
+      "pair": "PC-J21",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "import c from 'crypto';\nc.createHash('sha256');",
+      "start": 24,
+      "end": 46,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "optional-chain-unknown",
+      "sha256": "17cdfd9fbb1b5122b05816b6cc22173185abe5f58196b6c7e7ccfb863a88e864"
+    },
+    {
+      "id": "PC-J21-n",
+      "pair": "PC-J21",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "import c from 'crypto';\nc?.createHash('sha256');",
+      "start": 24,
+      "end": 47,
+      "expected": null,
+      "variant": "optional-chain-unknown",
+      "sha256": "0df9255609a569ad625b0f0583cb67a46caea77ad7639d89dc3eaa8c2519aec9"
+    },
+    {
+      "id": "PC-J22-p",
+      "pair": "PC-J22",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "import c from 'crypto';\nc['createHash']('sha256');",
+      "start": 24,
+      "end": 49,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "computed",
+      "sha256": "99189353831a84c18aab056327cb77392c6ec6f4854ff511fabf3d28070afd66"
+    },
+    {
+      "id": "PC-J22-n",
+      "pair": "PC-J22",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "import c from 'crypto';\nc[key]('sha256');",
+      "start": 24,
+      "end": 40,
+      "expected": null,
+      "variant": "computed",
+      "sha256": "74c34fe02f40bb31d1a6e4e45bdfbc6f11cbccfcb2a5dff74ad963db04e0fe87"
+    },
+    {
+      "id": "PC-J23-p",
+      "pair": "PC-J23",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "const c=require('crypto');\nc.createHash('sha256');",
+      "start": 27,
+      "end": 49,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "escape-unknown",
+      "sha256": "2a141cc83f29054b5dcc84ae4355b3c39ff26835399f9575a0b66f1988f33da0"
+    },
+    {
+      "id": "PC-J23-n",
+      "pair": "PC-J23",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "const c=require('crypto');opaque(c);\nc.createHash('sha256');",
+      "start": 37,
+      "end": 59,
+      "expected": null,
+      "variant": "escape-unknown",
+      "sha256": "1cb5fbd646602da079f332682dfcd319fb5d04918fec1af7d905571133a5af85"
+    },
+    {
+      "id": "PC-J24-p",
+      "pair": "PC-J24",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "const c=require('crypto');\nc.createHash('sha256');",
+      "start": 27,
+      "end": 49,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "2a141cc83f29054b5dcc84ae4355b3c39ff26835399f9575a0b66f1988f33da0"
+    },
+    {
+      "id": "PC-J24-n",
+      "pair": "PC-J24",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "const c=require('crypto');eval(code);\nc.createHash('sha256');",
+      "start": 38,
+      "end": 60,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "c72c02f3d9c3a09b07a1e50ccf8c003647c31c73870482cd247c104f50b216e3"
+    },
+    {
+      "id": "PC-J25-p",
+      "pair": "PC-J25",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "import {randomBytes as rb} from 'crypto';\nrb(32);",
+      "start": 42,
+      "end": 48,
+      "expected": {
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "88897dfbb0b1bf760520f66d85d8b17ad80bc5e34c9ed7e8139899e75c99c4c4"
+    },
+    {
+      "id": "PC-J25-n",
+      "pair": "PC-J25",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "const {randomBytes:rb}=internalBinding('crypto');\nrb(32);",
+      "start": 50,
+      "end": 56,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "17eac02da67ab3a434708dcaf9db59eceac46492854712365f0043915ab4a217"
+    },
+    {
+      "id": "PC-J26-p",
+      "pair": "PC-J26",
+      "language": "typescript",
+      "polarity": "positive",
+      "source": "import {createHash as h} from 'crypto';\nh('sha256');",
+      "start": 40,
+      "end": 51,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "1dd1844883cc5950ffe342424f2a9793951b6d036fe3820ef576ea189739dcae"
+    },
+    {
+      "id": "PC-J26-n",
+      "pair": "PC-J26",
+      "language": "typescript",
+      "polarity": "negative",
+      "source": "import type {createHash as h} from 'crypto';\nh('sha256');",
+      "start": 45,
+      "end": 56,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "601650167fd1a3bb79e5c36d4f33e39032a6193e1e4f5c91ae0b3d423563c1a2"
+    },
+    {
+      "id": "PC-J27-p",
+      "pair": "PC-J27",
+      "language": "typescript",
+      "polarity": "positive",
+      "source": "import {createHash} from 'crypto';\nconst f=(x:string)=> createHash('sha256');",
+      "start": 56,
+      "end": 76,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "5652216703704d1abd86cbbb3ae917da316623c2d8c3a5cea8856b3547f4a45c"
+    },
+    {
+      "id": "PC-J27-n",
+      "pair": "PC-J27",
+      "language": "typescript",
+      "polarity": "negative",
+      "source": "import {createHash} from 'crypto';\nconst f=(createHash:any)=> createHash('sha256');",
+      "start": 62,
+      "end": 82,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "5bf4f0737424f0a9eb1c718b3d48b63250fda94d1da1473f314187960f677f60"
+    },
+    {
+      "id": "PC-J28-p",
+      "pair": "PC-J28",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "import * as c from 'crypto';\nc.timingSafeEqual(a,b);",
+      "start": 29,
+      "end": 51,
+      "expected": {
+        "family": "constant-time-compare",
+        "operation": "constant-time-compare",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "6963d78a93e30a74bb88b37959d4397f0e2213c880710c65faf6e3e7ead912d1"
+    },
+    {
+      "id": "PC-J28-n",
+      "pair": "PC-J28",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "const c={timingSafeEqual(){return true}};\nc.timingSafeEqual(a,b);",
+      "start": 42,
+      "end": 64,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "59b306ef827125b6f6def8641f9f7d999b2bcd3c87557910c5b1178c375c2573"
+    },
+    {
+      "id": "PC-J29-p",
+      "pair": "PC-J29",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "import {pbkdf2Sync as k} from 'crypto';\nk(p,s,10000,32,'sha256');",
+      "start": 40,
+      "end": 64,
+      "expected": {
+        "family": "PBKDF2",
+        "operation": "kdf",
+        "provider": "node:crypto"
+      },
+      "variant": "normal",
+      "sha256": "1041a5e0792b98f1ce410bac67b4243f579c5af2fcdd8fad2fe0bc66ef151ecc"
+    },
+    {
+      "id": "PC-J29-n",
+      "pair": "PC-J29",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "import {pbkdf2Sync as k} from 'fake';\nk(p,s,10000,32,'sha256');",
+      "start": 38,
+      "end": 62,
+      "expected": null,
+      "variant": "normal",
+      "sha256": "e2d24f68cd30075cdade13c4c61db412948131fa494649efa0de11b7c20ce3f4"
+    },
+    {
+      "id": "PC-J30-p",
+      "pair": "PC-J30",
+      "language": "javascript",
+      "polarity": "positive",
+      "source": "import c from 'crypto';\nc.createHash('sha256');",
+      "start": 24,
+      "end": 46,
+      "expected": {
+        "family": "SHA-256",
+        "operation": "digest",
+        "provider": "node:crypto"
+      },
+      "variant": "comment-string-control",
+      "sha256": "17cdfd9fbb1b5122b05816b6cc22173185abe5f58196b6c7e7ccfb863a88e864"
+    },
+    {
+      "id": "PC-J30-n",
+      "pair": "PC-J30",
+      "language": "javascript",
+      "polarity": "negative",
+      "source": "import c from 'crypto';\nconst s=\"c.createHash('sha256')\";",
+      "start": 33,
+      "end": 55,
+      "expected": null,
+      "variant": "comment-string-control",
+      "sha256": "cd116c92129747fa0289d35d116066d0fa9c48d0877d0c8003dccf4f6f1a4c0b"
+    },
+    {
+      "id": "PC-U01",
+      "pair": null,
+      "language": "python",
+      "polarity": "unknown",
+      "source": "import hashlib as h\nh.new(alg)\n",
+      "start": 20,
+      "end": 30,
+      "expected": null,
+      "variant": "dynamic-algorithm",
+      "sha256": "40550436dec4e6daeb2a1759bf22144065038bc0ad43d3ad00169bdf902759a8"
+    },
+    {
+      "id": "PC-U02",
+      "pair": null,
+      "language": "python",
+      "polarity": "unknown",
+      "source": "import hmac\nhmac.new(key,msg,alg)\n",
+      "start": 12,
+      "end": 33,
+      "expected": null,
+      "variant": "dynamic-algorithm",
+      "sha256": "7d101507ac5993a8e737f83a8e5f9b550502ea6bc863355b07eb71b0dfdbc9d7"
+    },
+    {
+      "id": "PC-U03",
+      "pair": null,
+      "language": "javascript",
+      "polarity": "unknown",
+      "source": "import * as c from 'crypto';\nc.createHash(alg);",
+      "start": 29,
+      "end": 46,
+      "expected": null,
+      "variant": "dynamic-algorithm",
+      "sha256": "2efad6862b0d3f71de690dfc1392ea670a14729b5a42b60014664c3497798238"
+    },
+    {
+      "id": "PC-U04",
+      "pair": null,
+      "language": "javascript",
+      "polarity": "unknown",
+      "source": "import * as c from 'crypto';\nc.sign(alg,d,k);",
+      "start": 29,
+      "end": 44,
+      "expected": null,
+      "variant": "dynamic-algorithm",
+      "sha256": "5e72df8ea4bd078e7bb72087bc6609f1ed0eef93c6ef5699a891b796d21ad7f6"
+    },
+    {
+      "id": "PC-U05",
+      "pair": null,
+      "language": "javascript",
+      "polarity": "unknown",
+      "source": "import {webcrypto as w} from 'crypto';\nw.subtle.sign({name:kind},k,d);",
+      "start": 39,
+      "end": 69,
+      "expected": null,
+      "variant": "dynamic-algorithm",
+      "sha256": "d92167eaaafac91401aee197c83191a1e74b81c796fe697da1380cef15393aeb"
+    }
+  ]
+}

@@ -24,7 +24,7 @@
             1
           ],
           "callee": "node:crypto.createHmac",
-          "family": "SHA-256",
+          "family": "HMAC-SHA256",
           "role": "mac"
         }
       ],
@@ -291,5 +291,5 @@
       "source": "import * as c from \"node:crypto\";\nc.createHash(\"sha256\").update(c.createHash(\"sha512\").digest());"
     }
   ],
-  "version": "precision-js-development-v1"
+  "version": "precision-js-development-v2"
 }

@@ -1,0 +1,54 @@
+#!/usr/bin/env node
+// Public offline source-inventory command. Admits explicit files only, never
+// recursively discovers source, invokes scanned code, imports target packages,
+// or performs network/risk/remediation actions.
+import {parseArgs} from 'node:util';
+import {readFileSync,lstatSync,realpathSync,writeFileSync} from 'node:fs';
+import {resolve,join,sep,isAbsolute} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {collectRecoveryFacts,restrictRecoveryReport,compareRecoveryReports,makeRecoveryGraph,RECOVERY_LIMITS,recoveryLanguage} from '../src/lib/recovery-inventory.mjs';
+import Ajv from 'ajv';
+const schema=JSON.parse(readFileSync(new URL('../schemas/recovery-source-v1.schema.json',import.meta.url),'utf8'));
+const validate=new Ajv({allErrors:true}).compile(schema);
+const decode=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
+const safePath=p=>typeof p==='string'&&p.length<=1024&&!isAbsolute(p)&&!p.includes('\\')&&!p.includes(':')&&p.split('/').every(s=>s&&s!=='.'&&s!=='..'&&!s.startsWith('.'));
+export async function main(args=process.argv.slice(2)){
+ const {values:v}=parseArgs({args,options:{root:{type:'string'},file:{type:'string',multiple:true},python:{type:'string'},mode:{type:'string',default:'isolated'},redact:{type:'boolean'},graph:{type:'boolean'},precision:{type:'boolean'},output:{type:'string'},compare:{type:'string',multiple:true},help:{type:'boolean'}}});
+ if(v.help){console.log('Usage: npm run source-inventory -- --root ROOT --file RELPATH [--file RELPATH] [--python ABS_PYTHON] [--mode isolated|project] [--redact|--graph] [--precision] [--output NEWFILE]\nCompare restricted reports: --compare BEFORE --compare AFTER. Source evidence only, no runtime, migration or deployed protection conclusions.');return 0;}
+ let report;
+ if(v.compare){
+  if(v.compare.length!==2||v.root||v.file||v.python||v.redact||v.graph||v.precision)throw Error('invalid-compare-options');
+  const docs=v.compare.map(p=>{const b=readFileSync(p);if(b.length>8*1024*1024)throw Error('report-limit');const text=decode.decode(b);const d=JSON.parse(text);if(JSON.stringify(d)!==text.trim()||!validate(d)||d.scope!=='restricted-source-only')throw Error('invalid-restricted-report');return d;});
+  report=compareRecoveryReports(...docs);
+ }else{
+  if(v.graph&&(v.redact||v.precision))throw Error('exclusive-export-mode');
+  if(!v.root||!v.file?.length||v.file.length>RECOVERY_LIMITS.files)throw Error('explicit-files-required');
+  const root=realpathSync(resolve(v.root));if(!lstatSync(root).isDirectory())throw Error('invalid-root');
+  const entries=[];let bytes=0;
+  for(const [i,p] of v.file.entries()){
+   if(!safePath(p))throw Error('unsafe-path');
+   let f=root;for(const part of p.split('/')){f=join(f,part);if(lstatSync(f).isSymbolicLink())throw Error('symlink-forbidden');}
+   const st=lstatSync(f);if(!st.isFile()||realpathSync(f)!==f||!f.startsWith(root+sep)||st.size>RECOVERY_LIMITS.fileBytes||(bytes+=st.size)>RECOVERY_LIMITS.totalBytes)throw Error('unsafe-source');
+   const b=readFileSync(f);if(b.length!==st.size)throw Error('source-changed-during-read');const source=decode.decode(b);if(!Buffer.from(source,'utf8').equals(b))throw Error('decode-failed');
+   entries.push({id:'file-'+(i+1),path:p,source,language:recoveryLanguage(p),group:'root'});
+  }
+  if(v.precision){
+   const {collectPrecisionFacts,restrictPrecisionReport}=await import('../src/lib/recovery-precision.mjs');
+   report=await collectPrecisionFacts(entries,{python:v.python,mode:v.mode});
+   if(v.redact)report=restrictPrecisionReport(report);
+  }else{
+   report=await collectRecoveryFacts(entries,{python:v.python,mode:v.mode});
+   if(v.redact)report=restrictRecoveryReport(report);
+   else if(v.graph)report=makeRecoveryGraph(report);
+  }
+ }
+ const check=report.version===2?new Ajv({allErrors:true}).compile(JSON.parse(readFileSync(new URL('../schemas/recovery-precision-v2.schema.json',import.meta.url),'utf8'))):validate;
+ if(!check(report))throw Error('report-contract-rejected');
+ const out=JSON.stringify(report)+'\n';
+ if(v.output)writeFileSync(resolve(v.output),out,{flag:'wx'});else process.stdout.write(out);
+ const incomplete=(report.scope==='local-source-only'||report.scope==='local-source-graph'||report.scope==='local-source-precision')?report.files.some(f=>f.status!=='parsed'):(report.scope==='restricted-source-only'||report.scope==='restricted-source-precision')?Object.entries(report.statuses).some(([s,n])=>s!=='parsed'&&n>0):false;
+ return incomplete?2:0;
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
+ try{process.exitCode=await main();}catch{console.error('Source inventory: input, parser, or report contract rejected.');process.exitCode=2;}
+}

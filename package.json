@@ -15,6 +15,7 @@
     "test:api": "tsx scripts/test-python-providers.ts && tsx scripts/test-api-coverage.ts && tsx scripts/test-evaluation-review.ts && tsx scripts/test-review-pass.ts",
     "evaluate:api": "tsx scripts/evaluate-api-coverage.ts",
     "scan": "tsx scripts/cli.ts",
+    "source-inventory": "node scripts/recovery-inventory.mjs",
     "review-pair": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/review-desk-register.mjs scripts/review-pair.ts",
     "review-pair:verify": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/review-desk-register.mjs scripts/verify-review-pair.ts",
     "pq-inventory": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/review-desk-register.mjs scripts/pq-inventory.ts",

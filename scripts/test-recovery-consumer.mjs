@@ -1,0 +1,51 @@
+// Exercise the opt-in product entry point and consumer boundary; no fixture is executed.
+import assert from 'node:assert/strict';
+import {mkdtempSync,writeFileSync,symlinkSync,readFileSync,rmSync,existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {collectRecoveryFacts,restrictRecoveryReport,compareRecoveryReports,makeRecoveryGraph} from '../src/lib/recovery-inventory.mjs';
+import Ajv from 'ajv';
+const python=process.argv[2];if(!python)throw Error('provide absolute Python');
+const cli=fileURLToPath(new URL('./recovery-inventory.mjs',import.meta.url));
+const root=mkdtempSync(join(tmpdir(),'qs-recovery-test-'));
+const schema=JSON.parse(readFileSync(new URL('../schemas/recovery-source-v1.schema.json',import.meta.url),'utf8'));
+const check=new Ajv().compile(schema);
+const canary='CONFIDENTIAL_CANARY_6c6e9';
+const py='import hashlib\nimport secrets\n# '+canary+'\nsecrets.token_bytes(32)\nhashlib.sha256(b"'+canary+'")\n';
+const js='import {createHash, randomBytes} from "node:crypto";\n// '+canary+'\ncreateHash("sha256"); randomBytes(8);\n';
+writeFileSync(join(root,'private-'+canary+'.py'),py);
+writeFileSync(join(root,'x.js'),js);
+writeFileSync(join(root,'decl.d.ts'),'export declare function randomBytes(n:number): string;');
+writeFileSync(join(root,'invalid.py'),'def broken(');
+writeFileSync(join(root,'unknown.txt'),'hashlib.sha256("'+canary+'")');
+symlinkSync(join(root,'x.js'),join(root,'alias.js'));
+const run=(args)=>spawnSync(process.execPath,[cli,...args],{encoding:'utf8',timeout:30000,maxBuffer:8*1024*1024});
+const base=['--root',root,'--python',python,'--file','private-'+canary+'.py','--file','x.js','--file','decl.d.ts'];
+const parse=r=>{assert.ok(r.stdout,r.stderr);const d=JSON.parse(r.stdout);assert.ok(check(d),JSON.stringify(check.errors));return d;};
+const results={};let fails=0;
+async function test(id,fn){try{await fn();results[id]='pass';}catch(e){++fails;results[id]='fail';console.error(id+': '+e.message);}}
+let local,redacted,project;
+try{
+ await test('REC-C01-local-command',()=>{const p=run(base);assert.equal(p.status,0);local=parse(p);assert.equal(local.files.length,3);assert.ok(local.files[0].facts.some(f=>f.operation==='randomness'));assert.ok(local.files[1].facts.some(f=>f.operation==='digest'));});
+ await test('REC-C02-contract',()=>{assert.ok(local.files.flatMap(f=>f.facts).every(x=>x.evidenceTier==='source-only'&&x.start<=x.anchorStart&&x.anchorEnd<=x.end&&!Object.hasOwn(x,'recommendation')));const forged=structuredClone(local);forged.files[0].facts[0].evidenceTier='runtime';assert.equal(check(forged),false);});
+ await test('REC-C03-privacy',()=>{const p=run([...base,'--redact']);assert.equal(p.status,0);redacted=parse(p);assert.ok(!p.stdout.includes(canary));for(const k of ['sha256','anchorStart','path','explanation','rec1-'])assert.ok(!p.stdout.includes(k));assert.equal(redacted.groups.reduce((n,g)=>n+g.count,0),local.files.reduce((n,f)=>n+f.facts.length,0));});
+ await test('REC-C04-project',()=>{const p=run([...base,'--mode','project']);assert.equal(p.status,2);project=parse(p);assert.deepEqual(project.files.map(f=>f.facts),local.files.map(f=>f.facts));assert.ok(project.files.every(f=>f.status==='partial'));});
+ await test('REC-C05-declaration',()=>{assert.equal(local.files[2].facts.length,0);assert.ok(local.files[2].reasons.includes('declaration-only-no-execution'));});
+ await test('REC-C06-missing-python',()=>{const d=parse(run(['--root',root,'--file','private-'+canary+'.py','--file','x.js']));assert.equal(d.files[0].status,'unavailable');assert.equal(d.files[0].facts.length,0);assert.ok(d.files[1].facts.length);});
+ await test('REC-C07-invalid-input',()=>{const r=run(['--root',root,'--python',python,'--file','invalid.py','--file','unknown.txt']);assert.equal(r.status,2);const d=parse(r);assert.ok(d.files.every(f=>f.status!=='parsed'&&!f.facts.length));});
+ await test('REC-C08-no-cross-root',async()=>{const a={id:'a',path:'same.py',source:py,language:'python',group:'one'};const b={...a,id:'b',group:'two'};const r=await collectRecoveryFacts([a,b],{python});const x=r.files[0].facts.map(q=>q.id),y=r.files[1].facts.map(q=>q.id);assert.ok(x.length);assert.ok(x.every(id=>!y.includes(id)));await assert.rejects(collectRecoveryFacts([a,{...a,id:'c'}],{python}));});
+ await test('REC-C09-label-independence',async()=>{const a={id:'a',path:'same.py',source:py,language:'python',group:'one'};const x=await collectRecoveryFacts([a],{python});writeFileSync(join(root,'irrelevant-labels.json'),'{"expected":"FAKE_LABEL"}');const y=await collectRecoveryFacts([{...a,id:'renamed'}],{python});assert.deepEqual(x.files[0].facts,y.files[0].facts);});
+ await test('REC-C10-admission',()=>{for(const bad of ['../x.js','alias.js','/etc/passwd']){const p=run(['--root',root,'--file',bad]);assert.equal(p.status,2);assert.equal(p.stdout,'');}const p=run(['--root',root,'--file','x.js','--file','x.js']);assert.equal(p.status,2);assert.equal(p.stdout,'');});
+ await test('REC-C11-no-approval-import',()=>{for(const flag of ['--reviews','--actions','--tls']){const p=run([...base,flag,'arbitrary']);assert.equal(p.status,2);assert.equal(p.stdout,'');}});
+ await test('REC-C12-equal-count-comparison',()=>{const after=structuredClone(redacted);const group=after.groups.find(g=>g.family==='SHA-256');assert.ok(group);group.family='SHA-512';const comp=compareRecoveryReports(redacted,after);assert.ok(check(comp));assert.equal(comp.direction,'not-a-security-assessment');assert.ok(comp.groups.some(g=>g.family==='SHA-256'&&g.after===0));assert.ok(comp.groups.some(g=>g.family==='SHA-512'&&g.before===0));});
+ await test('REC-C13-restricted-tamper',()=>{const bad=structuredClone(redacted);bad.groups[0].provider=canary;assert.throws(()=>compareRecoveryReports(redacted,bad));const dup=structuredClone(redacted);dup.groups.push(dup.groups[0]);assert.throws(()=>compareRecoveryReports(redacted,dup));const count=structuredClone(redacted);count.statuses.parsed=99;assert.throws(()=>compareRecoveryReports(redacted,count));});
+ await test('REC-C14-write-and-compare-cli',()=>{const a=join(root,'report-a.json'),b=join(root,'report-b.json');assert.equal(run([...base,'--redact','--output',a]).status,0);assert.equal(run([...base,'--redact','--output',a]).status,2);writeFileSync(b,JSON.stringify(redacted));const comp=parse(run(['--compare',a,'--compare',b]));assert.deepEqual(comp.groups,[]);assert.ok(comp.comparableCoverage);assert.ok(existsSync(a));});
+ await test('REC-C15-schema-extra-fields',()=>{const bad=structuredClone(redacted);bad.groups[0].source=canary;assert.equal(check(bad),false);});
+ await test('REC-C16-incomplete-comparison',()=>{const p=restrictRecoveryReport(project);const c=compareRecoveryReports(p,p);assert.equal(c.comparableCoverage,false);assert.equal(c.direction,'not-a-security-assessment');});
+ await test('REC-C17-graph-closure',()=>{const r=run([...base,'--graph']);assert.equal(r.status,0);const g=parse(r);assert.equal(g.interop,'not-native-cbom');assert.equal(g.edges.length,g.operations.length);const f=new Set(g.files.map(x=>x.id)),o=new Set(g.operations.map(x=>x.id));assert.equal(o.size,g.operations.length);assert.ok(g.edges.every(e=>f.has(e.file)&&o.has(e.operation)&&e.relation==='source-contains-syntax'));assert.ok(g.operations.every(x=>x.evidenceTier==='source-only'));assert.equal(run([...base,'--graph','--redact']).status,2);});
+ await test('REC-C18-graph-forgery',()=>{const bad=structuredClone(local);bad.files[1].facts[0].id=bad.files[0].facts[0].id;assert.throws(()=>makeRecoveryGraph(bad));const runtime=structuredClone(local);runtime.files[0].facts[0].evidenceTier='runtime';assert.throws(()=>makeRecoveryGraph(runtime));});
+ await test('REC-C19-duplicate-json',()=>{const a=join(root,'report-duplicate.json');const b=join(root,'report-clean.json');writeFileSync(b,JSON.stringify(redacted));writeFileSync(a,JSON.stringify(redacted).replace('"version":1','"version":1,"version":1'));const p=run(['--compare',a,'--compare',b]);assert.equal(p.status,2);assert.equal(p.stdout,'');});
+}finally{rmSync(root,{recursive:true,force:true});}
+console.log(JSON.stringify({tests:results,pass:Object.values(results).filter(x=>x==='pass').length,fail:fails}));process.exitCode=fails?1:0;
