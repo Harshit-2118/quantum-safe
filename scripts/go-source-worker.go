@@ -1,4 +1,4 @@
-// Scanner-owned, UNCOMPILED development scaffold. Requires a genuine Go toolchain.
+// Scanner-owned, development parser. Requires a genuine Go toolchain.
 // Parse target bytes as data only. No go/types, importer, target build or execution.
 package main
 
@@ -185,7 +185,17 @@ func result(in inputFile) fileResult {
 		if n==nil{return true};bound++;if bound>maxNodes||budget{budget=true;return false}
 		switch x:=n.(type){
 		case *ast.CallExpr:
-			if name,ok:=selector(x.Fun);ok{if r,ok:=calls[name];ok{emit(x,r.family,name,r.role,map[string]string{})}}
+			if name,ok:=selector(x.Fun);ok{
+                if r,ok:=calls[name];ok{
+                    cfg:=map[string]string{}
+                    if name=="crypto/hmac.New" && len(x.Args)==2 {
+                        if factory,ok:=selector(x.Args[0]);ok && factory=="crypto/sha256.New" {
+                            cfg["digest"]="SHA-256"
+                        }
+                    }
+                    emit(x,r.family,name,r.role,cfg)
+                }
+            }
 			if id,ok:=x.Fun.(*ast.Ident);ok&&localFuncs[id.Name]&&len(aliases)>0{reasons["package-wrapper-unmodeled"]=true}
 		case *ast.AssignStmt:
 			if len(x.Lhs)>1&&len(x.Rhs)==1{if call,ok:=x.Rhs[0].(*ast.CallExpr);ok{if name,ok:=selector(call.Fun);ok{if _,ok:=calls[name];ok{reasons["multi-return-unmodeled"]=true}}}}

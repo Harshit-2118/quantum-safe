@@ -340,7 +340,14 @@ def main():
             skip(name,"local installed stack required; missing: "+", ".join(([ "node" ] if not node else [])+missing))
     else:
         for name,files in ts_commands().items():
-            for script in files: run(name+":"+script,[node,str(tsx),script])
+            for script in files:
+                if script=="scripts/test-javascript-tls-wrappers.ts":
+                    # Avoid a second process and inherited pipes in the tsx CLI.
+                    # Never accept a silent exit or retry a broken assertion.
+                    run(name+":"+script,[node,"--import","tsx",script],
+                        extra_env={"TSX_DISABLE_CACHE":"1"},output_required=True)
+                else:
+                    run(name+":"+script,[node,str(tsx),script])
         for script in NODE_DEV:
             run(script,[node,str(tsx),"scripts/"+script])
         run("comparison-schema",[node,str(tsx),"scripts/generate-comparison-schema.ts","--check"])

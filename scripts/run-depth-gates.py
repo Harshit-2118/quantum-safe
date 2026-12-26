@@ -53,7 +53,8 @@ def main():
   for f in ('test-depth-closure-context.py','test-depth-closure-context-adversarial.py','test-depth-random-inventory.py','test-depth-random-boundaries.py','test-depth-random-aggregate-adversarial.py'):
    if (R/'scripts'/f).is_file():run(f[:-3],P+['scripts/'+f])
  if a.phase in ('blind','all'):
-  run('sealed-depth-challenge',N+['scripts/depth-controls/depth-blind-runner.mjs',str(R),sys.executable],timeout=240)
+  run('native-replay-controls',P+['scripts/test-depth-native-replay.py'])
+  run('sealed-depth-challenge',N+['scripts/depth-controls/depth-blind-runner.mjs',str(R),sys.executable],timeout=360)
  if a.phase in ('java','all'):
   for f in ('test-java-depth.py','test-java-depth-boundary.py','test-java-depth-hardening.py','test-java-depth-coverage.py'):
    target=out/(f[:-3]+'.json');args=P+['scripts/'+f,'--output',str(target)]+(['--workers','1'] if f=='test-java-depth.py' else []);run(f[:-3],args,timeout=360,receipt=target)

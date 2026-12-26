@@ -1,4 +1,4 @@
-"""Disabled-by-default Go source-only scaffold. Native frontend unavailable in this delivery."""
+"""Disabled-by-default Go source-only scaffold. Development replay also uses the validated protocol."""
 from __future__ import annotations
 import argparse,base64,hashlib,json,os
 from pathlib import Path,PurePosixPath
@@ -166,8 +166,12 @@ def validate(obj,files):
             need(type(x) is dict and set(x)=={"start","end","family","api","role","certainty","evidence","context","configuration"})
             start,end=point(raw,x["start"]),point(raw,x["end"]);need(start<end)
             need(x["api"] in RULES and (x["family"],x["role"])==RULES[x["api"]] and x["certainty"]=="definite" and x["evidence"]=="source-only" and x["context"]=="application-or-unknown")
-            cfg=x["configuration"];need(type(cfg) is dict and set(cfg)<=set(CONFIG) and (not cfg or x["api"]=="crypto/tls.Config"))
-            need(all(isinstance(v,str) and v in CONFIG[k] for k,v in cfg.items()))
+            cfg=x["configuration"];need(type(cfg) is dict)
+            if x["api"]=="crypto/hmac.New":
+                need(cfg in ({},{"digest":"SHA-256"}))
+            else:
+                need(set(cfg)<=set(CONFIG) and (not cfg or x["api"]=="crypto/tls.Config"))
+                need(all(isinstance(v,str) and v in CONFIG[k] for k,v in cfg.items()))
             key=(start,end,x["api"]);need(key not in seen);seen.add(key)
     need((obj["status"]=="parsed")==all(row["status"]=="parsed" for row in obj["files"]))
     return obj

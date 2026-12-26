@@ -125,30 +125,107 @@ function settings(c){
  frameworkRecords:o.coverage?.frameworkRecords??0,settingRecords:o.coverage?.settingRecords??0};
 }
 function skipped(c,label,reason){return {id:c.id,state:"skip",classification:"unavailable",fidelity:"unavailable",expected:label.expectedFacts,expectedCardinality:label.expectedCardinality,expectedDisposition:label.expectedDisposition,actual:{reason},semantic:{state:"unavailable"},context:{state:"unavailable"}};}
+const bridge=spawnSync(python,["-X","utf8","-I","-S","-B",join(root,"scripts/depth-native-replay.py")],
+ {encoding:"utf8",timeout:300000,maxBuffer:4194304});
+if(bridge.status!==0)throw Error("native development replay failed: "+(bridge.error?.code??bridge.status));
+const receipts=JSON.parse(bridge.stdout);
+const tls=nodeProject?(await get("javascript-tls.ts")).analyzeJavaScriptTls:null;
+function nativeFacts(c,receipt){
+ if(!receipt)throw Error("missing native receipt");
+ if(receipt.status==="parser-unavailable")return null;
+ if(!["parsed","partial"].includes(receipt.status)||receipt.files.length!==c.files.length)
+  throw Error("invalid receipt");
+ const rows=receipt.files.map((f,i)=>{
+  if(f.sha256!==c.files[i].sha256||f.ordinal!==i+1||!["parsed","partial","parse-error"].includes(f.status))throw Error("invalid file");
+  const facts=f.observations.map(x=>{
+   const provider=x.api.slice(0,x.api.lastIndexOf("."));
+   let family=x.family,role=x.role,evidence="bound-static";
+   if(x.api==="crypto/hmac.New"&&x.configuration.digest==="SHA-256"){family="HMAC-SHA256";role="mac";}
+   if(x.api==="crypto/x509.ParseCertificate"){family="X509";role="certificate-parsing";}
+   if(x.api==="crypto/rand.Read"){family="random";role="random-generation";}
+   if(x.api==="javax.crypto.Cipher.getInstance"&&family==="AES"&&x.configuration.mode==="GCM")family="AES-GCM";
+   if(role==="factory")role="configuration";
+   if(x.api==="java.security.Signature.getInstance")role="signature-configuration";
+   if(x.api==="java.security.Signature.initVerify")role="verification-configuration";
+   if(x.api==="crypto/tls.Config"||x.api==="javax.net.ssl.SSLContext.getInstance")evidence="configured-policy";
+   return {path:c.files[i].path,line:x.start.line,column:x.start.column,provider,family,role,evidence,
+    context:f.reasonCodes.includes("build-context-unknown")?"build-tag-conditional":"unknown",known:x.certainty==="definite"&&family!=="unknown",raw:x};
+  });
+  return {path:c.files[i].path,status:f.status,facts,reasonCodes:f.reasonCodes};
+ });
+ return {reports:rows,status:receipt.status};
+}
+// Describe syntax around the exact native call. This cannot establish runtime activation.
+function lexicalContext(c,f){
+ if(c.language==="python")return receipts.contexts[c.id]?.find(([path,line,col])=>
+  path===f.path&&line===f.line&&col===f.column)?.[3];
+ if(c.language==="go"||c.language==="java"||!f.column)return;
+ const file=c.files.find(x=>x.path===f.path);
+ if(!file)return;
+ const ts=require("typescript");
+ const source=ts.createSourceFile(file.path,file.source,ts.ScriptTarget.Latest,true);
+ const directive=source.statements[0];
+ const mode=directive&&ts.isExpressionStatement(directive)&&ts.isStringLiteral(directive.expression)?directive.expression.text:null;
+ let result;
+ function visit(node){
+  if(ts.isCallExpression(node)){
+   const pos=source.getLineAndCharacterOfPosition(node.getStart(source));
+   if(pos.line+1===f.line&&pos.character+1===f.column){
+    for(let n=node.parent;n;n=n.parent){
+     if(!ts.isFunctionLike(n))continue;
+     const parent=n.parent;
+     if(ts.isCallExpression(parent)&&ts.isPropertyAccessExpression(parent.expression)
+       &&["get","post","put","delete","patch"].includes(parent.expression.name.text)
+       &&parent.arguments.length>1&&ts.isStringLiteral(parent.arguments[0])
+       &&parent.arguments[0].text.startsWith("/")&&parent.arguments.includes(n))result="route-body";
+     else if(mode==="use server"&&[ts.SyntaxKind.ExportKeyword,ts.SyntaxKind.AsyncKeyword]
+       .every(k=>n.modifiers?.some(m=>m.kind===k)))result="server-action";
+     else result=mode==="use client"?"client-module":"declared-body";
+     break;
+    }
+   }
+  }
+  ts.forEachChild(node,visit);
+ }
+ visit(source);
+ return result;
+}
 async function analyze(c,label){
  const started=performance.now();
  for(const f of c.files){if(sha(f.source)!==f.sha256)throw Error("fixture digest mismatch");}
- if(c.language==="go"||c.language==="java")return skipped(c,label,"supplemental-planning-only-no-overlap-native-adapter-gates");
- if(c.language!=="python"&&!nodeProject)return nodeState==="unavailable"?skipped(c,label,"native-typescript-parser-unavailable"):{...skipped(c,label,"native-analyzer-load-error"),state:"fail",classification:"analysis-error",fidelity:"native-node-parser"};
- const base=await native(c);
- const actual=base.reports.flatMap(records);
- const status=base.reports.map(r=>({path:r.path,status:r.status,summary:r.flowSummary?{resolvedCalls:r.flowSummary.resolvedCalls,unresolvedCalls:r.flowSummary.unresolvedCalls,limitReached:r.flowSummary.limitReached}:null}));
+ const compiled=["go","java"].includes(c.language);
+ if(!compiled&&c.language!=="python"&&!nodeProject)return nodeState==="unavailable"?skipped(c,label,"native-typescript-parser-unavailable"):{...skipped(c,label,"native-analyzer-load-error"),state:"fail",classification:"analysis-error",fidelity:"native-node-parser"};
+ const base=compiled?nativeFacts(c,receipts[c.id]):await native(c);
+ if(!base)return skipped(c,label,"native-toolchain-unavailable");
+ const actual=base.reports.flatMap(compiled?r=>r.facts:records);
+ if(!compiled&&c.language!=="python"&&tls){
+  const result=tls(c.files.filter(f=>/\.[cm]?[jt]sx?$/.test(f.path)));
+  if(result.limited)throw Error("incomplete TLS analysis");
+  for(const o of result.observations){
+   if(o.consumer==="node.tls.connect"&&o.role==="client"&&o.confidence==="high")
+    actual.push({path:o.file,line:o.line,column:o.column,provider:"node:tls",family:"TLS",role:"client-configuration",
+     evidence:"configured-policy",known:true,settings:o.settings});
+  }
+ }
+ const status=base.reports.map(r=>({path:r.path,status:r.status,reasonCodes:r.reasonCodes??[],summary:r.flowSummary?{resolvedCalls:r.flowSummary.resolvedCalls,unresolvedCalls:r.flowSummary.unresolvedCalls,limitReached:r.flowSummary.limitReached}:null}));
  const family=c.family??c.framework;
  const frameworkCase=["django","flask","fastapi","express","next"].includes(family);
  const explicitProfile=c.requirements?.includes("explicit-synthetic-profile-selected");
  const configExpected=label.expectedFacts.filter(f=>f.evidence==="configured-policy");
  const needsSettings=c.language==="python"&&(frameworkCase||explicitProfile);
  const setting=needsSettings?settings(c):null;
+ const profile=explicitProfile?receipts[c.id]:null;
+ if(profile?.status==="selected"&&setting?.selection==="selected-synthetic-profile"){
+  setting.facts.push(...profile.facts);
+ }
  const known=actual.filter(f=>f.known),unknown=actual.filter(f=>!f.known);
  known.push(...(setting?.facts??[]));
  const parseError=status.some(x=>x.status==="parse-error");
  const unavailable=status.some(x=>x.status.includes("unavailable"))||base.status.includes("unavailable");
  const hardError=status.some(x=>x.status==="project-error")||base.status==="analysis-error"||setting?.status==="analysis-error";
- // A configured source profile must never be credited merely because a regex
- // found an algorithm word. Generic digest profiles are not part of the closed
- // Django/Flask settings consumer unless a new explicit contract exposes it.
- const profileMissing=explicitProfile&&(!setting||setting.status==="unavailable"||label.expectedDisposition!=="unsupported");
- const configUnavailable=configExpected.length&&(setting?.status==="unavailable"||!setting);
+ // Digest profile evidence requires both a selected profile and a bound AST call.
+ const profileMissing=explicitProfile&&(!profile||!setting||setting.status==="unavailable"||profile.status==="selected"&&setting.selection!=="selected-synthetic-profile");
+ const configUnavailable=configExpected.length&&needsSettings&&(!setting||setting.status==="unavailable");
  const unmeasured=configUnavailable?configExpected:[];
  const scopedExpected=label.expectedFacts.filter(f=>!unmeasured.includes(f));
  const semantic=compare(scopedExpected,known);
@@ -171,33 +248,43 @@ async function analyze(c,label){
   state=actualUnsupported?"pass":"fail";classification=actualUnsupported?"unsupported-control":"missing-explicit-unsupported";semanticState=classification;
  }
  else if(semantic.missing.length){state="fail";classification="missing-expected-operation";semanticState="fail";}
- else if(label.expectedDisposition==="unknown"){state="disputed";classification="abstention";semanticState="abstention";}
+ else if(label.expectedDisposition==="unknown"){
+  // A safety control only. Unknown has no positive or negative truth credit.
+  const measured=status.length===c.files.filter(f=>/\.(?:java|go|py|[cm]?[jt]sx?)$/i.test(f.path)).length&&status.length>0&&status.every(x=>["parsed","partial"].includes(x.status));
+  state=measured&&!known.length&&!label.expectedFacts.length&&!parseError?"pass":"fail";
+  classification="abstention";semanticState="abstention";
+ }
  else if(parseError){state="fail";classification="unexpected-parse-error";semanticState="fail";}
  else {state="pass";classification=label.expectedFacts.length?"tp":"tn";semanticState="pass";}
- // Context is an independent endpoint: only explicit declared-body evidence is
- // recognized; no route/test/framework activation inference from fixture names.
+ for(const f of known)f.context=lexicalContext(c,f)??f.context??"unknown";
  const needContext=label.expectedFacts.filter(f=>f.context!=="unknown");
- const contextMatches=needContext.filter(e=>known.some(a=>key(a)===key(e)&&a.context===e.context)).length;
+ const remaining=[...known];
+ let contextMatches=0;
+ for(const e of needContext){
+  const i=remaining.findIndex(a=>key(a)===key(e)&&a.context===e.context);
+  if(i!==-1){contextMatches++;remaining.splice(i,1);}
+ }
  const contextState=needContext.length?(contextMatches===needContext.length?"pass":"unmeasured-or-missing"):"not-scored";
+ if(contextState==="unmeasured-or-missing"&&state==="pass"){state="fail";classification="missing-context";}
  const displayAnchors=known.filter(f=>f.evidence==="bound-static").map(f=>({path:f.path,line:f.line,column:f.column,displayLine:f.displayLine,displayColumn:f.displayColumn,
    equal:f.line===f.displayLine&&f.column===f.displayColumn}));
- return {id:c.id,state,classification,fidelity:state==="skip"?"unavailable":c.language==="python"?"native-python":"native-node-parser",expected:label.expectedFacts,expectedCardinality:label.expectedCardinality,expectedDisposition:label.expectedDisposition,
+ return {id:c.id,state,classification,fidelity:state==="skip"?"unavailable":compiled?"native-"+c.language:c.language==="python"?"native-python":"native-node-parser",expected:label.expectedFacts,expectedCardinality:label.expectedCardinality,expectedDisposition:label.expectedDisposition,
   actual:{facts:known,unknown,statuses:status,projectIssues:base.projectIssues??[],settings:setting,explicitIncomplete,reason:state==="skip"?classification:null},
   semantic:{state:semanticState,...semantic,unmeasured},context:{state:contextState,expected:needContext.length,matched:contextMatches},display:{observedAnchors:displayAnchors.length,equalAnchors:displayAnchors.filter(a=>a.equal).length,anchors:displayAnchors},
   elapsedMs:performance.now()-started};
 }
 const rows=[],frameworkRows=[];
-for(const c of plan.cases){try{rows.push(await analyze(c,oracle.get(c.id)));}catch(e){rows.push({...skipped(c,oracle.get(c.id),"controlled-analyzer-or-harness-error"),state:"fail",classification:"analysis-error",fidelity:c.language==="python"?"native-python":"native-node-parser",actual:{reason:"controlled-analyzer-or-harness-error",type:e?.name??"Error"}});}}
+for(const c of plan.cases){try{rows.push(await analyze(c,oracle.get(c.id)));}catch(e){rows.push({...skipped(c,oracle.get(c.id),"controlled-analyzer-or-harness-error"),state:"fail",classification:"analysis-error",fidelity:["python","java","go"].includes(c.language)?"native-"+c.language:"native-node-parser",actual:{reason:"controlled-analyzer-or-harness-error",type:e?.name??"Error"}});}}
 for(const f of frameworks.fixtures){
  const c={...f,language:["django","flask","fastapi"].includes(f.framework)?"python":f.framework==="next"?"typescript":"javascript"};
  const l={expectedFacts:f.expected,expectedCardinality:f.expected.length,expectedDisposition:f.variant==="positive"?"eligible":f.variant==="negative"?"negative":"unknown"};
- try{frameworkRows.push(await analyze(c,l));}catch(e){frameworkRows.push({...skipped(c,l,"controlled-analyzer-or-harness-error"),state:"fail",classification:"analysis-error",fidelity:c.language==="python"?"native-python":"native-node-parser"});}
+ try{frameworkRows.push(await analyze(c,l));}catch(e){frameworkRows.push({...skipped(c,l,"controlled-analyzer-or-harness-error"),state:"fail",classification:"analysis-error",fidelity:["python","java","go"].includes(c.language)?"native-"+c.language:"native-node-parser"});}
 }
 const byLanguage={};
 for(const lang of Object.keys(plan.counts)){
  const r=rows.filter(x=>plan.cases.find(c=>c.id===x.id).language===lang);
  byLanguage[lang]={total:r.length,states:counts(r.map(x=>x.state)),classifications:counts(r.map(x=>x.classification)),semantic:counts(r.map(x=>x.semantic.state)),contexts:counts(r.map(x=>x.context.state))};
 }
-console.log(JSON.stringify({version:1,planSha256:PH,labelsSha256:LH,frameworkPlanSha256:FH,parserAvailability:{python:"explicit-native-worker",node:nodeState,settings:settingsAvailable},results:rows,counts:counts(rows.map(r=>r.state)),byLanguage,frameworkResults:frameworkRows,frameworkCounts:counts(frameworkRows.map(r=>r.state)),contextCounts:counts(rows.map(r=>r.context.state)),invocations,
- fidelityNotes:"Source-only scanner, no fixture execution; Go/Java supplemental planning skipped, JS/TS requires installed parser. Semantic call line/provider/family/role/evidence separate from display anchors and framework context. Unknown/disputed never TN. Settings explicitly selected only on synthetic settings cases. Framework triples excluded from distinct behavior counts."}));
+console.log(JSON.stringify({version:1,planSha256:PH,labelsSha256:LH,frameworkPlanSha256:FH,parserAvailability:{python:"explicit-native-worker",node:nodeState,settings:settingsAvailable},results:rows,counts:counts(rows.map(r=>r.state)),classifications:counts(rows.map(r=>r.classification)),byLanguage,frameworkResults:frameworkRows,frameworkCounts:counts(frameworkRows.map(r=>r.state)),contextCounts:counts(rows.map(r=>r.context.state)),invocations,
+ fidelityNotes:"Source-only scanner, no fixture execution; Go/Java native source-only adapters. Context is lexical only, JS/TS requires installed parser. Semantic call line/provider/family/role/evidence separate from display anchors and framework context. Unknown safety controls require successful analysis without definite facts and never count as TN. Settings explicitly selected only on synthetic settings cases. Framework triples excluded from distinct behavior counts."}));
 process.exitCode=[...rows,...frameworkRows].some(r=>r.state==="fail")?1:[...rows,...frameworkRows].some(r=>r.state==="skip"||r.state==="disputed")?2:0;
