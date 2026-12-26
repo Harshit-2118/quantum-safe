@@ -49,6 +49,13 @@ entries("hashlib", "new file_digest", "unknown", "digest", "digest-configuration
 entries("cryptography.x509", "load_pem_x509_certificate load_pem_x509_certificates load_der_x509_certificate", "X.509", "certificate", "certificate-loading")
 entries("cryptography.x509", "DNSName IPAddress", "X.509", "configuration", "configuration")
 entries("mitmproxy.net.tls", "get_curve is_supported_version", "TLS", "tls-policy", "configuration")
+entries("bcrypt", "gensalt", "bcrypt", "randomness", "generation")
+entries("bcrypt", "hashpw", "bcrypt", "kdf", "derivation")
+entries("bcrypt", "checkpw", "bcrypt", "password-verification", "verification")
+for name in ("hash_secret","hash_secret_raw"):
+    CALLS["argon2.low_level."+name]=("argon2","Argon2","kdf","derivation")
+entries("argon2", "PasswordHasher", "Argon2", "configuration", "creation")
+entries("argon2", "Parameters", "Argon2", "configuration", "configuration")
 for name, family in {
     "md5": "MD5", "sha1": "SHA-1", "sha224": "SHA-224",
     "sha256": "SHA-256", "sha384": "SHA-384", "sha512": "SHA-512",
@@ -65,6 +72,7 @@ CONSTRUCTORS = {
     "urllib3.PoolManager": "urllib3.PoolManager", "urllib3.poolmanager.PoolManager": "urllib3.PoolManager",
     "urllib3.ProxyManager": "urllib3.PoolManager", "urllib3.poolmanager.ProxyManager": "urllib3.PoolManager",
     "mitmproxy.proxy.layers.quic.QuicTlsSettings": "mitmproxy.proxy.layers.quic.QuicTlsSettings",
+    "argon2.PasswordHasher": "argon2.PasswordHasher",
 }
 entries("mitmproxy.proxy.layers.quic", "QuicTlsSettings", "TLS/QUIC", "tls-policy", "context-construction")
 
@@ -211,7 +219,20 @@ class Recovery:
         values=([node.args[index]] if len(node.args)>index else [])+[k.value for k in node.keywords if k.arg==key]
         return values[0] if len(values)==1 else None
 
+    @staticmethod
+    def complete_argon_params(node):
+        # Only a complete explicit constructor can support a returned-object
+        # selector. A syntactically recognized partial call remains inventory,
+        # but its successful return is not assumed.
+        keys=[kw.arg for kw in node.keywords]
+        return not node.args and len(keys)==7 and set(keys)=={"type","version","salt_len","hash_len","time_cost","memory_cost","parallelism"}
+
     def digest_family(self, api, node, env):
+        if api in {"argon2.low_level.hash_secret","argon2.low_level.hash_secret_raw","argon2.Parameters"}:
+            arg=self.unique_argument(node,0 if api=="argon2.Parameters" else 6,"type")
+            typ=self.symbol(arg,env)
+            if typ and (typ[0]=="api" and typ[1]=="argon2.low_level.Type.ID" or typ[0]=="argon-type" and typ[1]=="Argon2id"):
+                return "Argon2id"
         if api in {"hashlib.new","hashlib.file_digest"}:
             arg=self.unique_argument(node,0 if api=="hashlib.new" else 1,"name" if api=="hashlib.new" else "digest")
             return self.known_hash(arg,env)
@@ -228,16 +249,24 @@ class Recovery:
         if isinstance(node, ast.Attribute):
             owner = self.symbol(node.value, env)
             if owner and owner[0] == "api":
-                return ("api", owner[1] + "." + node.attr, 0)
+                return ("api", owner[1] + "." + node.attr, owner[2])
             if owner and owner[0] == "carrier":
                 return env.get(("field",owner[2],node.attr))
+            if owner and owner[0]=="class-receiver":
+                route=self.class_receivers.get(owner[2],{}).get(node.attr)
+                if route:return (route[0],route[1],owner[2])
+                d=self.class_receiver_digests.get(owner[2],{}).get(node.attr)
+                if d and (not d[1] or self.nonnull_class_guard(node)):
+                    return ("api",d[0],0)
+            if owner and owner[0]=="argon-params" and node.attr=="type":
+                return ("argon-type",owner[1],owner[2])
             if owner and owner[0] == "object":
                 return ("method", owner[1] + "." + node.attr, owner[2])
             if owner and owner[0]=="hash-object":
                 return ("hash-method",owner[1]+"."+node.attr,owner[2])
         if isinstance(node, ast.Call):
             owner = self.symbol(node.func, env)
-            if owner and owner[0] == "api" and owner[1] in CONSTRUCTORS:
+            if owner and owner[0] == "api" and owner[1] in CONSTRUCTORS and owner[1].split(".")[0] not in getattr(self,"blocked_dynamic_providers",set()):
                 return ("object", CONSTRUCTORS[owner[1]], id(node))
             if owner and owner[0] == "factory":
                 return ("object", owner[1], id(node))
@@ -245,6 +274,12 @@ class Recovery:
                 return ("api",owner[1],0)
             if owner and owner[0]=="identity-factory" and len(node.args)==1 and not node.keywords:
                 return self.identity_argument(node.args[0],env)
+            if owner and owner[0]=="module-loader" and not node.args and not node.keywords:
+                return ("api",owner[1],id(node))
+            if owner and owner[0]=="params-loader" and not node.args and not node.keywords:
+                return ("argon-params",owner[1],id(node))
+            if owner and owner[0]=="api" and owner[1]=="argon2.Parameters" and "argon2" not in self.blocked_dynamic_providers and self.complete_argon_params(node):
+                return ("argon-params",self.digest_family(owner[1],node,env) or "Argon2",id(node))
             if owner and owner[0]=="api":
                 spec=CALLS.get(owner[1])
                 if spec and (owner[1]=="hmac.new" or owner[1].startswith("hashlib.") and spec[2]=="digest" and owner[1]!="hashlib.file_digest"):
@@ -253,6 +288,31 @@ class Recovery:
 
         return None
 
+    def nonnull_class_guard(self,node):
+        if not isinstance(node,ast.Attribute) or not isinstance(node.value,ast.Name):return False
+        name,attr=node.value.id,node.attr
+        cur=node
+        while cur in self.parents:
+            up=self.parents[cur]
+            if isinstance(up,(ast.FunctionDef,ast.AsyncFunctionDef,ast.Lambda)):return False
+            if isinstance(up,ast.If) and cur in up.body:
+                t=up.test
+                if isinstance(t,ast.Compare) and len(t.ops)==len(t.comparators)==1 and isinstance(t.ops[0],ast.IsNot) and isinstance(t.comparators[0],ast.Constant) and t.comparators[0].value is None and isinstance(t.left,ast.Attribute) and t.left.attr==attr and isinstance(t.left.value,ast.Name) and t.left.value.id==name:return True
+            cur=up
+        return False
+
+    def emit_class_option(self,value,env,provider,family):
+        if not isinstance(value,ast.Attribute) or not isinstance(value.value,ast.Name):return
+        owner=self.symbol(value.value,env)
+        if not owner or owner[0]!="class-receiver":return
+        decl=self.class_receiver_options.get(owner[2],{}).get(value.attr)
+        if decl is None:return
+        stmt,target=decl
+        key=(id(stmt),provider,family)
+        if key in self.class_config_emitted:return
+        self.class_config_emitted.add(key)
+        self.emit(stmt,target,provider,family,"configuration","configuration","configuration","effective-setting-unresolved")
+
     def forget(self, env, name):
         old=env.pop(name,None)
         if old and old[0]=="carrier":
@@ -260,13 +320,18 @@ class Recovery:
             for v in fields:self.invalidate(env,v)
     def invalidate(self, env, symbol):
         if symbol:
+            if symbol[0] in {"class-receiver","module-loader","params-loader"}:
+                for k,v in list(env.items()):
+                    if v[0] in {"class-receiver","module-loader","params-loader"} and v[2]==symbol[2]:
+                        self.forget(env,k)
+                return
             if symbol[0]=="method":
                 # A bound method from the newly tracked carrier can escape
                 # its receiver even if the function object is aliased.
                 if any(isinstance(k,tuple) and k[0]=="field" and v[2]==symbol[2] for k,v in env.items()):
                     symbol=("object",symbol[1].rsplit(".",1)[0],symbol[2])
             for k,v in list(env.items()):
-                if v == symbol or (symbol[0] in {"object","hash-object"} and v[2] == symbol[2]):
+                if v == symbol or (symbol[0] in {"object","hash-object","argon-params"} and v[2] == symbol[2]):
                     self.forget(env,k)
                 elif symbol[0] == "api" and v[0] in {"api","callable-factory"} and (v[1]==symbol[1] or v[1].startswith(symbol[1]+".") or symbol[1].startswith(v[1]+".")):
                     env.pop(k,None)
@@ -283,6 +348,17 @@ class Recovery:
                 if sym and sym[0] in {"object","method"} and sym[2] in tracked:
                     self.invalidate(env,sym)
 
+    @staticmethod
+    def is_new_retained(v):
+        return v and (v[0] in {"argon-params","module-loader","params-loader","class-receiver"} or v[0]=="api" and v[2]!=0)
+
+    def invalidate_new_refs(self,node,env):
+        if node is None or not any(self.is_new_retained(v) for v in env.values()):return
+        for part in ast.walk(node):
+            if isinstance(part,(ast.Name,ast.Attribute)):
+                v=self.symbol(part,env)
+                if self.is_new_retained(v):self.invalidate(env,v)
+
     def expr(self,node,env):
         if node is None: return
         self.node_steps += 1
@@ -291,6 +367,12 @@ class Recovery:
             return
         if isinstance(node,ast.Attribute):
             owner=self.symbol(node.value,env)
+            if owner and owner[0]=="api" and owner[2]!=0 and node.attr.startswith("__"):
+                self.invalidate(env,owner)
+            if owner and owner[0]=="argon-params" and node.attr not in {"type","version","salt_len","hash_len","time_cost","memory_cost","parallelism"}:
+                self.invalidate(env,owner)
+            if owner and owner[0]=="class-receiver" and node.attr not in self.class_receiver_data.get(owner[2],set()) and node.attr not in self.class_receivers.get(owner[2],{}):
+                self.invalidate(env,owner)
             if owner and owner[0]=="carrier" and node.attr not in FIELD_CARRIERS[owner[1]] and node.attr not in CARRIER_SIBLINGS[owner[1]]:
                 # Unknown carrier attributes can expose reflective namespaces
                 # and bound method aliases. Withdraw all receiver authority,
@@ -299,6 +381,7 @@ class Recovery:
         if isinstance(node, ast.Lambda):
             self.reasons.add("deferred-lambda")
             self.invalidate_field_references(node,env)
+            self.invalidate_new_refs(node,env)
             return
         if isinstance(node,(ast.GeneratorExp,ast.ListComp,ast.SetComp,ast.DictComp)):
             local=env.copy()
@@ -318,6 +401,8 @@ class Recovery:
                 if isinstance(k,tuple) and k[0]=="field" and local.get(k)!=v:
                     root=next((a for a,b in env.items() if b[0]=="carrier" and b[2]==k[1]),None)
                     if root not in shadow:self.invalidate(env,v)
+                elif self.is_new_retained(v) and k not in shadow and local.get(k)!=v:
+                    self.invalidate(env,v)
             return
         if isinstance(node,ast.NamedExpr):
             self.expr(node.value,env);self.bind(node.target,None,env);return
@@ -330,10 +415,15 @@ class Recovery:
             resolved=self.symbol(node.func,env)
             api=resolved[1] if resolved else ""
             known=False
-            if resolved and resolved[0]=="api" and api in CALLS:
+            if resolved and resolved[0]=="api" and api in CALLS and CALLS[api][0] not in self.blocked_dynamic_providers:
                 provider,family,op,role=CALLS[api]
                 family=self.digest_family(api,node,env) or family
                 self.emit(node,node.func,provider,family,op,role,"call","runtime-unverified" if family!="unknown" else "algorithm-unresolved")
+                if api=="argon2.Parameters" and self.complete_argon_params(node):
+                    for kw in node.keywords:
+                        if kw.arg in {"time_cost","memory_cost","parallelism"}:self.emit_class_option(kw.value,env,"argon2","Argon2")
+                if api=="bcrypt.gensalt":
+                    self.emit_class_option(self.unique_argument(node,0,"rounds"),env,"bcrypt","bcrypt")
                 known=True
             if resolved and resolved[0]=="api" and api in {"os.environ.get","os.getenv"} and node.args:
                 key=node.args[0]
@@ -365,6 +455,12 @@ class Recovery:
                     provider=owner.rsplit(".",1)[0]
                     self.emit(node,node.func,provider,"TLS","tls-policy",METHODS[owner][method],"configuration","effective-setting-unresolved")
                     known=True
+                elif owner=="argon2.PasswordHasher" and method in {"hash","verify"}:
+                    # Verification is not another key derivation; keep these
+                    # API operations distinct even if an evaluation taxonomy
+                    # groups them. Runtime algorithm selection is unestablished.
+                    self.emit(node,node.func,"argon2","Argon2","kdf" if method=="hash" else "password-verification","derivation" if method=="hash" else "verification","call","runtime-unverified")
+                    known=True
                 elif owner=="OpenSSL.SSL.Connection" and method=="use_certificate":
                     self.emit(node,node.func,"OpenSSL.SSL","X.509","certificate","certificate-loading","configuration","effective-setting-unresolved")
                     known=True
@@ -391,7 +487,7 @@ class Recovery:
                         # Keyword node covers spelling through value, not the surrounding call.
                         provider="requests" if options=={"verify","cert"} else "urllib3"
                         self.emit(kw,kw,provider,"TLS","tls-policy","verification" if kw.arg in {"verify","cert_reqs","assert_hostname"} else "configuration","configuration","effective-setting-unresolved")
-                if resolved[0]=="api" and api in CONSTRUCTORS or resolved[0]=="factory" or resolved[0]=="callable-factory" and not node.args and not node.keywords or resolved[0]=="identity-factory" and len(node.args)==1 and not node.keywords and self.identity_argument(node.args[0],env): known=True
+                if resolved[0]=="api" and api in CONSTRUCTORS or resolved[0]=="factory" or resolved[0]=="callable-factory" and not node.args and not node.keywords or resolved[0]=="identity-factory" and len(node.args)==1 and not node.keywords and self.identity_argument(node.args[0],env) or resolved[0] in {"module-loader","params-loader"} and not node.args and not node.keywords: known=True
             # Passing a receiver/provider reference to an opaque function loses authority.
             if not known:
                 for arg in [*node.args,*(kw.value for kw in node.keywords)]:
@@ -413,12 +509,14 @@ class Recovery:
                 # An unknown method can replace/mutate its receiver.
                 if isinstance(node.func,ast.Attribute):
                     owner=self.symbol(node.func.value,env)
-                    if owner and owner[0] in {"object","hash-object","carrier"}:self.invalidate(env,owner)
+                    if owner and (owner[0] in {"object","hash-object","carrier","class-receiver","argon-params"} or owner[0]=="api" and owner[2]!=0):self.invalidate(env,owner)
             return
         for child in ast.iter_child_nodes(node):
             if isinstance(child,ast.expr):self.expr(child,env)
 
     def bind(self,node,symbol,env,statement=None):
+        if self.is_new_retained(symbol) and not isinstance(node,ast.Name):
+            self.invalidate(env,symbol)
         if symbol and symbol[0] in {"object","method"} and not isinstance(node,ast.Name) and any(isinstance(k,tuple) and k[0]=="field" and v[2]==symbol[2] for k,v in env.items()):
             # Object stored outside its tracked local binding / carrier field.
             self.invalidate(env,symbol)
@@ -645,6 +743,7 @@ class Recovery:
                     env[name]=("api",path,0)
             elif isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)):
                 self.invalidate_field_references(n,env)
+                self.invalidate_new_refs(n,env)
                 self.forget(env,n.name)
                 for expr in [*n.decorator_list,*n.args.defaults,*n.args.kw_defaults]:
                     self.expr(expr,env)
@@ -656,6 +755,8 @@ class Recovery:
                 if n.args.kwarg:local.add(n.args.kwarg.arg)
                 for k in local:child.pop(k,None)
                 nested_stable=child.copy()
+                if id(n) in self.class_receivers and n.args.args and n.args.args[0].arg not in self.lexical_names(n.body):
+                    child[n.args.args[0].arg]=("class-receiver","declared-class",id(n))
                 for arg in [*n.args.posonlyargs,*n.args.args,*n.args.kwonlyargs]:
                     ann=self.symbol(arg.annotation,env)
                     if self.dynamic_namespace or not ann or ann[0]!="api" or ann[1] not in FIELD_CARRIERS or self.symbol(arg.annotation,stable)!=ann:
@@ -734,6 +835,7 @@ class Recovery:
                 symbol=self.symbol(value,env)
                 if isinstance(value,(ast.List,ast.Tuple,ast.Set,ast.Dict,ast.GeneratorExp,ast.ListComp,ast.SetComp,ast.DictComp)):
                     self.invalidate_field_references(value,env)
+                    self.invalidate_new_refs(value,env)
                 # Exact imported digest constructor selected as a fallback
                 # for a formal parameter. A plain alias, string, arbitrary
                 # assignment or default expression does not express this
@@ -803,6 +905,408 @@ class Recovery:
             else:
                 for child in ast.iter_child_nodes(n):
                     if isinstance(child,ast.expr):self.expr(child,env)
+
+    # Known public source-level member reads/calls for the new literal-loader
+    # routes. An opaque method/property can change a cached import object;
+    # repeated import_module is not a fresh namespace authority.
+    MODULE_READS={"argon2.low_level.Type.ID","argon2.low_level.Type.I","argon2.low_level.Type.D",
+                  "argon2.low_level.ARGON2_VERSION","argon2.DEFAULT_RANDOM_SALT_LENGTH","argon2.DEFAULT_HASH_LENGTH",
+                  "argon2.exceptions.VerificationError"}
+    MODULE_NONCRYPTO_CALLS={"argon2.extract_parameters"}
+
+    def module_use_safe(self,node,module,scope):
+        parent=self.parents.get(node)
+        refs=[node]
+        if isinstance(parent,ast.Assign) and parent.value is node and len(parent.targets)==1 and isinstance(parent.targets[0],ast.Name):
+            target=parent.targets[0]
+            refs=[r for r in ast.walk(scope) if isinstance(r,ast.Name) and r.id==target.id and r is not target]
+        elif isinstance(parent,ast.AnnAssign) and parent.value is node and isinstance(parent.target,ast.Name):
+            target=parent.target
+            refs=[r for r in ast.walk(scope) if isinstance(r,ast.Name) and r.id==target.id and r is not target]
+        if len(refs)>256:return False
+        for r in refs:
+            if isinstance(r,ast.Name) and not isinstance(r.ctx,ast.Load):return False
+            cur=r;path=module
+            while isinstance(self.parents.get(cur),ast.Attribute) and self.parents[cur].value is cur and isinstance(self.parents[cur].ctx,ast.Load):
+                cur=self.parents[cur]
+                if cur.attr.startswith("__"):return False
+                path+="."+cur.attr
+            use=self.parents.get(cur)
+            if isinstance(use,ast.Call) and use.func is cur and path in CALLS.keys()|self.MODULE_NONCRYPTO_CALLS:continue
+            if path in self.MODULE_READS and not (isinstance(use,ast.Attribute) and use.value is cur):continue
+            # No guessed provider/member return, alias/container retention,
+            # opaque argument/callback or receiver/property mutation.
+            return False
+        return True
+
+    def index_dynamic_provider_invalidations(self,tree):
+        modules={"argon2","bcrypt"}
+        imports={}
+        for n in ast.walk(tree):
+            if not isinstance(n,(ast.Import,ast.ImportFrom)) or isinstance(n,ast.ImportFrom) and (n.level or not n.module):continue
+            for a in n.names:
+                path=(n.module+"."+a.name) if isinstance(n,ast.ImportFrom) else (a.name if a.asname else a.name.split(".")[0])
+                if path in {"importlib","importlib.import_module","sys","sys.modules","sys.path","sys.meta_path","sys.path_hooks"}:
+                    imports.setdefault(a.asname or a.name.split(".")[0],set()).add(path)
+        def paths(q):
+            suffix=[]
+            while isinstance(q,ast.Attribute):suffix.append(q.attr);q=q.value
+            if not isinstance(q,ast.Name):return set()
+            return {".".join([p,*reversed(suffix)]) for p in imports.get(q.id,())}
+        def scope(q):
+            q=self.parents.get(q)
+            while q is not None and not isinstance(q,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef,ast.Module)):
+                q=self.parents.get(q)
+            return q if q is not None else tree
+        blocked=set()
+        for n in ast.walk(tree):
+            if isinstance(n,ast.Call) and "importlib.import_module" in paths(n.func):
+                arg=self.unique_argument(n,0,"name")
+                if isinstance(arg,ast.Constant) and isinstance(arg.value,str) and arg.value in modules:
+                    p=self.parents.get(n)
+                    owner=self.parents.get(p)
+                    if isinstance(p,ast.Return) and p.value is n and isinstance(owner,ast.FunctionDef) and isinstance(self.parents.get(owner),ast.ClassDef) and self.pure_helper_body(owner,1) is p:
+                        continue  # a pure class return is checked again at its actual usages
+                    if not self.module_use_safe(n,arg.value,scope(n)):blocked.add(arg.value)
+            if isinstance(n,(ast.Name,ast.Attribute)):
+                selected=paths(n)&{"sys.modules","sys.path","sys.meta_path","sys.path_hooks"}
+                if not selected:continue
+                use=self.parents.get(n)
+                if "sys.modules" in selected and isinstance(use,ast.Subscript) and use.value is n:
+                    k=use.slice
+                    if isinstance(k,ast.Constant) and isinstance(k.value,str):
+                        if k.value in modules:
+                            # A registry read can expose/mutate the object too.
+                            # Conservative withdrawal is local to the exact key.
+                            blocked.add(k.value)
+                    else:blocked.update(modules)
+                else:
+                    # Registry method calls, writes, unknown aliases, path
+                    # hooks and opaque registry exposure have unbounded keys.
+                    blocked.update(modules)
+        return blocked
+
+    def literal_loaders(self,tree,stable,names):
+        """Bounded source summary of literal module selections in simple classes.
+
+        This is possible dispatch in the declared class, not proof of an
+        instantiated receiver or of the loaded module. Only normal successful
+        paths through a tiny expression/statement grammar are inspected.
+        """
+        missing=object()
+        classes={}
+        self.class_receiver_data={}
+        self.class_receiver_options={}
+        self.class_receiver_digests={}
+        self.class_config_emitted=set()
+        option_nodes={}
+        digest_attrs={}
+        global_attributes=set()
+        dynamic_write=False
+        if self.dynamic_namespace:return {}
+        for q in ast.walk(tree):
+            if isinstance(q,ast.Attribute):
+                if q.attr=="__dict__" or q.attr.startswith("__") and isinstance(q.ctx,(ast.Store,ast.Del)):dynamic_write=True
+                if isinstance(q.ctx,(ast.Store,ast.Del)):global_attributes.add(q.attr)
+            if isinstance(q,ast.Call) and isinstance(q.func,ast.Attribute) and q.func.attr in {"__setattr__","__delattr__","__getattribute__","__getattr__"}:
+                dynamic_write=True
+            if isinstance(q,ast.Call) and (isinstance(q.func,ast.Name) and q.func.id in {"setattr","delattr"} or isinstance(q.func,ast.Attribute) and q.func.attr in {"setattr","delattr"} or self.symbol(q.func,stable) in {("api","builtins.setattr",0),("api","builtins.delattr",0)}):
+                a=q.args[1] if len(q.args)>1 else None
+                if not isinstance(a,ast.Constant) or not isinstance(a.value,str):dynamic_write=True
+                else:global_attributes.add(a.value)
+        if dynamic_write:return {}
+        # Reject unsupported inheritance/constructors/reflective class use
+        # rather than interpreting dynamic method dispatch.
+        allclasses=[n for n in tree.body if isinstance(n,ast.ClassDef)]
+        if len(allclasses)>64:return {}
+        unsafe_classes=set()
+        for n in allclasses:
+            for ref in self.references.get(n.name,[]):
+                p=self.parents.get(ref)
+                if not (isinstance(ref.ctx,ast.Load) and p in allclasses and ref in p.bases):
+                    unsafe_classes.add(n.name);break
+        for n in allclasses:
+            for m in n.body:
+                if not isinstance(m,(ast.FunctionDef,ast.AsyncFunctionDef)) or not m.args.args:continue
+                arg=m.args.args[0].arg
+                for q in ast.walk(m):
+                    if isinstance(q,(ast.Global,ast.Nonlocal)) and arg in q.names:unsafe_classes.add(n.name);break
+                    if isinstance(q,ast.Name) and q.id==arg:
+                        parent=self.parents.get(q)
+                        if not isinstance(q.ctx,ast.Load) or not isinstance(parent,ast.Attribute) or parent.value is not q:
+                            unsafe_classes.add(n.name);break
+                        if parent.attr=="__class__":
+                            grand=self.parents.get(parent)
+                            if not isinstance(grand,ast.Attribute) or grand.value is not parent or grand.attr!="__name__" or not isinstance(grand.ctx,ast.Load):
+                                unsafe_classes.add(n.name);break
+        # Imported hashlib callables assigned as class literal configuration
+        # remain lexical only. Scope-insensitive other uses may withdraw the
+        # proof; do not grant through any non-call alias besides an exact
+        # class-scope assignment from the imported callable.
+        importpaths={}
+        for q in ast.walk(tree):
+            if isinstance(q,(ast.Import,ast.ImportFrom)) and not (isinstance(q,ast.ImportFrom) and (q.level or not q.module)):
+                for a in q.names:
+                    if a.name=="*":continue
+                    k=a.asname or a.name.split(".")[0]
+                    path=(q.module+"."+a.name) if isinstance(q,ast.ImportFrom) else (a.name if a.asname else k)
+                    if path=="hashlib" or path.startswith("hashlib."):importpaths.setdefault(k,set()).add(path)
+        hash_unsafe=set()
+        for k,paths in importpaths.items():
+            for ref in self.references.get(k,[]):
+                if not isinstance(ref.ctx,ast.Load):hash_unsafe.update(paths);break
+                cur=ref
+                bad=False
+                while isinstance(self.parents.get(cur),ast.Attribute) and self.parents[cur].value is cur and isinstance(self.parents[cur].ctx,ast.Load):
+                    cur=self.parents[cur]
+                    if cur.attr.startswith("__"):bad=True;break
+                parent=self.parents.get(cur)
+                if not bad and isinstance(parent,ast.Call) and parent.func is cur:continue
+                owner=self.parents.get(parent)
+                sym=self.symbol(cur,stable)
+                if not bad and isinstance(parent,ast.Assign) and parent.value is cur and len(parent.targets)==1 and isinstance(parent.targets[0],ast.Name) and owner in allclasses and owner.name not in unsafe_classes and not owner.decorator_list and not owner.keywords and sym and sym[0]=="api" and sym[1].startswith("hashlib.") and sym[1].removeprefix("hashlib.") in HASH_NAMES:continue
+                hash_unsafe.update(paths);break
+        # Class attributes are evaluated at their declaration, not using a
+        # later module import. Intersect the stable prefix with each class.
+        imported_prefix=set()
+        class_prefix={}
+        for q in tree.body:
+            if isinstance(q,(ast.Import,ast.ImportFrom)) and not (isinstance(q,ast.ImportFrom) and q.level):
+                imported_prefix.update(a.asname or a.name.split(".")[0] for a in q.names if a.name!="*")
+            elif isinstance(q,ast.ClassDef):class_prefix[q]=set(imported_prefix)
+        for n in allclasses:
+            if n.decorator_list or n.keywords or names.get(n.name)!=1 or n.name in unsafe_classes:
+                continue
+            if len(n.bases)>1 or n.bases and (not isinstance(n.bases[0],ast.Name) or n.bases[0].id not in classes):
+                continue
+            base=n.bases[0].id if n.bases else None
+            attrs,methods=(dict(classes[base][0]),dict(classes[base][1])) if base else ({},{})
+            options=dict(option_nodes[base]) if base else {}
+            digests=dict(digest_attrs[base]) if base else {}
+            local_counts={}
+            for z in n.body:
+                for k in self.lexical_names([z]):local_counts[k]=local_counts.get(k,0)+1
+            for k in local_counts:
+                attrs.pop(k,None);methods.pop(k,None);options.pop(k,None);digests.pop(k,None)
+            if any(x in local_counts for x in {"__getattr__","__getattribute__","__setattr__","__delattr__","__new__","__init__","__init_subclass__"}):
+                continue
+            for item in n.body:
+                if isinstance(item,(ast.Assign,ast.AnnAssign)):
+                    ts=item.targets if isinstance(item,ast.Assign) else [item.target]
+                    if len(ts)!=1 or not isinstance(ts[0],ast.Name) or local_counts.get(ts[0].id)!=1 or ts[0].id in global_attributes:continue
+                    root=item.value
+                    while isinstance(root,ast.Attribute) and isinstance(root.ctx,ast.Load):root=root.value
+                    if isinstance(root,ast.Name) and root.id in class_prefix[n] and root.id not in local_counts:
+                        sym=self.symbol(item.value,stable)
+                        if sym and sym[0]=="api" and sym[1].startswith("hashlib.") and sym[1].removeprefix("hashlib.") in HASH_NAMES and not any(sym[1]==x or sym[1].startswith(x+".") or x.startswith(sym[1]+".") for x in hash_unsafe):
+                            digests[ts[0].id]=sym[1]
+                            continue
+                    try:v=ast.literal_eval(item.value)
+                    except (ValueError,TypeError,SyntaxError,RecursionError,MemoryError):continue
+                    if v is None or isinstance(v,str) and len(v)<=100 or type(v) is int and abs(v)<=2**63 or type(v) is tuple and len(v)<=8 and all(isinstance(x,str) and len(x)<=100 for x in v):
+                        attrs[ts[0].id]=v
+                        if type(v) is int:options[ts[0].id]=(item,ts[0])
+                        if v is None:digests[ts[0].id]=None
+                elif isinstance(item,ast.FunctionDef) and local_counts.get(item.name)==1 and item.name not in global_attributes:
+                    methods[item.name]=item
+            classes[n.name]=(attrs,methods,n,base)
+            option_nodes[n.name]=options
+            digest_attrs[n.name]=digests
+        if sum(len(x[1]) for x in classes.values())>512 or sum(len(x[0]) for x in classes.values())>1024:
+            self.reasons.add("class-summary-budget");return {}
+        # A bound method exposes its receiver even without spelling a bare
+        # self alias. Escape of a class-held digest callable withholds that
+        # selector, without degrading unrelated immutable class options.
+        escaped_digest_keys={}
+        for name,(attrs,methods,n,base) in classes.items():
+            escaped=set(escaped_digest_keys.get(base,set()))
+            if base in unsafe_classes:unsafe_classes.add(name)
+            for m in n.body:
+                if not isinstance(m,(ast.FunctionDef,ast.AsyncFunctionDef)) or not m.args.args:continue
+                arg=m.args.args[0].arg
+                for q in ast.walk(m):
+                    if not isinstance(q,ast.Attribute) or not isinstance(q.value,ast.Name) or q.value.id!=arg:continue
+                    parent=self.parents.get(q)
+                    if isinstance(parent,ast.Call) and parent.func is q:continue
+                    if q.attr in methods:
+                        unsafe_classes.add(name)
+                    if q.attr in digest_attrs[name] and digest_attrs[name][q.attr] is not None:
+                        if isinstance(parent,ast.Compare) and parent.left is q and len(parent.ops)==len(parent.comparators)==1 and isinstance(parent.ops[0],(ast.Is,ast.IsNot)) and isinstance(parent.comparators[0],ast.Constant) and parent.comparators[0].value is None:continue
+                        escaped.add(q.attr)
+            escaped_digest_keys[name]=escaped
+            for attr in escaped:digest_attrs[name].pop(attr,None)
+        # Any actually declared unsupported subclass can alter inherited
+        # dispatch; withdraw its recognized ancestors and their descendants.
+        invalid=set()
+        for n in allclasses:
+            if n.name in classes:continue
+            for base_node in n.bases:
+                if isinstance(base_node,ast.Name) and base_node.id in classes:
+                    parent=base_node.id
+                    while parent and parent not in invalid:
+                        invalid.add(parent);parent=classes[parent][3]
+        for name in list(classes):
+            parent=name
+            while parent:
+                if parent in invalid:unsafe_classes.add(name);break
+                parent=classes[parent][3]
+
+        def summary(method,attrs):
+            a=method.args
+            if {"isinstance","tuple","list"}&global_attributes or not all(self.helper_provider_safe("builtins."+k) for k in ("isinstance","tuple","list")):return missing
+            if method.decorator_list or a.posonlyargs or len(a.args)!=1 or a.defaults or a.kwonlyargs or a.vararg or a.kwarg:return missing
+            if sum(1 for _ in ast.walk(method))>256:return missing
+            self_name=a.args[0].arg
+            local=self.lexical_names(method.body)|{self_name}
+            if self_name in self.lexical_names(method.body):return missing
+            ev={}
+            # Recognize only unshadowed builtins and literal importlib API.
+            def value(q):
+                if isinstance(q,ast.Constant) and (q.value is None or isinstance(q.value,str)):return q.value
+                if isinstance(q,ast.Name):
+                    if q.id in ev:return ev[q.id]
+                    if q.id not in local and names.get(q.id,0)==0 and q.id in {"tuple","list"}:return tuple if q.id=="tuple" else list
+                    return missing
+                if isinstance(q,ast.Attribute) and isinstance(q.value,ast.Name) and q.value.id==self_name:return attrs.get(q.attr,missing)
+                if isinstance(q,(ast.Tuple,ast.List)):
+                    vs=[value(x) for x in q.elts]
+                    if all(x is not missing for x in vs):return tuple(vs) if isinstance(q,ast.Tuple) else vs
+                if isinstance(q,ast.Compare) and len(q.ops)==len(q.comparators)==1 and isinstance(q.ops[0],(ast.Is,ast.IsNot)):
+                    v,w=value(q.left),value(q.comparators[0])
+                    if v is not missing and w is None:return (v is None)==isinstance(q.ops[0],ast.Is)
+                if isinstance(q,ast.Call) and not q.keywords:
+                    if isinstance(q.func,ast.Name) and q.func.id=="isinstance" and q.func.id not in local and names.get(q.func.id,0)==0 and len(q.args)==2:
+                        v,t=value(q.args[0]),value(q.args[1])
+                        if v is not missing and isinstance(t,tuple) and all(x in (tuple,list) for x in t):return type(v) in t
+                    if len(q.args)==1 and not isinstance(q.args[0],ast.Starred):
+                        api=self.symbol(q.func,{k:v for k,v in stable.items() if k not in local})
+                        mod=value(q.args[0])
+                        if api==("api","importlib.import_module",0) and mod in ("bcrypt","argon2") and mod not in self.blocked_dynamic_providers and self.helper_provider_safe(api[1]) and self.helper_provider_safe(mod):
+                            return ("module",mod)
+                return missing
+            steps=0
+            def execute(body):
+                nonlocal steps
+                for stmt in body:
+                    steps+=1
+                    if steps>64:return ("invalid",missing)
+                    if isinstance(stmt,ast.Return):return ("return",value(stmt.value))
+                    if isinstance(stmt,ast.Raise):return ("raises",missing)
+                    if isinstance(stmt,ast.Pass) or isinstance(stmt,ast.Expr) and isinstance(stmt.value,ast.Constant) and isinstance(stmt.value.value,str):continue
+                    if isinstance(stmt,ast.Assign) and len(stmt.targets)==1:
+                        t=stmt.targets[0];v=value(stmt.value)
+                        if v is missing:return ("invalid",missing)
+                        if isinstance(t,ast.Name):ev[t.id]=v;continue
+                        if isinstance(t,(ast.Tuple,ast.List)) and isinstance(v,(tuple,list)) and len(t.elts)==len(v) and all(isinstance(x,ast.Name) for x in t.elts):
+                            ev.update((k.id,w) for k,w in zip(t.elts,v));continue
+                    if isinstance(stmt,ast.If):
+                        v=value(stmt.test)
+                        if type(v) is not bool:return ("invalid",missing)
+                        out=execute(stmt.body if v else stmt.orelse)
+                        if out[0]!="continue":return out
+                        continue
+                    if isinstance(stmt,ast.Try) and not stmt.finalbody and all(len(h.body)==1 and isinstance(h.body[0],ast.Raise) for h in stmt.handlers):
+                        out=execute(stmt.body)
+                        if out[0]!="continue":return out
+                        out=execute(stmt.orelse)
+                        if out[0]!="continue":return out
+                        continue
+                    return ("invalid",missing)
+                return ("continue",missing)
+            state,v=execute(method.body)
+            return v[1] if state=="return" and isinstance(v,tuple) and len(v)==2 and v[0]=="module" else missing
+
+        computed={}
+        for name,(attrs,methods,n,base) in classes.items():
+            computed[name]={k:result for k,v in methods.items() if (result:=summary(v,attrs)) is not missing}
+        # A direct single-return constructor with one known module-loader
+        # assignment may retain a closed algorithm selector, not settings
+        # values. No arbitrary calls, argument propagation or runtime execution.
+        def params_summary(method,loaders,attrs):
+            if method.decorator_list or method.returns or method.args.posonlyargs or len(method.args.args)!=1 or method.args.defaults or method.args.kwonlyargs or method.args.vararg or method.args.kwarg:return None
+            if sum(1 for _ in ast.walk(method))>256:return None
+            self_name=method.args.args[0].arg
+            body=method.body
+            if body and isinstance(body[0],ast.Expr) and isinstance(body[0].value,ast.Constant) and isinstance(body[0].value.value,str):body=body[1:]
+            if len(body)!=2 or not isinstance(body[0],ast.Assign) or len(body[0].targets)!=1 or not isinstance(body[0].targets[0],ast.Name) or not isinstance(body[1],ast.Return):return None
+            imp=body[0].value;ret=body[1].value
+            if not isinstance(imp,ast.Call) or imp.args or imp.keywords or not isinstance(imp.func,ast.Attribute) or not isinstance(imp.func.value,ast.Name) or imp.func.value.id!=self_name or loaders.get(imp.func.attr)!="argon2":return None
+            alias=body[0].targets[0].id
+            if alias==self_name or not isinstance(ret,ast.Call) or not isinstance(ret.func,ast.Attribute) or ret.func.attr!="Parameters" or not isinstance(ret.func.value,ast.Name) or ret.func.value.id!=alias or not self.complete_argon_params(ret):return None
+            env={alias:("api","argon2",0)}
+            typ=self.unique_argument(ret,0,"type")
+            if self.symbol(typ,env)!=("api","argon2.low_level.Type.ID",0):return None
+            for kw in ret.keywords:
+                q=kw.value
+                if isinstance(q,ast.Constant):continue
+                if isinstance(q,ast.Attribute):
+                    root=q
+                    while isinstance(root,ast.Attribute):root=root.value
+                    if isinstance(root,ast.Name) and root.id==self_name and q.value is root and q.attr in attrs:continue
+                    if isinstance(root,ast.Name) and root.id==alias and self.symbol(q,env) in {("api","argon2.low_level.Type.ID",0),("api","argon2.low_level.ARGON2_VERSION",0),("api","argon2.DEFAULT_RANDOM_SALT_LENGTH",0),("api","argon2.DEFAULT_HASH_LENGTH",0)}:continue
+                return None
+            return "Argon2id"
+        routes={}
+        for name,(attrs,methods,n,base) in classes.items():
+            loaders=computed[name]
+            routes[name]={k:("module-loader",v) for k,v in loaders.items()}
+            routes[name].update({k:("params-loader",v) for k,m in methods.items() if (v:=params_summary(m,loaders,attrs)) is not None})
+        # If an admitted descendant overrides a selector or loader differently,
+        # the declared method body cannot be promoted even source-locally.
+        receivers={}
+        for name,(attrs,methods,n,base) in classes.items():
+            if name in unsafe_classes:continue
+            vals=dict(routes[name])
+            opts=dict(option_nodes[name])
+            # Exact declared hash attribute variants are allowed only when
+            # every admitted descendant agrees, or selects None and an
+            # explicit enclosing non-None guard narrows the local call.
+            digest_variants={k:{v} for k,v in digest_attrs[name].items()}
+            data=set(attrs)|set(digest_attrs[name])
+            for other,(_,_,_,parent) in classes.items():
+                while parent and parent!=name:parent=classes[parent][3]
+                if parent==name:
+                    vals={k:v for k,v in vals.items() if other not in unsafe_classes and routes[other].get(k)==v}
+                    opts={k:v for k,v in opts.items() if other not in unsafe_classes and option_nodes[other].get(k)==v}
+                    data&=set(classes[other][0])|set(digest_attrs[other])
+                    for k in list(digest_variants):
+                        if other in unsafe_classes or k not in digest_attrs[other]:digest_variants.pop(k)
+                        else:digest_variants[k].add(digest_attrs[other][k])
+            exact_digests={}
+            for k,variants in digest_variants.items():
+                known=variants-{None}
+                if len(known)==1:exact_digests[k]=(next(iter(known)),None in variants)
+            if not vals and not exact_digests:continue
+            for method in n.body:
+                if isinstance(method,ast.FunctionDef) and not method.decorator_list and method.args.args:
+                    # A direct top-level method body only; no dynamic self
+                    # binding, explicit globals/nonlocals, or self aliases.
+                    self_arg=method.args.args[0].arg
+                    if any(isinstance(q,(ast.Global,ast.Nonlocal)) and self_arg in q.names or isinstance(q,ast.Name) and q.id==self_arg and
+                           (not isinstance(q.ctx,ast.Load) or not isinstance(self.parents.get(q),ast.Attribute) or self.parents[q].value is not q)
+                           for q in ast.walk(method)):
+                        continue
+                    receivers[id(method)]=vals
+                    self.class_receiver_data[id(method)]=data
+                    self.class_receiver_options[id(method)]=opts
+                    self.class_receiver_digests[id(method)]=exact_digests
+        # Provider-wide guard across admitted method bodies. A mutated or
+        # escaped module object may be the same cached import on a later load;
+        # unknown call order cannot re-establish authority by reimport.
+        for _,(_,_,n,_) in classes.items():
+            for method in n.body:
+                if not isinstance(method,ast.FunctionDef) or not method.args.args:continue
+                vals=receivers.get(id(method),{})
+                if not vals:continue
+                self_name=method.args.args[0].arg
+                for call in ast.walk(method):
+                    if not (isinstance(call,ast.Call) and not call.args and not call.keywords and isinstance(call.func,ast.Attribute) and isinstance(call.func.value,ast.Name) and call.func.value.id==self_name):continue
+                    route=vals.get(call.func.attr)
+                    if route and route[0]=="module-loader" and not self.module_use_safe(call,route[1],method):
+                        self.blocked_dynamic_providers.add(route[1])
+        for key,vals in receivers.items():
+            receivers[key]={k:v for k,v in vals.items() if not (v[0]=="module-loader" and v[1] in self.blocked_dynamic_providers or v[0]=="params-loader" and "argon2" in self.blocked_dynamic_providers)}
+        return receivers
 
     def run(self,tree):
         # A module binding must be a single unconditional import to be
@@ -901,6 +1405,8 @@ class Recovery:
                 transfer=ref
             if valid and transfer is not None:self.identity_arg_proofs.add(transfer)
         self.index_helper_provider_escapes(tree)
+        self.blocked_dynamic_providers=self.index_dynamic_provider_invalidations(tree)
+        self.class_receivers=self.literal_loaders(tree,stable,names)
         self.body(tree.body,{},stable)
         self.facts.sort(key=lambda x:(x["start"],x["end"],x["provider"],x["role"]))
         return {"status":"partial" if self.reasons else "parsed","reasons":sorted(self.reasons),"facts":self.facts}

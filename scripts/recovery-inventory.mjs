@@ -30,15 +30,15 @@ function readBoundedRegular(path,limit,expected){
  }finally{closeSync(fd);}
 }
 export async function main(args=process.argv.slice(2)){
- const {values:v}=parseArgs({args,options:{root:{type:'string'},file:{type:'string',multiple:true},python:{type:'string'},mode:{type:'string',default:'isolated'},redact:{type:'boolean'},graph:{type:'boolean'},precision:{type:'boolean'},output:{type:'string'},compare:{type:'string',multiple:true},help:{type:'boolean'}}});
- if(v.help){console.log('Usage: npm run source-inventory -- --root ROOT --file RELPATH [--file RELPATH] [--python ABS_PYTHON] [--mode isolated|project] [--redact|--graph] [--precision] [--output NEWFILE]\nCompare restricted reports: --compare BEFORE --compare AFTER. Source evidence only, no runtime, migration or deployed protection conclusions.');return 0;}
+ const {values:v}=parseArgs({args,options:{root:{type:'string'},file:{type:'string',multiple:true},python:{type:'string'},mode:{type:'string',default:'isolated'},redact:{type:'boolean'},graph:{type:'boolean'},precision:{type:'boolean'},authority:{type:'boolean'},'authority-manifest':{type:'string'},output:{type:'string'},compare:{type:'string',multiple:true},help:{type:'boolean'}}});
+ if(v.help){console.log('Usage: npm run source-inventory -- --root ROOT --file RELPATH [--file RELPATH] [--python ABS_PYTHON] [--mode isolated|project] [--redact|--graph] [--precision|--authority [--authority-manifest MANIFEST]] [--output NEWFILE]\nCompare restricted reports: --compare BEFORE --compare AFTER. Source evidence only, no runtime, migration or deployed protection conclusions.');return 0;}
  let report;
  if(v.compare){
-  if(v.compare.length!==2||v.root||v.file||v.python||v.redact||v.graph||v.precision)throw Error('invalid-compare-options');
+  if(v.compare.length!==2||v.root||v.file||v.python||v.redact||v.graph||v.precision||v.authority||v['authority-manifest'])throw Error('invalid-compare-options');
   const docs=v.compare.map(p=>{const b=readBoundedRegular(realpathSync(resolve(p)),8*1024*1024);const text=decode.decode(b);const d=JSON.parse(text);if(JSON.stringify(d)!==text.trim()||!validate(d)||d.scope!=='restricted-source-only')throw Error('invalid-restricted-report');return d;});
   report=compareRecoveryReports(...docs);
  }else{
-  if(v.graph&&(v.redact||v.precision))throw Error('exclusive-export-mode');
+  if(v.graph&&(v.redact||v.precision||v.authority)||v.precision&&v.authority||v['authority-manifest']&&!v.authority)throw Error('exclusive-export-mode');
   if(!v.root||!v.file?.length||v.file.length>RECOVERY_LIMITS.files)throw Error('explicit-files-required');
   const root=realpathSync(resolve(v.root));if(!lstatSync(root).isDirectory())throw Error('invalid-root');
   const entries=[];let bytes=0;
@@ -49,7 +49,16 @@ export async function main(args=process.argv.slice(2)){
    const b=readBoundedRegular(f,RECOVERY_LIMITS.fileBytes,st);const source=decode.decode(b);if(!Buffer.from(source,'utf8').equals(b))throw Error('decode-failed');
    entries.push({id:'file-'+(i+1),path:p,source,language:recoveryLanguage(p),group:'root'});
   }
-  if(v.precision){
+  if(v.authority){
+   const {collectAuthorityFacts,restrictAuthorityReport}=await import('../src/lib/recovery-authority.mjs');
+   let manifest;
+   if(v['authority-manifest']){
+    const b=readBoundedRegular(realpathSync(resolve(v['authority-manifest'])),256*1024);const text=decode.decode(b);
+    manifest=JSON.parse(text);if(JSON.stringify(manifest)!==text.trim())throw Error('invalid-authority-manifest-format');
+   }
+   report=await collectAuthorityFacts(entries,{python:v.python,mode:v.mode,manifest});
+   if(v.redact)report=restrictAuthorityReport(report);
+  }else if(v.precision){
    const {collectPrecisionFacts,restrictPrecisionReport}=await import('../src/lib/recovery-precision.mjs');
    report=await collectPrecisionFacts(entries,{python:v.python,mode:v.mode});
    if(v.redact)report=restrictPrecisionReport(report);
@@ -59,11 +68,17 @@ export async function main(args=process.argv.slice(2)){
    else if(v.graph)report=makeRecoveryGraph(report);
   }
  }
- const check=report.version===2?new Ajv({allErrors:true}).compile(JSON.parse(readFileSync(new URL('../schemas/recovery-precision-v2.schema.json',import.meta.url),'utf8'))):validate;
+ let check=validate;
+ if(report.version===2||report.version===3){
+  const ajv=new Ajv({allErrors:true}),precisionSchema=JSON.parse(readFileSync(new URL('../schemas/recovery-precision-v2.schema.json',import.meta.url),'utf8'));
+  if(report.version===2)check=ajv.compile(precisionSchema);
+  else {ajv.addSchema(precisionSchema,'recovery-precision-v2');check=ajv.compile(JSON.parse(readFileSync(new URL('../schemas/recovery-authority-v3.schema.json',import.meta.url),'utf8')));}
+ }
  if(!check(report))throw Error('report-contract-rejected');
  const out=JSON.stringify(report)+'\n';
  if(v.output)writeFileSync(resolve(v.output),out,{flag:'wx'});else process.stdout.write(out);
- const incomplete=(report.scope==='local-source-only'||report.scope==='local-source-graph'||report.scope==='local-source-precision')?report.files.some(f=>f.status!=='parsed'):(report.scope==='restricted-source-only'||report.scope==='restricted-source-precision')?Object.entries(report.statuses).some(([s,n])=>s!=='parsed'&&n>0):false;
+ const coverage=report.version===3?report.precision:report;
+ const incomplete=(coverage.scope==='local-source-only'||coverage.scope==='local-source-graph'||coverage.scope==='local-source-precision')?coverage.files.some(f=>f.status!=='parsed'):(coverage.scope==='restricted-source-only'||coverage.scope==='restricted-source-precision')?Object.entries(coverage.statuses).some(([s,n])=>s!=='parsed'&&n>0):false;
  return incomplete?2:0;
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {

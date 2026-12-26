@@ -1,0 +1,179 @@
+[
+  {
+    "script": "scripts/test-recovery-python.py"
+  },
+  {
+    "script": "scripts/test-precision-python.py"
+  },
+  {
+    "script": "scripts/test-precision-python-callable-return.py",
+    "args": [
+      "PY_WORKER"
+    ]
+  },
+  {
+    "script": "scripts/test-recovery-javascript.mjs"
+  },
+  {
+    "script": "scripts/test-precision-javascript.mjs",
+    "args": [
+      "ROOT"
+    ]
+  },
+  {
+    "script": "scripts/test-precision-js-escape.mjs",
+    "args": [
+      "ROOT"
+    ]
+  },
+  {
+    "script": "scripts/test-precision-product.mjs",
+    "args": [
+      "PYTHON"
+    ]
+  },
+  {
+    "script": "scripts/test-recovery-consumer.mjs",
+    "args": [
+      "PYTHON"
+    ]
+  },
+  {
+    "script": "scripts/test-benchmark-precision-project.mjs"
+  },
+  {
+    "script": "scripts/test-extraction-product.mjs",
+    "args": [
+      "PYTHON"
+    ]
+  },
+  {
+    "script": "scripts/test-extraction-python-receivers.py",
+    "args": [
+      "PY_WORKER"
+    ]
+  },
+  {
+    "script": "scripts/test-extraction-js.mjs",
+    "args": [
+      "ROOT"
+    ]
+  },
+  {
+    "script": "scripts/test-benchmark-v3-score.py"
+  },
+  {
+    "script": "scripts/test-benchmark-recovery-evaluate.py"
+  },
+  {
+    "script": "scripts/test-precision-python-coordinates.mjs",
+    "args": [
+      "PYTHON"
+    ]
+  },
+  {
+    "script": "scripts/test-extraction-js-post.mjs",
+    "args": [
+      "ROOT"
+    ]
+  },
+  {
+    "script": "scripts/test-extraction-python-helpers.py",
+    "args": [
+      "PY_WORKER"
+    ]
+  },
+  {
+    "script": "scripts/test-recovery-verification.mjs",
+    "args": [
+      "PYTHON"
+    ]
+  },
+  {
+    "script": "scripts/test-precision-invalidation.mjs",
+    "args": [
+      "PYTHON"
+    ]
+  },
+  {
+    "script": "scripts/test-recovery-trace.py"
+  },
+  {
+    "script": "scripts/test-jsproof-native.mjs",
+    "args": [
+      "ROOT"
+    ]
+  },
+  {
+    "script": "scripts/test-jsproof-graph.mjs",
+    "args": [
+      "ROOT"
+    ]
+  },
+  {
+    "script": "scripts/test-jsproof-mutation.mjs",
+    "args": [
+      "ROOT"
+    ]
+  },
+  {
+    "script": "scripts/test-jsproof-purity.mjs",
+    "args": [
+      "ROOT"
+    ]
+  },
+  {
+    "script": "scripts/test-jsproof-cross-escape.mjs",
+    "args": [
+      "ROOT"
+    ]
+  },
+  {
+    "script": "scripts/test-jsproof-independent-order.mjs",
+    "args": [
+      "ROOT"
+    ]
+  },
+  {
+    "script": "scripts/test-jsproof-python-classes.py",
+    "args": [
+      "PY_WORKER"
+    ]
+  },
+  {
+    "script": "scripts/test-jsproof-independent-python.py",
+    "args": [
+      "PY_WORKER"
+    ]
+  },
+  {
+    "script": "scripts/test-jsproof-authority.mjs",
+    "args": [
+      "PYTHON"
+    ]
+  },
+  {
+    "script": "scripts/test-jsproof-authority-independent.mjs",
+    "args": [
+      "ROOT"
+    ]
+  },
+  {
+    "script": "scripts/test-jsproof-timeout.mjs",
+    "args": [
+      "PYTHON"
+    ]
+  },
+  {
+    "script": "scripts/test-jsproof-selectors.mjs",
+    "args": [
+      "ROOT"
+    ]
+  },
+  {
+    "script": "scripts/test-jsproof-independent-selector.mjs",
+    "args": [
+      "ROOT"
+    ]
+  }
+]

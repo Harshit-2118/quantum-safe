@@ -1,0 +1,512 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Opt-in source authority, no runtime authentication",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "mode",
+        "authenticatedAuthority",
+        "scope",
+        "precision",
+        "files"
+      ],
+      "properties": {
+        "version": {
+          "const": 3
+        },
+        "mode": {
+          "enum": [
+            "isolated",
+            "project"
+          ]
+        },
+        "authenticatedAuthority": {
+          "const": "not-established"
+        },
+        "scope": {
+          "const": "local-source-authority"
+        },
+        "precision": {
+          "$ref": "recovery-precision-v2#/oneOf/0"
+        },
+        "files": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "sourceSha256",
+              "enrollment",
+              "facts"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "sourceSha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "enrollment": {
+                "enum": [
+                  "not-supplied",
+                  "asserted-content-match"
+                ]
+              },
+              "facts": {
+                "type": "array",
+                "maxItems": 4096,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "proof"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^rec1-[a-f0-9]{40}$"
+                    },
+                    "proof": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "qualification",
+                        "origin",
+                        "canonicalModuleSpecifier",
+                        "lexicalBinding",
+                        "api",
+                        "definition",
+                        "receiver",
+                        "invalidationReason",
+                        "authenticatedAuthority"
+                      ],
+                      "properties": {
+                        "qualification": {
+                          "enum": [
+                            "public-lexical",
+                            "public-const-receiver",
+                            "unresolved"
+                          ]
+                        },
+                        "origin": {
+                          "enum": [
+                            "esm-namespace",
+                            "esm-named",
+                            "esm-default",
+                            "commonjs-namespace",
+                            "commonjs-named",
+                            "none"
+                          ]
+                        },
+                        "canonicalModuleSpecifier": {
+                          "enum": [
+                            "node:crypto",
+                            null
+                          ]
+                        },
+                        "lexicalBinding": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 128
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "api": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 128
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "definition": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "start",
+                                "end"
+                              ],
+                              "properties": {
+                                "start": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "end": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                }
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "receiver": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "lexicalBinding",
+                                "constructorApi",
+                                "definition"
+                              ],
+                              "properties": {
+                                "lexicalBinding": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 128
+                                },
+                                "constructorApi": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 128
+                                },
+                                "definition": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "start",
+                                    "end"
+                                  ],
+                                  "properties": {
+                                    "start": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "end": {
+                                      "type": "integer",
+                                      "minimum": 1
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "invalidationReason": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "not-js",
+                                "literal-internal-request-only",
+                                "unsupported-provider",
+                                "parser-unavailable",
+                                "syntax-error",
+                                "budget",
+                                "not-exact-public-call",
+                                "unproved-binding",
+                                "provider-write-or-escape",
+                                "receiver-write-or-escape",
+                                "ambiguous-or-out-of-scope"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "authenticatedAuthority": {
+                          "const": "not-established"
+                        }
+                      },
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "qualification": {
+                                "const": "unresolved"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "origin": {
+                                "const": "none"
+                              },
+                              "canonicalModuleSpecifier": {
+                                "const": null
+                              },
+                              "lexicalBinding": {
+                                "const": null
+                              },
+                              "api": {
+                                "const": null
+                              },
+                              "definition": {
+                                "const": null
+                              },
+                              "receiver": {
+                                "const": null
+                              },
+                              "invalidationReason": {
+                                "enum": [
+                                  "not-js",
+                                  "literal-internal-request-only",
+                                  "unsupported-provider",
+                                  "parser-unavailable",
+                                  "syntax-error",
+                                  "budget",
+                                  "not-exact-public-call",
+                                  "unproved-binding",
+                                  "provider-write-or-escape",
+                                  "receiver-write-or-escape",
+                                  "ambiguous-or-out-of-scope"
+                                ]
+                              }
+                            }
+                          },
+                          "else": {
+                            "properties": {
+                              "origin": {
+                                "enum": [
+                                  "esm-namespace",
+                                  "esm-named",
+                                  "esm-default",
+                                  "commonjs-namespace",
+                                  "commonjs-named"
+                                ]
+                              },
+                              "canonicalModuleSpecifier": {
+                                "const": "node:crypto"
+                              },
+                              "lexicalBinding": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              },
+                              "api": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              },
+                              "definition": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "start",
+                                  "end"
+                                ],
+                                "properties": {
+                                  "start": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "end": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  }
+                                }
+                              },
+                              "invalidationReason": {
+                                "const": null
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "qualification": {
+                                "const": "public-const-receiver"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "receiver": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "lexicalBinding",
+                                  "constructorApi",
+                                  "definition"
+                                ],
+                                "properties": {
+                                  "lexicalBinding": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "constructorApi": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "definition": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                      "start",
+                                      "end"
+                                    ],
+                                    "properties": {
+                                      "start": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "end": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "else": {
+                            "properties": {
+                              "receiver": {
+                                "const": null
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "mode",
+        "authenticatedAuthority",
+        "scope",
+        "precision",
+        "enrollment",
+        "groups"
+      ],
+      "properties": {
+        "version": {
+          "const": 3
+        },
+        "mode": {
+          "enum": [
+            "isolated",
+            "project"
+          ]
+        },
+        "authenticatedAuthority": {
+          "const": "not-established"
+        },
+        "scope": {
+          "const": "restricted-source-authority"
+        },
+        "precision": {
+          "$ref": "recovery-precision-v2#/oneOf/1"
+        },
+        "enrollment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "not-supplied",
+            "asserted-content-match"
+          ],
+          "properties": {
+            "not-supplied": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 128
+            },
+            "asserted-content-match": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 128
+            }
+          }
+        },
+        "groups": {
+          "type": "array",
+          "maxItems": 16000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "language",
+              "qualification",
+              "invalidationReason",
+              "count"
+            ],
+            "properties": {
+              "language": {
+                "enum": [
+                  "python",
+                  "javascript",
+                  "typescript",
+                  "unsupported"
+                ]
+              },
+              "qualification": {
+                "enum": [
+                  "public-lexical",
+                  "public-const-receiver",
+                  "unresolved"
+                ]
+              },
+              "invalidationReason": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "not-js",
+                      "literal-internal-request-only",
+                      "unsupported-provider",
+                      "parser-unavailable",
+                      "syntax-error",
+                      "budget",
+                      "not-exact-public-call",
+                      "unproved-binding",
+                      "provider-write-or-escape",
+                      "receiver-write-or-escape",
+                      "ambiguous-or-out-of-scope"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 16000
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
