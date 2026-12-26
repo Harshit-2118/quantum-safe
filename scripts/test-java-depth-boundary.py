@@ -11,8 +11,11 @@ def input_file(text=SOURCE):
 def direct(java,payload):
     if not java:return None,None
     with tempfile.TemporaryDirectory(prefix="qs-java-boundary-") as d:
-        result=subprocess.run([java,"-Xmx256m",str(adapter.WORKER)],input=payload,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
-                              cwd=d,env={"LANG":"C.UTF-8","LC_ALL":"C.UTF-8"},timeout=20)
+        env={"LANG":"C.UTF-8","LC_ALL":"C.UTF-8","TEMP":d,"TMP":d}
+        if os.name=="nt":
+            env["SystemRoot"]=os.environ["SystemRoot"]
+        result=subprocess.run([java,"-Xmx256m","-Djava.io.tmpdir="+d,str(adapter.WORKER)],input=payload,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                              cwd=d,env=env,timeout=20)
     return result.returncode,json.loads(result.stdout.decode("utf-8"))
 
 def rejected(fn):
@@ -27,7 +30,7 @@ def main():
         try:
             if "native" in fidelity and not java:status="skip";detail="parser-unavailable"
             else:ok,detail=f();status="pass" if ok else "fail"
-        except (Exception,KeyboardInterrupt):status="fail";detail="unexpected-test-error"
+        except Exception as error:status="fail";detail="unexpected-test-error-"+type(error).__name__
         results.append({"id":i,"state":status,"fidelity":fidelity,"detail":detail,"elapsedMs":round((time.monotonic()-start)*1000,1)})
     def raw_status(payload,wanted):
         rc,obj=direct(java,payload);return rc!=0 and obj["status"]==wanted and obj["files"]==[],obj["status"]

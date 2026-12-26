@@ -73,7 +73,44 @@ def ts_commands():
     return SAFE_PACKAGE_TESTS
 
 
+def current_protocol(raw, receipt):
+    """Resolve only the known v0 expectation against a complete v1 run."""
+    if raw["state"]!="historical-disagreement":
+        return
+    expected={"id":"RWT11","expected":"partial","coverage":"rejected","status":"fail"}
+    checks=receipt["conformance"]
+    if (raw.get("historicalDisagreement")!=expected or raw.get("exit")!=1
+            or receipt.get("knownHistoricalDisagreement") is not True
+            or len(checks)!=11 or {r["id"] for r in checks}!={f"RVC{i:02}" for i in range(1,12)}
+            or any(r["status"]!="pass" for r in checks)
+            or not any(r["id"]=="RVC02" and r["expected"]=="v1 rejects historical RWT11 non-string beside valid source" for r in checks)):
+        raise ValueError("incomplete v1 migration evidence")
+    raw.update(state="pass",historicalState=raw["state"],protocolDecision="RVC02",
+               reason="Current partitions and v1 rejection verified. Legacy child exit and expectation preserved.")
+
+
+def current_pair(child, records):
+    original=child["challengeCases"]
+    if child["exit"]!=0 or not child["counts"].get("skip"):
+        return
+    before={r["id"]:r["status"] for r in original}
+    if (len(records)!=len(original) or len(before)!=len(original)
+            or before!={r["id"]:r["original"] for r in records}
+            or any(r["original"]=="skip" and r["fidelity"].endswith("-original") for r in records)):
+        raise ValueError("incomplete pair crosswalk")
+    from collections import Counter
+    counts=dict(Counter(r["status"] for r in records))
+    child.update(originalCounts=child["counts"],originalCases=original,
+                 challengeCases=records,counts=counts,
+                 state="fail" if counts.get("fail") else "pass" if counts=={"pass":101} else "skipped",
+                 reason="Current challenge includes validated supplemental, installed and browser receipts.")
+
+
 def main():
+    # Windows isolated Python ignores PYTHONUTF8 on redirected build logs.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--require-installed-stack",action="store_true",help="Exit 2 if a requested native gate is unavailable; add --scoped-build to require lint, typecheck and build")
     p.add_argument("--scoped-build",action="store_true",
@@ -250,7 +287,12 @@ def main():
         run(script,py+["scripts/"+script]+extra)
     # The conformance command preserves the historical RWT11 disagreement
     # and its real exit code as evidence, not an aggregate green legacy run.
-    run("v1-conformance",py+["scripts/test-tls-v1-conformance.py"])
+    protocol={}
+    with tempfile.TemporaryDirectory(prefix="qs-protocol-") as tmp:
+        evidence=Path(tmp)/"v1.json"
+        run("v1-conformance",py+["scripts/test-tls-v1-conformance.py","--output",str(evidence)])
+        if results[-1]["state"]=="pass":
+            protocol=json.loads(evidence.read_bytes())
     if not args.fast:
         with tempfile.TemporaryDirectory(prefix="qs-release-gates-") as scratch:
             registry_dir=Path(scratch)/"registry"
@@ -277,6 +319,7 @@ def main():
                 bundle=json.loads(output.read_text(encoding="utf-8"))
                 raw.update(verifier["validate_combined"](bundle,raw["exit"],identities=fixture_hashes,
                     units=units,python_version=sys.version.split()[0],stdout_present=has_stdout))
+                if protocol:current_protocol(raw,protocol)
                 print(raw["state"].upper(),raw["reason"],flush=True)
             except (ValueError,OSError):
                 raw.update(state="fail",reason="Missing, malformed, stale or unusable combined evidence.")
@@ -451,8 +494,7 @@ def main():
                         child={"id":name,"state":{0:"pass",1:"fail",2:"skipped"}[code],"exit":code,"sharedExecution":"explain-ledger","candidate":candidate}
                         if lane=="original":
                             child["challengeCases"]=receipt["results"];child["counts"]=receipt["counts"]
-                            if code==0 and receipt["counts"].get("skip"):
-                                child.update(state="skipped",reason="Original runner succeeded with unresolved placeholders; combined ledger is authoritative.")
+                            current_pair(child,checked["records"])
                         elif lane=="installed":child["projectCounts"]=receipt["projectCounts"];child["reports"]=receipt["reports"]
                         elif lane=="browser":child["browserCases"]=receipt["results"]
                         else:child["challengeCases"]=receipt["results"]

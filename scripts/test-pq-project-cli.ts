@@ -57,12 +57,17 @@ try{
   const w=run(["worksheet",path,"--format","json"]);assert.equal(w.status,2);assert(!w.stdout.includes(r.configToken!));assert(!w.stdout.includes(canary));
   const e=run(["explain-resolution",path,"--format","json"]);assert.equal(e.status,2);assert(!e.stdout.includes(r.configToken!));assert(JSON.parse(e.stdout).next.some((x:{reason:string})=>x.reason==="parser-unavailable"));
  });
- if(process.platform!=="win32")check("symlink-config-and-root-rejected",()=>{
-  const s=join(root,"linked.json");symlinkSync(join(root,"roots.json"),s);
-  assert.equal(run(["scan",root,"--project-config","linked.json"]).status,1);rmSync(s);
-  const l=join(root,"linked-dir");symlinkSync(join(root,"app","src"),l);
+ check("symlink-config-and-root-rejected",()=>{
+  const win=process.platform==="win32";
+  const s=join(root,win?"linked-config":"linked.json");
+  if(win){
+   mkdirSync(join(root,"configs"));writeFileSync(join(root,"configs","roots.json"),JSON.stringify(config));
+   symlinkSync(join(root,"configs"),s,"junction");
+  }else symlinkSync(join(root,"roots.json"),s);
+  assert.equal(run(["scan",root,"--project-config",win?"linked-config/roots.json":"linked.json"]).status,1);rmSync(s);
+  const l=join(root,"linked-dir");symlinkSync(join(root,"app","src"),l,win?"junction":"dir");
   saveConfig({...config,pythonRoots:["linked-dir"]});assert.equal(run(["scan",root,"--project-config","roots.json"]).status,1);rmSync(l);saveConfig();
- });else skip.push("symlink-config-and-root-rejected");
+ });
  if(py){
   check("native-python-root-recovery",()=>{
    const before=scan(["--python-syntax",py],false),after=explicit(["--python-syntax",py,"--local"]);
@@ -83,13 +88,16 @@ try{
    assert.equal(r.inventory.totals.resolved,0);assert.equal(r.coverage.python.withheldResolved,1);assert(r.coverage.python.graphIncomplete);
    rmSync(join(root,"app","extra.py"));
   });
-  if(process.platform!=="win32")check("case-prefix-collision-withholds",()=>{
-   mkdirSync(join(root,"CaseDir"));mkdirSync(join(root,"casedir"));
-   writeFileSync(join(root,"CaseDir","a.py"),"# source A\n");writeFileSync(join(root,"casedir","b.py"),"# source B\n");
+  check("case-prefix-collision-withholds",()=>{
+   // Distinct NTFS names with identical Unicode lowercase prefixes.
+   const [upper,lower]=process.platform==="win32"?["\u0130Dir","i\u0307dir"]:["CaseDir","casedir"];
+   assert.equal(upper.toLowerCase(),lower.toLowerCase());
+   mkdirSync(join(root,upper));mkdirSync(join(root,lower));
+   writeFileSync(join(root,upper,"a.py"),"# source A\n");writeFileSync(join(root,lower,"b.py"),"# source B\n");
    const {p,r}=explicit(["--python-syntax",py]);assert.equal(p.status,2);assert(r.coverage.python.graphIncomplete);assert.equal(r.inventory.totals.resolved,0);
    assert.equal(r.coverage.python.withheldResolved,1);assert.equal(r.inventory.receipts[0].discovered,5);assert.equal(r.inventory.receipts[0].admitted,3);
-   rmSync(join(root,"CaseDir"),{recursive:true});rmSync(join(root,"casedir"),{recursive:true});
-  });else skip.push("case-prefix-collision-withholds");
+   rmSync(join(root,upper),{recursive:true});rmSync(join(root,lower),{recursive:true});
+  });
   check("same-and-changed-root-compare",()=>{
    const a=join(temp,"a.json"),b=join(temp,"b.json"),c=join(temp,"c.json");
    const x=explicit(["--python-syntax",py,"--local","--output",a]);assert.equal(x.p.status,0);

@@ -9,9 +9,9 @@ PLAN_SHA=hashlib.sha256(PLAN.read_bytes()).hexdigest()
 def item(c):
     return [{'path':p,'source':s,'input':i+1} for i,(p,s) in enumerate(sorted(c['files'].items()))]
 
-def python_worker(files):
+def python_worker(files, roots=None):
     started=time.monotonic()
-    rc=subprocess.run([sys.executable,'-I','-S','-B',str(ROOT/'src/lib/python-pq-inventory.py')],input=json.dumps({'files':files}),text=True,capture_output=True,timeout=15,cwd=tempfile.gettempdir())
+    rc=subprocess.run([sys.executable,'-I','-S','-B',str(ROOT/'src/lib/python-pq-inventory.py')],input=json.dumps({'files':files, **({'projectRoots':roots} if roots else {})}),text=True,capture_output=True,timeout=15,cwd=tempfile.gettempdir())
     return json.loads(rc.stdout), round((time.monotonic()-started)*1000,3),rc.returncode
 
 def node_workers(cs):
@@ -84,8 +84,8 @@ def main():
         entry={'id':proj['id'],'state':state,'unitResults':unitrows}
         # This one frozen mini-project nests two previously independent virtual
         # roots. The absolute imports no longer name their original local modules.
-        # Preserve the observed negative/positive mismatch and only classify the
-        # known oracle-layout conflict as disputed with exact matching outcomes
+        # Preserve the observed negative/positive mismatch and retest the
+        # known oracle-layout conflict with exact matching outcomes
         # and successful independent root replays. No other failure is excused.
         expected_layout=(
             PLAN_SHA=='92e731e399538da1db1da95424fb23d9daa1fbb17ed83539a7712dd65f9e3f4e'
@@ -98,8 +98,21 @@ def main():
         if state=='fail' and expected_layout:
             replay=[r for r in rows if r['id'] in ('PQC-X-01','PQC-X-03')]
             if len(replay)==2 and all(r['state']=='pass' and r['fidelity']=='native-python' for r in replay):
-                entry.update(state='disputed',rawCombinedState='fail',
-                    reason='Frozen prefixed combined layout changed absolute local-module roots; original independent root replays pass. No correction to frozen oracle or native pass credit.',
+                # Validate each declared independent package in its original
+                # prefixed layout, including local shadowing of dependencies.
+                rooted=[]
+                for j,cid in enumerate(proj['cases'],1):
+                    prefix=f'unit{j}'
+                    group=[f for f in py if f['path'].startswith(prefix+'/')]
+                    case=next(c for c in cs if c['id']==cid)
+                    assert {f['path'][len(prefix)+1:]:f['source'] for f in group}==case['files']
+                    group=[dict(f,input=k) for k,f in enumerate(group,1)]
+                    out,_,rc=python_worker(group,[prefix])
+                    if rc:raise RuntimeError('rooted replay failed')
+                    rooted.append(evaluate(case,[out]))
+                entry.update(state='pass' if all(r['state']=='pass' and r['fidelity']=='native-python' for r in rooted) else 'fail',
+                    rawCombinedState='fail',legacyCombinedUnits=unitrows,unitResults=rooted,
+                    reason='Independent packages use explicit unit roots. Flattened layout is retained as a historical failure.',
                     correctedSeparateRootReplay=replay)
         mini.append(entry)
     print(json.dumps({'planSha256':PLAN_SHA,'results':rows,'counts':dict(collections.Counter(r['state'] for r in rows)),'miniProjects':mini,'miniCounts':dict(collections.Counter(r['state'] for r in mini))},indent=2))
