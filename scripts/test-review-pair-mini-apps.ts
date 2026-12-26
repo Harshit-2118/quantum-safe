@@ -80,7 +80,9 @@ async function runApp(app:App){
    results.push({project:app.id,status:"pass",reports:receipts});
   }catch{results.push({project:app.id,status:"fail",reason:"workflow validation or reversal assertion failed",reports:receipts});}
 }
-let next=0;const concurrency=cap?3:1;
+// Windows launches multiple scanner and validator children per project.
+// Avoid overlapping process trees while keeping all deadlines and assertions.
+let next=0;const concurrency=cap&&process.platform!=="win32"?3:1;
 try{await Promise.all(Array.from({length:concurrency},async()=>{while(next<apps.length){const app=apps[next++];await runApp(app);}}));}
 finally{rmSync(tmp,{recursive:true,force:true});}
 results.sort((a,b)=>apps.findIndex(x=>x.id===a.project)-apps.findIndex(x=>x.id===b.project));

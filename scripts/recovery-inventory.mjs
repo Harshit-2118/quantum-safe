@@ -3,7 +3,7 @@
 // recursively discovers source, invokes scanned code, imports target packages,
 // or performs network/risk/remediation actions.
 import {parseArgs} from 'node:util';
-import {readFileSync,lstatSync,realpathSync,writeFileSync} from 'node:fs';
+import {readFileSync,lstatSync,realpathSync,writeFileSync,openSync,closeSync,fstatSync,readSync,constants} from 'node:fs';
 import {resolve,join,sep,isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {collectRecoveryFacts,restrictRecoveryReport,compareRecoveryReports,makeRecoveryGraph,RECOVERY_LIMITS,recoveryLanguage} from '../src/lib/recovery-inventory.mjs';
@@ -12,13 +12,30 @@ const schema=JSON.parse(readFileSync(new URL('../schemas/recovery-source-v1.sche
 const validate=new Ajv({allErrors:true}).compile(schema);
 const decode=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
 const safePath=p=>typeof p==='string'&&p.length<=1024&&!isAbsolute(p)&&!p.includes('\\')&&!p.includes(':')&&p.split('/').every(s=>s&&s!=='.'&&s!=='..'&&!s.startsWith('.'));
+// Check the admitted regular descriptor before allocating or reading. A
+// post-stat size check alone would read a replaced/oversized file first.
+// Nonblocking/no-follow flags are used where the host provides them.
+const identity=(a,b)=>a.dev===b.dev&&a.ino===b.ino&&a.size===b.size&&a.mtimeMs===b.mtimeMs&&a.ctimeMs===b.ctimeMs;
+function readBoundedRegular(path,limit,expected){
+ const before=expected??lstatSync(path);
+ if(!before.isFile()||before.size>limit)throw Error('bounded-input-rejected');
+ const fd=openSync(path,constants.O_RDONLY|(constants.O_NONBLOCK??0)|(constants.O_NOFOLLOW??0));
+ try{
+  const st=fstatSync(fd);
+  if(!st.isFile()||st.size>limit||!identity(st,before)||realpathSync(path)!==path)throw Error('bounded-input-rejected');
+  const bytes=Buffer.alloc(st.size);
+  for(let n=0;n<bytes.length;){const count=readSync(fd,bytes,n,bytes.length-n,n);if(!count)throw Error('input-changed-during-read');n+=count;}
+  if(!identity(st,fstatSync(fd))||!identity(st,lstatSync(path))||realpathSync(path)!==path)throw Error('input-changed-during-read');
+  return bytes;
+ }finally{closeSync(fd);}
+}
 export async function main(args=process.argv.slice(2)){
  const {values:v}=parseArgs({args,options:{root:{type:'string'},file:{type:'string',multiple:true},python:{type:'string'},mode:{type:'string',default:'isolated'},redact:{type:'boolean'},graph:{type:'boolean'},precision:{type:'boolean'},output:{type:'string'},compare:{type:'string',multiple:true},help:{type:'boolean'}}});
  if(v.help){console.log('Usage: npm run source-inventory -- --root ROOT --file RELPATH [--file RELPATH] [--python ABS_PYTHON] [--mode isolated|project] [--redact|--graph] [--precision] [--output NEWFILE]\nCompare restricted reports: --compare BEFORE --compare AFTER. Source evidence only, no runtime, migration or deployed protection conclusions.');return 0;}
  let report;
  if(v.compare){
   if(v.compare.length!==2||v.root||v.file||v.python||v.redact||v.graph||v.precision)throw Error('invalid-compare-options');
-  const docs=v.compare.map(p=>{const b=readFileSync(p);if(b.length>8*1024*1024)throw Error('report-limit');const text=decode.decode(b);const d=JSON.parse(text);if(JSON.stringify(d)!==text.trim()||!validate(d)||d.scope!=='restricted-source-only')throw Error('invalid-restricted-report');return d;});
+  const docs=v.compare.map(p=>{const b=readBoundedRegular(realpathSync(resolve(p)),8*1024*1024);const text=decode.decode(b);const d=JSON.parse(text);if(JSON.stringify(d)!==text.trim()||!validate(d)||d.scope!=='restricted-source-only')throw Error('invalid-restricted-report');return d;});
   report=compareRecoveryReports(...docs);
  }else{
   if(v.graph&&(v.redact||v.precision))throw Error('exclusive-export-mode');
@@ -29,7 +46,7 @@ export async function main(args=process.argv.slice(2)){
    if(!safePath(p))throw Error('unsafe-path');
    let f=root;for(const part of p.split('/')){f=join(f,part);if(lstatSync(f).isSymbolicLink())throw Error('symlink-forbidden');}
    const st=lstatSync(f);if(!st.isFile()||realpathSync(f)!==f||!f.startsWith(root+sep)||st.size>RECOVERY_LIMITS.fileBytes||(bytes+=st.size)>RECOVERY_LIMITS.totalBytes)throw Error('unsafe-source');
-   const b=readFileSync(f);if(b.length!==st.size)throw Error('source-changed-during-read');const source=decode.decode(b);if(!Buffer.from(source,'utf8').equals(b))throw Error('decode-failed');
+   const b=readBoundedRegular(f,RECOVERY_LIMITS.fileBytes,st);const source=decode.decode(b);if(!Buffer.from(source,'utf8').equals(b))throw Error('decode-failed');
    entries.push({id:'file-'+(i+1),path:p,source,language:recoveryLanguage(p),group:'root'});
   }
   if(v.precision){
