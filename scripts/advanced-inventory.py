@@ -1,5 +1,5 @@
 """Offline opt-in source inventory/CBOM. Only explicit digest-checked manifest inputs."""
-import argparse,hashlib,json,os,re,runpy,shutil,sys,stat,subprocess
+import argparse,hashlib,json,os,re,runpy,secrets,shutil,sys,stat,subprocess
 from pathlib import Path,PurePosixPath
 ROOT=Path(__file__).resolve().parents[1]
 M=runpy.run_path(str(ROOT/'scripts/xxl/inventory_model.py'));D=runpy.run_path(str(ROOT/'scripts/depth-inventory.py'));W=runpy.run_path(str(ROOT/'scripts/xxl/review_workflow.py'))
@@ -45,17 +45,96 @@ def output(dest,obj):
  require(dest.is_absolute() and not any(v in ('.','..') or excluded(v) for v in dest.parts) and not dest.is_relative_to(ROOT),'exclusive external output')
  data=(M['canonical'](obj)+'\n').encode()
  require(len(data)<=16*1024*1024,'output budget')
- if os.name!='nt' and hasattr(os,'O_NOFOLLOW') and os.open in os.supports_dir_fd:
-  parts=dest.parts;fd=os.open(parts[0],os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+ # A complete, private, exclusive same-directory temp is published by hard
+ # link only. Existing paths cannot be overwritten. No durability guarantee:
+ # the parent hierarchy, ACL inheritance and other writers must be trusted.
+ relative=os.name!='nt'
+ if relative:
+  require(hasattr(os,'O_NOFOLLOW') and {os.open,os.link,os.stat,os.unlink}<=os.supports_dir_fd and os.stat in os.supports_follow_symlinks and os.link in os.supports_follow_symlinks,'safe publication unavailable')
+ parent=dest.parent
+ directory=None;leaf=None;temp=None;owned=None;primary=None
+ def identity(info):
+  return (info.st_dev,info.st_ino)
+ def path_info(name):
+  if relative:return os.stat(name,dir_fd=directory,follow_symlinks=False)
+  return os.lstat(parent/name)
+ def check_parent(original):
+  require(parent.resolve(strict=True)==parent and all(not p.is_symlink() for p in (parent,*parent.parents)),'linked output parent')
+  current=os.lstat(parent)
+  require(stat.S_ISDIR(current.st_mode) and current.st_ino and identity(current)==identity(original),'changed output parent')
+  if relative:require(current.st_uid==os.geteuid() and not current.st_mode&0o022,'untrusted output parent')
+ def current_owned():
+  try:info=path_info(temp)
+  except FileNotFoundError:return None
+  require(stat.S_ISREG(info.st_mode) and info.st_ino and identity(info)==identity(owned),'changed temporary identity')
+  return info
+ def close_leaf():
+  nonlocal leaf
+  fd,leaf=leaf,None
+  if fd is not None:os.close(fd)
+ def close_directory():
+  nonlocal directory
+  fd,directory=directory,None
+  if fd is not None:os.close(fd)
+ def clean_owned():
+  if owned is None:return
+  if current_owned() is None:return
+  if relative:os.unlink(temp,dir_fd=directory)
+  else:
+   check_parent(initial_parent)
+   os.unlink(parent/temp)
+ try:
+  if relative:
+   parts=parent.parts
+   directory=os.open(parts[0],os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+   for part in parts[1:]:
+    child=os.open(part,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=directory)
+    old,directory=directory,child
+    os.close(old)
+   initial_parent=os.fstat(directory)
+  else:initial_parent=os.lstat(parent)
+  check_parent(initial_parent)
+  for _ in range(8):
+   candidate='.qs-private-'+secrets.token_hex(16)+'-output.tmp'
+   if candidate==dest.name or os.name=='nt' and candidate.casefold()==dest.name.casefold():continue
+   flags=os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_NOFOLLOW',0)|getattr(os,'O_BINARY',0)
+   try:
+    if relative:leaf=os.open(candidate,flags,0o600,dir_fd=directory)
+    else:leaf=os.open(parent/candidate,flags,0o600)
+   except FileExistsError:continue
+   temp=candidate
+   info=os.fstat(leaf)
+   require(stat.S_ISREG(info.st_mode) and info.st_ino and info.st_nlink==1,'temporary identity unavailable')
+   owned=info
+   if relative:require(not info.st_mode&0o077,'nonprivate temporary')
+   break
+  require(leaf is not None and owned is not None,'temporary collisions exhausted')
+  remaining=memoryview(data)
+  while remaining:
+   n=os.write(leaf,remaining)
+   require(0<n<=len(remaining),'incomplete output write')
+   remaining=remaining[n:]
+  written=os.fstat(leaf)
+  require(identity(written)==identity(owned) and written.st_size==len(data),'incomplete output bytes')
+  close_leaf()
+  check_parent(initial_parent)
+  verified=current_owned()
+  require(verified is not None and verified.st_size==len(data) and verified.st_nlink==1,'temporary unavailable')
+  if relative:require(not verified.st_mode&0o077,'nonprivate temporary')
   try:
-   for part in parts[1:-1]:
-    child=os.open(part,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=fd);os.close(fd);fd=child
-   leaf=os.open(parts[-1],os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600,dir_fd=fd)
-  finally:os.close(fd)
-  with os.fdopen(leaf,'wb') as f:f.write(data)
- else:
-  require(not dest.exists() and dest.parent.resolve()==dest.parent,'output path')
-  with dest.open('xb') as f:f.write(data)
+   if relative:os.link(temp,dest.name,src_dir_fd=directory,dst_dir_fd=directory,follow_symlinks=False)
+   else:os.link(parent/temp,dest,follow_symlinks=False)
+  except NotImplementedError as error:raise OSError('exclusive publication unavailable') from None
+ except BaseException as error:
+  primary=error
+  raise
+ finally:
+  cleanup_error=None
+  for cleanup in (close_leaf,clean_owned,close_directory):
+   try:cleanup()
+   except BaseException as error:
+    if cleanup_error is None:cleanup_error=error
+  if cleanup_error is not None and primary is None:raise cleanup_error
 def read_report(p):
  raw=read_bounded_file(p,16*1024*1024)
  require(len(raw)<=16*1024*1024,'report budget')

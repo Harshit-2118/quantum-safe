@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Atom,
   BrainCircuit,
@@ -27,16 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { type Finding } from "@/lib/crypto-rules";
 
-type Analysis = {
-  verdict: "confirmed" | "likely-false-positive" | "needs-review";
-  quantumImpact: string;
-  migrationPlan: string;
-  riskNarrative: string;
-  signals?: string[];
-  model: string;
-  mode?: "llm" | "offline";
-  analyzedAt: string;
-};
+import { createCatalogAnalysisSession, type CatalogAnalysisState, type AnalystAction } from "@/lib/phase1-web-client";
 
 const VERDICT_STYLE = {
   confirmed: {
@@ -78,55 +69,40 @@ function Section({
 
 export function AiAnalystDialog({
   finding,
-  contextText,
   open,
   onOpenChange,
 }: {
   finding: Finding | null;
-  contextText?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const run = async (useProvider: boolean) => {
-    if (!finding) return;
-    setLoading(true);
-    setError(null);
-    setAnalysis(null);
-    try {
-      const response = await fetch("/api/ai-analyst", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          useProvider,
-          file: finding.file,
-          line: finding.line,
-          matchedText: finding.matchedText,
-          ruleName: finding.rule.name,
-          category: finding.rule.category,
-          severity: finding.rule.severity,
-          explanation: finding.explanation,
-          recommendation: finding.rule.recommendation,
-          realWorldAttack: finding.rule.realWorldAttack,
-          businessRisk: finding.rule.businessRisk,
-          migrationDeadline: finding.rule.migrationDeadline,
-          codeContext: contextText || undefined,
-        }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Analysis failed");
-      setAnalysis(data as Analysis);
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "Analysis failed");
-    } finally {
-      setLoading(false);
-    }
+  const [state, setState] = useState<CatalogAnalysisState>({ phase: "idle", catalogId: null, providerBlocked: false });
+  const [session] = useState(() => createCatalogAnalysisSession(setState));
+  const catalogId = finding?.rule.name ?? null;
+
+  useEffect(() => {
+    session.reset(open ? catalogId : null);
+    return () => session.dispose();
+  }, [session, catalogId, open]);
+
+  const current = open && state.catalogId === catalogId;
+  const loading = current && state.phase === "pending";
+  const error = current && state.phase === "error" ? state.message : null;
+  const providerBlocked = current && state.providerBlocked;
+  const analysis = current && state.phase === "complete" && state.result.catalogId === catalogId
+    ? state.result.analysis : null;
+
+  const run = async (action: AnalystAction) => {
+    if (catalogId && open) await session.run(catalogId, action);
+  };
+
+  const close = (next: boolean) => {
+    if (!next) session.reset(null);
+    onOpenChange(next);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={close}>
       <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -134,18 +110,18 @@ export function AiAnalystDialog({
             AI Analyst
           </DialogTitle>
           <DialogDescription>
-            Offline analysis runs on the scanner server. Provider analysis shares the
-            supplied finding details with the configured model endpoint.{" "}
-            {contextText ? "The supplied code context is included." : "No surrounding code is attached."}
+            Both actions use only the named catalog entry. No scanned text, file path,
+            line number or surrounding code is sent. Offline analysis runs on the scanner
+            server. External provider analysis requires deployment enablement and server
+            authorization; requesting it does not confer access.
           </DialogDescription>
         </DialogHeader>
 
         {finding && (
           <div className="rounded-md border bg-muted/40 p-3 text-xs space-y-1">
             <div className="font-mono text-[11px] break-all">
-              <span className="text-muted-foreground">{finding.file}:{finding.line}</span>
-              {" → "}
-              <span className="font-semibold">{finding.matchedText}</span>
+              <span className="text-muted-foreground">Catalog guidance: </span>
+              <span className="font-semibold">{finding.rule.name}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <Badge variant="outline" className="text-[10px]">{finding.rule.name}</Badge>
@@ -156,25 +132,28 @@ export function AiAnalystDialog({
 
         {finding && (
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" disabled={loading} onClick={() => void run(false)}>
+            <Button size="sm" disabled={loading} onClick={() => void run("offline")}>
               Analyze offline
             </Button>
-            <Button size="sm" variant="outline" disabled={loading} onClick={() => void run(true)}>
-              Send to configured provider
+            <Button size="sm" variant="outline" disabled={loading || providerBlocked} onClick={() => void run("provider")}>
+              Request provider analysis
             </Button>
+            {providerBlocked && <p role="status" className="w-full text-xs text-muted-foreground">
+              Provider access is not available for this dialog. Offline analysis remains available.
+            </p>}
           </div>
         )}
 
         {loading && (
-          <div className="py-10 flex flex-col items-center gap-3 text-muted-foreground">
+          <div role="status" aria-live="polite" className="py-10 flex flex-col items-center gap-3 text-muted-foreground">
             <Loader2 className="h-7 w-7 animate-spin text-violet-500" />
-            <p className="text-sm">Analyst is reviewing the supplied information…</p>
+            <p className="text-sm">Analyst is reviewing catalog guidance…</p>
           </div>
         )}
 
         {error && !loading && (
           <div className="space-y-3">
-            <div className="flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
+            <div role="alert" className="flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
               <CircleAlert className="h-4 w-4 mt-0.5 shrink-0" />
               <span>{error}</span>
             </div>
@@ -220,8 +199,8 @@ export function AiAnalystDialog({
             </Section>
             <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <FileSearch className="h-3 w-3" />
-              AI verdicts are advisory — keep the human in the loop for every
-              migration decision.
+              Catalog guidance is advisory, not a review of your source or proof
+              of deployed use. Keep the human in the loop for every migration decision.
             </div>
           </div>
         )}

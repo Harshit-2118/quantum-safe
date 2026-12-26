@@ -1,7 +1,6 @@
 import { constants } from "node:fs";
-import { open, link, unlink, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { randomUUID } from "node:crypto";
+import { open } from "node:fs/promises";
+import { writePrivateArtifact } from "../src/lib/private-atomic-writer.mjs";
 import { parseArgs } from "node:util";
 import { parseComparisonInput, MAX_COMPARISON_BYTES } from "../src/lib/comparison-input";
 import { compareReports, comparisonText, type ComparisonInput } from "../src/lib/report-comparison";
@@ -24,14 +23,6 @@ async function input(path: string) {
     }
     return parseComparisonInput(raw.subarray(0,used));
   } finally { await handle.close(); }
-}
-async function writeNew(target: string, body: string) {
-  const temp = join(dirname(target), ".qs-compare-" + randomUUID());
-  try {
-    await writeFile(temp,body,{encoding:"utf8",flag:"wx",mode:0o600});
-    // Publish only a complete file without replacing an existing path.
-    await link(temp,target);
-  } finally { await unlink(temp).catch(() => {}); }
 }
 async function main() {
   const { values, positionals } = parseArgs({
@@ -67,7 +58,7 @@ async function main() {
   }
   if (values.output !== undefined) {
     stage = "output; choose a new path on a local filesystem that supports hard links";
-    await writeNew(values.output,body);
+    await writePrivateArtifact(values.output,body,{policy:"create-only"});
   } else {
     stage = "output; check the output destination";
     process.stdout.write(body);

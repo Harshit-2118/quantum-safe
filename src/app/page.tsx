@@ -66,7 +66,9 @@ import { AiAnalystDialog } from "@/components/ai-analyst-dialog";
 import { catalogAnalystFinding } from "./analyst-catalog";
 import { exportAsSARIF, exportAsCBOM } from "@/lib/export-formats";
 import { createWebScanSession, type WebScanState } from "@/lib/web-scan-session";
-import { buildWebJson, buildWebCsv, readWebReport, reportScope, type WebReportInput } from "@/lib/web-scan-report";
+import { buildWebJson, buildWebCsv, reportScope, type WebReportInput } from "@/lib/web-scan-report";
+import { requestWebScan } from "@/lib/phase1-web-client";
+import { UPLOAD_LIMITS } from "@/lib/web-upload-limits";
 import { KnowledgeBase } from "@/components/knowledge-base";
 
 // ======== Score v2 visuals ========
@@ -581,35 +583,9 @@ export default function HomePage() {
 
   const handleScan = useCallback(async () => {
     clearFindingViews();
-    await scanSession.run(async (signal) => {
-      if (!textInput.trim() && files.length === 0) {
-        throw new Error("Please upload files or paste text to scan.");
-      }
-
-      const formData = new FormData();
-      if (staticTls) formData.append("sourceTls","1");
-      if (textInput.trim()) {
-        formData.append("text", textInput);
-      }
-      for (const f of files) {
-        formData.append("files", f.file);
-      }
-
-      const response = await fetch("/api", {
-        method: "POST",
-        body: formData,
-        signal,
-      });
-
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || "Scanning failed");
-      }
-
-      const report = readWebReport(await response.json());
-      if (!report) throw new Error("The scan returned an invalid report.");
-      return report;
-    });
+    await scanSession.run(signal => requestWebScan({
+      text: textInput, files: files.map(entry => entry.file), staticTls,
+    }, signal));
   }, [scanSession, clearFindingViews, textInput, files, staticTls]);
 
   // Adjacent source is not safe to transmit: a finding can sit near AES
@@ -960,8 +936,15 @@ export default function HomePage() {
               }} />
               Include single-file static TLS analysis for JavaScript and TypeScript uploads
             </label>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Up to {UPLOAD_LIMITS.fileCount} files, {UPLOAD_LIMITS.fileBytes / 1024 / 1024} MiB per file,
+              {" "}{UPLOAD_LIMITS.aggregateFileBytes / 1024 / 1024} MiB across files and {UPLOAD_LIMITS.textBytes / 1024} KiB of UTF-8 pasted text.
+              Static TLS uploads have an additional {UPLOAD_LIMITS.tlsFileBytes / 1024} KiB eligible-file and
+              {" "}{UPLOAD_LIMITS.tlsAggregateFileBytes / 1024 / 1024} MiB eligible-total limit.
+              The server also checks the complete request size and up to {UPLOAD_LIMITS.logicalLineCount.toLocaleString("en-US")} logical lines across inputs.
+            </p>
             {/* Action buttons */}
-            <div className="flex items-center gap-3 mt-4">
+            <div className="flex items-center gap-3 mt-4" aria-busy={isScanning}>
               <Button
                 onClick={handleScan}
                 disabled={isScanning || (!textInput.trim() && files.length === 0)}
@@ -987,7 +970,7 @@ export default function HomePage() {
             </div>
 
             {error && (
-              <div className="mt-3 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950/50 p-3">
+              <div role="alert" className="mt-3 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950/50 p-3">
                 <AlertCircle className="h-4 w-4 text-red-500 mt-0.5 shrink-0" />
                 <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
               </div>

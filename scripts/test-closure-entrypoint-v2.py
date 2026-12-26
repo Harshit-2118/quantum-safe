@@ -5,9 +5,9 @@ binds the spill change and checks real over-limit behavior.
 import hashlib,json,pathlib,runpy,shutil,sys,tempfile
 R=pathlib.Path(__file__).resolve().parents[1]
 BEFORE='279f52501beb463e03d50862f666537186f7d6b1e20e4532b97f6c4f5d68644b'
-CURRENT='3bcf62165d49eb56333f577336f7bbf38c83a59741e9bfdcd3b2b3c0c1e5dfbe'
+CURRENT='849745728783e6e5a9bd2fd256e42c3aa0017c65c904e924a0fb41e50aca6913'
 actual=hashlib.sha256((R/'scripts/cli.ts').read_bytes()).hexdigest()
-row={'id':'CLOSURE-ENTRYPOINT-02','priorSha256':BEFORE,'currentSha256':actual,'state':'fail','scope':'approved-spill-revision-and-real-cli-isolation'}
+row={'id':'CLOSURE-ENTRYPOINT-02','priorSha256':BEFORE,'currentSha256':actual,'state':'fail','scope':'approved-private-writer-and-real-cli-isolation'}
 if not shutil.which('node') or not (R/'node_modules/typescript/package.json').is_file() or not (R/'node_modules/ajv/package.json').is_file():
  row.update(state='skip',reason='native Node parser or Ajv unavailable');code=2
 else:

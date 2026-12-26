@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { mkdtemp, readFile, rm, writeFile, access } from "node:fs/promises";
+import { mkdtemp, readFile, rm, lstat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import net from "node:net";
@@ -9,7 +9,7 @@ import { once } from "node:events";
 import recipe from "../recipes/openssl35-hybrid.json";
 import { probeTLS, parseHandshake, runOpenSSL } from "../src/lib/tls-inventory";
 import { digest, toolVersion, gitProvenance } from "../src/lib/cli-evidence";
-import { assertContract } from "../src/lib/report-contracts";
+import { writeStagingReport } from "../src/lib/phase1-staging-report-writer";
 
 async function stop(server: ChildProcess | undefined) {
   if (!server || !server.pid || server.exitCode !== null || server.signalCode !== null) return;
@@ -54,7 +54,7 @@ async function main() {
   if (values.help) { console.log("Usage: npm run migrate:staging -- --openssl <OpenSSL-3.5-executable> --output <new-report.json>"); return; }
   if (!values.output) throw new Error("--output is required");
   const output = path.resolve(values.output);
-  try { await access(output); throw new Error("Output already exists. Choose a new report path."); }
+  try { await lstat(output); throw new Error("Output already exists. Choose a new report path."); }
   catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
   const openssl = values.openssl!;
   const version = await runOpenSSL(openssl, ["version"], 5000);
@@ -119,9 +119,8 @@ async function main() {
     stages, failures, passed, intentionalFailureExercise: values["exercise-rollback"] ?? false,
     finalState: "staging server stopped and temporary certificate material removed",
     scope: "Validated TLS 1.3 hybrid key agreement and classical fallback in this staging harness. RSA certificate authentication remains classical." };
-  assertContract("staging", report);
-  await writeFile(output, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
-  console.log("Staging migration " + (passed ? "passed" : "failed") + ". Report saved to " + output);
+  await writeStagingReport(output, report);
+  console.log("Staging migration " + (passed ? "passed" : "failed") + ". Report saved.");
   process.exitCode = passed ? 0 : 1;
 }
-void main().catch(error => { console.error(error instanceof Error ? error.message : String(error)); process.exitCode = 2; });
+void main().catch(() => { console.error("Staging migration refused. Verify local prerequisites and choose a new report path."); process.exitCode = 2; });

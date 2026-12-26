@@ -1,10 +1,11 @@
 /** Explicit, offline, opt-in PQ source inventory. Existing CLI/report contracts stay unchanged. */
-import { constants, lstatSync, openSync, fstatSync, readSync, closeSync, realpathSync, opendirSync, writeFileSync, mkdtempSync, linkSync, unlinkSync, rmdirSync } from "node:fs";
+import { constants, lstatSync, openSync, fstatSync, readSync, closeSync, realpathSync, opendirSync } from "node:fs";
 import { resolve,relative,dirname,join,isAbsolute,parse,sep } from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { writePrivateArtifact } from "../src/lib/private-atomic-writer.mjs";
 import { detectPqcSignals } from "../src/lib/quantum-score";
 import { safePhysicalTlsPath } from "../src/lib/tls-project-admission";
 import { readPqWorkerResult,type PqWorkerResult } from "../src/lib/pq-inventory-types";
@@ -79,31 +80,14 @@ function readInventory(arg:string){
   const path=noSymlinkPath(candidate,false);
   return {path,value:parsePqAnyInventory(sourceRead(path,PQ_REPORT_LIMIT))};
 }
-function safeWrite(arg:string,content:string,forbidden:string[]){
+async function safeWrite(arg:string,content:string,forbidden:string[]){
   const p=checkedPath(arg);
   noSymlinkPath(dirname(p),true);
   if(forbidden.some(root=>within(root,p))||reservedPath(p))return fail();
-  // Write complete bytes privately, then publish by exclusive hard link.
-  // Existing destinations cannot be replaced. The directory stays outside source.
-  const parent=dirname(p),initial=lstatSync(parent);
-  const stage=mkdtempSync(join(parent,".qs-pq-output-")),initialStage=lstatSync(stage);
-  const temp=join(stage,"payload");
-  try{
-    writeFileSync(temp,content,{flag:"wx",mode:0o600});
-    noSymlinkPath(parent,true);noSymlinkPath(stage,true);
-    const current=lstatSync(parent),currentStage=lstatSync(stage);
-    if(current.ino!==initial.ino||current.dev!==initial.dev||currentStage.ino!==initialStage.ino||currentStage.dev!==initialStage.dev)return fail();
-    linkSync(temp,p);
-  }finally{
-    // Only clean up our own stage while identity remains intact.
-    try{
-      const currentStage=lstatSync(stage);
-      if(!currentStage.isSymbolicLink()&&currentStage.ino===initialStage.ino&&currentStage.dev===initialStage.dev){
-        try{unlinkSync(temp);}catch{/* not created */}
-        rmdirSync(stage);
-      }
-    }catch{/* leave uncertain ownership alone */}
-  }
+  // Preserve the explicit no-symlink and source/input exclusion rules.
+  // The shared create-only writer owns its exclusively acquired temporary
+  // file and rechecks identity before publication and cleanup.
+  await writePrivateArtifact(p,content,{policy:"create-only"});
 }
 function language(file:string):PqLanguage|undefined{
   return /\.py$/i.test(file)?"python":/\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i.test(file)?"javascript-typescript":undefined;
@@ -323,7 +307,7 @@ async function main(){
   }
   const output=values.format==="json"?JSON.stringify(result)+"\n":renderText(result);
   if(Buffer.byteLength(output)>PQ_REPORT_LIMIT)return fail();
-  if(values.output)safeWrite(values.output,output,forbidden);
+  if(values.output)await safeWrite(values.output,output,forbidden);
   process.stdout.write(output);process.exitCode=code;
 }
 main().catch(()=>{process.stderr.write("Invalid or unusable PQ inventory operation.\n");process.exitCode=1;});

@@ -3,11 +3,12 @@
 // recursively discovers source, invokes scanned code, imports target packages,
 // or performs network/risk/remediation actions.
 import {parseArgs} from 'node:util';
-import {readFileSync,lstatSync,realpathSync,writeFileSync,openSync,closeSync,fstatSync,readSync,constants} from 'node:fs';
+import {readFileSync,lstatSync,realpathSync,openSync,closeSync,fstatSync,readSync,constants} from 'node:fs';
 import {resolve,join,sep,isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {collectRecoveryFacts,restrictRecoveryReport,compareRecoveryReports,makeRecoveryGraph,RECOVERY_LIMITS,recoveryLanguage} from '../src/lib/recovery-inventory.mjs';
 import Ajv from 'ajv';
+import {writePrivateArtifact} from '../src/lib/private-atomic-writer.mjs';
 const schema=JSON.parse(readFileSync(new URL('../schemas/recovery-source-v1.schema.json',import.meta.url),'utf8'));
 const validate=new Ajv({allErrors:true}).compile(schema);
 const decode=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
@@ -76,7 +77,7 @@ export async function main(args=process.argv.slice(2)){
  }
  if(!check(report))throw Error('report-contract-rejected');
  const out=JSON.stringify(report)+'\n';
- if(v.output)writeFileSync(resolve(v.output),out,{flag:'wx'});else process.stdout.write(out);
+ if(v.output)await writePrivateArtifact(resolve(v.output),out,{policy:'create-only'});else process.stdout.write(out);
  const coverage=report.version===3?report.precision:report;
  const incomplete=(coverage.scope==='local-source-only'||coverage.scope==='local-source-graph'||coverage.scope==='local-source-precision')?coverage.files.some(f=>f.status!=='parsed'):(coverage.scope==='restricted-source-only'||coverage.scope==='restricted-source-precision')?Object.entries(coverage.statuses).some(([s,n])=>s!=='parsed'&&n>0):false;
  return incomplete?2:0;

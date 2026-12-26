@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 import { POST } from "../src/app/api/route";
+import { createUploadHandler } from "../src/lib/web-upload-admission";
+import { scanAdmittedUpload } from "../src/lib/web-upload-scan";
 import { catalogAnalystFinding } from "../src/app/analyst-catalog";
 import type { WebScanResult } from "../src/lib/web-scan-coverage";
 import { countOmittedScanLines, hasNonScanLineBreak, logicalScanLines } from "../src/lib/scan-lines";
@@ -191,8 +193,14 @@ const tests: [string, () => Promise<void>][] = [
     form.set("text", "MD5;");
     form.append("files", new BrokenFile(["unavailable"], marker + ".ts"));
     const req = request(form);
-    Object.defineProperty(req, "formData", { value: async () => form });
-    const data = await report(req);
+    // Injection occurs only after the real bounded wire reader and preflight.
+    // Preserve the existing broken-file failure coverage assertion.
+    const handler = createUploadHandler(scanAdmittedUpload, {
+      parseForm: async bounded => { await bounded.formData(); return form; },
+    });
+    const response = await handler(req);
+    assert.equal(response.status, 200);
+    const data = await response.json() as WebScanResult;
     console.log("read-failure", JSON.stringify(row(data)));
     assert.equal(data.readiness, null);
     assert.equal(data.coverage.inputsAttempted, 2);
@@ -270,7 +278,7 @@ const tests: [string, () => Promise<void>][] = [
       ]) {
         const result = await POST(multipart(parts, carrier));
         assert.equal(result.status, 400, carrier);
-        assert.deepEqual(await result.json(), { error: "Only one pasted text field is allowed." });
+        assert.deepEqual(await result.json(), { error: "The scan input is malformed or could not be read.", code: "malformed-input" });
       }
       for (const parts of [
         [{ ...file, field: "text" }],

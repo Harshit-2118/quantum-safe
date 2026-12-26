@@ -11,7 +11,8 @@ import { assertContract } from "../src/lib/report-contracts";
 import { redactReport } from "../src/lib/redacted-report";
 import { parseArgs } from "node:util";
 import { constants as fsConstants } from "node:fs";
-import { opendir, open, readdir, lstat, readFile, realpath, writeFile, rename, unlink } from "node:fs/promises";
+import { opendir, open, readdir, lstat, readFile, realpath } from "node:fs/promises";
+import { writePrivateArtifact } from "../src/lib/private-atomic-writer.mjs";
 import path from "node:path";
 import { scanText, scanTextWithCoverage } from "../src/lib/scanner";
 import {groupedPurposeAdvice,isUnsupportedSourceSyntax} from "../src/lib/closure-policy";
@@ -148,17 +149,96 @@ async function main() {
   const snapshotOutput = values["export-python-snapshot"] ? path.resolve(values["export-python-snapshot"]) : undefined;
   const actionInput = values.actions ? path.resolve(values.actions) : undefined;
   const actionOutput = values["export-actions"] ? path.resolve(values["export-actions"]) : undefined;
-  const writePaths = [output, reviewOutput, snapshotOutput, actionOutput].filter(Boolean);
-  const inputPaths = [reviewInput, snapshotInput, actionInput].filter(Boolean);
-  const pathKey = async (file: string | undefined) => {
-    if (!file) return undefined;
-    const resolved = await realpath(file).catch(async () => path.join(await realpath(path.dirname(file)), path.basename(file)));
-    return process.platform === "win32" ? resolved.toLowerCase() : resolved;
+  const writePaths = [output, reviewOutput, snapshotOutput, actionOutput].filter((p): p is string => p !== undefined);
+  // Guard explicitly consumed local files too, without resolving bare
+  // executable names through PATH or changing source traversal.
+  const explicitExecutable = (value: string | undefined) => value && /[\\/]/.test(value) ? path.resolve(value) : undefined;
+  const inputPaths = [reviewInput, snapshotInput, actionInput,
+    values["ca-file"] ? path.resolve(values["ca-file"]) : undefined,
+    explicitExecutable(values.python), explicitExecutable(values["python-syntax"]), explicitExecutable(values.openssl),
+  ].filter((p): p is string => p !== undefined);
+  const pathKey = async (file: string, writable: boolean) => {
+    try {
+      let resolved: string;
+      let identity: string | undefined;
+      try {
+        resolved = await realpath(file);
+        const info = await lstat(resolved, { bigint: true });
+        if (info.isFile() && info.ino.toString() !== "0") identity = info.dev.toString() + ":" + info.ino.toString();
+      } catch (error) {
+        if ((error as {code?: string})?.code !== "ENOENT") throw error;
+        try { resolved = path.join(await realpath(path.dirname(file)), path.basename(file)); }
+        catch (parentError) {
+          // A nonexistent explicit interpreter/input is still passed to the
+          // existing input/coverage validation. Do not make a missing input
+          // parent an output-path failure, and never relax output parents.
+          if (writable || (parentError as {code?: string})?.code !== "ENOENT") throw parentError;
+          resolved = path.resolve(file);
+        }
+      }
+      // Conservatively reject case/normalization aliases on every host:
+      // absent names cannot be realpath-disambiguated on casefolding or
+      // normalization-insensitive filesystems.
+      return { name: resolved.normalize("NFC").toLowerCase(), resolved, identity };
+    } catch {
+      throw new Error("Report, review, action, and snapshot destinations must be valid local paths.");
+    }
   };
-  const writeKeys = await Promise.all(writePaths.map(pathKey));
-  const inputKeys = await Promise.all(inputPaths.map(pathKey));
-  if (new Set(writeKeys).size !== writeKeys.length || writeKeys.some(file => inputKeys.includes(file))) throw new Error("Report, review, action, and snapshot paths must differ; exports cannot overwrite inputs.");
+  const writeKeys = await Promise.all(writePaths.map(file => pathKey(file, true)));
+  const inputKeys = await Promise.all(inputPaths.map(file => pathKey(file, false)));
+  const aliases = (a: typeof writeKeys[number], b: typeof writeKeys[number]) =>
+    a.name === b.name || (a.identity !== undefined && a.identity === b.identity);
+  if (writeKeys.some((file, index) => writeKeys.slice(0, index).some(other => aliases(file, other)) ||
+    inputKeys.some(other => aliases(file, other)))) throw new Error("Report, review, action, and snapshot paths must differ; exports cannot overwrite inputs.");
   const projectIdentity = digest(root);
+  const outputKey = output ? writeKeys[0] : undefined;
+  const rootKey = root.normalize("NFC").toLowerCase();
+  const withinRoot = (name: string) => name === rootKey || name.startsWith(rootKey.endsWith(path.sep) ? rootKey : rootKey + path.sep);
+  const protectedProjectOutput = output && (withinRoot(output.normalize("NFC").toLowerCase()) || (outputKey && withinRoot(outputKey.name)));
+  const projectOutputRefusal = () => new Error("Existing project files cannot be replaced with a report. Choose a new path or a private report directory outside the project; a validated prior JSON inventory may be replaced.");
+  // Only inspect an explicitly selected existing in-project output, never
+  // enumerate additional files. Existing arbitrary text or configuration
+  // must not be mistaken for a prior scanner report.
+  const validateProjectReportDestination = async () => {
+    if (!output || !protectedProjectOutput) return;
+    let initial;
+    try { initial = await lstat(output, { bigint: true }); }
+    catch (error) { if ((error as {code?: string})?.code === "ENOENT") return; throw projectOutputRefusal(); }
+    const basename = path.basename(output).toLowerCase();
+    const knownManifest = /^(?:package|package-lock|tsconfig(?:\..*)?|jsconfig|composer|deno|manifest|appsettings(?:\..*)?)\.json$/.test(basename);
+    const limit = 16 * 1024 * 1024;
+    if (!initial.isFile() || initial.isSymbolicLink() || initial.ino.toString() === "0" ||
+      path.extname(basename) !== ".json" || knownManifest || Number(initial.size) > limit || Number(initial.size) < 1)
+      throw projectOutputRefusal();
+    const equal = (a: typeof initial, b: typeof initial) => a.dev === b.dev && a.ino === b.ino &&
+      a.size === b.size && a.mtimeNs === b.mtimeNs && a.ctimeNs === b.ctimeNs;
+    try {
+      if ((await realpath(output)).normalize("NFC").toLowerCase() !== output.normalize("NFC").toLowerCase()) throw projectOutputRefusal();
+      const handle = await open(output, fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0) | (fsConstants.O_NONBLOCK ?? 0));
+      try {
+        const opened = await handle.stat({ bigint: true });
+        if (!opened.isFile() || !equal(initial, opened)) throw projectOutputRefusal();
+        const data = Buffer.alloc(Number(opened.size) + 1);
+        let used = 0;
+        while (used < data.length) {
+          const {bytesRead} = await handle.read(data, used, data.length - used, used);
+          if (!bytesRead) break;
+          used += bytesRead;
+        }
+        if (used !== Number(opened.size) || !equal(initial, await handle.stat({ bigint: true })) ||
+          !equal(initial, await lstat(output, { bigint: true }))) throw projectOutputRefusal();
+        const old = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data.subarray(0, used)));
+        if (old?.format === "quantumsafe-redacted") assertContract("redacted", old);
+        else {
+          assertContract("inventory", old);
+          if (old.provenance?.projectIdentity !== projectIdentity) throw projectOutputRefusal();
+        }
+      } finally { await handle.close(); }
+    } catch { throw projectOutputRefusal(); }
+  };
+  await validateProjectReportDestination();
+  const outputIdentityParts = outputKey?.identity?.split(":").map(Number);
+  let outputAliasesProjectInput = false;
   const reviews = await loadReviews(reviewInput, projectIdentity);
   assertContract("reviews", reviews);
   const actions = await loadActions(actionInput, projectIdentity);
@@ -296,7 +376,28 @@ async function main() {
         }
         if (stat.isDirectory()) { await visit(absolute,depth+1); continue; }
         if (!stat.isFile()) { if(language)noteTlsOmission(relative);skipped.push({ path: relative, reason: "Special file" }); continue; }
-        if ([output, reviewInput, reviewOutput, snapshotInput, snapshotOutput, actionInput, actionOutput].includes(absolute)) { if(language)noteTlsOmission(relative);skipped.push({ path: relative, reason: "Report, review, or snapshot file" }); continue; }
+        if ([output, reviewInput, reviewOutput, snapshotInput, snapshotOutput, actionInput, actionOutput].includes(absolute) ||
+            outputKey?.resolved === absolute) { if(language)noteTlsOmission(relative);skipped.push({ path: relative, reason: "Report, review, or snapshot file" }); continue; }
+        // A replaceable report path outside the project may be a hardlink to
+        // an admitted source. Compare only actual entries visited through the
+        // existing authorized walk. Confirm numeric candidate matches with
+        // exact bigint identity; do not enumerate excluded directories.
+        if (outputIdentityParts && stat.dev === outputIdentityParts[0] && stat.ino === outputIdentityParts[1] &&
+            (EXTENSIONS.has(path.extname(entry.name).toLowerCase()) || CONFIG_NAMES.has(entry.name) ||
+              LOCKFILES.has(entry.name) || /^requirements(?:[-_.].*)?\.txt$/i.test(entry.name) || language === "node")) {
+          try {
+            const exact = await lstat(absolute, { bigint: true });
+            if (!exact.isFile() || exact.dev.toString() + ":" + exact.ino.toString() === outputKey?.identity) {
+              outputAliasesProjectInput = true;
+              continue;
+            }
+          } catch {
+            // A likely alias whose identity cannot be confirmed is not safe
+            // to replace. Ordinary nonmatching files keep existing behavior.
+            outputAliasesProjectInput = true;
+            continue;
+          }
+        }
         if (/^requirements(?:[-_.].*)?\.txt$/i.test(entry.name)) {
           manifests.push(relative);
           skipped.push({ path: relative, reason: "Handled by Python dependency collector" }); continue;
@@ -415,6 +516,7 @@ async function main() {
     }
   }
   await visit(root);
+  if (outputAliasesProjectInput) throw projectOutputRefusal();
   await flushPythonSpill();
   if(javascriptSources.length) {
     const project=annotateJavaScriptProject(javascriptSources,javascriptLimit);
@@ -897,24 +999,26 @@ async function main() {
     ...report.limitations, "",
   ];
   const rendered = values.format === "json" ? JSON.stringify(values.redact ? redactReport(report) : report, null, 2) + "\n" : lines.map(display).join("\n");
+  // Revalidate a same-root output that appeared or changed during analysis
+  // before publishing any of the independently written artifacts. This is
+  // not atomic CAS against an untrusted writer; the directory must be trusted.
+  await validateProjectReportDestination();
   if (actionOutput) {
     const template = actionTemplate(projectIdentity, migrationActions, actions);
     assertContract("actions", template);
-    await writeFile(actionOutput, JSON.stringify(template, null, 2) + "\n", { flag: "wx" });
+    await writePrivateArtifact(actionOutput, JSON.stringify(template, null, 2) + "\n", { policy: "create-only" });
   }
-  if (snapshotOutput && pythonRuntime) await writeFile(snapshotOutput, JSON.stringify(pythonRuntime.snapshot, null, 2) + "\n", { flag: "wx" });
+  if (snapshotOutput && pythonRuntime) await writePrivateArtifact(snapshotOutput, JSON.stringify(pythonRuntime.snapshot, null, 2) + "\n", { policy: "create-only" });
   if (reviewOutput) {
     const template = { schemaVersion: "1.0", projectIdentity, records: findings.map(finding => records.get(finding.id) ?? {
       findingId: finding.id, evidenceHash: finding.evidenceHash, evidenceScope: finding.evidenceScope, decision: "unreviewed", reviewer: "", reason: "", reviewedAt: null,
     }).concat(reviews.records.filter(record => !currentIds.has(record.findingId))) };
     assertContract("reviews", template);
-    await writeFile(reviewOutput, JSON.stringify(template, null, 2) + "\n", { flag: "wx" });
+    await writePrivateArtifact(reviewOutput, JSON.stringify(template, null, 2) + "\n", { policy: "create-only" });
   }
   if (output) {
-    const temporary = output + "." + process.pid + ".tmp";
-    try { await writeFile(temporary, rendered, { flag: "wx" }); await rename(temporary, output); }
-    finally { await unlink(temporary).catch(() => {}); }
-    process.stderr.write(protectSourceScope ? "Inventory saved.\n" : "Inventory saved to " + display(output) + "\n");
+    await writePrivateArtifact(output, rendered, { policy: "replace" });
+    process.stderr.write(protectSourceScope || values.redact ? "Inventory saved.\n" : "Inventory saved to " + display(output) + "\n");
   } else {
     process.stdout.write(rendered);
   }
@@ -924,7 +1028,7 @@ async function main() {
   process.exitCode = incomplete ? 2 : thresholdMet ? 1 : 0;
 }
 void main().catch(error => {
-  const privateInvocation=process.argv.slice(2).some(arg=>/^--(?:lookup-private-site|lookup-tls-pair|source-tls(?:-project)?)(?:=|$)/.test(arg));
+  const privateInvocation=process.argv.slice(2).some(arg=>/^--(?:lookup-private-site|lookup-tls-pair|source-tls(?:-project)?|redact)(?:=|$)/.test(arg));
   process.stderr.write("quantumsafe: " + (privateInvocation ? "Private scan or lookup refused or incomplete." :
     error instanceof Error ? error.message : String(error)) + "\n");
   process.exitCode = 2;
