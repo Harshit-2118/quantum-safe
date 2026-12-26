@@ -1,3 +1,4 @@
+import { isCanonicalHmacFamily, readCanonicalJavascriptHmac } from "./hmac-source-evidence";
 /** Project scanner-owned bound evidence to a closed, data-minimal classical
  * inventory detail. Never consume target code, raw matched text, key/token
  * material, identifiers, URLs, user strings, or free-text warnings. */
@@ -67,6 +68,12 @@ export function projectAdvancedClassical(input:unknown):Projection|null{
   const direction=c.endsWith("createCipheriv")||c.endsWith(".encrypt")?"encrypt":c.endsWith("createDecipheriv")||c.endsWith(".decrypt")?"decrypt":"unknown";
   return {detail:{kind:"symmetric",family:"ChaCha20-Poly1305",direction,parameterState:"unknown"}};
  }
+ // The canonical JavaScript rule requires the same closed proof as private
+ // disclosure and purpose guidance. Retain the existing Python producer.
+ if(isCanonicalHmacFamily(f)&&!/^hmac\.(?:new|digest)$/.test(c)){
+  const mac=readCanonicalJavascriptHmac(input);
+  return mac?{family:mac.family,operation:mac.role,detail:{kind:"digest",family:mac.family,role:mac.role,purpose:"authentication-role",keyEvidence:mac.keyEvidence}}:null;
+ }
  // Digest and MAC require a resolved algorithm; the policy adapters
  // above deliberately preserve explicit settings of a bound JWT API
  // even when the actual key/algorithm choice remains unresolved.
@@ -83,7 +90,7 @@ export function projectAdvancedClassical(input:unknown):Projection|null{
  if(/^webcrypto\.subtle\.(?:generateKey|sign|verify)$/.test(c)&&member(["SHA-256","SHA-512"],f)&&d.algorithmStatus==="known-family"&&has("webcrypto-hmac-algorithm")){
   const expected=c.endsWith(".generateKey")?"symmetric-key-generation":c.endsWith(".sign")?"signing":"verification";
   if(op===expected&&(expected==="symmetric-key-generation"||has("webcrypto-hmac-key-provenance"))){
-   family="HMAC-"+f.replace("-","");role=expected==="symmetric-key-generation"?"mac-key-generation":expected==="signing"?"mac-signing":"mac-verification";keyEvidence=expected==="symmetric-key-generation"?"configured":"static-provenance";
+   family=f.startsWith("HMAC-")?f:"HMAC-"+f.replace("-","");role=expected==="symmetric-key-generation"?"mac-key-generation":expected==="signing"?"mac-signing":"mac-verification";keyEvidence=expected==="symmetric-key-generation"?"configured":"static-provenance";
   }
  }
  if(family&&role){

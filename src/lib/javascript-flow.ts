@@ -3,7 +3,7 @@
 import ts from "typescript";
 import {analyzeKdf,type KdfInput} from "./kdf-parameters";
 import type { JavaScriptGraph, ExportTarget, ModuleIssue } from "./javascript-project-graph";
-import { AES_API_RULE, SHA384_API_RULE, DETECTION_RULES, type Finding } from "./crypto-rules";
+import { AES_API_RULE, SHA384_API_RULE, HMAC_SHA256_API_RULE, HMAC_SHA512_API_RULE, DETECTION_RULES, type Finding } from "./crypto-rules";
 import { classifyNodeApi, isNodeAdaptableCallback, nodeDigestParameterIndex, isInventoryRule, API_REVIEW_REASON, type CryptoOperation } from "./crypto-api";
 import { AES_EVIDENCE_VERSION, AES_MAX_OBSERVED_BYTES, aesReviewReason, type AesEvidence } from "./aes-evidence";
 import { analyzeWebCryptoAes } from "./javascript-aes-web";
@@ -1089,6 +1089,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
   const boundAnchors=new Map<Finding,ts.Node>();
   const boundCallers=new Map<Finding,BoundJavaScriptCallerSite["callers"]>();
   const rawClaimed=new Set<Finding>();
+  const absorbedMacSelectors=new Set<Finding>();
   const unresolvedCallerSites=new Set<ts.CallExpression>();
   const qualifyCallerRows=(node:ts.CallExpression) => {
     const siteRows=rowsBySite.get(node);
@@ -1385,6 +1386,82 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     return ts.isStatement(current) && (ts.isBlock(current.parent) || ts.isSourceFile(current.parent))
       ? { block: current.parent, at: current.getStart() } : undefined;
   };
+  // A Sign/Verify constructor is not the terminal signature operation. Keep
+  // its original inventory row and attach a source-only consumer coordinate
+  // only when the receiver's identity is closed. No separate score or runtime
+  // success is implied. Limit the proof to direct chains or immutable local
+  // bindings and aliases in a single statement list; unknown escape wins.
+  const signatureExported=new Set<ts.Symbol>();
+  for(const node of nodes)if(ts.isExportSpecifier(node)){
+    const binding=checker.getExportSpecifierLocalTargetSymbol(node);
+    if(binding)signatureExported.add(binding);
+  }
+  const signaturePrototypeTouched=nodes.some(node=>
+    (ts.isPropertyAccessExpression(node)||ts.isElementAccessExpression(node))&&literalAccessKey(node,node.expression)==="prototype");
+  const signatureConsumers = (origin:ts.CallExpression,terminal:"sign"|"verify"):ts.CallExpression[] => {
+    if(signaturePrototypeTouched||origin.questionDotToken||origin.arguments.length<1||origin.arguments.length>2||
+       origin.arguments.some(ts.isSpreadElement)||dynamicScopeFiles.has(origin.getSourceFile().fileName))return [];
+    const originBlock=blockStatement(origin);
+    if(!originBlock)return [];
+    const scope=originBlock.block;
+    const sameList=(n:ts.Node)=>blockStatement(n)?.block===scope;
+    const consumers=new Set<ts.CallExpression>(), bindings=new Set<ts.Symbol>();
+    let budget=0;
+    const lift=(n:ts.Node):ts.Node=>{
+      let parent=n.parent;
+      while(parent&&harmlessWrapper(parent,n)){n=parent;parent=n.parent;}
+      return n;
+    };
+    const certainLocalPath=(n:ts.Node)=>{
+      if(!sameList(n)||noFallthrough(n))return false;
+      for(let p=n.parent;p&&!ts.isStatement(p);p=p.parent){
+        if(ts.isFunctionLike(p)||ts.isClassLike(p)||ts.isConditionalExpression(p)||
+           ts.isBinaryExpression(p)&&[ts.SyntaxKind.AmpersandAmpersandToken,ts.SyntaxKind.BarBarToken,ts.SyntaxKind.QuestionQuestionToken].includes(p.operatorToken.kind))return false;
+      }
+      return true;
+    };
+    const fromReceiver=(start:ts.Node,depth:number):boolean=>{
+      if(++budget>512||depth>12||!certainLocalPath(start))return false;
+      const value=lift(start),member=value.parent;
+      const name=member&&literalAccessKey(member,value);
+      if(name==="update"||name===terminal){
+        const call=member.parent;
+        if(!ts.isCallExpression(call)||call.expression!==member||call.questionDotToken||
+           call.arguments.some(ts.isSpreadElement)||!certainLocalPath(call))return false;
+        const count=call.arguments.length;
+        if(name===terminal){
+          if(terminal==="sign"?(count<1||count>2):(count<2||count>3))return false;
+          consumers.add(call);
+          return consumers.size<=16;
+        }
+        if(count<1||count>2)return false;
+        // update returns the receiver. Its return value must be discarded or
+        // itself consumed via another supported method, not escaped.
+        const next=lift(call);
+        return ts.isExpressionStatement(next.parent)||fromReceiver(call,depth+1);
+      }
+      if(member&&ts.isVariableDeclaration(member)&&member.initializer===value&&ts.isIdentifier(member.name)){
+        const list=member.parent,statement=list.parent;
+        if(!ts.isVariableDeclarationList(list)||!(list.flags&ts.NodeFlags.Const)||
+           !ts.isVariableStatement(statement)||statement.parent!==scope||
+           statement.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword||m.kind===ts.SyntaxKind.DeclareKeyword))return false;
+        // A global script binding can be reached by other scripts. Do not
+        // extend a receiver identity across that unreviewed boundary.
+        if(ts.isSourceFile(scope)&&!ts.isExternalModule(scope))return false;
+        const b=symbol(member.name);
+        if(!b||bindings.has(b)||writes.has(b)||signatureExported.has(b)||b.declarations?.length!==1)return false;
+        bindings.add(b);
+        const refs=aesRefs.get(b)||[];
+        return refs.length<=128&&refs.every(ref=>ref===member.name||
+          ref.getStart()>=member.end&&fromReceiver(ref,depth+1));
+      }
+      // An entirely unused constructor is inventory, not consumer evidence.
+      return !!member&&ts.isExpressionStatement(member);
+    };
+    // Invalidating receiver uses are not merely ignored: any one defeats
+    // the entire ownership proof, including other syntactically safe uses.
+    return fromReceiver(origin,0)?[...consumers].sort((a,b)=>a.getStart()-b.getStart()):[];
+  };
   const nodeAesPair = (ctx: NodeAesContext): boolean => {
     if (!ctx.key?.identity || !ctx.input?.identity || ctx.evidence.direction !== "encrypt" ||
         ctx.key.bytes === undefined || ctx.key.bytes * 8 !== ctx.evidence.configuredKeyBits || ctx.input.bytes === undefined ||
@@ -1528,9 +1605,11 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     const observation=classifyNodeApi(callee.text,argument?.kind==="literal"?argument.text:undefined,size?.bits);
     const digest = ["createHash","createHmac","hash"].includes(callee.text)&&argument?.kind === "literal" ? HASHES[argument.text.toLowerCase()] : undefined;
     const algorithm = callee.text === "createHmac" ? ({ MD5: "HMAC-MD5", "SHA-1": "HMAC-SHA1",
-      "SHA-256": "SHA-256", "SHA-512": "SHA-512" } as Record<string, string>)[digest || ""] : digest;
+      "SHA-256": "HMAC-SHA256", "SHA-512": "HMAC-SHA512" } as Record<string, string>)[digest || ""] : digest;
     const rule = DETECTION_RULES.find(rule => rule.name === (observation?.rule||algorithm))||
-      (algorithm==="SHA-384"&&["createHash","hash"].includes(callee.text)?SHA384_API_RULE:undefined);
+      (algorithm==="SHA-384"&&["createHash","hash"].includes(callee.text)?SHA384_API_RULE:
+       callee.text==="createHmac"&&algorithm==="HMAC-SHA256"?HMAC_SHA256_API_RULE:
+       callee.text==="createHmac"&&algorithm==="HMAC-SHA512"?HMAC_SHA512_API_RULE:undefined);
     if (!rule) {
       if(frame?.rooted&&["createHash","createHmac","hash"].includes(callee.text)){
         unresolvedCallerSites.add(node);qualifyCallerRows(node);
@@ -1561,7 +1640,8 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       algorithm: rule.name, evidence: [...callee.evidence, ...(argument?.evidence||[]),...kdfEvidence,
         ...(observation?.keySizeStatus==="literal-configuration"&&size?[trace(size.node,"key-size-literal")]:[]),trace(node, "call")].slice(-16),
       ...(observation?{operation:observation.operation,algorithmStatus:observation.algorithmStatus,
-        keySizeStatus:observation.keySizeStatus,...(observation.keySizeBits!==undefined?{keySizeBits:observation.keySizeBits}:{})}:{}),
+        keySizeStatus:observation.keySizeStatus,...(observation.keySizeBits!==undefined?{keySizeBits:observation.keySizeBits}:{})}:
+        rule===HMAC_SHA256_API_RULE||rule===HMAC_SHA512_API_RULE?{algorithmStatus:"known-family",keySizeStatus:"unverified"}:{}),
       conditional: Boolean(frame?.conditional || callee.conditional || argument?.conditional || conditionalCall(node)),
       method: "bounded-javascript-static-bindings" };
     const callChains = chains([...(frame?.chain.length ? [frame.chain] : []), ...(frame?.history || []),
@@ -1590,6 +1670,16 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
           finding.sourceContext = { kind: "reference", analyzerVersion, parserVersion: ts.version };
           finding.assessment = "inventory-only";
           finding.assessmentReason = "Bound Node API uses this literal as a digest parameter, not an independent hash operation. Review digest suitability in the enclosing operation's purpose; no runtime claim.";
+          // Before canonical typed MAC rules, this precise hash-token row was
+          // the single bound createHmac finding. Keep one operation now too:
+          // its enclosing canonical MAC carries the selector's source trace.
+          // Preserve other references, independent digest calls and unknown
+          // selectors, and discard nothing if the analyzer hits a limit.
+          if(callee.text==="createHmac"&&(rule===HMAC_SHA256_API_RULE||rule===HMAC_SHA512_API_RULE)&&finding.rule.name===digest){
+            absorbedMacSelectors.add(finding);
+            const selectorPos=operationSource.getLineAndCharacterOfPosition(literal.getStart());
+            dataFlow.evidence=[...dataFlow.evidence.slice(-30),{...trace(literal,"hmac-digest-selector"),column:selectorPos.character+1}];
+          }
         }
       }
     }
@@ -1629,7 +1719,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     else {const emitted:Finding={ id: `js-flow-${position.line}-${position.character}-${rule.name}${siteRows.size?"-"+callee.text:""}`, file: operationSource.fileName,
       line: position.line + 1, column: position.character + 1, matchedText: operationSource.text.slice(node.getStart(), Math.min(node.end, node.getStart() + 512)), rule, dataFlow,
       sourceContext: { kind: "resolved-call", analyzerVersion, parserVersion: ts.version },
-      assessment: (rule===SHA384_API_RULE||isInventoryRule(rule.name)) ? "inventory-only" : "needs-review",
+      assessment: (rule===SHA384_API_RULE||rule===HMAC_SHA256_API_RULE||rule===HMAC_SHA512_API_RULE||isInventoryRule(rule.name)) ? "inventory-only" : "needs-review",
       assessmentReason: observation?API_REVIEW_REASON:"Static bindings identify a digest call. Review purpose and runtime provider identity; no code was executed.",
       explanation: "Bounded source bindings resolve this call to " + dataFlow.resolvedCallee + "." };
       result.push(emitted);siteRows.set(rowKey,emitted);boundAnchors.set(emitted,node);
@@ -1663,6 +1753,18 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     evaluateCall(node);
   }
   if (!summary.limitReached) {
+    for(const [site, rows] of rowsBySite){
+      if(rows.size!==1)continue;
+      for(const row of rows.values()){
+        const flow=row.dataFlow;
+        const terminal=flow?.resolvedCallee==="node:crypto.createSign"&&flow.operation==="signature-configuration"?"sign":
+          flow?.resolvedCallee==="node:crypto.createVerify"&&flow.operation==="verification-configuration"?"verify":undefined;
+        if(!terminal||!flow||unresolvedCallerSites.has(site)||flow.evidence.length>=32)continue;
+        const consumers=signatureConsumers(site,terminal);
+        if(!consumers.length)continue;
+        flow.evidence.push(...consumers.slice(0,32-flow.evidence.length).map(node=>aesTrace(node,"signature-"+terminal+"-consumer")));
+      }
+    }
     for (const [site, ctx] of finalContexts) {
       const row = aesRows.get(site);
       const final = blockStatement(site);
@@ -1701,29 +1803,33 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         emitAes(item.node, item.callee, item.operation, item.evidence, Boolean(item.conditional));
       }else{
         const node=item.node,file=node.getSourceFile(),pos=file.getLineAndCharacterOfPosition(node.getStart());
-        const rule=DETECTION_RULES.find(candidate=>candidate.name===item.digest)||(!item.hmac&&item.digest==="SHA-384"?SHA384_API_RULE:undefined);
+        const rule=item.hmac?(item.digest==="SHA-256"?HMAC_SHA256_API_RULE:item.digest==="SHA-512"?HMAC_SHA512_API_RULE:undefined):
+          DETECTION_RULES.find(candidate=>candidate.name===item.digest)||(item.digest==="SHA-384"?SHA384_API_RULE:undefined);
         if(!rule){skip("web-crypto-digest-rule-unavailable");continue;}
         const evidence=[trace(node,item.hmac?"webcrypto-hmac-algorithm":"webcrypto-digest-algorithm"),
           ...(item.keyNode?[trace(item.keyNode,"webcrypto-hmac-key-provenance")]:[]),trace(node,"call")];
         const finding:Finding={
-          id:`js-webcrypto-${pos.line}-${pos.character}-${item.digest}-${item.operation??"digest"}`,
+          id:`js-webcrypto-${pos.line}-${pos.character}-${rule.name}-${item.operation??"digest"}`,
           file:file.fileName,line:pos.line+1,column:pos.character+1,matchedText:item.callee,rule,
           sourceContext:{kind:"resolved-call",analyzerVersion,parserVersion:ts.version},
           assessment:"inventory-only",
           assessmentReason:item.hmac?"Bound HMAC source operation; key provenance and digest are static evidence, not runtime authentication or signature migration.":"Bound WebCrypto digest source operation; review purpose and consumers before changing it.",
           explanation:"Bound WebCrypto source inventory, not runtime operation or protection.",
-          dataFlow:{resolvedCallee:item.callee,algorithm:item.digest,evidence,conditional:Boolean(item.conditional),
+          dataFlow:{resolvedCallee:item.callee,algorithm:rule.name,evidence,conditional:Boolean(item.conditional),
             algorithmStatus:"known-family",keySizeStatus:"unverified",...(item.operation?{operation:item.operation}:{}),
             method:"bounded-javascript-static-bindings",...(project?{projectHash:project.hash}:{})}
         };
         result.push(finding);boundAnchors.set(finding,node);
-        const key=file.fileName+":"+node.pos+":webcrypto:"+item.digest+":"+(item.operation??"digest");
+        const key=file.fileName+":"+node.pos+":webcrypto:"+rule.name+":"+(item.operation??"digest");
         if(!resolvedSites.has(key))perFile.get(file.fileName)!.resolvedCalls++;
         resolvedSites.add(key);summary.resolvedCalls=resolvedSites.size;
       }
     }
   }
   if (summary.limitReached) { skip("partial-analysis-discarded"); summary.resolvedCalls = 0; for(const local of perFile.values()){local.resolvedCalls=0;local.limitReached=true;} return { findings, summary, fileSummaries:perFile, boundSourceSites:[] as BoundJavaScriptSourceSite[], boundCallerSites:[] as BoundJavaScriptCallerSite[] }; }
+  // Reindex only after semantic analysis, so the paired canonical anchors
+  // and caller qualifiers remain bound to their exact finding object.
+  for(let i=result.length-1;i>=0;i--)if(absorbedMacSelectors.has(result[i])&&!result[i].dataFlow)result.splice(i,1);
   const boundSourceSites:BoundJavaScriptSourceSite[]=result.flatMap((finding,index)=>{
     const node=boundAnchors.get(finding);
     if(!finding.dataFlow||!node||node.getSourceFile().fileName!==finding.file)return [];

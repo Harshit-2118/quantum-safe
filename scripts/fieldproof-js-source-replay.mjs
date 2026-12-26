@@ -10,6 +10,7 @@ const root=resolve(checkout),uri=p=>pathToFileURL(join(root,p)).href;
 globalThis.__dirname=join(root,"src/lib");
 const {scanTextWithCoverage}=await import(uri("src/lib/scanner.ts"));
 const {auditFieldFinding}=await import(uri("src/lib/field-purpose.ts"));
+const {readCanonicalJavascriptHmac}=await import(uri("src/lib/hmac-source-evidence.ts"));
 let annotateSource=null,parserVersion=null;
 try {
  const req=createRequire(uri("package.json"));req.resolve("typescript");parserVersion=req("typescript").version;
@@ -32,7 +33,8 @@ for(const f of inputs){
   const flow=q.dataFlow,callee=safeCallee(flow?.resolvedCallee),operation=flow?.operation??null;
   const kinds=new Set(flow?.evidence?.map(e=>e.kind)??[]);
   const hmacRoles={"webcrypto.subtle.generateKey":"symmetric-key-generation","webcrypto.subtle.sign":"signing","webcrypto.subtle.verify":"verification"};
-  const webcryptoHmac=Boolean(callee&&Object.hasOwn(hmacRoles,callee)&&operation===hmacRoles[callee]&&
+  const typedMac=readCanonicalJavascriptHmac(q);
+  const webcryptoHmac=(!!typedMac&&typedMac.role!=="mac")||Boolean(callee&&Object.hasOwn(hmacRoles,callee)&&operation===hmacRoles[callee]&&
     ["SHA-256","SHA-512"].includes(q.rule.name)&&flow?.algorithmStatus==="known-family"&&kinds.has("webcrypto-hmac-algorithm")&&
     (callee==="webcrypto.subtle.generateKey"||kinds.has("webcrypto-hmac-key-provenance")));
   return {ordinal:i+1,line:q.line,column:q.column??1,rule:q.rule.name,assessment:q.assessment??null,context:q.sourceContext?.kind??"unparsed",

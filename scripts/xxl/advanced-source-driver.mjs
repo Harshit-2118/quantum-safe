@@ -8,6 +8,7 @@ const {scanTextWithCoverage}=await import('../../src/lib/scanner.ts');
 const {annotatePythonProject}=await import('../../src/lib/python-source-context.ts');
 const {analyzeNodePq}=await import('../../src/lib/pq-node.ts');
 const {readPqWorkerResult}=await import('../../src/lib/pq-inventory-types.ts');
+const {isCanonicalHmacFamily}=await import('../../src/lib/hmac-source-evidence.ts');
 const {projectAdvancedClassical,detailFamilyOk}=await import('../../src/lib/advanced-classical.ts');
 let analyzeJose=null;try{({analyzeJoseDeclarations:analyzeJose}=await import('../../src/lib/advanced-jose.mjs'));}catch{}
 let annot=null;try{createRequire(import.meta.url).resolve('typescript');({annotateJavaScriptProject:annot}=await import('../../src/lib/javascript-project.ts'));}catch{}
@@ -32,6 +33,7 @@ function rowsFor(f,a){
   else if(c==='webcrypto.subtle.digest'&&has('webcrypto-digest-algorithm'))op='digest';
   else if(c==='node:crypto.createHmac'&&op==='mac'&&['SHA-256','SHA-512'].includes(family))family='HMAC-'+family.replace('-','');
   let provider=owner(c);let detail=null;const projected=projectAdvancedClassical(v);
+  if(isCanonicalHmacFamily(v.rule.name)&&!['hmac.new','hmac.digest'].includes(c)&&!projected){family='unknown';op='unknown';}
   if(projected){const pf=projected.family??family,po=projected.operation??op;if(fams.has(pf)&&roles.has(po)&&detailFamilyOk(pf,po,projected.detail)){family=pf;op=po;detail=projected.detail;if(provider==='unknown'&&detail.kind==='aes'){const known={'cryptography':'python-cryptography','pycryptodome':'python-pycryptodome','node-crypto':'node-crypto','web-crypto':'webcrypto'};provider=known[detail.provider]??'unknown';}}}
   const unresolved=provider==='unknown'||family==='unknown'||op==='unknown'||d.algorithmStatus==='unresolved-key-type';
   const context=['test-body','expected-error-test','test-only'].includes(v.sourceContext?.kind)?'test':d.conditional?'conditional':d.method==='python-declared-body-inventory'?'declaration':'application-or-unknown';

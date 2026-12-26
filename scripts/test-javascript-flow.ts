@@ -22,7 +22,7 @@ const positives: [string, string, string][] = [
   ["one-shot hash", 'import {hash as digest} from "node:crypto"; digest("sha512", payload);', "SHA-512"],
   ["HMAC MD5", prefix + 'c.createHmac("md5", key);', "HMAC-MD5"],
   ["HMAC SHA1", prefix + 'c.createHmac("sha1", key);', "HMAC-SHA1"],
-  ["HMAC SHA256 inventory", prefix + 'c.createHmac("sha256", key);', "SHA-256"],
+  ["HMAC SHA256 inventory", prefix + 'c.createHmac("sha256", key);', "HMAC-SHA256"],
   ["TS wrappers", prefix + 'const name=("sha512" as const) satisfies string; (c.createHash!)(name);', "SHA-512"],
   ["stable let binding", prefix + 'let name="md5"; c.createHash(name);', "MD5"],
   ["stable var capture", 'var c=require("crypto"); exports.run=function(){return c.createHash("md5")};', "MD5"],
@@ -91,7 +91,7 @@ async function main() {
     assert(found[0].dataFlow?.evidence.some(e => e.kind === "import" || e.kind === "require"), name);
     assert.equal(result.flowSummary?.resolvedCalls, 1, name);
     assert.equal(result.flowSummary?.limitReached, false, name);
-    if (["SHA-256", "SHA-512"].includes(algorithm)) assert.equal(found[0].assessment, "inventory-only", name);
+    if (["SHA-256", "SHA-512", "HMAC-SHA256"].includes(algorithm)) assert.equal(found[0].assessment, "inventory-only", name);
   }
   for (const [name, source] of negatives) {
     const raw = scanText(source, "flow.ts");

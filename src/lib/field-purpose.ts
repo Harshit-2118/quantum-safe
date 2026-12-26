@@ -1,4 +1,5 @@
 /** Purpose-aware source evidence guidance, never a runtime or migration approval. */
+import { isCanonicalHmacFamily, readCanonicalJavascriptHmac } from "./hmac-source-evidence";
 import type {Finding} from "./crypto-rules";
 export type FieldAdvice={
   evidence:"bound-operation"|"parsed-candidate"|"text-only";
@@ -34,6 +35,13 @@ export function auditFieldFinding(input:unknown):FieldAdvice{
   // operation enum. Only exact native algorithm and key-provenance evidence
   // can distinguish authentication from digital signatures. Never translate
   // a same-named method or unresolved key into signature migration advice.
+  if(isCanonicalHmacFamily(flow!.algorithm)&&!/^hmac\.(?:new|digest)$/.test(callee)){
+    const mac=readCanonicalJavascriptHmac(input);
+    if(!mac)return result("parsed-candidate","verify-context","purpose-unresolved","The MAC family label conflicts with or lacks the closed source evidence. Verify provider, selector, key provenance and operation before assigning purpose.");
+    return result("bound-operation","purpose-supported","authentication-purpose",mac.role==="mac"?
+      "The bound Node HMAC initializer establishes a MAC role, not a standalone digest or digital signature. Verify the selected digest, key provenance, consuming protocol and any comparison; execution and authentication success are unverified.":
+      "Review the HMAC key origin, digest selection, authentication purpose and consuming protocol. A static key generation, MAC or verification call is not digital-signature migration evidence or runtime protection.");
+  }
   const webHash=flow!.algorithm==="SHA-256"||flow!.algorithm==="SHA-512";
   const hasTrace=(kind:string)=>(flow!.evidence as unknown[]).some(v=>obj(v)&&v.kind===kind);
   if(webHash&&/^webcrypto\.subtle\.(?:generateKey|sign|verify)$/.test(callee)){
@@ -52,6 +60,18 @@ export function auditFieldFinding(input:unknown):FieldAdvice{
     return result("bound-operation","purpose-supported","authentication-purpose","The source passes the MAC directly to a bound constant-time comparison API. Verify the expected tag's trust, the compared data and whether the comparison result is enforced; authentication success is unverified.");
   if((callee==="hashlib.pbkdf2_hmac"||callee==="hashlib.scrypt")&&hasTrace("consumer-aead-key"))
     return result("bound-operation","purpose-supported","derivation-purpose","The derived bytes are passed directly to a bound AEAD key constructor. Review the password or key source, salt, cost and configured key length; source configuration is not runtime protection.");
+  if(callee==="node:crypto.createSign"&&role==="signature-configuration"||
+     callee==="node:crypto.createVerify"&&role==="verification-configuration"){
+    const verify=callee==="node:crypto.createVerify";
+    const consumer=hasTrace(verify?"signature-verify-consumer":"signature-sign-consumer");
+    return consumer?result("bound-operation","purpose-supported","signature-purpose",verify?
+      "The bound verification initializer has a source-owned verify call on its receiver. Review the key identity, signed format and whether the verification result is enforced; execution and success are not established.":
+      "The bound signing initializer has a source-owned sign call on its receiver. Review the key identity, signed format and consumers; execution and deployment are not established."):
+      result("bound-operation","verify-context","signature-purpose","The bound API constructs a signature context. Locate an actual sign or verify consumer before assigning a migration; a constructor does not itself establish signature use.");
+  }
+  if(callee==="node:crypto.createHmac"&&flow!.algorithmStatus!=="unresolved-key-type"&&
+     ["HMAC-MD5","HMAC-SHA1","HMAC-SHA256","HMAC-SHA512","SHA-256","SHA-512"].includes(flow!.algorithm as string)&&role===undefined)
+    return result("bound-operation","purpose-supported","authentication-purpose","The bound Node HMAC initializer establishes a MAC role, not a standalone digest or digital signature. Verify the selected digest, key provenance, consuming protocol and any comparison; execution and authentication success are unverified.");
   if(role==="signing"||role==="verification"||role==="signature-configuration"||role==="verification-configuration")
     return result("bound-operation","purpose-supported","signature-purpose","Review the signature key identity, signing or verification responsibility, message format and consumers. If production use and migration requirements are independently established, evaluate a supported signature migration and compatibility tests.");
   if(role==="key-derivation"||role==="password-hashing"||role==="password-verification"||role==="salt-generation"||role==="rehash-check")

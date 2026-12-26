@@ -73,7 +73,19 @@ if args.real:
     # baseline, preserving the supplied historical fixture unchanged.
     with tempfile.TemporaryDirectory(prefix='qs-selector-') as tmp:
         scratch=P(tmp)/'candidate'
-        shutil.copytree(root,scratch,ignore=shutil.ignore_patterns('__pycache__','.git','.next','*.pyc','*.tsbuildinfo'))
+        # Only the five registered suites and their tracked offline tools are
+        # needed. Never recursively clone a whole installed dependency tree.
+        scratch.mkdir()
+        for name in ('src','scripts','schemas'):
+            shutil.copytree(root/name,scratch/name,ignore=shutil.ignore_patterns(
+                '__pycache__','.git','.next','*.pyc','*.tsbuildinfo','node_modules'))
+        for name in ('package.json','package-lock.json','tsconfig.json'):
+            shutil.copyfile(root/name,scratch/name)
+        for name in ('typescript','ajv','fast-deep-equal','fast-json-stable-stringify',
+                     'json-schema-traverse','uri-js','punycode'):
+            package=root/'node_modules'/name
+            if package.is_dir():
+                shutil.copytree(package,scratch/'node_modules'/name)
         # Explicit map scope includes every admitted scanner-owned file in
         # these directories (no external input folders or target traversal).
         pathset=set(paths)

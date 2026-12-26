@@ -396,6 +396,14 @@ def analyze_flow(tree, text, filename="", project=None):
     unstable_assignment_lines = {item.lineno for item in ast.walk(tree) if isinstance(item, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and any(isinstance(child, ast.Name) and isinstance(child.ctx, ast.Store) and child.id in unstable_integer_names for child in ast.walk(item))}
 
     parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
+    # Explicit adjacent statements in a module/function body are a bounded
+    # source-consumer lane. Do not traverse branch, loop, class or handler
+    # boundaries or infer that a later consumer ran.
+    immediate_next = {}
+    for scope in (tree, *parents):
+        if isinstance(scope, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef)):
+            for before, after in zip(scope.body, scope.body[1:]):
+                immediate_next[before] = after
     dictionary_assignments = {}
     jwt_reads = {}
     digest_subscript_names = set()
@@ -2571,6 +2579,58 @@ def analyze_flow(tree, text, filename="", project=None):
                         all(isinstance(a,(ast.Name,ast.Constant)) for a in node.args)
                         and all(kw.arg is not None and isinstance(kw.value,(ast.Name,ast.Constant)) for kw in node.keywords)):
                     consumer.append(evidence(outer,"consumer-aead-key"))
+        if not consumer and callee in ("hmac.digest", "hashlib.pbkdf2_hmac", "hashlib.scrypt"):
+            # A one-shot MAC or KDF may be connected to the next source
+            # consumer through a direct single-name store and at most one
+            # name copy. No alias escape, deferred body, intervening call,
+            # attribute store or branch is admitted. This proves only a
+            # lexical consumer relationship; it does not establish successful
+            # authentication, valid key length or actual invocation.
+            statement = parents.get(node)
+            if (isinstance(statement, ast.Assign) and statement.value is node and
+                    len(statement.targets) == 1 and isinstance(statement.targets[0], ast.Name) and
+                    all(isinstance(a, (ast.Name, ast.Constant)) for a in node.args) and
+                    all(kw.arg is not None and isinstance(kw.value, (ast.Name, ast.Constant)) for kw in node.keywords)):
+                stored = statement.targets[0].id
+                assigned = {stored}
+                following = immediate_next.get(statement)
+                if (isinstance(following, ast.Assign) and len(following.targets) == 1 and
+                        isinstance(following.targets[0], ast.Name) and
+                        isinstance(following.value, ast.Name) and following.value.id == stored):
+                    stored = following.targets[0].id
+                    assigned.add(stored)
+                    following = immediate_next.get(following)
+                outer = following.value if isinstance(following, (ast.Expr, ast.Assign, ast.Return)) else None
+                if isinstance(following, ast.Assign) and (len(following.targets) != 1 or not isinstance(following.targets[0], ast.Name)):
+                    outer = None
+                # Reading the consumer expression must not select an alias
+                # just overwritten by either of the modeled stores.
+                root = outer.func if isinstance(outer, ast.Call) else None
+                while isinstance(root, ast.Attribute):
+                    root = root.value
+                if (isinstance(outer, ast.Call) and isinstance(root, ast.Name) and root.id not in assigned
+                        and not outer.keywords and all(isinstance(a, (ast.Name, ast.Constant)) for a in outer.args)
+                        and sum(isinstance(a, ast.Name) and a.id == stored for a in outer.args) == 1
+                        and not any(isinstance(a, ast.Name) and a.id in assigned and a.id != stored for a in outer.args)):
+                    resolved = resolve(outer.func, env)
+                    owner = resolved["value"] if resolved and resolved["kind"] == "symbol" else ""
+                    # The one-shot MAC call was signature-checked before
+                    # algorithm identification. KDF calls must separately
+                    # satisfy the required positional/keyword grammar.
+                    pos = (("hash_name", "password", "salt", "iterations", "dklen") if callee == "hashlib.pbkdf2_hmac"
+                           else ("password",))
+                    allowed = set(pos) if callee == "hashlib.pbkdf2_hmac" else {"password", "salt", "n", "r", "p", "maxmem", "dklen"}
+                    required = set(pos[:4]) if callee == "hashlib.pbkdf2_hmac" else {"password", "salt", "n", "r", "p"}
+                    keyword_names = [kw.arg for kw in node.keywords]
+                    supplied = set(pos[:len(node.args)])
+                    kdf_shape = (len(node.args) <= len(pos) and len(keyword_names) == len(set(keyword_names))
+                                 and not supplied.intersection(keyword_names) and
+                                 set(keyword_names) <= allowed and required <= supplied.union(keyword_names))
+                    if owner.split(".")[0] not in mutated_roots():
+                        if callee == "hmac.digest" and owner == "hmac.compare_digest" and len(outer.args) == 2:
+                            consumer.append(evidence(outer, "consumer-mac-comparison"))
+                        elif callee != "hmac.digest" and kdf_shape and owner in (AES_HIGH, _CHACHA_AEAD) and len(outer.args) == 1:
+                            consumer.append(evidence(outer, "consumer-aead-key"))
         trace = binding["trace"] + context + (argument["trace"] if argument else []) + kdf_trace + consumer + [evidence(node, "call")]
         trace = value("evidence", None, trace)["trace"]
         # For fixed digest constructors, display text may be re-used only
@@ -5152,6 +5212,21 @@ class ProjectFlow:
         if "." in name:
             parent = name.rsplit(".", 1)[0]
             parent_files = self.index.get(parent, [])
+            # Validate *every* ancestor's virtual package topology even when
+            # the immediate parent is currently being loaded (e.g. a relative
+            # import from its initializer). Skipping a recursive load must
+            # not skip validation of an ordinary or ambiguous higher parent.
+            # Dynamic __path__ and external import hooks remain unsupported.
+            ancestor = parent
+            while ancestor:
+                ancestor_files = self.index.get(ancestor, [])
+                if len(ancestor_files) > 1:
+                    self.issue(origin, "ambiguous-module", ancestor)
+                    return None
+                if len(ancestor_files) == 1 and not ancestor_files[0].endswith("/__init__.py"):
+                    self.issue(origin, "non-package-parent", ancestor)
+                    return None
+                ancestor = ancestor.rpartition(".")[0]
             if not any(filename in self.loading for filename in parent_files) and not self.module(parent, origin):
                 return None
         if candidates and not self.load(candidates[0]):
@@ -5256,7 +5331,8 @@ class ProjectFlow:
         if (self.invalidated or self.runtime["limitReached"] or not external_provider("hashlib", self)
                 or "hashlib" in self.runtime.get("mutatedRoots", ()) or len(self.states) != len(self.sources)
                 or any(state is None for state in self.states.values())
-                or any(reason != "external-or-missing-module" and not (path and reason == "module-mutation") for path, reason, _ in self.issues)):
+                or any(reason not in ("external-or-missing-module", "non-package-parent") and not (path and reason == "module-mutation")
+                       for path, reason, _ in self.issues)):
             return False
         if sum(len(state["sourceParents"]) + 1 for state in self.states.values()) > 32000:
             return False

@@ -1,3 +1,4 @@
+import { readCanonicalJavascriptHmac } from "./hmac-source-evidence";
 import { AES_API_RULE, SHA384_API_RULE, HMAC_SHA256_API_RULE, HMAC_SHA512_API_RULE, DETECTION_RULES, naclSources, naclWarnings, type Finding, type JwtAnalysis } from "./crypto-rules";
 import { AES_ARGUMENT_TRACE_KINDS, AES_TRACE_KINDS, aesReviewReason, readAesEvidence } from "./aes-evidence";
 import { classifyNodeApi, type CryptoOperation } from "./crypto-api";
@@ -24,10 +25,13 @@ export function privateTypedDigestRule(hit:Finding) {
      typeof f.conditional!=="boolean" || typeof f.resolvedCallee!=="string")return;
   if(hit.rule.name===SHA384_API_RULE.name && /^(?:hashlib\.(?:sha384|new|file_digest)|node:crypto\.(?:createHash|hash)|(?:node:crypto\.)?webcrypto\.subtle\.digest)$/.test(f.resolvedCallee))
     return SHA384_API_RULE;
-  if(["hmac.new","hmac.digest"].includes(f.resolvedCallee)) {
-    if(hit.rule.name===HMAC_SHA256_API_RULE.name)return HMAC_SHA256_API_RULE;
-    if(hit.rule.name===HMAC_SHA512_API_RULE.name)return HMAC_SHA512_API_RULE;
-  }
+  const macRule = hit.rule.name===HMAC_SHA256_API_RULE.name ? HMAC_SHA256_API_RULE :
+    hit.rule.name===HMAC_SHA512_API_RULE.name ? HMAC_SHA512_API_RULE : undefined;
+  if(!macRule)return;
+  if(["hmac.new","hmac.digest"].includes(f.resolvedCallee)) return macRule;
+  // All JavaScript typed-only consumers enforce the same source proof.
+  // The metadata projection never returns the proof or any source text.
+  if(readCanonicalJavascriptHmac(hit))return macRule;
 }
 
 const traces = [...AES_TRACE_KINDS, "key-size-literal", "bounded-private-site", "declared-body-only",

@@ -54,7 +54,7 @@
           ],
           "callee": "webcrypto.subtle.generateKey",
           "role": "symmetric-key-generation",
-          "rule": "SHA-256"
+          "rule": "HMAC-SHA256"
         }
       ],
       "id": "FP04-WEB-HMAC-KEYGEN",
@@ -69,7 +69,7 @@
           ],
           "callee": "webcrypto.subtle.generateKey",
           "role": "symmetric-key-generation",
-          "rule": "SHA-256"
+          "rule": "HMAC-SHA256"
         },
         {
           "anchor": [
@@ -78,7 +78,7 @@
           ],
           "callee": "webcrypto.subtle.sign",
           "role": "signing",
-          "rule": "SHA-256"
+          "rule": "HMAC-SHA256"
         },
         {
           "anchor": [
@@ -87,7 +87,7 @@
           ],
           "callee": "webcrypto.subtle.verify",
           "role": "verification",
-          "rule": "SHA-256"
+          "rule": "HMAC-SHA256"
         }
       ],
       "id": "FP04-WEB-HMAC-SIGN-VERIFY",
@@ -102,7 +102,7 @@
           ],
           "callee": "webcrypto.subtle.generateKey",
           "role": "symmetric-key-generation",
-          "rule": "SHA-256"
+          "rule": "HMAC-SHA256"
         },
         {
           "anchor": [
@@ -111,7 +111,7 @@
           ],
           "callee": "webcrypto.subtle.sign",
           "role": "signing",
-          "rule": "SHA-256"
+          "rule": "HMAC-SHA256"
         }
       ],
       "id": "FP04-WEB-HMAC-ALIAS",
@@ -136,7 +136,7 @@
           ],
           "callee": "webcrypto.subtle.generateKey",
           "role": "symmetric-key-generation",
-          "rule": "SHA-256"
+          "rule": "HMAC-SHA256"
         }
       ],
       "id": "FP04-WEB-HMAC-ESCAPED-KEY",
@@ -151,7 +151,7 @@
           ],
           "callee": "webcrypto.subtle.generateKey",
           "role": "symmetric-key-generation",
-          "rule": "SHA-256"
+          "rule": "HMAC-SHA256"
         }
       ],
       "id": "FP04-WEB-HMAC-WRITTEN-KEY",
@@ -166,7 +166,7 @@
           ],
           "callee": "webcrypto.subtle.generateKey",
           "role": "symmetric-key-generation",
-          "rule": "SHA-256"
+          "rule": "HMAC-SHA256"
         }
       ],
       "id": "FP04-WEB-HMAC-FOREIGN-KEY",
@@ -181,7 +181,7 @@
           ],
           "callee": "webcrypto.subtle.generateKey",
           "role": "symmetric-key-generation",
-          "rule": "SHA-256"
+          "rule": "HMAC-SHA256"
         }
       ],
       "id": "FP04-WEB-HMAC-SHADOW",
@@ -196,7 +196,7 @@
           ],
           "callee": "webcrypto.subtle.generateKey",
           "role": "symmetric-key-generation",
-          "rule": "SHA-256"
+          "rule": "HMAC-SHA256"
         }
       ],
       "id": "FP04-WEB-HMAC-ALGORITHM-OTHER",
@@ -221,7 +221,7 @@
           ],
           "callee": "webcrypto.subtle.generateKey",
           "role": "symmetric-key-generation",
-          "rule": "SHA-256"
+          "rule": "HMAC-SHA256"
         }
       ],
       "id": "FP04-WEB-HMAC-UNAWAITED",

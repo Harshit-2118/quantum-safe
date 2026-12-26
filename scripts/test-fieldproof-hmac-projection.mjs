@@ -11,7 +11,7 @@ function analyze(source){const r=annotateJavaScriptProject([{path:'fixture.js',s
 const actual=analyze(prefix+gen('"SHA-256"'))[0],actual512=analyze(prefix+gen('"SHA-512"'))[0];
 check('P01',project(actual),'HMAC-SHA256');
 check('P02',project(actual512),'HMAC-SHA512');
-check('P03',actual.rule.name,'SHA-256');
+check('P03',actual.rule.name,'HMAC-SHA256');
 check('P04',actual.dataFlow.operation,'symmetric-key-generation');
 check('P05',actual.assessment,'inventory-only');
 const digest=analyze(prefix+'await webcrypto.subtle.digest("SHA-256",data);')[0];

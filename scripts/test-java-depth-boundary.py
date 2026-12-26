@@ -42,11 +42,13 @@ def main():
         canonical=adapter.scan(files,[],{},java,canonical_anchors=True)
         before=default["files"][0]["observations"]
         after=canonical["files"][0]["observations"]
-        ok=(default["version"]==1 and canonical["version"]==2 and
+        ok=(default["status"]==canonical["status"]=="parsed" and
+            default["version"]==1 and canonical["version"]==2 and
             len(before)==len(after)==1 and "canonicalAnchor" not in before[0] and
-            bool(after[0].get("canonicalAnchor")) and
+            after[0].get("canonicalAnchor")=={"line":2,"column":31} and
             before[0]=={k:v for k,v in after[0].items() if k!="canonicalAnchor"})
-        return ok,"default-v1-and-opt-in-v2"
+        return ok,("default-v1-and-opt-in-v2" if ok else
+                   f"v1={default['status']} ({len(before)}), v2={canonical['status']} ({len(after)})")
     run("JAVA-B02-COMPAT",protocol_compatibility)
     run("JAVA-B03",lambda:raw_status(b"QSJAVA/1\t65\t0\t0\nEND\n","size-limit"))
     def bad_payload(encoded):

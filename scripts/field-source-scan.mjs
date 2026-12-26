@@ -9,6 +9,7 @@ if(!checkout||!python||!isAbsolute(checkout)||!isAbsolute(python))throw Error("i
 const root=resolve(checkout),uri=p=>pathToFileURL(join(root,p)).href;
 globalThis.__dirname=join(root,"src/lib"); // native Node ESM compatibility for trusted legacy worker loader
 const {scanTextWithCoverage}=await import(uri("src/lib/scanner.ts"));
+const {readCanonicalJavascriptHmac,isCanonicalHmacFamily}=await import(uri("src/lib/hmac-source-evidence.ts"));
 const {annotatePython}=await import(uri("src/lib/python-source-context.ts"));
 let annotateSource=null,auditFieldFinding=null;
 try{({auditFieldFinding}=await import(uri("src/lib/field-purpose.ts")));}catch{/* baseline has no field advice */}
@@ -33,7 +34,7 @@ for(const f of inputs){
  else result={status:"parser-unavailable",findings:scan.findings};
  const sites=new Map((result.boundSourceSites??[]).map(x=>[x.ordinal,x]));
  const callerSites=new Map((result.boundCallerSites??[]).map(x=>[x.ordinal,x.callers]));
- const hmacMarker=q=>{const d=q.dataFlow;if(!d||d.algorithmStatus!=="known-family"||!["SHA-256","SHA-512"].includes(q.rule.name)||d.algorithm!==q.rule.name)return false;const method=d.resolvedCallee,role=d.operation;const expected=method==="webcrypto.subtle.generateKey"?"symmetric-key-generation":method==="webcrypto.subtle.sign"?"signing":method==="webcrypto.subtle.verify"?"verification":null;if(!expected||role!==expected)return false;const has=kind=>Array.isArray(d.evidence)&&d.evidence.some(e=>e.kind===kind);return has("webcrypto-hmac-algorithm")&&(method==="webcrypto.subtle.generateKey"||has("webcrypto-hmac-key-provenance"));};
+ const hmacMarker=q=>{if(isCanonicalHmacFamily(q.rule.name)){const mac=readCanonicalJavascriptHmac(q);return !!mac&&mac.role!=="mac";}const d=q.dataFlow;if(!d||d.algorithmStatus!=="known-family"||!["SHA-256","SHA-512"].includes(q.rule.name)||d.algorithm!==q.rule.name)return false;const method=d.resolvedCallee,role=d.operation;const expected=method==="webcrypto.subtle.generateKey"?"symmetric-key-generation":method==="webcrypto.subtle.sign"?"signing":method==="webcrypto.subtle.verify"?"verification":null;if(!expected||role!==expected)return false;const has=kind=>Array.isArray(d.evidence)&&d.evidence.some(e=>e.kind===kind);return has("webcrypto-hmac-algorithm")&&(method==="webcrypto.subtle.generateKey"||has("webcrypto-hmac-key-provenance"));};
  const rows=result.findings.map((q,ordinal)=>({ordinal:ordinal+1,line:q.line,column:q.column??1,rule:q.rule.name,
   assessment:q.assessment??null,context:q.sourceContext?.kind??"unparsed",
   evidence:q.dataFlow?"bound":"text",operation:q.dataFlow?.operation??null,

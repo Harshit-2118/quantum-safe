@@ -259,6 +259,87 @@ def coordinates(lines,pos):
     need(1<=line<=len(lines) and 1<=col<=lines[line-1][0] and col not in lines[line-1][1])
     return line,col
 
+_JAVA_ESCAPE = re.compile(r"\\u+([0-9a-fA-F]{4})")
+
+
+def invocation_selectors(text):
+    """Map a call's exclusive end to the identifier before its opening paren.
+
+    Walk raw source once. Locations use javac UTF-16 columns. A token in
+    trivia, a literal, or a nested call cannot stand in for the selector.
+    """
+    # Java translates eligible Unicode escapes before lexing, including
+    # escaped line breaks inside // comments. Keep raw UTF-16 positions.
+    raw = text
+    chars, positions = [], []
+    line = column = 1
+    i = slashes = 0
+    escaped = False
+    while i < len(raw):
+        positions.append((line, column))
+        c = raw[i]
+        if c == chr(92) and (escaped or slashes % 2 == 0):
+            match = _JAVA_ESCAPE.match(raw, i)
+            if match:
+                c = chr(int(match.group(1), 16))
+                chars.append(c)
+                column += match.end()-i
+                i = match.end()
+                slashes = slashes+1 if c == chr(92) else 0
+                escaped = True
+                continue
+        escaped = False
+        slashes = slashes+1 if c == chr(92) else 0
+        chars.append(c)
+        if c == '\r' or (c == '\n' and (i == 0 or raw[i-1] != '\r')):
+            line += 1
+            column = 1
+        elif c != '\n':
+            column += 2 if ord(c) > 0xffff else 1
+        i += 1
+    positions.append((line, column))
+    text = ''.join(chars)
+    stack, result = [], {}
+    previous = None
+    i = 0
+
+    while i < len(text):
+        c = text[i]
+        if text.startswith('//', i):
+            while i < len(text) and text[i] not in '\r\n':
+                i += 1
+        elif text.startswith('/*', i):
+            close = text.find('*/', i+2)
+            i = len(text) if close < 0 else close+2
+        elif c in ' \t\f\r\n':
+            i += 1
+        elif c in ('"', "'"):
+            delim = '"""' if text.startswith('"""', i) else c
+            i += len(delim)
+            while i < len(text) and not text.startswith(delim, i):
+                i = min(len(text), i+(2 if text[i]=='\\' else 1))
+            i = min(len(text), i+len(delim))
+            previous = None
+        elif c.isalnum() or c in '_$':
+            start = i
+            pos = positions[i]
+            while i < len(text) and (text[i].isalnum() or text[i] in '_$'):
+                i += 1
+            # The producer withholds anchors for escaped selector names.
+            previous = (pos, text[start:i]) if positions[i] == (pos[0], pos[1]+i-start) else None
+        else:
+            if c == '(':
+                stack.append(previous)
+            i += 1
+            if c == ')' and stack:
+                selector = stack.pop()
+                if selector is not None:
+                    result[positions[i]] = selector
+            previous = None
+    return result
+
+
+
 def validate_response(obj,files,*,canonical_anchors=False):
     need(type(obj) is dict and set(obj)=={"version","status","files"} and type(obj["version"]) is int and obj["version"]==(2 if canonical_anchors else 1) and obj["status"] in {"parsed","partial","parser-unavailable"})
     arr=obj["files"];need(type(arr) is list and len(arr)==len(files))
@@ -272,18 +353,16 @@ def validate_response(obj,files,*,canonical_anchors=False):
         if row["status"]=="parsed":need(not reasons)
         else:need(bool(reasons))
         seen=set();lines=line_boundaries(text)
+        selectors = invocation_selectors(text) if canonical_anchors and obs else {}
         for x in obs:
             need(type(x) is dict and set(x)==({"start","end","family","api","role","certainty","evidence","context","configuration"}|({"canonicalAnchor"} if canonical_anchors else set())))
             start,end=coordinates(lines,x["start"]),coordinates(lines,x["end"]);need(start<end)
             if canonical_anchors and x["canonicalAnchor"] is not None:
                 anchor=coordinates(lines,x["canonicalAnchor"]);need(start<=anchor<end)
-                # Validate exact UTF-16 raw token where the AST identifies a
-                # known method/constructor. Unknown API has no asserted name.
                 if x["api"]!="unknown":
+                    need(isinstance(x["api"],str))
                     token=x["api"].rsplit(".",1)[-1]
-                    raw_line=re.split(r"\r\n|\r|\n",text)[anchor[0]-1].encode("utf-16-le")
-                    off=(anchor[1]-1)*2; encoded=token.encode("utf-16-le")
-                    need(raw_line[off:off+len(encoded)]==encoded)
+                    need(selectors.get(end)==(anchor,token))
             need(x["family"] in FAMILIES and x["api"] in APIS and x["role"] in ROLES and x["certainty"] in CERTAINTIES and x["evidence"]=="source-only" and x["context"] in CONTEXTS)
             need(x["certainty"]!="definite" or (x["family"]!="unknown" and x["api"]!="unknown"))
             if x["api"]=="javax.net.ssl.SSLSocketFactory.createSocket":need(canonical_anchors)
