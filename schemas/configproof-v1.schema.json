@@ -1,0 +1,549 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Opt-in source configuration syntax proof v1; no runtime or authenticated authority",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "mode",
+        "authenticatedAuthority",
+        "runtime",
+        "scope",
+        "enrollment",
+        "files"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "mode": {
+          "enum": [
+            "isolated",
+            "project"
+          ]
+        },
+        "authenticatedAuthority": {
+          "const": "not-established"
+        },
+        "runtime": {
+          "const": "not-established"
+        },
+        "scope": {
+          "const": "local-configuration-proof"
+        },
+        "enrollment": {
+          "enum": [
+            "not-supplied",
+            "asserted-content-match"
+          ]
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "sourceSha256",
+              "language",
+              "status",
+              "reasons",
+              "facts"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^cfgfile-[a-f0-9]{40}$"
+              },
+              "sourceSha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "language": {
+                "enum": [
+                  "javascript",
+                  "typescript",
+                  "python",
+                  "unsupported"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "parsed",
+                  "partial",
+                  "rejected",
+                  "unavailable",
+                  "unsupported"
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "unsupported-language",
+                    "source-cap",
+                    "invalid-unicode",
+                    "declaration-only",
+                    "syntax-error",
+                    "node-cap",
+                    "fact-cap",
+                    "parser-or-analysis-limit",
+                    "privileged-binding-unverified",
+                    "provider-mutation",
+                    "provider-escape",
+                    "provider-mutation-cap",
+                    "provider-escape-cap",
+                    "selector-analysis-cap",
+                    "binding-resolution-cap",
+                    "dynamic-scope",
+                    "ambiguous-option",
+                    "object-budget",
+                    "unresolved-module",
+                    "project-bounded",
+                    "unsupported-option-shape",
+                    "option-escape",
+                    "option-write",
+                    "alias-budget",
+                    "invalid-project-input",
+                    "unbound-method"
+                  ]
+                },
+                "maxItems": 64,
+                "minItems": 0,
+                "uniqueItems": true
+              },
+              "facts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "start",
+                    "end",
+                    "anchorStart",
+                    "anchorEnd",
+                    "configStart",
+                    "configEnd",
+                    "operation",
+                    "relation",
+                    "category",
+                    "basis",
+                    "completeness",
+                    "operationKind"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^cfg1-[a-f0-9]{40}$"
+                    },
+                    "start": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1048576
+                    },
+                    "end": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1048576
+                    },
+                    "anchorStart": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1048576
+                    },
+                    "anchorEnd": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1048576
+                    },
+                    "configStart": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1048576
+                    },
+                    "configEnd": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1048576
+                    },
+                    "operation": {
+                      "enum": [
+                        "configuration",
+                        "digest",
+                        "mac",
+                        "kdf",
+                        "signing",
+                        "verification",
+                        "key-generation",
+                        "key-import",
+                        "key-export",
+                        "key-wrap",
+                        "key-unwrap",
+                        "encryption",
+                        "decryption",
+                        "key-management",
+                        "randomness",
+                        "comparison",
+                        "signature",
+                        "cipher",
+                        "encapsulate",
+                        "decapsulate",
+                        "token-decoding",
+                        "certificate",
+                        "certificate-validation"
+                      ]
+                    },
+                    "relation": {
+                      "enum": [
+                        "argument",
+                        "object-field",
+                        "validation",
+                        "declaration",
+                        "forwarded",
+                        "mutation",
+                        "default-assignment"
+                      ]
+                    },
+                    "category": {
+                      "enum": [
+                        "algorithm-selector",
+                        "key-length",
+                        "key-usage",
+                        "hash-selector",
+                        "iterations",
+                        "salt-length",
+                        "iv",
+                        "nonce",
+                        "tag-length",
+                        "padding",
+                        "curve",
+                        "extractability",
+                        "key-format",
+                        "jwt-algorithm-allowlist",
+                        "jwt-validation-option",
+                        "key-validation",
+                        "normalization-selector",
+                        "other-option",
+                        "counter",
+                        "counter-length",
+                        "salt",
+                        "output-length",
+                        "encoding"
+                      ]
+                    },
+                    "basis": {
+                      "enum": [
+                        "public-module-request",
+                        "package-module-request",
+                        "internal-module-request",
+                        "local-source-validation"
+                      ]
+                    },
+                    "completeness": {
+                      "enum": [
+                        "explicit",
+                        "default-syntax",
+                        "uncertain"
+                      ]
+                    },
+                    "operationKind": {
+                      "enum": [
+                        "normalize-algorithm",
+                        "validate-key",
+                        "validate-key-usage",
+                        "validate-key-length",
+                        "validate-algorithm",
+                        "key-type-check",
+                        "prepare-key",
+                        "jwt-sign",
+                        "jwt-verify",
+                        "jws-sign",
+                        "jws-verify",
+                        "jose-sign",
+                        "jose-verify",
+                        "digest-configuration",
+                        "mac-configuration",
+                        "signature-configuration",
+                        "cipher-configuration",
+                        "signature-call",
+                        "key-generation",
+                        "key-import",
+                        "key-export",
+                        "key-wrap",
+                        "key-unwrap",
+                        "webcrypto-digest",
+                        "webcrypto-sign",
+                        "webcrypto-verify",
+                        "webcrypto-encrypt",
+                        "webcrypto-decrypt",
+                        "webcrypto-generate-key",
+                        "webcrypto-import-key",
+                        "webcrypto-export-key",
+                        "webcrypto-derive-bits",
+                        "webcrypto-derive-key",
+                        "webcrypto-wrap-key",
+                        "webcrypto-unwrap-key",
+                        "pbkdf2",
+                        "hkdf",
+                        "scrypt",
+                        "key-format",
+                        "operation-argument",
+                        "policy-declaration",
+                        "policy-default-assignment",
+                        "policy-membership-check",
+                        "policy-mutation",
+                        "policy-helper-request"
+                      ]
+                    }
+                  }
+                },
+                "maxItems": 4096,
+                "minItems": 0,
+                "uniqueItems": true
+              }
+            }
+          },
+          "maxItems": 128,
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "mode",
+        "authenticatedAuthority",
+        "runtime",
+        "scope",
+        "files",
+        "statuses",
+        "groups"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "mode": {
+          "enum": [
+            "isolated",
+            "project"
+          ]
+        },
+        "authenticatedAuthority": {
+          "const": "not-established"
+        },
+        "runtime": {
+          "const": "not-established"
+        },
+        "scope": {
+          "const": "restricted-configuration-proof"
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 128
+        },
+        "statuses": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "parsed": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 128
+            },
+            "partial": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 128
+            },
+            "rejected": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 128
+            },
+            "unavailable": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 128
+            },
+            "unsupported": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 128
+            }
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "language",
+              "operation",
+              "relation",
+              "category",
+              "basis",
+              "completeness",
+              "count",
+              "operationKind"
+            ],
+            "properties": {
+              "language": {
+                "enum": [
+                  "javascript",
+                  "typescript"
+                ]
+              },
+              "operation": {
+                "enum": [
+                  "configuration",
+                  "digest",
+                  "mac",
+                  "kdf",
+                  "signing",
+                  "verification",
+                  "key-generation",
+                  "key-import",
+                  "key-export",
+                  "key-wrap",
+                  "key-unwrap",
+                  "encryption",
+                  "decryption",
+                  "key-management",
+                  "randomness",
+                  "comparison",
+                  "signature",
+                  "cipher",
+                  "encapsulate",
+                  "decapsulate",
+                  "token-decoding",
+                  "certificate",
+                  "certificate-validation"
+                ]
+              },
+              "relation": {
+                "enum": [
+                  "argument",
+                  "object-field",
+                  "validation",
+                  "declaration",
+                  "forwarded",
+                  "mutation",
+                  "default-assignment"
+                ]
+              },
+              "category": {
+                "enum": [
+                  "algorithm-selector",
+                  "key-length",
+                  "key-usage",
+                  "hash-selector",
+                  "iterations",
+                  "salt-length",
+                  "iv",
+                  "nonce",
+                  "tag-length",
+                  "padding",
+                  "curve",
+                  "extractability",
+                  "key-format",
+                  "jwt-algorithm-allowlist",
+                  "jwt-validation-option",
+                  "key-validation",
+                  "normalization-selector",
+                  "other-option",
+                  "counter",
+                  "counter-length",
+                  "salt",
+                  "output-length",
+                  "encoding"
+                ]
+              },
+              "basis": {
+                "enum": [
+                  "public-module-request",
+                  "package-module-request",
+                  "internal-module-request",
+                  "local-source-validation"
+                ]
+              },
+              "completeness": {
+                "enum": [
+                  "explicit",
+                  "default-syntax",
+                  "uncertain"
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 16000
+              },
+              "operationKind": {
+                "enum": [
+                  "normalize-algorithm",
+                  "validate-key",
+                  "validate-key-usage",
+                  "validate-key-length",
+                  "validate-algorithm",
+                  "key-type-check",
+                  "prepare-key",
+                  "jwt-sign",
+                  "jwt-verify",
+                  "jws-sign",
+                  "jws-verify",
+                  "jose-sign",
+                  "jose-verify",
+                  "digest-configuration",
+                  "mac-configuration",
+                  "signature-configuration",
+                  "cipher-configuration",
+                  "signature-call",
+                  "key-generation",
+                  "key-import",
+                  "key-export",
+                  "key-wrap",
+                  "key-unwrap",
+                  "webcrypto-digest",
+                  "webcrypto-sign",
+                  "webcrypto-verify",
+                  "webcrypto-encrypt",
+                  "webcrypto-decrypt",
+                  "webcrypto-generate-key",
+                  "webcrypto-import-key",
+                  "webcrypto-export-key",
+                  "webcrypto-derive-bits",
+                  "webcrypto-derive-key",
+                  "webcrypto-wrap-key",
+                  "webcrypto-unwrap-key",
+                  "pbkdf2",
+                  "hkdf",
+                  "scrypt",
+                  "key-format",
+                  "operation-argument",
+                  "policy-declaration",
+                  "policy-default-assignment",
+                  "policy-membership-check",
+                  "policy-mutation",
+                  "policy-helper-request"
+                ]
+              }
+            }
+          },
+          "maxItems": 16000,
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      }
+    }
+  ]
+}

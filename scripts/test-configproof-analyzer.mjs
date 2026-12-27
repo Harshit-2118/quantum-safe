@@ -1,0 +1,136 @@
+// Direct native AST controls; inert source text is never evaluated. The test
+// suite is not a blind accuracy study, and can replay the archived first
+// analyzer for before/after comparison using an explicit local file URL.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+import {isAbsolute} from 'node:path';
+const moduleName=process.argv[2];
+if(moduleName&&!isAbsolute(moduleName))throw Error('absolute analyzer argument required');
+const {scanConfigurationProof:scan}=await import(moduleName?pathToFileURL(moduleName).href:new URL('../src/lib/configproof-analyzer.mjs',import.meta.url).href);
+const rows=[];
+const sha=s=>createHash('sha256').update(s).digest('hex');
+const cp=s=>Array.from(s);
+const slice=(s,a,b)=>cp(s).slice(a,b).join('');
+const facts=(r,category)=>r.facts.filter(f=>f.category===category);
+const kinds=(r,kind)=>r.facts.filter(f=>f.operationKind===kind);
+const only=(r,category)=>assert.equal(facts(r,category).length,1);
+const none=(r,...categories)=>{for(const c of categories)assert.equal(facts(r,c).length,0);};
+const one=(r,category,state)=>{only(r,category);assert.equal(facts(r,category)[0].completeness,state);};
+const sourceHash=s=>sha(s);
+function run(id,s,check,opts={},language='javascript'){
+ const begin=process.hrtime.bigint();let status='fail',failure=null,r;
+ try{
+  r=scan(s,language,opts);assert.ok(Array.isArray(r.facts));assert.ok(Array.isArray(r.reasons));
+  const seen=new Set();
+  for(const f of r.facts){
+   const key=JSON.stringify(f);
+   assert.ok(!seen.has(key));seen.add(key);
+   assert.ok(f.start>=0&&f.start<f.end&&f.end<=cp(s).length);
+   assert.ok(f.anchorStart>=f.start&&f.anchorStart<f.anchorEnd&&f.anchorEnd<=f.end);
+   assert.ok(f.configStart>=0&&f.configStart<f.configEnd&&f.configEnd<=cp(s).length);
+   if(f.relation!=='forwarded')assert.ok(f.configStart>=f.start&&f.configEnd<=f.end);
+   assert.deepEqual(Object.keys(f).sort(),['start','end','anchorStart','anchorEnd','configStart','configEnd','operation','operationKind','relation','category','basis','completeness'].sort());
+  }
+  check(r,s);status='pass';
+ }catch(e){failure=e?.code??'assertion';}
+ rows.push({id,status,sourceSha256:sourceHash(s),facts:r?.facts?.length??null,parser:r?.status??null,reasons:r?.reasons??[],failure,elapsedMs:Number(process.hrtime.bigint()-begin)/1e6});
+}
+const jwt="import jwt from 'jsonwebtoken'; ";
+const crypto="import * as c from 'node:crypto'; ";
+const web="import {webcrypto as w} from 'node:crypto'; ";
+const call=(s,args)=>s+args;
+const alg='jwt-algorithm-allowlist';
+run('A01-normalize-selector',"const {normalizeAlgorithm:n}=require('internal/crypto/util'); n(input,'encrypt');",(r,s)=>{
+ one(r,'normalization-selector','explicit');const f=facts(r,'normalization-selector')[0];assert.equal(f.basis,'internal-module-request');assert.equal(slice(s,f.configStart,f.configEnd),"'encrypt'");assert.equal(slice(s,f.anchorStart,f.anchorEnd),'n');assert.ok(r.reasons.includes('privileged-binding-unverified'));
+});
+run('A02-unresolved-dynamic-normalize',"const {normalizeAlgorithm:n}=require('internal/crypto/util'); n(input,method);",r=>none(r,'normalization-selector'));
+run('A03-normalize-foreign-module',"const {normalizeAlgorithm:n}=require('fake-crypto'); n(input,'encrypt');",r=>assert.equal(r.facts.length,0));
+run('A04-shadowed-require',"function f(require){const {normalizeAlgorithm}=require('internal/crypto/util');normalizeAlgorithm(x,'encrypt')}",r=>assert.equal(r.facts.length,0));
+run('A05-privileged-direct',"const {normalizeAlgorithm}=internalBinding('crypto');normalizeAlgorithm(x,'encrypt')",r=>assert.equal(r.facts.length,0));
+run('A06-key-usage-validation',"const {validateKeyUsages:v}=require('internal/crypto/webcrypto_util'); v(usages,expected);",(r,s)=>{const f=facts(r,'key-usage')[0];assert.equal(f.relation,'validation');assert.equal(slice(s,f.configStart,f.configEnd),'v');assert.equal(f.operationKind,'validate-key-usage');});
+run('A07-digest-option',crypto+"c.createHash('sha256',{outputLength:32,padding:1});",r=>{only(r,'output-length');none(r,'padding');});
+run('A08-mac-lookalike',crypto+"c.createHmac('sha256',key,{modulusLength:2048,authTagLength:128});",r=>none(r,'key-length','tag-length'));
+run('A09-web-digest-wrong-fields',web+"w.subtle.digest({name:'SHA-256',iv:canary,tagLength:128},data)",r=>{only(r,'algorithm-selector');none(r,'iv','tag-length');});
+run('A10-web-gcm-fields',web+"w.subtle.encrypt({name:'AES-GCM',iv:canary,tagLength:128},key,data)",r=>{one(r,'tag-length','explicit');one(r,'iv','uncertain');});
+run('A11-web-ctr-counter',web+"w.subtle.encrypt({name:'AES-CTR',counter:nonce,length:64},key,data)",r=>{only(r,'counter');only(r,'counter-length');none(r,'iv','tag-length','key-length');});
+run('A12-web-unknown-name',web+"w.subtle.encrypt({name:maybe,iv:canary,tagLength:128},key,data)",r=>{one(r,'algorithm-selector','uncertain');none(r,'iv','tag-length');});
+run('A13-web-hmac-generate',web+"w.subtle.generateKey({name:'HMAC',hash:'SHA-256',tagLength:128},true,['sign'])",r=>{only(r,'hash-selector');none(r,'tag-length');});
+run('A14-web-unwrap-two-slots',web+"w.subtle.unwrapKey('raw',wrapped,key,{name:'AES-GCM',iv:nonce},{name:'HMAC',hash:'SHA-256'},true,['sign'])",r=>{assert.equal(facts(r,'algorithm-selector').length,2);only(r,'hash-selector');only(r,'iv');only(r,'key-usage');});
+run('A15-web-derive-target-length',web+"w.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:salt,iterations:42},key,{name:'AES-GCM',length:256},false,['encrypt'])",r=>{only(r,'key-length');only(r,'iterations');only(r,'salt');only(r,'extractability');});
+run('A16-web-detached-alias',web+"const f=w.subtle.generateKey; leak(f);f({name:'AES-GCM',length:256},true,['encrypt'])",r=>{none(r,'key-length','extractability');assert.ok(r.reasons.includes('unbound-method'));});
+run('A17-web-optional-call',web+"w.subtle?.encrypt({name:'AES-GCM',tagLength:128},key,data)",r=>assert.equal(r.facts.length,0));
+run('A18-node-ecb-null',crypto+"c.createCipheriv('aes-256-ecb',key,null)",r=>{only(r,'algorithm-selector');none(r,'iv');});
+run('A19-node-gcm',crypto+"c.createCipheriv('aes-256-gcm',key,nonce,{authTagLength:16})",r=>{only(r,'iv');only(r,'tag-length');});
+run('A20-scrypt-conflict',crypto+"c.scrypt(p,s,32,{N:1024,cost:2048})",r=>{assert.equal(facts(r,'iterations').length,2);assert.ok(facts(r,'iterations').every(f=>f.completeness==='uncertain'));assert.ok(r.reasons.includes('ambiguous-option'));});
+run('A21-pbkdf2-slots',crypto+"c.pbkdf2Sync(p,s,2000,32,'sha256')",r=>{only(r,'iterations');only(r,'key-length');only(r,'hash-selector');});
+run('A22-jwt-explicit-list',jwt+"jwt.verify(token,key,{algorithms:['RS256'],ignoreExpiration:false})",r=>{one(r,alg,'explicit');only(r,'jwt-validation-option');});
+run('A23-jwt-unknown-list',jwt+"jwt.verify(token,key,{algorithms:dynamic})",r=>one(r,alg,'uncertain'));
+run('A24-jwt-wrong-value',jwt+"jwt.verify(token,key,{algorithms:['NOT-A-JOSE-VALUE']})",r=>one(r,alg,'uncertain'));
+run('A25-object-lookalike',"const x={verify(){}};x.verify(token,key,{algorithms:['RS256']})",r=>assert.equal(r.facts.length,0));
+run('A26-jwt-shadow',jwt+"function f(jwt){jwt.verify(token,key,{algorithms:['RS256']})}",r=>assert.equal(r.facts.length,0));
+run('A27-forwarded-object',jwt+"const o={algorithms:['HS256']};jwt.verify(token,key,o)",(r,s)=>{const f=facts(r,alg)[0];assert.equal(f.relation,'forwarded');assert.ok(f.configStart<f.start);assert.equal(slice(s,f.configStart,f.configEnd),'algorithms');});
+run('A28-alias-chain',jwt+"const o={algorithms:['HS256']};const a=o;const b=a;jwt.verify(token,key,b)",r=>only(r,alg));
+run('A29-write-before',jwt+"const o={algorithms:['HS256']};o.algorithms=maybe;jwt.verify(token,key,o)",r=>{none(r,alg);assert.ok(r.reasons.includes('option-write'));});
+run('A30-write-after',jwt+"const o={algorithms:['HS256']};jwt.verify(token,key,o);o.algorithms=maybe",r=>one(r,alg,'explicit'));
+run('A31-escape-before',jwt+"const o={algorithms:['HS256']};sink(o);jwt.verify(token,key,o)",r=>{none(r,alg);assert.ok(r.reasons.includes('option-escape'));});
+run('A32-escape-after',jwt+"const o={algorithms:['HS256']};jwt.verify(token,key,o);sink(o)",r=>one(r,alg,'explicit'));
+run('A33-unknown-spread-after',jwt+"jwt.verify(token,key,{algorithms:['HS256'],...opaque})",r=>none(r,alg));
+run('A34-unknown-spread-before',jwt+"jwt.verify(token,key,{...opaque,algorithms:['HS256']})",r=>one(r,alg,'explicit'));
+run('A35-static-spread',jwt+"const o={algorithms:['HS256']};jwt.verify(token,key,{...o})",r=>one(r,alg,'explicit'));
+run('A36-duplicate-last-key',jwt+"jwt.verify(token,key,{algorithms:['HS256'],algorithms:opaque})",r=>one(r,alg,'uncertain'));
+run('A37-getter-key',jwt+"jwt.verify(token,key,{get algorithms(){return opaque},ignoreExpiration:false})",r=>{none(r,alg);only(r,'jwt-validation-option');});
+run('A38-getter-spread',jwt+"const o={get algorithms(){return opaque},ignoreExpiration:false};jwt.verify(token,key,{...o})",r=>{none(r,alg,'jwt-validation-option');});
+run('A39-computed-stable-key',jwt+"const k='algorithms';jwt.verify(token,key,{[k]:['HS256']})",r=>one(r,alg,'explicit'));
+run('A40-computed-tdz',jwt+"const o={[k]:['HS256'],ignoreExpiration:false};const k='algorithms';jwt.verify(token,key,o)",r=>{none(r,alg);only(r,'jwt-validation-option');});
+run('A41-value-tdz',web+"const o={name:alg,tagLength:128};const alg='AES-GCM';w.subtle.encrypt(o,key,data)",r=>{one(r,'algorithm-selector','uncertain');none(r,'tag-length');});
+run('A42-spread-tdz',web+"const o={...future};const future={name:'AES-GCM',tagLength:128};w.subtle.encrypt(o,key,data)",r=>none(r,'tag-length'));
+run('A43-default-syntax',web+"w.subtle.generateKey('HMAC',undefined,['sign'])",r=>one(r,'extractability','default-syntax'));
+run('A44-provider-write',crypto+"c.createHash=other;c.createHash('sha256')",r=>assert.equal(r.facts.length,0));
+run('A45-provider-escape',crypto+"leak(c);c.createHash('sha256')",r=>assert.equal(r.facts.length,0));
+const bridge="export {createHash as make} from 'node:crypto';",consumer="import {make as h} from './bridge.js'; h('sha256',{outputLength:32})";
+run('A46-reexport-isolated',consumer,r=>assert.equal(r.facts.length,0));
+run('A47-reexport-project',consumer,r=>only(r,'output-length'),{mode:'project',modulePath:'a.js',moduleSources:new Map([['bridge.js',bridge]])});
+run('A48-reexport-cycle',consumer,r=>assert.equal(r.facts.length,0),{mode:'project',modulePath:'a.js',moduleSources:new Map([['bridge.js',"export {make} from './another.js'"],['another.js',"export {make} from './bridge.js'"]])});
+run('A49-reexport-wrong-root',consumer,r=>assert.equal(r.facts.length,0),{mode:'project',modulePath:'other/a.js',moduleSources:new Map([['bridge.js',bridge]])});
+run('A50-bom-astral-crlf-tab',"\ufeff// 🧪\r\n\timport jwt from 'jsonwebtoken';\r\n\tjwt.verify(t,k,{algorithms:['HS256']});",(r,s)=>{const f=facts(r,alg)[0];assert.equal(slice(s,f.start,f.end),"jwt.verify(t,k,{algorithms:['HS256']})");assert.equal(slice(s,f.anchorStart,f.anchorEnd),'verify');assert.equal(slice(s,f.configStart,f.configEnd),'algorithms');});
+run('A51-nested-sites',jwt+crypto+"jwt.verify(c.createHash('sha256'),key,{algorithms:['HS256']})",(r,s)=>{const outer=facts(r,alg)[0],inner=facts(r,'algorithm-selector')[0];assert.ok(inner.start>outer.start&&inner.end<outer.end);assert.equal(slice(s,inner.anchorStart,inner.anchorEnd),'createHash');});
+run('A52-ts-typed-options',"import jwt from 'jsonwebtoken';const o={algorithms:['HS256']} as const;jwt.verify(token!,key!,o)",r=>one(r,alg,'explicit'),{},'typescript');
+run('A53-privacy-canary',jwt+"jwt.verify('TOKEN_CANARY_PRIVATE','KEY_CANARY_PRIVATE',{algorithms:['HS256'],audience:'AUDIENCE_CANARY_PRIVATE',arbitrarySecretName:'OTHER_CANARY_PRIVATE'})",r=>{assert.ok(!JSON.stringify(r).includes('CANARY_PRIVATE'));one(r,alg,'explicit');});
+run('A54-invalid-syntax',jwt+"jwt.verify(",r=>{assert.equal(r.status,'partial');assert.equal(r.facts.length,0);assert.ok(r.reasons.includes('syntax-error'));});
+run('A55-invalid-unicode',jwt+"\ud800",r=>{assert.equal(r.status,'rejected');assert.ok(r.reasons.includes('invalid-unicode'));});
+run('A56-source-cap',' '.repeat(512*1024+1),r=>{assert.equal(r.status,'rejected');assert.ok(r.reasons.includes('source-cap'));});
+run('A57-node-cap','let a=0;\n'.repeat(13000),r=>{assert.equal(r.status,'partial');assert.ok(r.reasons.includes('node-cap'));});
+run('A58-declaration-only','declare const x:string;',r=>{assert.equal(r.facts.length,0);assert.ok(r.reasons.includes('declaration-only'));},{role:'declaration'},'typescript');
+const policyStart="import jws from 'jws'; const AL=['HS256','HS384']; ";
+const policyUse="function verify(o,t,k){if(!o.algorithms)o.algorithms=AL;if(o.algorithms.indexOf(t.header.alg)===-1)throw Error();return jws.verify(t,t.header.alg,k)}";
+run('A59-policy-declaration',policyStart+policyUse,(r,s)=>{const f=kinds(r,'policy-declaration')[0];assert.equal(slice(s,f.start,f.end),"const AL=['HS256','HS384'];");assert.equal(slice(s,f.anchorStart,f.anchorEnd),'AL');assert.equal(f.basis,'local-source-validation');});
+run('A60-policy-multidecl',"import jws from 'jws'; const AL=['HS256'], unrelated=0; "+policyUse,(r,s)=>{const f=kinds(r,'policy-declaration')[0];assert.equal(slice(s,f.start,f.end),"AL=['HS256']");});
+run('A61-policy-default-assignment',policyStart+policyUse,(r,s)=>{const f=kinds(r,'policy-default-assignment')[0];assert.equal(slice(s,f.start,f.end),'o.algorithms=AL;');assert.equal(slice(s,f.anchorStart,f.anchorEnd),'algorithms');});
+run('A62-policy-membership',policyStart+policyUse,r=>assert.equal(kinds(r,'policy-membership-check').length,1));
+run('A63-policy-guarded-splice',policyStart+"if (feature)AL.splice(AL.length,0,'HS512'); "+policyUse,(r,s)=>{const f=kinds(r,'policy-mutation')[0];assert.equal(slice(s,f.anchorStart,f.anchorEnd),'splice');assert.equal(slice(s,f.configStart,f.configEnd),"'HS512'");});
+run('A64-policy-fake-provider',(policyStart+policyUse).replace("'jws'","'not-jws'"),r=>assert.equal(r.facts.filter(f=>f.operationKind.startsWith('policy-')).length,0));
+run('A65-policy-overwritten-options',policyStart+policyUse.replace('if(o.algorithms.indexOf','o.algorithms=fake;if(o.algorithms.indexOf'),r=>{assert.equal(kinds(r,'policy-default-assignment').length,1);assert.equal(kinds(r,'policy-membership-check').length,0);});
+run('A66-policy-escaped-options',policyStart+policyUse.replace('if(o.algorithms.indexOf','sink(o);if(o.algorithms.indexOf'),r=>{assert.equal(kinds(r,'policy-default-assignment').length,1);assert.equal(kinds(r,'policy-membership-check').length,0);});
+run('A67-policy-sibling-root',policyStart+policyUse.replace('o.algorithms=AL','o.other.algorithms=AL'),r=>assert.equal(kinds(r,'policy-default-assignment').length,0));
+run('A68-policy-none-not-crypto',"const AL=['none'];function f(label){if(!AL.includes(label))throw Error()}",r=>assert.equal(r.facts.length,0));
+run('A69-policy-curve-map',"const AL={ES256:'prime256v1'};function f(k,a){if(k.asymmetricKeyDetails.namedCurve!==AL[a])throw Error()}",r=>{assert.equal(kinds(r,'policy-declaration').length,1);assert.equal(kinds(r,'policy-membership-check').length,1);});
+run('A70-policy-opaque-curve-map',"const AL={ES256:'prime256v1'};function f(k,a){if(k.namedCurve!==AL[a])throw Error()}",r=>assert.equal(r.facts.length,0));
+run('A71-policy-key-type-map',"const AL={rsa:['RS256']};function f(k,a){const v=AL[k.asymmetricKeyType];if(!v.includes(a))throw Error()}",r=>{assert.equal(kinds(r,'policy-declaration').length,1);assert.equal(kinds(r,'policy-membership-check').length,1);});
+run('A72-policy-opaque-key-map',"const AL={rsa:['RS256']};function f(k,a){const v=AL[k];if(!v.includes(a))throw Error()}",r=>assert.equal(r.facts.length,0));
+const helper="import helper from './helper.js';function check(opts,jws){const e=jws.protected;const q=jws.payload;const p=jws.signature;const header={...JSON.parse(e),...jws.header};const {alg}=header;if(typeof alg!=='string')throw Error();const x=opts&&helper('algorithms',opts.algorithms);if(x&&!x.has(alg))throw Error();}";
+run('A73-helper-relative-guarded',helper,r=>{assert.equal(kinds(r,'policy-helper-request')[0].completeness,'uncertain');assert.equal(kinds(r,'policy-membership-check').length,1);});
+run('A74-helper-missing-guard',helper.replace("if(typeof alg!=='string')throw Error();",""),r=>assert.equal(r.facts.length,0));
+run('A75-helper-opaque-provider',helper.replace("'./helper.js'","'opaque-helper'"),r=>assert.equal(r.facts.length,0));
+run('A76-helper-unrelated-header',helper.replace("const header={...JSON.parse(e),...jws.header};","const header={alg:'unrelated'};"),r=>assert.equal(r.facts.length,0));
+run('A77-project-order',consumer,r=>{
+ const other=scan(consumer,'javascript',{mode:'project',modulePath:'a.js',moduleSources:new Map([['unused.js','const x=1'],['bridge.js',bridge]])});assert.deepEqual(r,other);
+},{mode:'project',modulePath:'a.js',moduleSources:new Map([['bridge.js',bridge],['unused.js','const x=1']])});
+run('A78-cold-warm-aba',jwt+"jwt.verify(t,k,{algorithms:['HS256']})",(r,s)=>{
+ const b=scan("const x={verify(){}};x.verify(t,k,{algorithms:['HS256']})",'javascript');assert.equal(b.facts.length,0);assert.deepEqual(r,scan(s,'javascript'));
+});
+run('A79-provider-forged-name',"const {createHash}=require('./node:crypto');createHash('sha256',{outputLength:32})",r=>assert.equal(r.facts.length,0));
+run('A80-unsupported-language','x=foo()',r=>{assert.equal(r.status,'rejected');assert.ok(r.reasons.includes('unsupported-language'));},{},'python');
+const pass=rows.filter(x=>x.status==='pass').length;
+console.log(JSON.stringify({pass,fail:rows.length-pass,tests:rows}));
+process.exitCode=pass===rows.length?0:1;

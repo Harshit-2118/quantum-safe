@@ -1,0 +1,995 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "QuantumSafe JSBench v1 input",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "mode": {
+      "enum": [
+        "project",
+        "isolated"
+      ]
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/file"
+      },
+      "maxItems": 128,
+      "uniqueItems": true
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/reference"
+      },
+      "maxItems": 5000
+    },
+    "predictions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/prediction"
+      },
+      "maxItems": 5000
+    },
+    "legacyStrict": {
+      "$ref": "#/definitions/counts"
+    }
+  },
+  "required": [
+    "version",
+    "mode",
+    "files",
+    "references",
+    "predictions",
+    "legacyStrict"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "field": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "supported",
+            "abstained",
+            "disputed",
+            "unsupported",
+            "unavailable"
+          ]
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "basis": {
+          "enum": [
+            "source",
+            "graph",
+            "native",
+            "none",
+            "authenticated-metadata",
+            "execution"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "state",
+        "value",
+        "basis",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "state": {
+            "const": "supported"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "basis": {
+            "enum": [
+              "source",
+              "graph",
+              "native"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "value": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    "raw": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "enum": [
+            "cp",
+            "utf8",
+            "utf16",
+            "line-column-cp",
+            "line-column-utf8",
+            "line-column-utf16"
+          ]
+        },
+        "span": {},
+        "selector": {}
+      },
+      "required": [
+        "unit",
+        "span",
+        "selector"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "unit": {
+            "enum": [
+              "line-column-cp",
+              "line-column-utf8",
+              "line-column-utf16"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "span": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4194304
+              },
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "maxItems": 2,
+            "minItems": 2
+          },
+          "selector": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4194304
+              },
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "maxItems": 2,
+            "minItems": 2
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "span": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4194304
+            },
+            "maxItems": 2,
+            "minItems": 2
+          },
+          "selector": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4194304
+            },
+            "maxItems": 2,
+            "minItems": 2
+          }
+        }
+      }
+    },
+    "file": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "pattern": "^[^/\\\\:]+(?:/[^/\\\\:]+)*$"
+        },
+        "split": {
+          "enum": [
+            "repair",
+            "replication"
+          ]
+        },
+        "sourceSha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "coverage": {
+          "enum": [
+            "parsed",
+            "partial",
+            "unsupported",
+            "unavailable",
+            "rejected"
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "split",
+        "sourceSha256",
+        "coverage"
+      ],
+      "additionalProperties": false
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "tp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
+        },
+        "fp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
+        },
+        "fn": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
+        }
+      },
+      "required": [
+        "tp",
+        "fp",
+        "fn"
+      ],
+      "additionalProperties": false
+    },
+    "referenceFields": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/field"
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "supported"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "basis": {
+                    "enum": [
+                      "source",
+                      "graph"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "family": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/field"
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "supported"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "basis": {
+                    "enum": [
+                      "source",
+                      "graph"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "role": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/field"
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "supported"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "basis": {
+                    "enum": [
+                      "source",
+                      "graph"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "provider": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/field"
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "supported"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "basis": {
+                    "enum": [
+                      "source",
+                      "graph"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "authority": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/field"
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "supported"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "value": {
+                    "enum": [
+                      "public-lexical",
+                      "public-const-receiver"
+                    ]
+                  },
+                  "basis": {
+                    "enum": [
+                      "source",
+                      "graph"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "caller": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/field"
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "supported"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "basis": {
+                    "enum": [
+                      "source",
+                      "graph"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "configuration": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/field"
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "supported"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "basis": {
+                    "enum": [
+                      "source",
+                      "graph"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "reachability": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/field"
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "supported"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "state": {
+                    "not": {
+                      "const": "supported"
+                    }
+                  },
+                  "basis": {
+                    "enum": [
+                      "source",
+                      "graph"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "family",
+        "role",
+        "provider",
+        "authority",
+        "caller",
+        "configuration",
+        "reachability"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "authority": {
+            "properties": {
+              "state": {
+                "const": "supported"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "provider": {
+            "properties": {
+              "state": {
+                "const": "supported"
+              }
+            }
+          }
+        }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@+-]{0,159}$"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "pattern": "^[^/\\\\:]+(?:/[^/\\\\:]+)*$"
+        },
+        "split": {
+          "enum": [
+            "repair",
+            "replication"
+          ]
+        },
+        "sourceSha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "raw": {
+          "$ref": "#/definitions/raw"
+        },
+        "fields": {
+          "$ref": "#/definitions/referenceFields"
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "split",
+        "sourceSha256",
+        "raw",
+        "fields"
+      ],
+      "additionalProperties": false
+    },
+    "referenceResult": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@+-]{0,159}$"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "pattern": "^[^/\\\\:]+(?:/[^/\\\\:]+)*$"
+        },
+        "split": {
+          "enum": [
+            "repair",
+            "replication"
+          ]
+        },
+        "sourceSha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "raw": {
+          "$ref": "#/definitions/raw"
+        },
+        "fields": {
+          "$ref": "#/definitions/referenceFields"
+        },
+        "canonical": {
+          "type": "object",
+          "properties": {
+            "unit": {
+              "const": "cp"
+            },
+            "span": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2097152
+              },
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "selector": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2097152
+              },
+              "maxItems": 2,
+              "minItems": 2
+            }
+          },
+          "required": [
+            "unit",
+            "span",
+            "selector"
+          ],
+          "additionalProperties": false
+        },
+        "coverage": {
+          "enum": [
+            "parsed",
+            "partial",
+            "unsupported",
+            "unavailable",
+            "rejected"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "split",
+        "sourceSha256",
+        "raw",
+        "fields",
+        "canonical",
+        "coverage"
+      ],
+      "additionalProperties": false
+    },
+    "predictionFields": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "$ref": "#/definitions/field"
+        },
+        "family": {
+          "$ref": "#/definitions/field"
+        },
+        "role": {
+          "$ref": "#/definitions/field"
+        },
+        "provider": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/field"
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "supported"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "basis": {
+                    "enum": [
+                      "source",
+                      "graph"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "authority": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/field"
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "supported"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "value": {
+                    "enum": [
+                      "public-lexical",
+                      "public-const-receiver"
+                    ]
+                  },
+                  "basis": {
+                    "enum": [
+                      "source",
+                      "graph"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "caller": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/field"
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "supported"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "basis": {
+                    "enum": [
+                      "source",
+                      "graph"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "configuration": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/field"
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "supported"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "basis": {
+                    "enum": [
+                      "source",
+                      "graph"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "reachability": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/field"
+            },
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "supported"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "state": {
+                    "not": {
+                      "const": "supported"
+                    }
+                  },
+                  "basis": {
+                    "enum": [
+                      "source",
+                      "graph"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "family",
+        "role",
+        "provider",
+        "authority",
+        "caller",
+        "configuration",
+        "reachability"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "authority": {
+            "properties": {
+              "state": {
+                "const": "supported"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "provider": {
+            "properties": {
+              "state": {
+                "const": "supported"
+              }
+            }
+          }
+        }
+      }
+    },
+    "prediction": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@+-]{0,159}$"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "pattern": "^[^/\\\\:]+(?:/[^/\\\\:]+)*$"
+        },
+        "split": {
+          "enum": [
+            "repair",
+            "replication"
+          ]
+        },
+        "sourceSha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "raw": {
+          "$ref": "#/definitions/raw"
+        },
+        "fields": {
+          "$ref": "#/definitions/predictionFields"
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "split",
+        "sourceSha256",
+        "raw",
+        "fields"
+      ],
+      "additionalProperties": false
+    },
+    "predictionResult": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@+-]{0,159}$"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "pattern": "^[^/\\\\:]+(?:/[^/\\\\:]+)*$"
+        },
+        "split": {
+          "enum": [
+            "repair",
+            "replication"
+          ]
+        },
+        "sourceSha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "raw": {
+          "$ref": "#/definitions/raw"
+        },
+        "fields": {
+          "$ref": "#/definitions/predictionFields"
+        },
+        "canonical": {
+          "type": "object",
+          "properties": {
+            "unit": {
+              "const": "cp"
+            },
+            "span": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2097152
+              },
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "selector": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2097152
+              },
+              "maxItems": 2,
+              "minItems": 2
+            }
+          },
+          "required": [
+            "unit",
+            "span",
+            "selector"
+          ],
+          "additionalProperties": false
+        },
+        "coverage": {
+          "enum": [
+            "parsed",
+            "partial",
+            "unsupported",
+            "unavailable",
+            "rejected"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "split",
+        "sourceSha256",
+        "raw",
+        "fields",
+        "canonical",
+        "coverage"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

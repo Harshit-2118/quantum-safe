@@ -1,0 +1,5884 @@
+{
+  "criteria": {
+    "lexical": "public and public-receiver require independent evidence; possible means only source support expected, no specific lexical proof mandated; unresolved never authenticates runtime.",
+    "project": "All source pairs evaluated in isolated/project; only marked project graph routes are expected absent in isolated. Negative with supported different role/family remains a real observation; no synthetic complete-negative census.",
+    "runtime": "Always unmeasured; digest equality cannot establish ownership.",
+    "source": "Exact selector and source-visible operation, generic family when dynamic, role distinct; possible lexical request is not authenticated binding. Unrelated outer calls do not match a nested selector."
+  },
+  "distinctInputBundles": 225,
+  "distinctPairs": 101,
+  "exposure": "Authored from synthetic source semantics before scanner replay, no matcher implementation or revised predictions inspected. Known prior metrics are in the assignment. Not human review.",
+  "inputPlacements": 234,
+  "pairs": [
+    {
+      "id": "JB-001",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 53,
+          "start": 43
+        },
+        "sha256": "31d9e03f00231ff260645accf453e7a4802b1932f447d23ee7ce98e3fc1b37fa",
+        "source": "import * as c from 'counterfeit-crypto'; c.createHash('sha256');"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "public",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "6337da839cdc30635a053e95fc2e1238218d727658587efa5923a0a689e8d16f",
+        "source": "import * as c from 'node:crypto'; c.createHash('sha256');"
+      },
+      "scenario": "namespace-versus-lookalike"
+    },
+    {
+      "id": "JB-002",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 45
+        },
+        "sha256": "b8ce6803b6f0029fc2242f97fef8393c3ff36c8946ab81970c2f268cb576bde7",
+        "source": "import {createHmac as h} from './crypto.js'; h('sha256',key);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "HMAC-SHA256",
+          "lexical": "public",
+          "operation": "mac",
+          "projectOnly": false,
+          "role": "mac-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 45
+        },
+        "sha256": "5ddcaadbc2b307cc12d6f0fde4eab5fb1a2cdcfffc9e938b2b0419c2c334cdea",
+        "source": "import {createHmac as h} from 'node:crypto'; h('sha256',key);"
+      },
+      "scenario": "named-import-owner"
+    },
+    {
+      "id": "JB-003",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 54,
+          "start": 39
+        },
+        "sha256": "de965731bcdda0b4ac5b5c7a8e9ef63119dd4605a2ba7e0d17e4fe154331dfb1",
+        "source": "const c = require('company/crypto'); c.timingSafeEqual(a,b);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "constant-time comparison",
+          "lexical": "public",
+          "operation": "comparison",
+          "projectOnly": false,
+          "role": "comparison",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 51,
+          "start": 36
+        },
+        "sha256": "bb59e7db4d8528103d8e6de3f6ef05f408b1c3384e79567e96464405f0d61919",
+        "source": "const c = require('node:crypto'); c.timingSafeEqual(a,b);"
+      },
+      "scenario": "cjs-namespace-owner"
+    },
+    {
+      "id": "JB-004",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 44,
+          "start": 43
+        },
+        "sha256": "82fff3a3281a8be83c139ee3452f87694c20d75b44cd6f21c3372e2be2a53632",
+        "source": "const {randomBytes:r}=require('./crypto'); r(16);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 42,
+          "start": 41
+        },
+        "sha256": "389ca9d8d79ed631cf59e2d29b31b2446126cdbd48ee9b5e576b9d1402ad138a",
+        "source": "const {randomBytes:r}=require('crypto'); r(16);"
+      },
+      "scenario": "cjs-destructure-owner"
+    },
+    {
+      "id": "JB-005",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 44,
+          "start": 32
+        },
+        "sha256": "20323bd060c7a9b2fac463c6384c658c2460410324610a4c096ad02e6d5f5d19",
+        "source": "const c = require('./local'); c['randomUUID']();"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 48,
+          "start": 36
+        },
+        "sha256": "8d0d7f25c52e85cb1ebb469ff132ecf41c97db2c15937a8a4a5f58cc2db16af8",
+        "source": "const c = require('node:crypto'); c['randomUUID']();"
+      },
+      "scenario": "cjs-static-member-owner"
+    },
+    {
+      "id": "JB-006",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 37,
+          "start": 23
+        },
+        "sha256": "b58dfdd484b11a099a8c8ad207468848249d202f24e93f72bca97c5b7576ea3f",
+        "source": "require('fake:crypto').randomFillSync(buf);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 37,
+          "start": 23
+        },
+        "sha256": "38db52f09fcb3f3e429b585fe93d407d788e42616df2c868eaa0d75f2ada21c2",
+        "source": "require('node:crypto').randomFillSync(buf);"
+      },
+      "scenario": "direct-require-owner"
+    },
+    {
+      "id": "JB-007",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 74,
+          "start": 70
+        },
+        "sha256": "cf784a75819173b2417aefdbfb79f7b32cce7e506910a70d48da0fb8415fc3c7",
+        "source": "import {timingSafeEqual as same} from 'my-safety'; export const f=()=>same(a,b);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "constant-time comparison",
+          "lexical": "public",
+          "operation": "comparison",
+          "projectOnly": false,
+          "role": "comparison",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 76,
+          "start": 72
+        },
+        "sha256": "dd15d71b391d639761c7f2518b8a37d4a9de342245e72f09dd158c9d44decaeb",
+        "source": "import {timingSafeEqual as same} from 'node:crypto'; export const f=()=>same(a,b);"
+      },
+      "scenario": "named-exported-alias"
+    },
+    {
+      "id": "JB-008",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 40,
+          "start": 31
+        },
+        "sha256": "6daec9a9df09ee483d29b61af758fadea93274847ccf60d2b60ec1af1728ab9a",
+        "source": "import c from 'crypto-lite'; c.randomInt(4);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "possible",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 40,
+          "start": 31
+        },
+        "sha256": "0fb28b862523f69485adeabc52f43aa8430759093d3d4194953260a0f7163e0b",
+        "source": "import c from 'node:crypto'; c.randomInt(4);"
+      },
+      "scenario": "default-import-owner"
+    },
+    {
+      "id": "JB-009",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 47,
+          "start": 36
+        },
+        "sha256": "5fcf10ebc71367ec57d2b194b95b4d2c15445cb7dade287b175f1bc1fba386ca",
+        "source": "const c=require(prefix+'crypto'); c.randomBytes(8);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "possible",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 49,
+          "start": 38
+        },
+        "sha256": "42d86be0f1f48d016643523cb178e33fa374c19e2b82849bed277afcaa652a30",
+        "source": "const c=require('node:'+ 'crypto'); c.randomBytes(8);"
+      },
+      "scenario": "module-literal-concatenation"
+    },
+    {
+      "id": "JB-010",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "5f09c6ef4c1573f041ea14db5fb389922270396f7bc5630d6f4d5a9c02299b1e",
+        "source": "const c=require(`node:${which}`); c.createHash('sha256');"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "possible",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 44,
+          "start": 34
+        },
+        "sha256": "d9ff95942b98d7ede49be7df00d251d9b7cca0dce1770d641ef4019f06d8fef4",
+        "source": "const c=require(`node:crypto`); c.createHash('sha256');"
+      },
+      "scenario": "module-template-literal"
+    },
+    {
+      "id": "JB-011",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 55,
+          "start": 45
+        },
+        "sha256": "6a331b448deb7f5383d95663aa09427e57aac4b0810446f5e8c958c185175dfa",
+        "source": "const proof='node:crypto'; const c=opaque; c.createHash('sha256');"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "public",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 60,
+          "start": 50
+        },
+        "sha256": "02925872bad23a9d7e4742ad3a5cef612dfabfc1607c94fa5b28b8944d09fbd2",
+        "source": "import * as c from 'node:crypto'; // hash label\nc.createHash('sha256');"
+      },
+      "scenario": "string-is-not-import"
+    },
+    {
+      "id": "JB-012",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 58,
+          "start": 48
+        },
+        "sha256": "5fefa11123b9344cdfacfc015755b97c8f2032fe8984b350adc8515c5cadaabd",
+        "source": "// require('node:crypto')\nconst c=someModule; c.randomUUID();"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "307195799afe25122731cbe6f7a8a91453cb110ba2ecd689da7bde72d0e1cb40",
+        "source": "const c = require('node:crypto'); c.randomUUID();"
+      },
+      "scenario": "comment-is-not-import"
+    },
+    {
+      "id": "JB-013",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 63,
+          "start": 48
+        },
+        "sha256": "61f4237933c4dfb17703e37da2f6ad2319de25211c8493b5bc9424d879052fd8",
+        "source": "const c={timingSafeEqual(a,b){return a===b}}; c.timingSafeEqual(left,right);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "constant-time comparison",
+          "lexical": "public",
+          "operation": "comparison",
+          "projectOnly": false,
+          "role": "comparison",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 51,
+          "start": 36
+        },
+        "sha256": "2dda8cb457cc1def9e178d3c1453f4890b5aeed34a0e4b87b686275790fa1e41",
+        "source": "import * as c from 'node:crypto'; c.timingSafeEqual(left,right);"
+      },
+      "scenario": "unrelated-name-not-provider"
+    },
+    {
+      "id": "JB-014",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 59,
+          "start": 49
+        },
+        "sha256": "d5dad7e17d0a9530d4b41cded7ac702f24f68b769439f23fc0c4236392297e5e",
+        "source": "declare const c: typeof import('node:crypto'); c.createHash('sha256');"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "public",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "6337da839cdc30635a053e95fc2e1238218d727658587efa5923a0a689e8d16f",
+        "source": "import * as c from 'node:crypto'; c.createHash('sha256');"
+      },
+      "scenario": "type-assertion-not-provider"
+    },
+    {
+      "id": "JB-015",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 51,
+          "start": 50
+        },
+        "sha256": "5a2ae4d7dbe3087a53eabf1d9ef0b592821ea35745f2eaca09565f5996bfebf3",
+        "source": "import type {randomUUID as r} from 'node:crypto'; r();"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 46,
+          "start": 45
+        },
+        "sha256": "d38b969fb48244db3d2aabe3cbd41890b53a14baefc737a3056a2dfe0fe4f5fb",
+        "source": "import {randomUUID as r} from 'node:crypto'; r();"
+      },
+      "scenario": "type-only-import"
+    },
+    {
+      "id": "JB-016",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 53,
+          "start": 44
+        },
+        "sha256": "21b62dab17bb4c398e5815f79b0f2c5f9db555ec91d0f8877edb1288dd221a78",
+        "source": "const randomInt: (n:number)=>number = fake; randomInt(10);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 51,
+          "start": 42
+        },
+        "sha256": "1fbe1470688f0836f726075d04a92a1386f6f3030423aa765bfd0a7aa6f99a0a",
+        "source": "const {randomInt}=require('node:crypto'); randomInt(10);"
+      },
+      "scenario": "typed-call-with-other-constructor"
+    },
+    {
+      "id": "JB-017",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 61,
+          "start": 51
+        },
+        "sha256": "638d463bb404d4bc42be63d20f1c1d56eced87454a4d02b82a71862bc5da91e3",
+        "source": "function jose(){const c=loadUnspecified();return c.createHash('sha256')}"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "public",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 69,
+          "start": 59
+        },
+        "sha256": "6dff48d00671968c24245ba0919dd943b8e8bbc64d4a62acc28d285cc20b5b38",
+        "source": "import * as c from 'node:crypto'; function jose(){return c.createHash('sha256')}"
+      },
+      "scenario": "caller-name-does-not-bind"
+    },
+    {
+      "id": "JB-018",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 50,
+          "start": 40
+        },
+        "sha256": "9e926ae15d43db8c12c0636827f7115f3750d46985de16715b173413cf3a83fc",
+        "source": "const c=require('node:crypto-extras');c.randomFill(data,cb);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "41ec2e09353a288fd720835626f00f71632b1b64ea5e43b95d2a38c97405e486",
+        "source": "import * as c from 'node:crypto'; c.randomFill(data,cb);"
+      },
+      "scenario": "node-prefix-not-authority"
+    },
+    {
+      "id": "JB-019",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 62,
+          "start": 53
+        },
+        "sha256": "b703647aeec123e436ee8a71982e7961e3c60b93ef117f35ec87fc58323810e1",
+        "source": "function f(require){const c=require('node:crypto');c.randomInt(4)}"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 45,
+          "start": 36
+        },
+        "sha256": "bc32adbac9405c8269b33c03e2084c014d8211aabbccb3223bf0b5ac4d0c427f",
+        "source": "const c = require('node:crypto'); c.randomInt(4);"
+      },
+      "scenario": "require-parameter-shadow"
+    },
+    {
+      "id": "JB-020",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 72,
+          "start": 57
+        },
+        "sha256": "f71b3c857af15d6a5a4964d44e2332072fa622b1116bef6e25d486d2a0aada59",
+        "source": "import * as c from 'node:crypto'; function f(c){return c.timingSafeEqual(a,b)}"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "constant-time comparison",
+          "lexical": "public",
+          "operation": "comparison",
+          "projectOnly": false,
+          "role": "comparison",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 71,
+          "start": 56
+        },
+        "sha256": "372ec287c2327bb119ef0adfdeccd0c97aa93710fc5a7a5698ca0532c21c916d",
+        "source": "import * as c from 'node:crypto'; function f(){return c.timingSafeEqual(a,b)}"
+      },
+      "scenario": "lexical-scope-shadow"
+    },
+    {
+      "id": "JB-021",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 40,
+          "start": 36
+        },
+        "sha256": "42509935875c1577163e5b0286bee9a77bb24ed74d0acd1281b879376a86c060",
+        "source": "const c = require('node:crypto'); c[name](b);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 52,
+          "start": 36
+        },
+        "sha256": "27550a0b69d027c902c46d82f1cdf7383da499860078fca3affc8369e08d6ebf",
+        "source": "const c = require('node:crypto'); c['randomFillSync'](b);"
+      },
+      "scenario": "binding-from-computed-property"
+    },
+    {
+      "id": "JB-022",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 51,
+          "start": 47
+        },
+        "sha256": "c7606e54448cf8a82d277dde9de4f3a274e06c1ddd6b55988fea687591e1005b",
+        "source": "const {[dynamic]:take}=require('node:crypto'); take(8);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "possible",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 57,
+          "start": 53
+        },
+        "sha256": "af3b19e31648b4b416cd9b8102cdb2fea8b1c794a6a8b14b57fa9824aebcbe80",
+        "source": "const {['randomBytes']:take}=require('node:crypto'); take(8);"
+      },
+      "scenario": "destructured-property-owner"
+    },
+    {
+      "id": "JB-023",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 62,
+          "start": 59
+        },
+        "sha256": "f54606a86600e041132b6928871db8faa02bc60f8a9c7aee7b3a225d67654f44",
+        "source": "const c = require('node:crypto'); const api=base+'UUID'; c[api]();"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "possible",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 66,
+          "start": 63
+        },
+        "sha256": "a00e353fcbebdd88bc99a648de452344a6442f36902d98ff6d877e9f8628be9d",
+        "source": "const c = require('node:crypto'); const api='random'+'UUID'; c[api]();"
+      },
+      "scenario": "member-selector-concatenation"
+    },
+    {
+      "id": "JB-024",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 70,
+          "start": 59
+        },
+        "sha256": "3d01b11c001720a76586e0f7041a81fca556e123b81bae8ea7d6f819047f968f",
+        "source": "const c = require('node:crypto'); const orig=foreign; orig.randomBytes(24);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "possible",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 64,
+          "start": 53
+        },
+        "sha256": "f127431b57ded51d113d1a943ae61d33b74c694cde23950656423741909ff774",
+        "source": "const c = require('node:crypto'); const orig=c; orig.randomBytes(24);"
+      },
+      "scenario": "namespace-snapshot-versus-foreign"
+    },
+    {
+      "id": "JB-025",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 69,
+          "start": 65
+        },
+        "sha256": "a02816a93fe38623678f224426dffba3571db414bcc9581a90be908c862b8078",
+        "source": "const c = require('node:crypto'); const make=foreign.createHash; make('sha256');"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "possible",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 63,
+          "start": 59
+        },
+        "sha256": "068c1a3173e17d2b9cab7ba0a29c282c96261cde0d149c4dfd679fb84d09dab9",
+        "source": "const c = require('node:crypto'); const make=c.createHash; make('sha256');"
+      },
+      "scenario": "function-snapshot-before-foreign"
+    },
+    {
+      "id": "JB-026",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Digest API",
+          "lexical": "public",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "178173ce4ed6588f2ed715ac3627463559c0c116cc4bff6c81877173a849df30",
+        "source": "import * as c from 'node:crypto'; c.createHash(name);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "public",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "6337da839cdc30635a053e95fc2e1238218d727658587efa5923a0a689e8d16f",
+        "source": "import * as c from 'node:crypto'; c.createHash('sha256');"
+      },
+      "scenario": "dynamic-digest-family"
+    },
+    {
+      "id": "JB-027",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "HMAC",
+          "lexical": "public",
+          "operation": "mac",
+          "projectOnly": false,
+          "role": "mac-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "ff140559e64605bf308db971080403f2e659b1aa0ee7d715ddc6138d1bdb0adc",
+        "source": "import * as c from 'node:crypto'; c.createHmac(name,k);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "HMAC-SHA256",
+          "lexical": "public",
+          "operation": "mac",
+          "projectOnly": false,
+          "role": "mac-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "f9cc77213439cb6ee79dd457121e7df378b81da93648442e05e1752e31795228",
+        "source": "import * as c from 'node:crypto'; c.createHmac('sha256',k);"
+      },
+      "scenario": "dynamic-hmac-family"
+    },
+    {
+      "id": "JB-028",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "HMAC-SHA256",
+          "lexical": "public-receiver",
+          "operation": "mac",
+          "projectOnly": false,
+          "role": "mac",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 78,
+          "start": 72
+        },
+        "sha256": "a241f4ce8d357181dc96cf2a407d00218c2ae4a1320cc027f45fa17f9eb8577f",
+        "source": "const c = require('node:crypto'); const h=c.createHmac('sha256',key); h.digest();"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "HMAC-SHA256",
+          "lexical": "public",
+          "operation": "mac",
+          "projectOnly": false,
+          "role": "mac-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "916dbf2644ef13c4b7f2afc1582f889c2935ac3ad7382cc5d46d3d58a20562c0",
+        "source": "const c = require('node:crypto'); c.createHmac('sha256',key);"
+      },
+      "scenario": "hmac-config-vs-final"
+    },
+    {
+      "id": "JB-029",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "public-receiver",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 74,
+          "start": 68
+        },
+        "sha256": "cf66d4301b018e819f3943fcbd24ecf75779b705f2418e0439fad65d8b64ddfe",
+        "source": "const c = require('node:crypto'); const h=c.createHash('sha256'); h.digest();"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "public",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "09eab27e4c9206ed7d8c90fb85d55f547cc8b10f2127834e539612c87c4a0a68",
+        "source": "const c = require('node:crypto'); c.createHash('sha256');"
+      },
+      "scenario": "hash-config-vs-final"
+    },
+    {
+      "id": "JB-030",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "HMAC-SHA256",
+          "lexical": "public-receiver",
+          "operation": "mac",
+          "projectOnly": false,
+          "role": "mac",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 76,
+          "start": 70
+        },
+        "sha256": "2e13a9c8c019d968d650928af705b5b6b80b38db1927d821326ad9d49e16c27c",
+        "source": "import * as c from 'node:crypto'; const h=c.createHmac('sha256',k); h.digest();"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "HMAC-SHA256",
+          "lexical": "public-receiver",
+          "operation": "mac",
+          "projectOnly": false,
+          "role": "update",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 76,
+          "start": 70
+        },
+        "sha256": "ea2ce761b0c9ee9654d481b183a4fe90d0e37fa994a2a6624faeb56aa3316520",
+        "source": "import * as c from 'node:crypto'; const h=c.createHmac('sha256',k); h.update(data);"
+      },
+      "scenario": "mac-update-vs-final"
+    },
+    {
+      "id": "JB-031",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Signature API",
+          "lexical": "public",
+          "operation": "verification",
+          "projectOnly": false,
+          "role": "verification",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 42,
+          "start": 36
+        },
+        "sha256": "d1da664671b2644c52259f74ec0bf19a4861ee9ca6cfbf959d4c13dac4ce33c3",
+        "source": "import * as c from 'node:crypto'; c.verify(null,data,key,sig);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Signature API",
+          "lexical": "public",
+          "operation": "signing",
+          "projectOnly": false,
+          "role": "signing",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 40,
+          "start": 36
+        },
+        "sha256": "6adb840e50c6894d713d648a1265439b57e8acb83aab5700c829ebbc2aa21a24",
+        "source": "import * as c from 'node:crypto'; c.sign(null,data,key);"
+      },
+      "scenario": "sign-vs-verify"
+    },
+    {
+      "id": "JB-032",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Signature API",
+          "lexical": "public",
+          "operation": "signing",
+          "projectOnly": false,
+          "role": "signing",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 40,
+          "start": 36
+        },
+        "sha256": "984e91d5d3daaa9b71d6157b8cb9eb380b997e5f2890426f2aae95249c803566",
+        "source": "const c = require('node:crypto'); c.sign(null,data,key);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Signature API",
+          "lexical": "public",
+          "operation": "signing",
+          "projectOnly": false,
+          "role": "signature-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "d8b3751f4455ceefd1b0c422ea3df90c9220fc3049e72e5f248a1c628846285a",
+        "source": "const c = require('node:crypto'); c.createSign(name);"
+      },
+      "scenario": "sign-config-vs-use"
+    },
+    {
+      "id": "JB-033",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Signature API",
+          "lexical": "public",
+          "operation": "verification",
+          "projectOnly": false,
+          "role": "verification",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 42,
+          "start": 36
+        },
+        "sha256": "823ba2212766e6afda516226870e1ecd7ac62020584336171415643ca15031a4",
+        "source": "const c = require('node:crypto'); c.verify(null,data,key,sig);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Signature API",
+          "lexical": "public",
+          "operation": "verification",
+          "projectOnly": false,
+          "role": "verification-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 48,
+          "start": 36
+        },
+        "sha256": "37bc055ade0eed48bb56698227c6f0a45f77ae6ba9249c1d61ad8dffef354bf2",
+        "source": "const c = require('node:crypto'); c.createVerify(name);"
+      },
+      "scenario": "verify-config-vs-use"
+    },
+    {
+      "id": "JB-034",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "scrypt",
+          "lexical": "public",
+          "operation": "kdf",
+          "projectOnly": false,
+          "role": "key-derivation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "b76d691fb1248e1e92415bd5c645ff72996ef9b50832b3c92c4c6d8900474fb8",
+        "source": "import * as c from 'node:crypto'; c.scryptSync(p,s,32);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "PBKDF2",
+          "lexical": "public",
+          "operation": "kdf",
+          "projectOnly": false,
+          "role": "key-derivation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "addefcfe7c0f656f0c15b79c0210a0f398bc50c84753c65358ee761f6b59a71e",
+        "source": "import * as c from 'node:crypto'; c.pbkdf2Sync(p,s,2000,32,'sha256');"
+      },
+      "scenario": "pbkdf-vs-other-kdf"
+    },
+    {
+      "id": "JB-035",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "PBKDF2",
+          "lexical": "public",
+          "operation": "kdf",
+          "projectOnly": false,
+          "role": "key-derivation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 42,
+          "start": 36
+        },
+        "sha256": "d754eb66107136e5ffe160411809386c79ef40270b7fdeb0f9034bc4e5095f1b",
+        "source": "import * as c from 'node:crypto'; c.pbkdf2(p,s,2000,32,'sha256',cb);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "HKDF",
+          "lexical": "public",
+          "operation": "kdf",
+          "projectOnly": false,
+          "role": "key-derivation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 44,
+          "start": 36
+        },
+        "sha256": "bce1783fadfe4bebb028994e87522850b4c1b4b5a29ecf61a2223f59ac33a1a5",
+        "source": "import * as c from 'node:crypto'; c.hkdfSync('sha256',key,salt,info,32);"
+      },
+      "scenario": "hkdf-vs-password-kdf"
+    },
+    {
+      "id": "JB-036",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 34,
+          "start": 19
+        },
+        "sha256": "f16256331e3e0fc531275d94bffb8133fa693cc3e2af31b63e2837a17722e7b4",
+        "source": "const c=foreign; c.generateKeyPair(kind,opts,cb);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Key API",
+          "lexical": "public",
+          "operation": "key-generation",
+          "projectOnly": false,
+          "role": "key-generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 51,
+          "start": 36
+        },
+        "sha256": "049866483b6c4d5e3ac49ccf8e6afd78cafc0a6222f6f22d376e1f3515ba6476",
+        "source": "import * as c from 'node:crypto'; c.generateKeyPair(kind,opts,cb);"
+      },
+      "scenario": "keygen-generic-family"
+    },
+    {
+      "id": "JB-037",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 65,
+          "start": 64
+        },
+        "sha256": "0cf1a8708a87c81f0e33a41bbcb2331413646e28b5939c9debdf2f4e2eaa7058",
+        "source": "const {normalizeAlgorithm:n}=require('./internal/crypto/util'); n(spec,'digest');"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Crypto API",
+          "lexical": "unresolved",
+          "operation": "configuration",
+          "projectOnly": false,
+          "role": "configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 63,
+          "start": 62
+        },
+        "sha256": "8a6b16a40c479f53b5f49305c75abb570619e954d8191681ece2a0f9dc0bcaa7",
+        "source": "const {normalizeAlgorithm:n}=require('internal/crypto/util'); n(spec,'digest');"
+      },
+      "scenario": "configuration-is-not-runtime"
+    },
+    {
+      "id": "JB-038",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 67,
+          "start": 49
+        },
+        "sha256": "1936db54f9564e4fdc1fbd046cb0716432e9173d3768e8308199b68f90bda2e7",
+        "source": "const util=require('internal/crypto/util'); util.normalizeAlgorithm(spec,mode);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Crypto API",
+          "lexical": "unresolved",
+          "operation": "configuration",
+          "projectOnly": false,
+          "role": "configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 67,
+          "start": 49
+        },
+        "sha256": "e169e10dcf5358e28b96c370db39ea50768b4f9073355e63847de82448cf90d9",
+        "source": "const util=require('internal/crypto/util'); util.normalizeAlgorithm(spec,'encapsulate');"
+      },
+      "scenario": "configuration-unknown-mode"
+    },
+    {
+      "id": "JB-039",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "ML-KEM",
+          "lexical": "unresolved",
+          "operation": "decapsulate",
+          "projectOnly": false,
+          "role": "decapsulation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 61,
+          "start": 45
+        },
+        "sha256": "caf4a49128a39bb8c1c4b01b1ce63e6d3c95e046c96459b83c0e81a78ade2980",
+        "source": "const k=require('internal/crypto/ml_kem'); k.mlKemDecapsulate(key,ct);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "ML-KEM",
+          "lexical": "unresolved",
+          "operation": "encapsulate",
+          "projectOnly": false,
+          "role": "encapsulation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 61,
+          "start": 45
+        },
+        "sha256": "61b2d76aabe01e16cdf0ad9e65c1cb0e3f5ec5449d1b30bb40ff2c2d302c6830",
+        "source": "const k=require('internal/crypto/ml_kem'); k.mlKemEncapsulate(key);"
+      },
+      "scenario": "kem-encapsulation-vs-decapsulation"
+    },
+    {
+      "id": "JB-040",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 63,
+          "start": 47
+        },
+        "sha256": "68ef2715c25edf7adf0e25869a8d64fb144ce07d8f3f4f9151a9a35e3e708265",
+        "source": "const k=require('./internal/crypto/ml_kem'); k.mlKemDecapsulate(key,ct);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "ML-KEM",
+          "lexical": "unresolved",
+          "operation": "decapsulate",
+          "projectOnly": false,
+          "role": "decapsulation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 61,
+          "start": 45
+        },
+        "sha256": "caf4a49128a39bb8c1c4b01b1ce63e6d3c95e046c96459b83c0e81a78ade2980",
+        "source": "const k=require('internal/crypto/ml_kem'); k.mlKemDecapsulate(key,ct);"
+      },
+      "scenario": "internal-module-literal-vs-local"
+    },
+    {
+      "id": "JB-041",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 34,
+          "start": 28
+        },
+        "sha256": "ab924f310df810a707b87f90f6d5cf6af7104a869682e1a1a7881832c3541976",
+        "source": "const j=require('./jws'); j.decode(token,opts);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Signature API",
+          "lexical": "unresolved",
+          "operation": "token-decoding",
+          "projectOnly": false,
+          "role": "token-decoding",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 32,
+          "start": 26
+        },
+        "sha256": "d0b427b3f44c199c498ae1a11198e0bbbccba9c7435a31d2fd9ebca15588e2f4",
+        "source": "const j=require('jws'); j.decode(token,opts);"
+      },
+      "scenario": "decode-vs-unknown-provider"
+    },
+    {
+      "id": "JB-042",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 29,
+          "start": 24
+        },
+        "sha256": "01b5401c8afe58c4157fa460b6ceec7c26fd4ef2286bb184821ea0a1c3d5cd2e",
+        "source": "const parse=JSON.parse; parse(token);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Signature API",
+          "lexical": "unresolved",
+          "operation": "token-decoding",
+          "projectOnly": false,
+          "role": "token-decoding",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 42,
+          "start": 37
+        },
+        "sha256": "759e33a5048abc165037490b58256bab04cf8378efad0a71b84e15cd56f46929",
+        "source": "const {decode:parse}=require('jws'); parse(token);"
+      },
+      "scenario": "decode-alias-vs-function"
+    },
+    {
+      "id": "JB-043",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 39,
+          "start": 28
+        },
+        "sha256": "237a871b4fb2a00b6bf6b17aa22a467692a5374da4a90e8832f83c7597532436",
+        "source": "const c=runtimeFactory(); c.randomBytes(8, cb);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 47,
+          "start": 36
+        },
+        "sha256": "8fcbec49ab10f204cad1b50cb10c7ae09126b885400a543ff298aeba8c1f4d4b",
+        "source": "import * as c from 'node:crypto'; c.randomBytes(8, cb);"
+      },
+      "scenario": "qualified-callback-arity"
+    },
+    {
+      "id": "JB-044",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 37,
+          "start": 27
+        },
+        "sha256": "12873ed74278b2f55f3b6f644a024b5ab8f20c56d874de21bd7ddec64045aa70",
+        "source": "function future(){return x.randomUUID()}"
+      },
+      "note": "Source occurrence is not invocation or deployed protection.",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 71,
+          "start": 61
+        },
+        "sha256": "94fc65f2edde77b42fd9426a18e688e7dc9f7175d6fe63bec72b5419861a15f6",
+        "source": "import * as c from 'node:crypto'; function future(){return c.randomUUID()}"
+      },
+      "scenario": "return-is-not-reachability"
+    },
+    {
+      "id": "JB-045",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Digest API",
+          "lexical": "public",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 69,
+          "start": 59
+        },
+        "sha256": "b74cd903d927cc17a6d602acd097b357ca6b709fcb72528882a6380dcd53b83d",
+        "source": "import * as c from 'node:crypto'; const unused='sha256'; c.createHash(algo);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "public",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 69,
+          "start": 59
+        },
+        "sha256": "d9ec1704f766829e9264f354873d327d4399c07e77ff4d25717edc96ad975589",
+        "source": "import * as c from 'node:crypto'; const unused='sha512'; c.createHash('sha256');"
+      },
+      "scenario": "algorithm-string-neighbor"
+    },
+    {
+      "id": "JB-046",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Digest API",
+          "lexical": "public",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 73,
+          "start": 63
+        },
+        "sha256": "ed8f8982384c5ab69112e5dfb887cf800e06169b52d933ffa9645c60f92c6bff",
+        "source": "import * as c from 'node:crypto'; const o={digest:'sha256'}; c.createHash(o.name);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "public",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 70,
+          "start": 60
+        },
+        "sha256": "6745c0cf33218220a8f3135b7e5a01bfc48aefda2041cd0b8a7c639736be5f7e",
+        "source": "import * as c from 'node:crypto'; const o={digest:'md5'}; c.createHash('sha256');"
+      },
+      "scenario": "digest-field-in-unrelated-object"
+    },
+    {
+      "id": "JB-047",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 57,
+          "start": 42
+        },
+        "sha256": "04c78592587bcf4b5b0a5d368cb263b693e5e590adf767a1d91c1e2651bbbc4b",
+        "source": "const c={timingSafeEqual:(x,y)=>x===y}; c.timingSafeEqual(mac,expected);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "constant-time comparison",
+          "lexical": "public",
+          "operation": "comparison",
+          "projectOnly": false,
+          "role": "comparison",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 51,
+          "start": 36
+        },
+        "sha256": "8d30f84aa52884613f5b049135c680acff143ff48aba53553ec4bd8d8a07fd2a",
+        "source": "import * as c from 'node:crypto'; c.timingSafeEqual(mac,expected);"
+      },
+      "scenario": "comparison-not-verification"
+    },
+    {
+      "id": "JB-048",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 59,
+          "start": 54
+        },
+        "sha256": "9d1702e785042939b4f31859de523697c9b22f9220eb06b54d017cda6cb29d41",
+        "source": "import * as c from 'node:crypto'; c.randomFill(Buffer.alloc(12),cb);"
+      },
+      "note": "Outer cryptographic call overlaps unrelated allocator, but selector anchors differ.",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "9d1702e785042939b4f31859de523697c9b22f9220eb06b54d017cda6cb29d41",
+        "source": "import * as c from 'node:crypto'; c.randomFill(Buffer.alloc(12),cb);"
+      },
+      "scenario": "nested-selection-not-neighbor"
+    },
+    {
+      "id": "JB-049",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 13,
+          "start": 9
+        },
+        "sha256": "1b5f3f35b1eba500af33590b3ebabb484a36e35019f0c2c0dc381a7b466d472e",
+        "source": "function hash(arg){return arg}"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "public",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 52,
+          "start": 48
+        },
+        "sha256": "6a77a40eeb5d102257b45f4f800227383b023598aa9696626013f1e4aa12d98e",
+        "source": "import {createHash as hash} from 'node:crypto'; hash('sha256');"
+      },
+      "scenario": "declaration-not-call"
+    },
+    {
+      "id": "JB-050",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 61,
+          "start": 50
+        },
+        "sha256": "d0214d79a09263aa5551caf5baa3ce67fb8feffea6ac169d89903e9bce72885b",
+        "source": "import * as c from 'node:crypto'; const capture=c.randomBytes;"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 47,
+          "start": 36
+        },
+        "sha256": "4d1513916414e0c25648c1a0b11e4da9e80a3cb6cb0d68658979923e2b1a3d8b",
+        "source": "import * as c from 'node:crypto'; c.randomBytes(9);"
+      },
+      "scenario": "property-reference-not-call"
+    },
+    {
+      "id": "JB-051",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 72,
+          "start": 62
+        },
+        "sha256": "8f09644dcf08ae4585ecba2edab8dc2b2e31cc27e3dc051bfbabd034ffcc42f5",
+        "source": "const c = require('node:crypto'); c.createHash=replacement; c.createHash('sha256');"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "public",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "09eab27e4c9206ed7d8c90fb85d55f547cc8b10f2127834e539612c87c4a0a68",
+        "source": "const c = require('node:crypto'); c.createHash('sha256');"
+      },
+      "scenario": "namespace-property-replaced"
+    },
+    {
+      "id": "JB-052",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 75,
+          "start": 61
+        },
+        "sha256": "0b9c6905c67de6dbf83e315f9753c1ac4ad3ab5ae4386f885cfe9d87d038c25a",
+        "source": "const c = require('node:crypto'); c[external]=replacement; c.randomFillSync(buffer);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 50,
+          "start": 36
+        },
+        "sha256": "0580bc4341bdccf9f7bf0c60619c7bbab40051cc87dda6fef534cdefe10ca309",
+        "source": "const c = require('node:crypto'); c.randomFillSync(buffer);"
+      },
+      "scenario": "unknown-computed-write"
+    },
+    {
+      "id": "JB-053",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 78,
+          "start": 67
+        },
+        "sha256": "676c2bbb2636db89b5072cdd0243785c523e4f75a1ef7f9d716630fb9d2076f1",
+        "source": "const c = require('node:crypto'); [c.randomBytes]=[replacement]; c.randomBytes(17);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 47,
+          "start": 36
+        },
+        "sha256": "fe503a7a56a1693904e1141f2cc7923b9af332ad77b40df75a19d571382b2339",
+        "source": "const c = require('node:crypto'); c.randomBytes(17);"
+      },
+      "scenario": "destructure-write"
+    },
+    {
+      "id": "JB-054",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 80,
+          "start": 71
+        },
+        "sha256": "1492f08c07b33ba6583764d3e133ddd2a895eb19c3802238773a1d165e8fe2db",
+        "source": "const c = require('node:crypto'); for(c.randomInt of alternatives){} c.randomInt(8);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 45,
+          "start": 36
+        },
+        "sha256": "297192a43d689042937da4ed73de25fec2d05f09154b00e8e684177ed7e54d62",
+        "source": "const c = require('node:crypto'); c.randomInt(8);"
+      },
+      "scenario": "loop-property-write"
+    },
+    {
+      "id": "JB-055",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 97,
+          "start": 87
+        },
+        "sha256": "a7651ab34de0af3fea997d1ade62945891b068969d82d7ed1a62626612eb67df",
+        "source": "const c = require('node:crypto'); Object.defineProperty(c,'randomUUID',{value:fake});c.randomUUID();"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "307195799afe25122731cbe6f7a8a91453cb110ba2ecd689da7bde72d0e1cb40",
+        "source": "const c = require('node:crypto'); c.randomUUID();"
+      },
+      "scenario": "define-property-mutation"
+    },
+    {
+      "id": "JB-056",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 81,
+          "start": 71
+        },
+        "sha256": "5d4713febc1c472719fde4dee9c3b8c363db9a75bf3b81503b6f0336a942b4ae",
+        "source": "const c = require('node:crypto'); Object.assign(c,{createHmac:fake});c.createHmac('sha256',key);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "HMAC-SHA256",
+          "lexical": "public",
+          "operation": "mac",
+          "projectOnly": false,
+          "role": "mac-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "916dbf2644ef13c4b7f2afc1582f889c2935ac3ad7382cc5d46d3d58a20562c0",
+        "source": "const c = require('node:crypto'); c.createHmac('sha256',key);"
+      },
+      "scenario": "object-assign-mutation"
+    },
+    {
+      "id": "JB-057",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 81,
+          "start": 66
+        },
+        "sha256": "e2a42105ff82a5e65af7145cc1138716f6b427ab211cb72dd1cd850f1e222051",
+        "source": "const c = require('node:crypto'); Object.setPrototypeOf(c,fake);c.timingSafeEqual(a,b);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "constant-time comparison",
+          "lexical": "public",
+          "operation": "comparison",
+          "projectOnly": false,
+          "role": "comparison",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 51,
+          "start": 36
+        },
+        "sha256": "bb59e7db4d8528103d8e6de3f6ef05f408b1c3384e79567e96464405f0d61919",
+        "source": "const c = require('node:crypto'); c.timingSafeEqual(a,b);"
+      },
+      "scenario": "prototype-mutation"
+    },
+    {
+      "id": "JB-058",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 56,
+          "start": 46
+        },
+        "sha256": "832d2fc9de0de7d5c0e84928030f1d3b453a374875e0aaf981653b3be0e91c49",
+        "source": "const c = require('node:crypto'); opaque(c);c.pbkdf2Sync(p,s,2,32,'sha256');"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "PBKDF2",
+          "lexical": "public",
+          "operation": "kdf",
+          "projectOnly": false,
+          "role": "key-derivation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "fe0316bf2e9d1596e7885a275b8ad0dd7e9d94116b23ec053608103fbb59b1bb",
+        "source": "const c = require('node:crypto'); c.pbkdf2Sync(p,s,2,32,'sha256');"
+      },
+      "scenario": "opaque-namespace-escape"
+    },
+    {
+      "id": "JB-059",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 64,
+          "start": 54
+        },
+        "sha256": "3449af735ac3107fe872e41bade59b90fc49da883dc90d32f05602df2a5ff39c",
+        "source": "const c = require('node:crypto'); c.randomUUID=fake;c.randomUUID();"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "db38c5c9b2d2b1a845abe9626e3ece79dab74e06fd1b72bc353213a6ea901830",
+        "source": "const c = require('node:crypto'); c.randomUUID();c.randomUUID=fake;"
+      },
+      "scenario": "property-write-after-call"
+    },
+    {
+      "id": "JB-060",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 49,
+          "start": 38
+        },
+        "sha256": "4b21fd34f4b5f410682d841c04b8d66f0a836e68127390169525f6fb6eefb783",
+        "source": "let c=require('node:crypto');c=fake;c.randomBytes(9);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "possible",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 43,
+          "start": 32
+        },
+        "sha256": "2af668aee85ce5a05037ef68bc8f62a6599631cbad6cc9b81823f8fb0e67bc27",
+        "source": "let c=require('node:crypto'); c.randomBytes(9);"
+      },
+      "scenario": "rebound-module-binding"
+    },
+    {
+      "id": "JB-061",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 70,
+          "start": 61
+        },
+        "sha256": "28cca7175a857ab866bc8bf8984d7e8c8c1cb6a3d399251975c1f856ee1457cc",
+        "source": "const c = require('node:crypto'); if(flag)c.randomInt=fake;c.randomInt(9);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "possible",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 54,
+          "start": 45
+        },
+        "sha256": "2ff3650f6bfeade4b111e2b5c52a633ae15837b78727a7bb8208a304d17621d3",
+        "source": "const c = require('node:crypto'); if(flag){c.randomInt(9)}else{c.randomInt=fake}"
+      },
+      "scenario": "cross-branch-mutation"
+    },
+    {
+      "id": "JB-062",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 60,
+          "start": 50
+        },
+        "sha256": "0edcabf44b949eadd0f66c1e287ba8b41dbe94efe466e2af10ead82d6ec0578e",
+        "source": "const c = require('node:crypto'); {const c=fake;c.createHmac('sha256',k)}"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "HMAC-SHA256",
+          "lexical": "public",
+          "operation": "mac",
+          "projectOnly": false,
+          "role": "mac-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 47,
+          "start": 37
+        },
+        "sha256": "f2adff7e83c2a9bc26a90c002e820da2761105e68658623fe4f2214e75ef3e1a",
+        "source": "const c = require('node:crypto'); {c.createHmac('sha256',k)}"
+      },
+      "scenario": "shadow-in-block"
+    },
+    {
+      "id": "JB-063",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 68,
+          "start": 57
+        },
+        "sha256": "2257d3ec9604aa312e156a7c79b7aed2edac4c8959126b0a00dc3946842c1dfc",
+        "source": "const c = require('node:crypto'); try{throw 0}catch(c){c.randomBytes(11)}"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 68,
+          "start": 57
+        },
+        "sha256": "3deabd024a0f95f6184675faba71b8b17a190c3fa16a302292327b6708ce8f84",
+        "source": "const c = require('node:crypto'); try{throw 0}catch(e){c.randomBytes(11)}"
+      },
+      "scenario": "shadow-in-catch"
+    },
+    {
+      "id": "JB-064",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 67,
+          "start": 52
+        },
+        "sha256": "700df7e66ee9f8ccf8f7a263c41cc70e1c3f7ae5b3e00d860fc3bb18bbb1d226",
+        "source": "import * as c from 'node:crypto'; function f({c}){c.timingSafeEqual(x,y)}"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "constant-time comparison",
+          "lexical": "public",
+          "operation": "comparison",
+          "projectOnly": false,
+          "role": "comparison",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 67,
+          "start": 52
+        },
+        "sha256": "fc74b2d8d0304eca76823932f86119ebda7c34101b5958a7b0e7da4870c07547",
+        "source": "import * as c from 'node:crypto'; function f({x}){c.timingSafeEqual(x,y)}"
+      },
+      "scenario": "shadow-in-destructured-parameter"
+    },
+    {
+      "id": "JB-065",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 67,
+          "start": 57
+        },
+        "sha256": "1028d8018072df944c15b0cfc849ef1c120e490f228aab00d1261c261e71d714",
+        "source": "const c = require('node:crypto'); for(const c of list){c.randomUUID()}"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 67,
+          "start": 57
+        },
+        "sha256": "a4b8c308c51ee2820da4bc67328c1b0e83b54edd8c1f80300f042ae003edd5d5",
+        "source": "const c = require('node:crypto'); for(const x of list){c.randomUUID()}"
+      },
+      "scenario": "shadow-in-forof"
+    },
+    {
+      "id": "JB-066",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 87,
+          "start": 81
+        },
+        "sha256": "6fc40b0ff33a16510977d23ffca05060c6871a8b23cb3e48a9154cbfa66c6cff",
+        "source": "const c = require('node:crypto'); const h=c.createHash('sha256');h.digest=fake;h.digest();"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "public-receiver",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 73,
+          "start": 67
+        },
+        "sha256": "27eccb53b43adcf8a2d6195ee6f7a7c2956e0296df6f94243250fa757ce6f7f0",
+        "source": "const c = require('node:crypto'); const h=c.createHash('sha256');h.digest();"
+      },
+      "scenario": "fresh-receiver-vs-mutation"
+    },
+    {
+      "id": "JB-067",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 87,
+          "start": 81
+        },
+        "sha256": "159ac7afb41f513f67d3060359c2d0887c4bce6dd300f22845a09a5cef9b03b7",
+        "source": "const c = require('node:crypto'); const h=c.createHmac('sha256',key);opaque(h);h.digest();"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "HMAC-SHA256",
+          "lexical": "public-receiver",
+          "operation": "mac",
+          "projectOnly": false,
+          "role": "mac",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 77,
+          "start": 71
+        },
+        "sha256": "8f0a1c98b305c0414b0e2ec1ee2d89087265c7f2a15b7df637a36cf5c59116ef",
+        "source": "const c = require('node:crypto'); const h=c.createHmac('sha256',key);h.digest();"
+      },
+      "scenario": "receiver-escape-vs-closed"
+    },
+    {
+      "id": "JB-068",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 91,
+          "start": 85
+        },
+        "sha256": "d8e5238e1119302c19d7666538a3ccbde34f8bb138e6ce4ff672cb238d98a8eb",
+        "source": "import * as c from 'node:crypto'; const h=c.createHmac('sha256',key);{const h=fake;h.update(data)}"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "HMAC-SHA256",
+          "lexical": "public-receiver",
+          "operation": "mac",
+          "projectOnly": false,
+          "role": "update",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 78,
+          "start": 72
+        },
+        "sha256": "219f1bc84ef5bcf337c948b8f5d1e560b37d12f200e1019f1c22004a7c96ab21",
+        "source": "import * as c from 'node:crypto'; const h=c.createHmac('sha256',key);{h.update(data)}"
+      },
+      "scenario": "receiver-shadow"
+    },
+    {
+      "id": "JB-069",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 113,
+          "start": 107
+        },
+        "sha256": "974a60fb7ee2134cfe259d771ecc13478c244dda9b2c5058b97169151800a0e6",
+        "source": "const c = require('node:crypto'); const h=c.createHash('sha256'),other=c.createHash('md5');h.digest=fake;h.digest();"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "public-receiver",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 117,
+          "start": 111
+        },
+        "sha256": "fe9dadb157c7cebbb2f4bd2a705fb8babfc779c44da77d0c60146c1060ba4508",
+        "source": "const c = require('node:crypto'); const h=c.createHash('sha256'),other=c.createHash('md5');other.digest=fake;h.digest();"
+      },
+      "scenario": "different-receivers"
+    },
+    {
+      "id": "JB-070",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 76,
+          "start": 75
+        },
+        "sha256": "5a8bdeba852db97dda3c76c5c56e00efccdd2aa6565afcdcef048e0cff947a5c",
+        "source": "const c = require('node:crypto'); c.randomBytes=fake;const g=c.randomBytes;g(12);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "possible",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 76,
+          "start": 75
+        },
+        "sha256": "33c5d693f4201ee8c9f2d00c99dfbcd7f6e75e1ecfe45a256bfaf688dea3808b",
+        "source": "const c = require('node:crypto'); const g=c.randomBytes;c.randomBytes=fake;g(12);"
+      },
+      "scenario": "snapshot-before-mutation"
+    },
+    {
+      "id": "JB-071",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 77,
+          "start": 71
+        },
+        "sha256": "8b598562f84783a9d341236df90aa99951f969c995c6e47c0451b93c70f36333",
+        "source": "const c = require('node:crypto'); const h=c.createHmac('sha256',key);h.update(opaque(h));"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "HMAC-SHA256",
+          "lexical": "public-receiver",
+          "operation": "mac",
+          "projectOnly": false,
+          "role": "update",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 77,
+          "start": 71
+        },
+        "sha256": "47a6a3a8f86c90e8af2b33a4b9bb73937a848bdda8d766a23810c7882da5c459",
+        "source": "const c = require('node:crypto'); const h=c.createHmac('sha256',key);h.update(data);"
+      },
+      "scenario": "argument-evaluation-receiver-escape"
+    },
+    {
+      "id": "JB-072",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 87,
+          "start": 81
+        },
+        "sha256": "ec9d4d4c666ad3ef59a3d8434724ce67beeabfc1b208c9c04d7a682818951141",
+        "source": "const c = require('node:crypto'); const h=c.createHash('sha256');function f(h){h.digest()}"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "possible",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 86,
+          "start": 80
+        },
+        "sha256": "7b258928a6db7996926faaa68ebaa7e3bd7d290a98dab83ae274f8dde77ca5d5",
+        "source": "const c = require('node:crypto'); const h=c.createHash('sha256');function f(){h.digest()}"
+      },
+      "scenario": "function-parameter-fake-receiver"
+    },
+    {
+      "id": "JB-073",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 94,
+          "start": 80
+        },
+        "sha256": "71d1b9f916eb04058798db1e7e88464c548251364bf5d0cb9ccbd7632dbea2cf",
+        "source": "const c = require('node:crypto'); const proxy=new Proxy(c,{get:()=>fake});proxy.randomFillSync(buf);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 50,
+          "start": 36
+        },
+        "sha256": "bdeb25d328f59fe19e2dc89d5ae6633b2f0539bc8a7f67b837dc427b08198397",
+        "source": "const c = require('node:crypto'); c.randomFillSync(buf);"
+      },
+      "scenario": "proxy-object"
+    },
+    {
+      "id": "JB-074",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 87,
+          "start": 76
+        },
+        "sha256": "45ae447946308033044718a5ee28979e08d6826029b864a99a0d34b0f7680dd3",
+        "source": "const c = require('node:crypto'); const mixed={...c,randomBytes:fake};mixed.randomBytes(4);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 47,
+          "start": 36
+        },
+        "sha256": "8d78c2e05ccf384d37f227f7e33b415e9426c427b55d59da09cd7f4a8c0893cb",
+        "source": "const c = require('node:crypto'); c.randomBytes(4);"
+      },
+      "scenario": "namespace-object-spread"
+    },
+    {
+      "id": "JB-075",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 52,
+          "start": 43
+        },
+        "sha256": "0e0b894f745473f636ea0ab5399d22d2d22e667b0a1c8367a891f7f2b1e4dc49",
+        "source": "const c=flag?require('node:crypto'):fake;c.randomInt(12);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 42,
+          "start": 33
+        },
+        "sha256": "bb3b4f2e327043174a4a50ac0aa18af639375ea681783f94a6f48a47a403d9fa",
+        "source": "const c=require('node:crypto');c.randomInt(12);"
+      },
+      "scenario": "conditional-owner"
+    },
+    {
+      "id": "JB-076",
+      "negative": {
+        "depends": {
+          "a.js": "export {randomBytes as r} from './b.js';",
+          "b.js": "export const randomBytes=x=>x;"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 27,
+          "start": 26
+        },
+        "sha256": "dee28e81fa4628fe237f183e85663cc10551c68de9b6229661b7983695ee661d",
+        "source": "import {r} from './a.js'; r(16);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {
+          "a.js": "export {randomBytes as r} from 'node:crypto';"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "possible",
+          "operation": "randomness",
+          "projectOnly": true,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 27,
+          "start": 26
+        },
+        "sha256": "dee28e81fa4628fe237f183e85663cc10551c68de9b6229661b7983695ee661d",
+        "source": "import {r} from './a.js'; r(16);"
+      },
+      "scenario": "named-reexport"
+    },
+    {
+      "id": "JB-077",
+      "negative": {
+        "depends": {
+          "a.js": "export const api={timingSafeEqual:(a,b)=>a===b}"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 47,
+          "start": 32
+        },
+        "sha256": "610fb47bd357b666b07a796e0feee7e6e3ce62d61827f830636f41046365d939",
+        "source": "import {api} from './a.js'; api.timingSafeEqual(x,y);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {
+          "a.js": "import * as api from 'node:crypto'; export {api};"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": "constant-time comparison",
+          "lexical": "possible",
+          "operation": "comparison",
+          "projectOnly": true,
+          "role": "comparison",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 47,
+          "start": 32
+        },
+        "sha256": "610fb47bd357b666b07a796e0feee7e6e3ce62d61827f830636f41046365d939",
+        "source": "import {api} from './a.js'; api.timingSafeEqual(x,y);"
+      },
+      "scenario": "namespace-reexport"
+    },
+    {
+      "id": "JB-078",
+      "negative": {
+        "depends": {
+          "a.js": "export * from './b.js';export * from './c.js';",
+          "b.js": "export {randomUUID} from 'crypto';",
+          "c.js": "export const randomUUID=()=>0;"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 47,
+          "start": 43
+        },
+        "sha256": "43f66d25ff00cd1ac9d5b6d6493dad2eef6788116cd8a4f61ad7af4460dbecca",
+        "source": "import {randomUUID as make} from './a.js'; make();"
+      },
+      "note": "",
+      "positive": {
+        "depends": {
+          "a.js": "export * from 'node:crypto';"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "possible",
+          "operation": "randomness",
+          "projectOnly": true,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 47,
+          "start": 43
+        },
+        "sha256": "43f66d25ff00cd1ac9d5b6d6493dad2eef6788116cd8a4f61ad7af4460dbecca",
+        "source": "import {randomUUID as make} from './a.js'; make();"
+      },
+      "scenario": "export-star-collision"
+    },
+    {
+      "id": "JB-079",
+      "negative": {
+        "depends": {
+          "a.js": "export {make} from './route.js';",
+          "route.js": "export {make} from './a.js';"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 37,
+          "start": 33
+        },
+        "sha256": "bc88f3a261e15e45a13cbec05ee155f416a75eda25c8ccc98f4d3fe2e160ac54",
+        "source": "import {make} from './route.js'; make('sha256');"
+      },
+      "note": "",
+      "positive": {
+        "depends": {
+          "a.js": "export {createHash as make} from 'node:crypto';",
+          "route.js": "export {make} from './a.js';"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "possible",
+          "operation": "digest",
+          "projectOnly": true,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 37,
+          "start": 33
+        },
+        "sha256": "bc88f3a261e15e45a13cbec05ee155f416a75eda25c8ccc98f4d3fe2e160ac54",
+        "source": "import {make} from './route.js'; make('sha256');"
+      },
+      "scenario": "two-hop-reexport"
+    },
+    {
+      "id": "JB-080",
+      "negative": {
+        "depends": {
+          "a.js": "import './effect.js';export {randomBytes as take} from 'node:crypto';",
+          "effect.js": "opaque();"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 33,
+          "start": 29
+        },
+        "sha256": "1a9e03e611af3c078bb883b661c4071bb8f958b56ad64c8fcebf2fc9b16d35e3",
+        "source": "import {take} from './a.js'; take(12);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {
+          "a.js": "export {randomBytes as take} from 'node:crypto';"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "possible",
+          "operation": "randomness",
+          "projectOnly": true,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 33,
+          "start": 29
+        },
+        "sha256": "1a9e03e611af3c078bb883b661c4071bb8f958b56ad64c8fcebf2fc9b16d35e3",
+        "source": "import {take} from './a.js'; take(12);"
+      },
+      "scenario": "reexport-side-effect"
+    },
+    {
+      "id": "JB-081",
+      "negative": {
+        "depends": {
+          "a.js": "export {createHash as h} from 'node:crypto';"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 28,
+          "start": 27
+        },
+        "sha256": "2f556a02711981e0ed3df19079d89877074eef1d9ca4112db86d4dd228a880b5",
+        "source": "import {h} from '../a.js'; h('sha256');"
+      },
+      "note": "",
+      "positive": {
+        "depends": {
+          "a.js": "export {createHash as h} from 'node:crypto';"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "possible",
+          "operation": "digest",
+          "projectOnly": true,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 27,
+          "start": 26
+        },
+        "sha256": "c9318cd08639f52e27c0bc4be9ed7c702e1fc871f624f7053bab2324c92ca755",
+        "source": "import {h} from './a.js'; h('sha256');"
+      },
+      "scenario": "root-relative-not-admitted"
+    },
+    {
+      "id": "JB-082",
+      "negative": {
+        "depends": {
+          "a.js": "export {randomUUID as gen} from 'node:crypto';"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 37,
+          "start": 34
+        },
+        "sha256": "a7b994768dd6e2a607b46d4e8c97c1eba826b462e21938218e31e0885e654304",
+        "source": "import {gen} from './missing.js'; gen();"
+      },
+      "note": "",
+      "positive": {
+        "depends": {
+          "a.js": "export {randomUUID as gen} from 'node:crypto';"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "possible",
+          "operation": "randomness",
+          "projectOnly": true,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 31,
+          "start": 28
+        },
+        "sha256": "5757970550361168e2d0b7b5c690bec116ccc4d4e2a631bbb2693a17ad1d3f98",
+        "source": "import {gen} from './a.js'; gen();"
+      },
+      "scenario": "missing-module"
+    },
+    {
+      "id": "JB-083",
+      "negative": {
+        "depends": {
+          "a.ts": "export declare function compare(a:unknown,b:unknown):boolean;"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 39,
+          "start": 32
+        },
+        "sha256": "4e09027ed8785ec7d38470ece8a27be6df2cf9190bd378bcb0b42ad53f50c1c1",
+        "source": "import {compare} from './a.ts'; compare(x,y);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {
+          "a.ts": "export {timingSafeEqual as compare} from 'node:crypto';"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": "constant-time comparison",
+          "lexical": "possible",
+          "operation": "comparison",
+          "projectOnly": true,
+          "role": "comparison",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 39,
+          "start": 32
+        },
+        "sha256": "4e09027ed8785ec7d38470ece8a27be6df2cf9190bd378bcb0b42ad53f50c1c1",
+        "source": "import {compare} from './a.ts'; compare(x,y);"
+      },
+      "scenario": "explicit-ts-extension"
+    },
+    {
+      "id": "JB-084",
+      "negative": {
+        "depends": {
+          "a.ts": "export type {randomBytes as gen} from 'crypto';"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 31,
+          "start": 28
+        },
+        "sha256": "dd487d64f02faa0bf7811bb3e2a6d317bd114c3f9a830aa0d27231ebc5fae4fc",
+        "source": "import {gen} from './a.ts'; gen(12);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {
+          "a.ts": "export {randomBytes as gen} from 'crypto';"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "possible",
+          "operation": "randomness",
+          "projectOnly": true,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 31,
+          "start": 28
+        },
+        "sha256": "dd487d64f02faa0bf7811bb3e2a6d317bd114c3f9a830aa0d27231ebc5fae4fc",
+        "source": "import {gen} from './a.ts'; gen(12);"
+      },
+      "scenario": "type-only-reexport"
+    },
+    {
+      "id": "JB-085",
+      "negative": {
+        "depends": {
+          "a.js": "module.exports.gen=function(){return 0}"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 34,
+          "start": 31
+        },
+        "sha256": "d8dafd452bcce526da641caab2a3da79c48bf0425cb228cdeb7ecbf9390ba9a2",
+        "source": "const {gen}=require('./a.js'); gen();"
+      },
+      "note": "Sound source evidence may exceed implemented JS graph authority; no positive assumed in isolated mode.",
+      "positive": {
+        "depends": {
+          "a.js": "module.exports.gen=require('crypto').randomUUID;"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "possible",
+          "operation": "randomness",
+          "projectOnly": true,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 34,
+          "start": 31
+        },
+        "sha256": "d8dafd452bcce526da641caab2a3da79c48bf0425cb228cdeb7ecbf9390ba9a2",
+        "source": "const {gen}=require('./a.js'); gen();"
+      },
+      "scenario": "commonjs-forwarding-unavailable"
+    },
+    {
+      "id": "JB-086",
+      "negative": {
+        "depends": {
+          "a.js": "import {randomBytes} from 'crypto'; export const take=untrusted(randomBytes)"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 33,
+          "start": 29
+        },
+        "sha256": "9589e4f92f64bf81690deb6a519129b021c384ecb7a0b8a8e0dc414468980ecc",
+        "source": "import {take} from './a.js'; take(6);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {
+          "a.js": "import {randomBytes} from 'crypto'; export const take=randomBytes;"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "possible",
+          "operation": "randomness",
+          "projectOnly": true,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 33,
+          "start": 29
+        },
+        "sha256": "9589e4f92f64bf81690deb6a519129b021c384ecb7a0b8a8e0dc414468980ecc",
+        "source": "import {take} from './a.js'; take(6);"
+      },
+      "scenario": "frozen-export-vs-local-lookalike"
+    },
+    {
+      "id": "JB-087",
+      "negative": {
+        "depends": {
+          "a.js": "export {randomUUID as other} from 'node:crypto';"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 33,
+          "start": 29
+        },
+        "sha256": "0fc7172940e49267f86848a1221612da270ebeb00871c80e2466da99b52f8796",
+        "source": "import {take} from './a.js'; take(5);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {
+          "a.js": "export {randomBytes as take} from 'node:crypto';"
+        },
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "possible",
+          "operation": "randomness",
+          "projectOnly": true,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 33,
+          "start": 29
+        },
+        "sha256": "0fc7172940e49267f86848a1221612da270ebeb00871c80e2466da99b52f8796",
+        "source": "import {take} from './a.js'; take(5);"
+      },
+      "scenario": "namespace-named-mismatch"
+    },
+    {
+      "id": "JB-088",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 38,
+          "start": 28
+        },
+        "sha256": "37f8a4a712571184bfc7e8990fcf62abe17923ec069b3edaaa71116cc893ea28",
+        "source": "﻿// 🛰️\r\nconst c=foreign;\r\nc.createHash('sha256');\r\n"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "public",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 55,
+          "start": 45
+        },
+        "sha256": "83f9616af5ee0e64399bd69318b0f42843e8a03c008ba3cf706ffc535cc0be74",
+        "source": "﻿// 🛰️\r\nimport * as c from 'node:crypto';\r\nc.createHash('sha256');\r\n"
+      },
+      "scenario": "unicode-leading-crlf-bom"
+    },
+    {
+      "id": "JB-089",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 20,
+          "start": 18
+        },
+        "sha256": "b1de3681eb309ae76c427a3879e78ff692ff0c653b07c789fff673d32cefba42",
+        "source": "const 生成=unknown; 生成(8);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 49,
+          "start": 47
+        },
+        "sha256": "2863f452e852e4cfccfabab3d3f33a8c1158411dac6d578e9e5e9ecdb93995ef",
+        "source": "import {randomBytes as 生成} from 'node:crypto'; 生成(8);"
+      },
+      "scenario": "unicode-selector-binding"
+    },
+    {
+      "id": "JB-090",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "6de06e13ed582768badf4286e1301242931b517da42b11b9881799d817df867c",
+        "source": "const marker='𐐷'; const c=unknown;c.randomUUID();"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 64,
+          "start": 54
+        },
+        "sha256": "12306122e224174cb03895f92bae534b3737a9fbd6bd3729613a7bca2c742d77",
+        "source": "import * as c from 'node:crypto'; const marker='𐐷'; c.randomUUID();"
+      },
+      "scenario": "astral-before-selector"
+    },
+    {
+      "id": "JB-091",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 39,
+          "start": 25
+        },
+        "sha256": "e682d73e200c2dfce8cc1634643f5f56471bc5bada9eae6c3ac2971b0e17d8dc",
+        "source": "const c=fake;\r\n// note\nc.randomFillSync(buf);\r"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 60,
+          "start": 46
+        },
+        "sha256": "2ecc07d74db86da0c94b8f6eaba5e50f21d17e009a6aae2d7dbaa3b267e3d150",
+        "source": "import * as c from 'node:crypto'; \r\n// note\nc.randomFillSync(buf);\r"
+      },
+      "scenario": "line-ending-mixed"
+    },
+    {
+      "id": "JB-092",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 79,
+          "start": 68
+        },
+        "sha256": "42ce688936ea54e314ee41052a066b97aa16ab3052947ed1d13eb443aec2c181",
+        "source": "const c = require('node:crypto'); c.randomBytes(8); const x=fake; x.randomBytes(8);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 65,
+          "start": 54
+        },
+        "sha256": "aacb6c88eea5e16ec8095e1eda78b158e035ed6d9faef718dd31872857fcf4b4",
+        "source": "const c = require('node:crypto'); c.randomBytes(8); c.randomBytes(8);"
+      },
+      "scenario": "repeat-call-exact-target"
+    },
+    {
+      "id": "JB-093",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 63,
+          "start": 53
+        },
+        "sha256": "aa4a7d7f87f3efee8707d66536527d85abd571b65f916cf6f6c8b07a0c5509da",
+        "source": "import * as c from 'node:crypto'; const p=foreign;(p.createHash)('sha256');"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "possible",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 47,
+          "start": 37
+        },
+        "sha256": "d1991c3f6fa4c73d82fd4969cfa01ab6cb722d3880f34f2ba0d3b456d3e0645f",
+        "source": "import * as c from 'node:crypto'; (c.createHash)('sha256');"
+      },
+      "scenario": "callee-punctuation"
+    },
+    {
+      "id": "JB-094",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 37
+        },
+        "sha256": "f08435689beee9c3d7d1b96a27487cde6567796eca585db4f64fc441a15336ef",
+        "source": "import * as c from 'node:crypto'; c?.randomInt(6);"
+      },
+      "note": "Negative expects conservative abstention at optional call, not a claim that no operation can occur.",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 45,
+          "start": 36
+        },
+        "sha256": "a7f4ef217b4df6c1734a1ffcf68bff40079c92037e63b0eaaf55ec11aef7777e",
+        "source": "import * as c from 'node:crypto'; c.randomInt(6);"
+      },
+      "scenario": "optional-chain-uncertainty"
+    },
+    {
+      "id": "JB-095",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 53,
+          "start": 42
+        },
+        "sha256": "61537e3340b4a55c9a2da61948f2677ed4ccee47af7de4a60252a7caa27cecfe",
+        "source": "import * as c from 'node:crypto'; defer(c.randomBytes);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 47,
+          "start": 36
+        },
+        "sha256": "83af85317ae2e4f41c5b8c8be9d9c5c498e5e889fa00c1338ab9b32586fc085b",
+        "source": "import * as c from 'node:crypto'; c.randomBytes(5,callback);"
+      },
+      "scenario": "method-reference-callback"
+    },
+    {
+      "id": "JB-096",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 20,
+          "start": 17
+        },
+        "sha256": "e7f08ffd4eddc2c75f235c861994b38b2d5268a302778feb151e6b7bcf4d9610",
+        "source": "declare function get():string;"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 45,
+          "start": 42
+        },
+        "sha256": "63e5ae72ceb0fa766851907c2b1ba2ca3b1b7b128a28a366c4dbf027054b2eb3",
+        "source": "import {randomUUID as get} from 'crypto'; get();"
+      },
+      "scenario": "typed-declaration-no-body"
+    },
+    {
+      "id": "JB-097",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 56,
+          "start": 52
+        },
+        "sha256": "1f2eac42e7fab57e0c764c9b06edbe036e0801e15b5184f639de207a57b3c2c9",
+        "source": "declare const read:((n:number)=>unknown)|undefined; read?.(9);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 48,
+          "start": 44
+        },
+        "sha256": "ddfabd8fe13b5a7b3466dd4a770f3ca51a3fef23f565f65906ef705f8c1437b1",
+        "source": "import {randomBytes as read} from 'crypto'; read(9, done);"
+      },
+      "scenario": "optional-typed-callback"
+    },
+    {
+      "id": "JB-098",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": "partial"
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "1f4428a402e363cf404c98987344ad6fa11a733d5b0f01004caead3df2e83a61",
+        "source": "import * as c from 'node:crypto'; c.createHash("
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "public",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "6337da839cdc30635a053e95fc2e1238218d727658587efa5923a0a689e8d16f",
+        "source": "import * as c from 'node:crypto'; c.createHash('sha256');"
+      },
+      "scenario": "malformed-source-partial"
+    },
+    {
+      "id": "JB-099",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 25,
+          "start": 21
+        },
+        "sha256": "b5c18f82f5b6f0b9978c3dd6372158e2c86d828395cf7d4bf8ca358bfbb48415",
+        "source": "if (enabled) foreign.sign(null,data,key);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Signature API",
+          "lexical": "public",
+          "operation": "signing",
+          "projectOnly": false,
+          "role": "signing",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 53,
+          "start": 49
+        },
+        "sha256": "40f97ee8f768f3b74589d876cffd3e9baa63c57991771e76f747c0ba2faf79b6",
+        "source": "import * as c from 'node:crypto'; if (enabled) c.sign(null,data,key);"
+      },
+      "scenario": "runtime-guard-not-protection"
+    },
+    {
+      "id": "JB-100",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": "partial"
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 52,
+          "start": 36
+        },
+        "sha256": "7b5380f26244dd7fa2607712cd3babad4b43a6b4eaea4fe592118222a0974d27",
+        "source": "const k=internalBinding('crypto');k.mlKemEncapsulate(key);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "ML-KEM",
+          "lexical": "unresolved",
+          "operation": "encapsulate",
+          "projectOnly": false,
+          "role": "encapsulation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 60,
+          "start": 44
+        },
+        "sha256": "bf7d02c33d1f0fefb49d20c02a1e82b5266de0f6123453ccad133ed3d23e5829",
+        "source": "const k=require('internal/crypto/ml_kem');k.mlKemEncapsulate(key);"
+      },
+      "scenario": "privileged-binding-not-owner"
+    },
+    {
+      "id": "JB-101",
+      "negative": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 50,
+          "start": 44
+        },
+        "sha256": "c4f572454a6bc0806ef5365dbf7ba6d65ec021d901f01383c0b363e2c59f4be9",
+        "source": "declare const signer:any;const k:string='x';signer('sha256',k);"
+      },
+      "note": "",
+      "positive": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "HMAC-SHA256",
+          "lexical": "public",
+          "operation": "mac",
+          "projectOnly": false,
+          "role": "mac-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 76,
+          "start": 70
+        },
+        "sha256": "df64c5429554a2e334b66b5933ac58a9064cf3b91d0d69af8bb35b8a66a31e3b",
+        "source": "import {createHmac as signer} from 'node:crypto'; const k:string='x'; signer('sha256',k);"
+      },
+      "scenario": "same-alias-different-owner-typed"
+    }
+  ],
+  "unknown": [
+    {
+      "id": "JU-001",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 17,
+          "start": 7
+        },
+        "sha256": "83188f1f1b0932af7d920f86ec3e96bd65a7d247367e46e09caf5f070a0a2cc1",
+        "source": "crypto.createHash('sha256');"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "ambient-crypto"
+    },
+    {
+      "id": "JU-002",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 20,
+          "start": 14
+        },
+        "sha256": "4620c4c28c4bce256a1ee4418495991dc5c8ed7c432a8d30136c77f2193d590c",
+        "source": "crypto.subtle.digest(algorithm,data);"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "ambient-webcrypto"
+    },
+    {
+      "id": "JU-003",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 40,
+          "start": 31
+        },
+        "sha256": "512c5fe99c4b87a932ee8a828667d2924108bc860c179884ff32cfc6300d6fc2",
+        "source": "const c=require(packageName);c.randomInt(9);"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "untrusted-package-owner"
+    },
+    {
+      "id": "JU-004",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 34,
+          "start": 24
+        },
+        "sha256": "baea0af1acb91bb7947d2907a9627a4f7a2d2312c654b964e719e18f33d92d4d",
+        "source": "import(which).then(m=>m.createHmac('sha256',key));"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "runtime-import-dynamic"
+    },
+    {
+      "id": "JU-005",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 32,
+          "start": 28
+        },
+        "sha256": "9cd8ae729b4204f1e766104f26a3390a4bc0857f31e7c94e0d358b115d3f96ff",
+        "source": "const c=require('crypto');c[name]('sha256');"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "computed-selector"
+    },
+    {
+      "id": "JU-006",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": "partial"
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 52,
+          "start": 36
+        },
+        "sha256": "2bd23e499cdd82c6c104e5ff634a467b1b74fb67a33b8100d21cfd8c161be131",
+        "source": "const m=internalBinding('crypto');m.mlKemDecapsulate(key,cipher);"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "privileged-ambient"
+    },
+    {
+      "id": "JU-007",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "CSPRNG",
+          "lexical": "public",
+          "operation": "randomness",
+          "projectOnly": false,
+          "role": "generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "36c4c44aaae7f2d98802eb016934afd036496a8d3db00b64336a0b0e204a504d",
+        "source": "import * as c from 'node:crypto'; c.randomUUID();"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "provider-not-runtime"
+    },
+    {
+      "id": "JU-008",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "SHA-256",
+          "lexical": "possible",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 65,
+          "start": 55
+        },
+        "sha256": "35c727c83cd19cf2e08fb16991c79baea2538340e6ce34745a22a88fb1d77baf",
+        "source": "const c = require('node:crypto'); function library(){c.createHash('sha256')}"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "caller-not-installed"
+    },
+    {
+      "id": "JU-009",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Digest API",
+          "lexical": "public",
+          "operation": "digest",
+          "projectOnly": false,
+          "role": "digest-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "55ada1a17b99850e1fbeb320b88ddfae6d1cb30bb8f1f75f75fbad01d591e73b",
+        "source": "const c = require('node:crypto'); c.createHash(dynamic);"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "unknown-digest"
+    },
+    {
+      "id": "JU-010",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "HMAC",
+          "lexical": "public",
+          "operation": "mac",
+          "projectOnly": false,
+          "role": "mac-configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "ff0363b20040a23b8e1c9d4b1a3cc2b737f9b56f9a4195669609825ffdcba50f",
+        "source": "const c = require('node:crypto'); c.createHmac(dynamic,key);"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "unknown-hmac"
+    },
+    {
+      "id": "JU-011",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Key API",
+          "lexical": "public",
+          "operation": "key-generation",
+          "projectOnly": false,
+          "role": "key-generation",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 51,
+          "start": 36
+        },
+        "sha256": "b22027614b4e6b18c476d098ff0dda48d1d69007d9f3e701bb5380d5996237d8",
+        "source": "import * as c from 'node:crypto'; c.generateKeyPair(algorithm,opts,cb);"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "dek-runtime-not-proved"
+    },
+    {
+      "id": "JU-012",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Crypto API",
+          "lexical": "unresolved",
+          "operation": "configuration",
+          "projectOnly": false,
+          "role": "configuration",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 60,
+          "start": 42
+        },
+        "sha256": "b3dc89d554d3a19cbb10ed84b70cf3f2b7564794af9559ebd935ddaf9ed21f14",
+        "source": "const f=require('internal/crypto/util');f.normalizeAlgorithm(a,'sign');"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "configuration-not-effective"
+    },
+    {
+      "id": "JU-013",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Signature API",
+          "lexical": "unresolved",
+          "operation": "token-decoding",
+          "projectOnly": false,
+          "role": "token-decoding",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 31,
+          "start": 25
+        },
+        "sha256": "b0fb14bb06114a64ceff8263c0b84c29f22483c6fcbd415cc818715a62843d3b",
+        "source": "const j=require('jws');j.decode(value);"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "decoding-not-validation"
+    },
+    {
+      "id": "JU-014",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 39,
+          "start": 35
+        },
+        "sha256": "2b7a9d1e32ebeea7dc16d928e99f98936f09103723050b01e59cb945a263211e",
+        "source": "import {work} from './missing.js'; work(value);"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "unknown-local-reexport"
+    },
+    {
+      "id": "JU-015",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 56,
+          "start": 46
+        },
+        "sha256": "712cda8838b7c49258795f47d107fc504e4110028c4fb94da58083188dca1802",
+        "source": "const c = require('node:crypto'); mutate(c);c.createHash('sha256');"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "call-after-opaque-escape"
+    },
+    {
+      "id": "JU-016",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 83,
+          "start": 82
+        },
+        "sha256": "e4c5416875efde011b00ebb140d133b8c3dc6dcdb71f49f76ba3046cad4d005d",
+        "source": "const c = require('node:crypto'); const f=()=>c.createHash; c.createHash=unknown; f()('sha256');"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "captured-late-binding"
+    },
+    {
+      "id": "JU-017",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 74,
+          "start": 64
+        },
+        "sha256": "0d95a5ffd483e595d6a882e5fa1133edee3311e39e3d8b01d183b11374bc419d",
+        "source": "const c = require('node:crypto'); let a=c;for(a of modules){};a.randomUUID();"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "loop-rebound-alias"
+    },
+    {
+      "id": "JU-018",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 60,
+          "start": 50
+        },
+        "sha256": "447b7763574663daa4aad01afed7e38da7539628fc587d052b0843f5f959acb6",
+        "source": "const c=cond?require('crypto'):require('other');c.createHash('sha256');"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "unknown-conditional-package"
+    },
+    {
+      "id": "JU-019",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 64,
+          "start": 55
+        },
+        "sha256": "ca68aa26b68f1c0110c9c7fc1a1ecbb1c4dfbf6e414204021fdc10aed333c55a",
+        "source": "declare function load():typeof import('crypto');load().randomInt(5);"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "opaque-typed-return"
+    },
+    {
+      "id": "JU-020",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "typescript",
+        "path": "entry.ts",
+        "selector": {
+          "end": 46,
+          "start": 35
+        },
+        "sha256": "fb08f8fd4047637ef1201ab5279c691f5fd25f88aaa00c3a0030306ed898b435",
+        "source": "import type * as c from 'crypto';c.randomBytes(5);"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "type-only-namespace"
+    },
+    {
+      "id": "JU-021",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 66,
+          "start": 64
+        },
+        "sha256": "967307d464125d29a26b81601c512e91e03bc64f6036b91af34252cebd988abb",
+        "source": "//# sourceMappingURL=not-supplied.map\nfunction wrapper(){return op(value)}"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "unavailable-source-map"
+    },
+    {
+      "id": "JU-022",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 19,
+          "start": 15
+        },
+        "sha256": "44657cd48a37e65a56533bb4373dbec13f8b9432896ee77e47fc75cce4fad5dd",
+        "source": "items.map(x=>x.sign(data,key));"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "runtime-callback-unknown"
+    },
+    {
+      "id": "JU-023",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 37,
+          "start": 26
+        },
+        "sha256": "557aa7df3005bed0e9fe913b685c1b8f18dc28f7274b4185db47fbe263e5ab21",
+        "source": "const s='node:crypto';obj.randomBytes(5);"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "same-name-unrelated-string"
+    },
+    {
+      "id": "JU-024",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 33,
+          "start": 27
+        },
+        "sha256": "43abbf71ebcd9e6d549903e69072cd0bea15017a59efd935ee898b3d57895d68",
+        "source": "class Digest{};const a=new Digest();"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "new-digest-not-call"
+    },
+    {
+      "id": "JU-025",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 76,
+          "start": 67
+        },
+        "sha256": "6618883b77e985ae5c3cc6088ea08554fdb3477aadc0b3447cd21dbb8d72a296",
+        "source": "const c = require('node:crypto'); Reflect.set(c,'randomInt',alt);c.randomInt(4);"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "namespace-overwrite"
+    },
+    {
+      "id": "JU-026",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 33,
+          "start": 27
+        },
+        "sha256": "1c6f9477dbcbe38df1ae91e0eca0e8dabf566aa20f07438372b9fffcafc1f12d",
+        "source": "const x=unknownFactory();x.digest();"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "dynamic-context-method"
+    },
+    {
+      "id": "JU-027",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 47,
+          "start": 37
+        },
+        "sha256": "cfa544b85ced05a2f495a767c9156eaac773e7d51b2d87260e5120a56a28b114",
+        "source": "import * as c from 'node:crypto'; c?.createHash('sha256');"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "possible-optional-call"
+    },
+    {
+      "id": "JU-028",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 52,
+          "start": 42
+        },
+        "sha256": "6b8a7fe68d3c5d2c7d37380712d076f05e714e81771018dd2a57450688b4be44",
+        "source": "import * as c from 'node:crypto'; queue(c.randomUUID);"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "callback-prepared-not-invoked"
+    },
+    {
+      "id": "JU-029",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 82,
+          "start": 76
+        },
+        "sha256": "5669c8c7b0176db519b000baaae7d8b84705d27e7afd0de83634cba6077d0cf0",
+        "source": "import * as c from 'node:crypto'; const h=c.createHmac('sha256',k);foo(h);h.update(data);"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "opaque-receiver"
+    },
+    {
+      "id": "JU-030",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": null,
+          "lexical": "unresolved",
+          "operation": null,
+          "projectOnly": false,
+          "role": null,
+          "runtime": false,
+          "source": false,
+          "status": "partial"
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 46,
+          "start": 36
+        },
+        "sha256": "86fe93214376bdfdbfb97a743c972d333f20db0efc9b92179b493c2ce51e3197",
+        "source": "import * as c from 'node:crypto'; c.randomFill("
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "parse-limited"
+    },
+    {
+      "id": "JU-031",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "constant-time comparison",
+          "lexical": "public",
+          "operation": "comparison",
+          "projectOnly": false,
+          "role": "comparison",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 51,
+          "start": 36
+        },
+        "sha256": "26d574ef719c847b09dd9ec8968439dfefdd38f61b032c714179257a25307513",
+        "source": "import * as c from 'node:crypto'; c.timingSafeEqual(a,b);"
+      },
+      "reason": "Content hash establishes bytes, not package ownership or deployed protection.",
+      "scenario": "source-identity-no-ownership"
+    },
+    {
+      "id": "JU-032",
+      "input": {
+        "depends": {},
+        "expected": {
+          "authenticated": false,
+          "family": "Signature API",
+          "lexical": "public",
+          "operation": "verification",
+          "projectOnly": false,
+          "role": "verification",
+          "runtime": false,
+          "source": true,
+          "status": null
+        },
+        "language": "javascript",
+        "path": "entry.js",
+        "selector": {
+          "end": 42,
+          "start": 36
+        },
+        "sha256": "d1da664671b2644c52259f74ec0bf19a4861ee9ca6cfbf959d4c13dac4ce33c3",
+        "source": "import * as c from 'node:crypto'; c.verify(null,data,key,sig);"
+      },
+      "reason": "No independent runtime or installed-provenance evidence.",
+      "scenario": "generic-signature-family"
+    }
+  ],
+  "version": 1
+}

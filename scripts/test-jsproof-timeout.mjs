@@ -25,7 +25,7 @@ try{
    const temp=mkdtempSync(fileURLToPath(new URL('../.timeout-control-',import.meta.url)));
    try{
     for(const dir of ['scripts','src/lib','schemas'])mkdirSync(join(temp,dir),{recursive:true});
-    for(const file of ['scripts/recovery-inventory.mjs','src/lib/recovery-inventory.mjs',
+    for(const file of ['scripts/recovery-inventory.mjs','src/lib/private-atomic-writer.mjs','src/lib/recovery-inventory.mjs',
       'src/lib/recovery-precision.mjs','schemas/recovery-source-v1.schema.json',
       'schemas/recovery-precision-v2.schema.json']){
      copyFileSync(new URL('../'+file,import.meta.url),join(temp,file));
