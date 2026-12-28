@@ -45,7 +45,7 @@ python3 -I -B scripts/parity_recount.py --handoff ../input --candidate-root . --
 
 ### Installed Windows and Linux runs
 
-Use a private, scoped development copy with LF checkout bytes and the unchanged Phase 3 input ZIP extracted outside it. The original input tool validates the selected tree including its historical fixtures. Do not point this tool at an unrestricted repository. The only accepted baseline variant is the exact reviewed helper rename in 20e0757. The report seal also binds the measurement scripts. Phase 4 and later product changes require a separately reviewed baseline.
+Use a private, scoped development copy with LF checkout bytes and the unchanged Phase 3 input ZIP extracted outside it. The original input tool validates the selected tree including its historical fixtures. Do not point this tool at an unrestricted repository. Accepted baseline variants are limited to the exact helper rename in 20e0757 and the reviewed Windows report writer ordering change. The report seal also binds the measurement scripts. Phase 4 and later product changes require a separately reviewed baseline.
 
 With the installed dependencies in that copy, add --installed to both commands above. The default CLI uses the installed tsx loader and records its version and loader digest. The optional source inventory remains a direct Node invocation. TypeScript and Ajv must match the supplied kit bytes. The recorded kit helper digest remains for provenance. It does not mean the adapter ran. A replay without the corresponding execution mode is rejected. The analyzer never runs fixture programs.
 

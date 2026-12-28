@@ -81,7 +81,31 @@ async function ownedPath(temp, owned, fs) {
  * The fs/randomToken seams exist for deterministic offline failure controls;
  * product callers use the defaults and never supply dependencies from input.
  */
-export async function writePrivateArtifact(destination, body, {
+// Concurrent Windows renames can fail while another replacement checks
+// the same destination. Serialize only this process's Windows replacements.
+// Create-only callers retain hard-link exclusion and distinct paths are independent.
+const pendingReplacements = new Map();
+export async function writePrivateArtifact(destination, body, options = {}) {
+  if (process.platform !== 'win32' || options?.policy !== 'replace' ||
+      typeof destination !== 'string' || !destination || destination.includes('\0')) {
+    return publishArtifact(destination, body, options);
+  }
+  const target = path.resolve(destination);
+  const key = target.toLowerCase();
+  const previous = pendingReplacements.get(key);
+  let release;
+  const current = new Promise(resolve => { release = resolve; });
+  pendingReplacements.set(key, current);
+  try {
+    if (previous) await previous;
+    return await publishArtifact(target, body, options);
+  } finally {
+    if (pendingReplacements.get(key) === current) pendingReplacements.delete(key);
+    release();
+  }
+}
+
+async function publishArtifact(destination, body, {
   policy = 'create-only', fs = fsPromises, randomToken = () => randomBytes(16).toString('hex')
 } = {}) {
   if (typeof destination !== 'string' || !destination || destination.includes('\0') ||

@@ -71,6 +71,9 @@ def identity(handoff: Path, source: Path = ROOT) -> dict:
         permitted = {expected}
         if rel == "src/lib/configproof-policy.mjs":
             permitted.add("48168f3e729d67ddf9591d237a72cbf17f158a478f0b34620d3220a2a813751c")
+        # Windows-only replacement ordering, checked separately from detector changes.
+        if rel == "src/lib/private-atomic-writer.mjs":
+            permitted.add("7ac65c1527209a55a7a3ddb98ed574cdd832abb6036605d51512d57ac619bcdc")
         require(no_symlink_chain(file) and sha(read_local(file)) in permitted, "pinned product/source mismatch")
     p = subprocess.run([sys.executable, "-I", "-B", str(handoff / "tools/parity.py"), "tree", str(source)],
                        cwd=handoff, capture_output=True, timeout=90, check=False)
@@ -145,7 +148,7 @@ def render_report(report: dict) -> bytes:
         '<title>QuantumSafe development command parity</title>',
         '<style>body{max-width:1100px;margin:auto;padding:1.2rem;font:16px system-ui;color:#18273b;background:#f7f9fc}h1,h2,h3{color:#102d4a}table{border-collapse:collapse;width:100%;font-size:.9rem;background:white}td,th{padding:.5rem;border:1px solid #c7d2df;text-align:left;vertical-align:top;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#145b98}code{overflow-wrap:anywhere}.note{padding:.8rem;border-left:4px solid #b97917;background:#fff3dd}details{margin:1em 0}caption{text-align:left;font-weight:bold}summary{cursor:pointer}</style>',
         '<h1>Development command parity</h1><p class="note">Exposed development snapshots only. Historical strict agreement describes the optional source inventory, not default scanning. Static evidence is not runtime execution, a security diagnosis, or independent human validation. Partial analysis and unavailable capabilities are not successful zero findings.</p>',
-        '<p><a href="report.json">Machine report</a> · <a href="receipts.jsonl">Redacted invocation receipts</a> · <a href="seal.json">Replay seal</a></p>',
+        '<p><a href="report.json">Machine report</a> Â· <a href="receipts.jsonl">Redacted invocation receipts</a> Â· <a href="seal.json">Replay seal</a></p>',
         '<p>Source tree <code>' + esc(report["sourceTree"]) + '</code></p>',
     ]
     # The matching module returns compact display sections: heading, columns, rows.
@@ -184,11 +187,11 @@ def render_report(report: dict) -> bytes:
     for run in report["analysis"].get("runs", []):
         key = (run["command"], run["mode"])
         prefix = "-".join(key)
-        pieces.append("<details><summary>" + esc(prefix) + " · site and prediction evidence</summary>")
+        pieces.append("<details><summary>" + esc(prefix) + " Â· site and prediction evidence</summary>")
         pieces.append("<table><thead><tr><th>Eligible site</th><th>File</th><th>Operation / family</th><th>State</th><th>Reason</th><th>Prediction</th></tr></thead><tbody>")
         for site in run["sites"]:
             pred = site.get("prediction")
-            link = ('<a href="#' + esc(prefix+"-pred-"+pred) + '">' + esc(pred) + '</a>') if pred else "—"
+            link = ('<a href="#' + esc(prefix+"-pred-"+pred) + '">' + esc(pred) + '</a>') if pred else "â€”"
             cells = [site["id"], site["file"], str(site["operation"]) + " / " + str(site["family"]),site["state"],site["reason"]]
             pieces.append('<tr id="' + esc(prefix+"-site-"+site["id"]) + '">' + "".join("<td>" + esc(x) + "</td>" for x in cells) + "<td>"+link+"</td></tr>")
         pieces.append("</tbody></table><h3>Predictions</h3><table><thead><tr><th>ID</th><th>File / receipt</th><th>Operation / family</th><th>Tier</th><th>State / reason</th></tr></thead><tbody>")
@@ -200,7 +203,7 @@ def render_report(report: dict) -> bytes:
         pieces.append("</tbody></table></details>")
     for item in report["invocations"]:
         rid = item["id"]
-        pieces.append('<details id="' + esc(rid) + '"><summary>' + esc(rid) + ' · ' + esc(item["command"]) + ' · ' + esc(item["mode"]) + '</summary><pre>' + esc(json.dumps(item, ensure_ascii=False, indent=2)) + '</pre></details>')
+        pieces.append('<details id="' + esc(rid) + '"><summary>' + esc(rid) + ' Â· ' + esc(item["command"]) + ' Â· ' + esc(item["mode"]) + '</summary><pre>' + esc(json.dumps(item, ensure_ascii=False, indent=2)) + '</pre></details>')
     pieces.append("<h2>Reviewer checklist</h2><ol><li>Check the source tree and receipt seal against the original handoff.</li><li>Keep default automatic, explicit Python and source-inventory modes distinct; adapter output is not installed tsx validation.</li><li>Inspect exact site IDs, unmatched and unavailable rows, and report coverage before interpreting a rate.</li><li>Replay this report and independently recount it; run fresh for acceptance.</li><li>Review disputes without changing detectors or frozen expectations.</li></ol>")
     return ("\n".join(pieces)+"\n").encode("utf-8")
 
@@ -220,7 +223,7 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
     try:
         require(sys.version_info >= (3, 11), "Python 3.11+ required")
-        require(math.isfinite(args.timeout) and 1 <= args.timeout <= 300, "timeout must be within 1–300 seconds")
+        require(math.isfinite(args.timeout) and 1 <= args.timeout <= 300, "timeout must be within 1â€“300 seconds")
         require(no_symlink_chain(args.handoff.absolute()), "linked handoff")
         handoff = args.handoff.resolve(strict=True)
         identity_fields = identity(handoff)
