@@ -32,7 +32,7 @@ ctxt('07-01','import pytest as p\ndef f():\n with p.raises(ValueError): target()
 ctxt('07-02','def test_hash():\n assert target()\n','test-body')
 ctxt('07-03','from pytest import fixture as f\n@f(scope="session")\ndef setup():return target()\n','test-body','test-fixture')
 ctxt('07-04','from unittest.mock import patch\n@patch("fake")\ndef test_it():return target()\n','unknown')
-ctxt('07-05','def example():return target()\n','sample-code')
+ctxt('07-05','def example():return target()\n','unknown','unknown')
 ctxt('07-06','if __name__=="__main__":target()\n','cli-command')
 ctxt('07-07','def exported():return target()\n__all__=["exported"]\n','library-export')
 ctxt('07-08','from timeit import timeit\ndef benchmark():return target()\ntimeit(benchmark)\n','benchmark-harness')
@@ -127,7 +127,7 @@ def main():
         if typ=='context':
             source,want,extra=data;n=source.index('target()');start=source.rfind('\n',0,n)+1
             value=context['classify_source'](source,source[:n].count('\n')+1,len(source[start:n].encode('utf-16-le'))//2+1)
-            checks.append({'expected':[want,extra],'actual':value,'pass':value.get('context')==want and (extra is None or value.get('sourceContext')==extra)})
+            checks.append({'expected':[want,extra],'actual':value,'pass':value.get('context')==want and (id!='07-05' or value.get('reason')=='purpose-not-established') and (extra is None or value.get('sourceContext')==extra)})
         elif typ=='symlink':
             ok,val=symlink(root);checks.append({'expected':'rejected rooted selected-config symlink','actual':val,'pass':ok})
         else:

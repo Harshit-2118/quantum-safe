@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import manifest from "../tests/real-sources/manifest.json";
+import original from "../tests/real-sources/manifest.json";
 import { scanText } from "../src/lib/scanner";
 import { annotateSource } from "../src/lib/source-context";
 import { annotatePython } from "../src/lib/python-source-context";
@@ -19,6 +19,19 @@ type EvaluatedCase = { id: string; sourceUrl: string; language: string; sha256: 
     skippedCalls: Record<string, number>; limitReached: boolean } | null; javascriptFlow: JavaScriptFlowSummary | null };
 
 async function main() {
+  // Keep the historical labels available verbatim. V2 uses the receiver
+  // start of the call expression and the exact HMAC family for both digests.
+  const manifest = structuredClone(original);
+  const revisions = [
+    ["cookie-signature", 20, 19, "Cookie HMAC authentication"],
+    ["oauth-sign", 4, 4, "OAuth HMAC signing with SHA-256"],
+  ] as const;
+  for (const [id, oldLine, line, purpose] of revisions) {
+    const matches = manifest.cases.find(c => c.id === id)?.operations.filter(o =>
+      o.purpose === purpose && o.line === oldLine && o.algorithm === "SHA-256");
+    assert(matches && matches.length === 1, "Unexpected original HMAC label");
+    Object.assign(matches[0], { line, algorithm: "HMAC-SHA256" });
+  }
   const cases: EvaluatedCase[] = [];
   for (const entry of manifest.cases) {
     const bytes = readFileSync(path.join("tests/real-sources", entry.file));
@@ -69,7 +82,11 @@ async function main() {
         site.callChains?.some(chain => chain.some(edge => edge.line === operation.expectedCallerLine))),
         entry.id + ": missing expected cross-function caller evidence");
   }
-  const report = { schemaVersion: 1, labelStatus: manifest.labelStatus, scope: manifest.scope,
+  const originalDiscovered = original.cases.reduce((sum, c) => sum + c.operations.filter(o =>
+    cases.find(entry => entry.id === c.id)?.findingSites.some(site =>
+      site.line === o.line && site.algorithm === o.algorithm)).length, 0);
+  const report = { schemaVersion: 2, labelRevision: "hmac-call-start-v2",
+    originalDiscovered, labelStatus: manifest.labelStatus, scope: manifest.scope,
     rulesSha256: createHash("sha256").update(JSON.stringify(DETECTION_RULES)).digest("hex"),
     metrics: { files: cases.length, repositories: manifest.cases.length,
       labeledOperations: operations.length, discoveredOperations: discovered,
@@ -89,7 +106,7 @@ async function main() {
     assert(process.argv[output + 1], "--output needs a file path");
     writeFileSync(process.argv[output + 1], JSON.stringify(report, null, 2) + "\n");
   }
-  console.log(JSON.stringify({ metrics: report.metrics, perLanguage: report.perLanguage,
+  console.log(JSON.stringify({ labelRevision: report.labelRevision, originalDiscovered, metrics: report.metrics, perLanguage: report.perLanguage,
     labelStatus: report.labelStatus, scope: report.scope, output: output >= 0 ? process.argv[output + 1] : null }, null, 2));
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

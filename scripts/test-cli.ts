@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { realpathSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { scanText, aggregateResults } from "../src/lib/scanner";
 
-const fixture = mkdtempSync(path.join(tmpdir(), "quantumsafe-cli-"));
+// Windows runners may supply an 8.3 alias. The private writer requires canonical parents.
+const fixture = realpathSync.native(mkdtempSync(path.join(tmpdir(), "quantumsafe-cli-")));
 const project = path.join(fixture, "project");
 mkdirSync(project);
 const run = (...args: string[]) => spawnSync(process.execPath, [
@@ -270,7 +271,8 @@ try {
   writeFileSync(path.join(project, "binary.py"), Buffer.from([0, 1, 2]));
   const output = path.join(fixture, "inventory.json");
   const saved = run(project, "--format", "json", "--output", output);
-  assert.equal(saved.status, 2);
+  assert.equal(saved.status, 2, saved.stderr);
+  assert.doesNotMatch(saved.stderr, /Private artifact write refused/);
   assert.equal(saved.stdout, "");
   const partial = JSON.parse(readFileSync(output, "utf8"));
   assert.equal(partial.summary.incomplete, true);

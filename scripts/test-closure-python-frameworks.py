@@ -39,7 +39,7 @@ g(49,1,[
 (settings('EMAIL_USE_TLS=external\nEMAIL_USE_SSL=False\n'),[key('EMAIL_USE_TLS','unknown'),key('EMAIL_USE_SSL','known',False)]),
 (settings('DATABASES={"default":{"ENGINE":"django.db.backends.postgresql","OPTIONS":{"sslmode":"verify-full"}}}\n'),[role('django','database-tls-configuration','declared',{'provider':'django-postgresql','sslMode':'verify-full','runtimeSelection':'unverified'})]),
 (settings('DATABASES={"default":{"ENGINE":"fake.postgresql","OPTIONS":{"sslmode":"verify-full"}}}\n'),[role('django','database-tls-configuration','ambiguous-declaration',{'sslMode':'unknown'})]),
-(settings('DATABASES={"default":{"ENGINE":"django.db.backends.postgresql","OPTIONS":{"sslmode":external}}}\n'),[role('django','database-tls-configuration','ambiguous-declaration',{'sslMode':'unknown'})]),
+(settings('DATABASES={"default":{"ENGINE":"django.db.backends.postgresql","OPTIONS":{"sslmode":external}}}\n'),[absent('django','database-tls-configuration'),stat('partial'),reason('framework-database-tls-unresolved'),private()]),
 (app('from django.test import override_settings as o\n@o(SESSION_COOKIE_SECURE=False)\ndef view():pass\n'),[role('django','settings-override-declaration','declared',{'scope':'test-or-context-override'}),key('SESSION_COOKIE_SECURE','known',False,'@django-override')]),
 (app('from fake import override_settings as o\n@o(SESSION_COOKIE_SECURE=False)\ndef view():pass\n'),[absent('django','settings-override-declaration')]),
 (app('from django.test import override_settings as o\n@o(**external)\ndef view():pass\n'),[role('django','settings-override-declaration','ambiguous-declaration')]),

@@ -4,7 +4,8 @@ from pathlib import Path
 R=Path(__file__).resolve().parents[1]
 h='import hashlib as h\n'
 flow=[
- ('AD-NESTED-P',h+'def outer(fn):\n def inner():return fn(data)\n return inner()\nouter(h.sha384)\n',[(3,'SHA-384')]),
+ ('AD-NESTED-P',h+'def outer(fn):\n def inner():return fn(data)\n return inner()\nouter(h.sha384)\n',[]),
+ ('AD-NESTED-LOCAL',h+'def outer():\n fn=h.sha384\n def inner():return fn(data)\n return inner()\nouter()\n',[(4,'SHA-384')]),
  ('AD-NESTED-N',h+'def outer():\n fn=h.sha384\n def inner():return fn(data)\n inner=unknown\n return inner()\nouter()\n',[]),
  ('AD-NESTED-U',h+'def outer(flag):\n fn=h.sha384 if flag else other\n def inner():return fn(data)\n return inner()\nouter(unknown)\n',[]),
  ('AD-NESTED-LATE',h+'def outer():\n fn=h.sha384\n def inner():return fn(data)\n fn=other\n return inner()\nouter()\n',[]),

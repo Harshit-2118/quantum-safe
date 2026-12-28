@@ -1,0 +1,38 @@
+name: Linux Python worker memory
+on:
+  push:
+    branches: [development/kdf-inventory]
+    paths:
+      - .github/workflows/python-worker-memory.yml
+      - scripts/test-phase5-linux-peak.py
+      - scripts/test-phase5-scale-performance.py
+      - src/lib/python-flow.py
+      - src/lib/python-source-context.ts
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  peak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/lib/python-flow.py
+            /src/lib/python-source-context.ts
+            /scripts/test-phase5-linux-peak.py
+            /scripts/test-phase5-scale-performance.py
+            /scripts/test-scale-performance.py
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 08f3b73a3be6044a012dd0575c70254eb7c92240
+          path: previous
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/lib/python-flow.py
+            /src/lib/python-source-context.ts
+      - run: /usr/bin/python3 -I -B scripts/test-phase5-linux-peak.py previous
