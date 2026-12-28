@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "sourceSeal": "8047b88e3c7653f6c517daf71ee9296802c17d9b38e7e691798adcdff0997bd5",
+  "stage": "baseline-only-exposed-interface-adjudication-before-candidate-results",
+  "corrections": {
+    "08-04-N": {
+      "reason": "The baseline deliberately inventories unrooted method bodies; caller authority is distinguished by callChains and methodResolution.",
+      "required": [
+        {"collection": "calls", "selector": {"algorithm": "SHA-224", "conditional": true, "callChains": []}},
+        {"collection": "methodResolution", "selector": {"attribute": "compute", "status": "resolved", "definingClass.name": "Leaf"}}
+      ],
+      "forbidden": []
+    },
+    "11-01-P": {
+      "reason": "CBC constructor and operation both carry IV details; disambiguate by role, not count a repeated selector as a miss.",
+      "required": [
+        {"collection": "calls", "selector": {"aes.mode": "CBC", "aes.role": "configuration", "aes.ivSource": "random", "aes.ivBytes": 16}},
+        {"collection": "calls", "selector": {"aes.mode": "CBC", "aes.role": "encrypt", "aes.ivSource": "random", "aes.ivBytes": 16}}
+      ],
+      "forbidden": []
+    },
+    "11-01-N": {
+      "reason": "Opaque IV changes provenance, not the active encrypt operation or cipher mode.",
+      "required": [
+        {"collection": "calls", "selector": {"aes.mode": "CBC", "aes.role": "configuration", "aes.ivSource": "unknown"}},
+        {"collection": "calls", "selector": {"aes.mode": "CBC", "aes.role": "encrypt", "aes.ivSource": "unknown"}}
+      ],
+      "forbidden": [{"collection": "calls", "selector": {"aes.ivSource": "random"}}]
+    },
+    "11-02-P": {
+      "reason": "CTR constructor and decrypt both carry nonce details; qualify by role.",
+      "required": [
+        {"collection": "calls", "selector": {"aes.mode": "CTR", "aes.role": "configuration", "aes.nonceSource": "literal", "aes.nonceBytes": 8}},
+        {"collection": "calls", "selector": {"aes.mode": "CTR", "aes.role": "decrypt", "aes.nonceSource": "literal", "aes.nonceBytes": 8}}
+      ],
+      "forbidden": []
+    },
+    "11-02-N": {
+      "reason": "Opaque nonce does not invalidate the cipher mode or the decrypt call.",
+      "required": [
+        {"collection": "calls", "selector": {"aes.mode": "CTR", "aes.role": "configuration", "aes.nonceSource": "unknown"}},
+        {"collection": "calls", "selector": {"aes.mode": "CTR", "aes.role": "decrypt", "aes.nonceSource": "unknown"}}
+      ],
+      "forbidden": [{"collection": "calls", "selector": {"aes.nonceSource": "literal"}}]
+    },
+    "11-03-P": {
+      "reason": "A separate tag verification attempt after decryption is not proof of authentication or of safe buffering/order. Require actual separate attempt and unknown order.",
+      "required": [
+        {"collection": "calls", "selector": {"aes.role": "decrypt", "aes.authentication": "unknown", "aes.authenticationOrder": "unknown"}},
+        {"collection": "calls", "selector": {"aes.role": "tag-verify", "aes.authentication": "verify-attempt"}}
+      ],
+      "forbidden": [{"collection": "calls", "selector": {"aes.authentication": "same-context-verify-observed"}}]
+    },
+    "11-03-N": {
+      "reason": "Unrelated verifier is not a same-provider verification attempt.",
+      "required": [{"collection": "calls", "selector": {"aes.role": "decrypt", "aes.authentication": "unknown", "aes.authenticationOrder": "unknown"}}],
+      "forbidden": [{"collection": "calls", "selector": {"aes.role": "tag-verify"}}]
+    },
+    "11-04-P": {
+      "reason": "PyNaCl static wire exposes key and nonce provenance, not nonce byte length; assert random provenance at active call.",
+      "required": [{"collection": "calls", "selector": {"resolvedCallee": "nacl.secret.SecretBox.encrypt", "nacl.nonceSource": "random"}}],
+      "forbidden": []
+    },
+    "11-04-N": {
+      "reason": "Opaque generator does not prove random nonce provenance.",
+      "required": [{"collection": "calls", "selector": {"resolvedCallee": "nacl.secret.SecretBox.encrypt", "nacl.nonceSource": "unknown"}}],
+      "forbidden": [{"collection": "calls", "selector": {"nacl.nonceSource": "random"}}]
+    },
+    "11-05-P": {
+      "reason": "PyNaCl configuration is propagated to the encrypt operation; the constructor is not emitted as an operation, and key bytes are not a wire field.",
+      "required": [{"collection": "calls", "selector": {"resolvedCallee": "nacl.secret.SecretBox.encrypt", "nacl.keySource": "random", "nacl.nonceSource": "provider-managed"}}],
+      "forbidden": []
+    },
+    "11-05-N": {
+      "reason": "Opaque key remains unknown at the encrypt operation.",
+      "required": [{"collection": "calls", "selector": {"resolvedCallee": "nacl.secret.SecretBox.encrypt", "nacl.keySource": "unknown"}}],
+      "forbidden": [{"collection": "calls", "selector": {"nacl.keySource": "random"}}]
+    },
+    "14-10-P": {
+      "reason": "Source-flow coordinates are one-based UTF-16 code units, not zero-based. Recompute both starts from fixture text, independent of scanner implementation.",
+      "required": [],
+      "forbidden": [],
+      "coordinateUnit": "utf16-one-based"
+    }
+  },
+  "inheritedLimitations": {
+    "08-09-P": "Alias object state invalidated, no bound operation despite syntactic assignment; preserve no promotion and receiver-state-invalidated reason.",
+    "08-10-P": "Distinct receiver classes at join are conservatively unresolved even with same returned callable; preserve no operation promotion and join reason.",
+    "12-04-P": "Varargs function is unsupported; preserve no bound operation with unsupported-function reason.",
+    "12-06-P": "Mutable default dictionary callable is not tracked at this access site; nearest negative also unbound.",
+    "13-08-N": "Known true argument still yields conditional inventory for branch's unexecuted return path; preserve existing conditional confidence and trace, not a claim of correct reachability.",
+    "14-07-P": "Callable in returned dictionary is not bound at access site; nearest mutation negative also unbound."
+  }
+}

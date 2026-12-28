@@ -295,6 +295,1560 @@ def class_reference(classes, key):
     return dict(path=spec["path"], line=spec["line"], name=spec["name"], builtin=False)
 
 
+def value(kind, data, trace):
+    unique = []
+    for step in trace:
+        if step not in unique:
+            unique.append(step)
+    bounded = unique if len(unique) <= 8 else unique[:1] + unique[-7:]
+    return {"kind": kind, "value": data, "trace": bounded}
+
+
+def identity(binding):
+    return None if binding is None else (binding["kind"], binding["value"])
+
+
+def static_sequence_index(index):
+    sign=1
+    if isinstance(index,ast.UnaryOp) and isinstance(index.op,(ast.UAdd,ast.USub)):
+        sign=-1 if isinstance(index.op,ast.USub) else 1
+        index=index.operand
+    return sign*index.value if isinstance(index,ast.Constant) and type(index.value) is int else None
+
+
+def names_written(node):
+    # Comprehension iteration variables are local to their implicit
+    # scope; attribute/subscript stores and walrus stores can still
+    # affect the enclosing scope and must stay in the write set.
+    comp_targets = {item for clause in ast.walk(node) if isinstance(clause, ast.comprehension)
+                    for item in ast.walk(clause.target)
+                    if isinstance(item, ast.Name) and isinstance(item.ctx, ast.Store)}
+    names = {child.id for child in ast.walk(node)
+             if isinstance(child, ast.Name) and isinstance(child.ctx, (ast.Store, ast.Del))
+             and child not in comp_targets}
+    for child in ast.walk(node):
+        if isinstance(child, (ast.Attribute, ast.Subscript)) and isinstance(child.ctx, (ast.Store, ast.Del)):
+            base = child.value
+            while isinstance(base, (ast.Attribute, ast.Subscript)):
+                base = base.value
+            if isinstance(base, ast.Name):
+                names.add(base.id)
+        if isinstance(child, (ast.Import, ast.ImportFrom)):
+            names.update(alias.asname or alias.name.split(".")[0] for alias in child.names)
+        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            names.add(child.name)
+        if isinstance(child, ast.ExceptHandler) and child.name:
+            names.add(child.name)
+        if isinstance(child, (ast.Global, ast.Nonlocal)):
+            names.update(child.names)
+        if isinstance(child, ast.MatchAs) and child.name:
+            names.add(child.name)
+        if isinstance(child, ast.MatchStar) and child.name:
+            names.add(child.name)
+        if isinstance(child, ast.MatchMapping) and child.rest:
+            names.add(child.rest)
+    return names
+
+
+def nacl_argument(node, name, index=0):
+    matches = [kw.value for kw in node.keywords if kw.arg == name]
+    if len(node.args) > index and not any(isinstance(arg, ast.Starred) for arg in node.args[:index + 1]):
+        matches.append(node.args[index])
+    return matches[0] if len(matches) == 1 else None
+
+
+def key_warnings(source):
+    if source == "literal":
+        return ["hardcoded-key"]
+    if source in ("non-crypto-random", "deterministic"):
+        return ["review-key-generator"]
+    return []
+
+
+def aes_members(state):
+    stage = state["stage"]
+    mode = state["mode"]
+    direction = state["direction"]
+    if stage == "high":
+        return {"encrypt", "decrypt", "encrypt_into", "decrypt_into"}
+    if stage == "cipher":
+        return {"encryptor", "decryptor"}
+    if stage == "stream":
+        members = {"update", "update_into", "finalize"}
+        if mode == "GCM":
+            members.add("authenticate_additional_data")
+            members.add("tag" if direction == "encrypt" else "finalize_with_tag")
+        return members
+    if stage == "py":
+        if mode == "GCM":
+            return {"encrypt", "decrypt", "encrypt_and_digest", "decrypt_and_verify", "digest", "verify", "update", "nonce"}
+        if mode in ("ECB", "CBC", "CTR"):
+            return {"encrypt", "decrypt"} | ({"iv"} if mode == "CBC" else {"nonce"} if mode == "CTR" else set())
+    return set()
+
+
+def aes_arg(node, names, index=None):
+    if isinstance(names, str):
+        names = (names,)
+    if any(isinstance(a, ast.Starred) for a in node.args) or any(k.arg is None for k in node.keywords):
+        return None, "unknown"
+    values = [kw.value for kw in node.keywords if kw.arg in names]
+    if index is not None and len(node.args) > index:
+        values.append(node.args[index])
+    if len(values) == 1:
+        return values[0], "supplied"
+    return None, "unknown" if values else "omitted"
+
+
+def aes_arg_usable(item):
+    expr, status = item
+    return status == "supplied" and not (isinstance(expr,ast.Constant) and expr.value is None)
+
+
+def aes_managed_omission(node, keywords):
+    # Reflect the definite API's omission path, never actual RNG success.
+    # Unexpected/duplicate options or extra positional values are opaque.
+    names = [kw.arg for kw in node.keywords]
+    return (len(node.args) <= 2 and not any(isinstance(arg, ast.Starred) for arg in node.args)
+            and len(names) == len(set(names)) and all(name in keywords for name in names))
+
+
+def aes_info(provider, mode, stage, direction="unknown"):
+    return dict(provider=provider,mode=mode,stage=stage,direction=direction,fields={},identities={},argument_sites={})
+
+
+def aes_call_shape(node, positional, keywords=()):
+    if len(node.args) > len(positional) or any(isinstance(arg,ast.Starred) for arg in node.args):
+        return False
+    named = [kw.arg for kw in node.keywords]
+    return len(named) == len(set(named)) and all(name in positional[len(node.args):] or name in keywords
+                                               for name in named)
+
+
+def aes_payload_shape(node, stage, name):
+    # Reuse review needs a plausible invocation with a supplied payload.
+    # Keep call-site inventory for omitted, malformed or opaque arguments.
+    allowed = {
+        ("high","encrypt"): ("nonce","data","associated_data"),
+        ("py","encrypt"): ("plaintext","output"),
+        ("py","encrypt_and_digest"): ("plaintext","output"),
+        ("stream","update"): ("data",),
+        ("stream","update_into"): ("data","buf"),
+    }.get((stage,name))
+    if not allowed or not aes_call_shape(node,allowed):
+        return False
+    if stage == "high":
+        return (aes_arg_usable(aes_arg(node,"nonce",0)) and aes_arg_usable(aes_arg(node,"data",1))
+                and aes_arg(node,"associated_data",2)[1] == "supplied")
+    if name == "update_into" and not aes_arg_usable(aes_arg(node,"buf",1)):
+        return False
+    return aes_arg_usable(aes_arg(node,allowed[0],0))
+
+
+def aes_order_use(frame, statement, reaches):
+    # A bounded syntactic handoff, not proof of release. Direct return
+    # or a named consumer (or write/send) is distinguishable from local
+    # storage/conversion; unsupported aliases stay unknown.
+    if isinstance(statement,ast.Return) and reaches(statement.value):
+        return statement,False
+    root = getattr(statement,"value",None)
+    if not isinstance(root,ast.Call):
+        return None,False
+    passing = any(reaches(item) for item in root.args) or any(reaches(kw.value) for kw in root.keywords)
+    if not passing:
+        return None,False
+    if (root in frame["escapes"] or root in frame["transforms"] or any(isinstance(item,ast.Starred) for item in root.args)
+            or any(kw.arg is None for kw in root.keywords)):
+        return None,True
+    if not (isinstance(root.func,ast.Name) or isinstance(root.func,ast.Attribute) and
+            isinstance(root.func.value,ast.Name) and root.func.attr in ("write","send","sendall")):
+        return None,True
+    return root,False
+
+
+def closed_callable_symbol(path):
+    return (path in CRYPTO_APIS or path in CRYPTO_HASH_CONSTRUCTORS or path in PROVIDER_FACTORIES
+            or path in BYTE_GENERATORS or path in ("hmac.new", "hmac.digest") or
+            path.startswith("hashlib.") and path.split(".",1)[1] in MODULE_ATTRIBUTES["hashlib"])
+
+
+def kdf_entry_value(binding, extra):
+    if binding is None:
+        return None
+    trace = binding["trace"] + extra
+    markers = {step["kind"]: step for step in trace if step["kind"] in ("kdf-dictionary-constant", "kdf-factory-return")}
+    trace = [step for step in trace if step["kind"] not in markers] + list(markers.values())
+    return value(binding["kind"], binding["value"], trace)
+
+
+def lexical_condition(node, depth=0):
+    # Unknown conditions may choose a branch, but only side-effect-free
+    # lexical tests can establish a reusable common binding. Calls,
+    # property reads and subscripts can expose mutable provider objects.
+    if depth > 12:
+        return False
+    if isinstance(node, (ast.Name, ast.Constant)):
+        return True
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+        return lexical_condition(node.operand, depth+1)
+    if isinstance(node, ast.BoolOp) and len(node.values) <= 64:
+        return all(lexical_condition(part, depth+1) for part in node.values)
+    return False
+
+
+class SourceSites:
+    """Per-module source coordinates and provenance, independent of flow state."""
+    def __init__(self, lines, filename):
+        self.lines = lines
+        self.filename = filename
+
+    def coordinate(self, node, end=False):
+        line = node.end_lineno if end else node.lineno
+        byte = node.end_col_offset if end else node.col_offset
+        physical = self.lines[line - 1]
+        bom = line == 1 and physical.startswith("\ufeff")
+        if bom:
+            physical = physical[1:]
+        prefix = physical.encode("utf-8")[:byte].decode("utf-8")
+        return {"line": line, "column": len(prefix.encode("utf-16-le")) // 2 + int(bom) + 1}
+
+    def evidence(self, node, kind, origin=None):
+        item = {"line": node.lineno, "kind": kind}
+        if origin or self.filename:
+            item["path"] = self.filename if origin is None else origin
+        return item
+
+
+class StaticSyntax:
+    """No target evaluation: bounded built-in literal and pattern decisions."""
+    def __init__(self):
+        self.unknown = object()
+
+    def static_literal(self, node):
+        if isinstance(node, ast.Constant) and type(node.value) in (
+                type(None), type(Ellipsis), bool, int, float, complex, str, bytes):
+            return node.value
+        if (isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub))
+                and isinstance(node.operand, ast.Constant) and type(node.operand.value) in (int, float, complex)):
+            return -node.operand.value if isinstance(node.op, ast.USub) else node.operand.value
+        return self.unknown
+
+    def constant_truth(self, test, depth=0):
+        # Built-in AST literals only: no source-controlled truth, comparison,
+        # overloaded operators, calls, or execution.
+        if depth > 12:
+            return None
+        literal = self.static_literal(test)
+        if literal is not self.unknown:
+            return bool(literal)
+        if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
+            inner = self.constant_truth(test.operand, depth+1)
+            return None if inner is None else not inner
+        if isinstance(test, ast.BoolOp) and len(test.values) <= 64:
+            for part in test.values:
+                truth = self.constant_truth(part, depth+1)
+                if truth is None:
+                    return None
+                if isinstance(test.op, ast.And) and not truth or isinstance(test.op, ast.Or) and truth:
+                    return truth
+            return truth
+        if isinstance(test, ast.IfExp):
+            truth = self.constant_truth(test.test, depth+1)
+            return None if truth is None else self.constant_truth(test.body if truth else test.orelse, depth+1)
+        if isinstance(test, ast.Compare) and len(test.ops) == 1:
+            left, right = self.static_literal(test.left), self.static_literal(test.comparators[0])
+            if left is self.unknown or right is self.unknown:
+                return None
+            op = test.ops[0]
+            if isinstance(op, (ast.Eq, ast.NotEq)):
+                equal = left == right
+                return equal if isinstance(op, ast.Eq) else not equal
+            if (isinstance(op, (ast.Is, ast.IsNot)) and
+                    all(type(x) in (type(None), type(Ellipsis), bool) for x in (left, right))):
+                same = left is right
+                return same if isinstance(op, ast.Is) else not same
+        return None
+
+    def match_pattern(self, pattern, subject, depth=0):
+        """Bounded scalar pattern/capture proof; None means no trusted dispatch."""
+        if depth > 8:
+            return None
+        if isinstance(pattern, ast.MatchAs):
+            decision = (True, ()) if pattern.pattern is None else self.match_pattern(pattern.pattern, subject, depth+1)
+            if decision is None:
+                return None
+            matched, names = decision
+            return matched, names + ((pattern.name,) if matched and pattern.name is not None else ())
+        if isinstance(pattern, ast.MatchOr) and len(pattern.patterns) <= 16:
+            for alternative in pattern.patterns:
+                decision = self.match_pattern(alternative, subject, depth+1)
+                if decision is None or decision[1]:
+                    return None
+                if decision[0]:
+                    return True, ()
+            return False, ()
+        if subject is self.unknown:
+            return None
+        if isinstance(pattern, ast.MatchSingleton):
+            return subject is pattern.value, ()
+        if isinstance(pattern, ast.MatchValue):
+            other = self.static_literal(pattern.value)
+            if other is not self.unknown:
+                return subject == other, ()
+        return None
+
+    def reaches_back_edge(self, statements):
+        """One-way proof: only return False when this body cannot run twice."""
+        budget = 128
+
+        def effects(section):
+            nonlocal budget
+            for statement in section:
+                budget -= 1
+                if budget < 0:
+                    return True, True
+                if isinstance(statement, ast.Continue):
+                    return False, True
+                if isinstance(statement, (ast.Break, ast.Return, ast.Raise)):
+                    return False, False
+                if isinstance(statement, ast.If):
+                    truth = self.constant_truth(statement.test)
+                    left_falls, left_repeats = effects(statement.body) if truth is not False else (False, False)
+                    right_falls, right_repeats = effects(statement.orelse) if truth is not True else (False, False)
+                    if left_repeats or right_repeats:
+                        return True, True
+                    if not left_falls and not right_falls:
+                        return False, False
+                elif isinstance(statement, (ast.For, ast.AsyncFor, ast.While)):
+                    # A transfer in an inner loop's else targets the outer
+                    # loop; transfers in its body belong to the inner loop.
+                    if effects(statement.orelse)[1]:
+                        return True, True
+                elif isinstance(statement, (ast.With, ast.AsyncWith, ast.Try, getattr(ast, "TryStar", ast.Try), ast.Match)):
+                    # These compounds can transform transfers. Do not use
+                    # them to certify single-iteration entry bindings.
+                    return True, True
+            return True, False
+
+        falls, repeats = effects(statements)
+        return falls or repeats
+
+
+
+class LexicalAuthority:
+    """Own module-local lexical proof caches; never owns project or flow bindings."""
+    def __init__(self, parents, digest_subscript_names, integer_writes, project, runtime):
+        self.parents = parents
+        self.digest_subscript_names = digest_subscript_names
+        self.integer_writes = integer_writes
+        self.project = project
+        self.runtime = runtime
+        self.digest_name_index = None
+        self.digest_assignment_cache = {}
+        self.sequence_authority_cache = {}
+        self.sequence_candidate_names = {ref.value.id for ref in parents if isinstance(ref,ast.Subscript)
+                                         and isinstance(ref.value,ast.Name) and isinstance(ref.ctx,ast.Load)}
+        self.namespace_authority_cache = {}
+
+    def charged_iterator_step(self):
+        self.runtime["steps"] += 1
+        if self.runtime["steps"] > 20000:
+            self.runtime["limitReached"] = True
+            return False
+        return True
+
+    def digest_lexical_owner(self, node):
+        scope_types = (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda,
+                       ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+        current = node
+        while current is not None and not isinstance(current, scope_types):
+            current = self.parents.get(current)
+        return current
+
+    def digest_dictionary_allowed(self, display):
+        # This is intentionally separate from KDF dictionary authority. Only
+        # direct construction plus nonescaping constant-key reads can provide
+        # a digest selector. The actual environment still proves dominance.
+        if display in self.digest_assignment_cache:
+            return self.digest_assignment_cache[display]
+        self.digest_assignment_cache[display] = False
+        parent = self.parents.get(display)
+        if isinstance(parent, ast.Subscript) and parent.value is display and isinstance(parent.ctx, ast.Load):
+            if isinstance(parent.slice, ast.Constant) and type(parent.slice.value) is str:
+                self.digest_assignment_cache[display] = True
+                return True
+            return False
+        if (not isinstance(parent, ast.Assign) or parent.value is not display or len(parent.targets) != 1
+                or not isinstance(parent.targets[0], ast.Name)):
+            return False
+        target = parent.targets[0]
+        name = target.id
+        if name not in self.digest_subscript_names or self.integer_writes.get(name) != 1:
+            return False
+        if self.digest_name_index is None:
+            refs = {key: [] for key in self.digest_subscript_names}
+            shadowed = set()
+            hazard = False
+            namespace_hazards = {"globals", "locals", "vars", "exec", "eval", "__import__", "__dict__",
+                                 "__globals__", "__builtins__", "modules", "import_module"}
+            for item in self.parents:
+                if isinstance(item, ast.Name):
+                    if item.id in refs:
+                        refs[item.id].append(item)
+                    hazard |= item.id in namespace_hazards
+                elif isinstance(item, ast.Attribute):
+                    hazard |= item.attr in namespace_hazards
+                elif isinstance(item, ast.Constant) and type(item.value) is str:
+                    hazard |= item.value in namespace_hazards
+                elif isinstance(item, (ast.Import, ast.ImportFrom)):
+                    for alias in item.names:
+                        shadowed.add(alias.asname or alias.name.split(".")[0])
+                        hazard |= alias.name in namespace_hazards or alias.name == "*"
+                elif isinstance(item, ast.arg):
+                    shadowed.add(item.arg)
+                elif isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.ExceptHandler,
+                                       ast.MatchAs, ast.MatchStar)):
+                    shadowed.add(item.name)
+                elif isinstance(item, ast.MatchMapping):
+                    shadowed.add(item.rest)
+                elif isinstance(item, (ast.Global, ast.Nonlocal)):
+                    shadowed.update(item.names)
+                elif type(item).__name__ in ("TypeVar", "ParamSpec", "TypeVarTuple"):
+                    shadowed.add(item.name)
+            self.digest_name_index = refs, shadowed, hazard
+        refs, shadowed, hazard = self.digest_name_index
+        if hazard or name in shadowed:
+            return False
+        owner = self.digest_lexical_owner(parent)
+        if not isinstance(owner, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef)):
+            return False
+        # Module-scope dictionaries may be exported and changed elsewhere in
+        # a multi-source graph. Only function-local/ephemeral displays have
+        # the closed per-file authority proved above.
+        if self.project and (self.project.invalidated or isinstance(owner, ast.Module) and len(self.project.sources) != 1):
+            return False
+        for ref in refs[name]:
+            if ref is target:
+                continue
+            use = self.parents.get(ref)
+            if not (isinstance(ref.ctx, ast.Load) and isinstance(use, ast.Subscript) and use.value is ref
+                    and isinstance(use.ctx, ast.Load) and isinstance(use.slice, ast.Constant)
+                    and type(use.slice.value) is str and self.digest_lexical_owner(ref) is owner):
+                return False
+        self.digest_assignment_cache[display] = True
+        return True
+
+    def literal_sequence_allowed(self, display):
+        # Direct list displays or one lexical assignment with only bounded
+        # constant-index reads. Never generalize a mutable escaped list.
+        if not isinstance(display,(ast.List,ast.Tuple)) or not (0<len(display.elts)<=32) or not all(
+                isinstance(v,ast.Constant) and type(v.value) is str and len(v.value)<=128 for v in display.elts):
+            return False
+        if display in self.sequence_authority_cache:return self.sequence_authority_cache[display]
+        self.sequence_authority_cache[display]=False
+        use=self.parents.get(display)
+        if isinstance(use,ast.Subscript) and use.value is display and isinstance(use.ctx,ast.Load):
+            return static_sequence_index(use.slice) is not None
+        if not (isinstance(use,ast.Assign) and use.value is display and len(use.targets)==1 and isinstance(use.targets[0],ast.Name)):
+            return False
+        dest=use.targets[0];name=dest.id;owner=self.digest_lexical_owner(use)
+        if (name not in self.sequence_candidate_names or self.integer_writes.get(name)!=1 or len(self.parents)>12000
+                or not isinstance(owner,(ast.Module,ast.FunctionDef,ast.AsyncFunctionDef))
+                or self.project and (self.project.invalidated or isinstance(owner,ast.Module) and len(self.project.sources)!=1)):
+            return False
+        hazards={"globals","locals","vars","exec","eval","__import__","__dict__","__globals__","__builtins__","modules","import_module"}
+        for ref in self.parents:
+            if not self.charged_iterator_step():return False
+            if (isinstance(ref,ast.Name) and ref.id in hazards or isinstance(ref,ast.Attribute) and ref.attr in hazards
+                    or isinstance(ref,ast.Constant) and type(ref.value) is str and ref.value in hazards):
+                return False
+            if isinstance(ref,ast.Name) and ref.id==name and ref is not dest:
+                read=self.parents.get(ref)
+                if (not isinstance(ref.ctx,ast.Load) or not isinstance(read,ast.Subscript) or read.value is not ref
+                        or not isinstance(read.ctx,ast.Load) or static_sequence_index(read.slice) is None
+                        or self.digest_lexical_owner(ref) is not owner):
+                    return False
+            elif isinstance(ref,(ast.Import,ast.ImportFrom)) and any(a.name=="*" or (a.asname or a.name.split(".")[0])==name for a in ref.names):
+                return False
+            elif isinstance(ref,ast.arg) and ref.arg==name or isinstance(ref,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef,ast.ExceptHandler,ast.MatchAs,ast.MatchStar)) and ref.name==name:
+                return False
+            elif isinstance(ref,ast.MatchMapping) and ref.rest==name or isinstance(ref,(ast.Global,ast.Nonlocal)) and name in ref.names:
+                return False
+        self.sequence_authority_cache[display]=True
+        return True
+
+    def closed_stdlib_namespace(self, root):
+        if root not in self.namespace_authority_cache:
+            self.namespace_authority_cache[root]=self.compute_stdlib_namespace_authority(root)
+        return self.namespace_authority_cache[root]
+
+    def compute_stdlib_namespace_authority(self, root):
+        # The fresh lanes admit only a canonical, nonescaping imported
+        # namespace; direct members may be captured as aliases by the normal
+        # value flow, but module object mutation or reflection denies proof.
+        names, members = set(), set()
+        for n in self.parents:
+            if isinstance(n, ast.Import):
+                names.update(a.asname or root for a in n.names if a.name == root)
+            elif isinstance(n, ast.ImportFrom) and n.level==0 and n.module==root:
+                members.update(a.asname or a.name for a in n.names if a.name in MODULE_ATTRIBUTES[root])
+        if len(self.parents) > 12000:
+            return False
+        for n in self.parents:
+            if isinstance(n, ast.Name) and n.id in names:
+                access = self.parents.get(n)
+                if (not isinstance(n.ctx, ast.Load) or not isinstance(access, ast.Attribute)
+                        or access.value is not n or access.attr not in MODULE_ATTRIBUTES[root]
+                        or not isinstance(access.ctx, ast.Load)):
+                    return False
+            if isinstance(n,ast.Name) and n.id in members:
+                use=self.parents.get(n)
+                if (not isinstance(n.ctx,ast.Load) or
+                        not ((isinstance(use,ast.Call) and use.func is n) or
+                             root=="dataclasses" and isinstance(use,ast.ClassDef) and n in use.decorator_list)):
+                    return False
+            if isinstance(n, ast.Name) and n.id in ("globals", "locals", "vars", "exec", "eval", "__import__"):
+                return False
+            if isinstance(n, ast.Attribute) and n.attr in ("__dict__", "__getattribute__", "__setattr__"):
+                return False
+        return True
+
+
+class BindingJoins:
+    """Borrow shared iterator facts, report lost bindings, mutate only destination env."""
+    def __init__(self, iterator_facts, provider_roots, skip):
+        self.iterator_facts = iterator_facts
+        self.provider_roots = provider_roots
+        self.skip = skip
+
+    def binding_scope(self, binding):
+        if binding is None:
+            return 0
+        kind = binding["kind"]
+        if kind == "provider-iterator":
+            return self.iterator_facts[binding["value"]]["scope"]
+        if kind in ("provider-instance", "provider-method") or (
+                kind == "symbol" and binding["value"].split(".")[0] in self.provider_roots):
+            return 2
+        # A generic helper or source module may wrap a supported operation, but
+        # losing its binding does not establish loss of a known provider.
+        return int(kind in ("symbol", "module", "function", "class", "instance", "bound-method", "super", "closure", "closure-template"))
+
+    def note_lost_iterator_binding(self, binding):
+        if any(step["kind"] == "bounded-iterator-target" for step in binding["trace"]):
+            self.skip("control-flow-iterator-target")
+
+    def note_join(self, scope, provider_reason="control-flow-binding-join"):
+        if scope:
+            self.skip(provider_reason if scope == 2 else "control-flow-unresolved-binding")
+
+    def join_continuing(self, env, paths):
+        # Compare at most the two branches of this construct, never enumerate paths.
+        joined = dict(paths[0])
+        lost_scope = 0
+        for path in paths[1:]:
+            for name in joined.keys() | path.keys():
+                first, other = joined.get(name), path.get(name)
+                if first is other:
+                    continue
+                if identity(first) != identity(other):
+                    lost_scope = max(lost_scope, self.binding_scope(first), self.binding_scope(other))
+                    joined.pop(name, None)
+                elif first and other:
+                    joined[name] = value(first["kind"], first["value"], first["trace"] + other["trace"])
+        self.note_join(lost_scope)
+        env.clear()
+        env.update(joined)
+
+    def without_writes(self, env, names, provider_reason="control-flow-binding-join"):
+        copy = {name: item for name, item in env.items() if name not in names}
+        self.note_join(max((self.binding_scope(env.get(name)) for name in names), default=0), provider_reason)
+        return copy
+
+    def merge_exits(self, destination, source):
+        for kind, result in source.items():
+            if kind not in destination:
+                destination[kind] = result
+            elif kind in ("break", "continue"):
+                # Keep a single conservative binding state for each abrupt
+                # loop exit, not a list of every path.
+                joined = {}
+                self.join_continuing(joined, [destination[kind], result])
+                destination[kind] = joined
+            elif kind == "return":
+                earlier = destination[kind]
+                if earlier is result:
+                    continue
+                if earlier and result and identity(earlier) == identity(result):
+                    destination[kind] = value(earlier["kind"], earlier["value"], earlier["trace"] + result["trace"])
+                else:
+                    self.note_join(max(self.binding_scope(earlier), self.binding_scope(result)))
+                    destination[kind] = None
+
+
+class FlowDiagnostics:
+    """File-scoped reasons over a shared project counter map."""
+    def __init__(self, runtime, skipped, filename):
+        self.runtime = runtime
+        self.skipped = skipped
+        self.filename = filename
+
+    def skip(self, reason):
+        self.skipped[reason] = self.skipped.get(reason, 0) + 1
+        if reason.startswith("control-flow-") or reason in ("aes-reuse-budget","aes-order-budget"):
+            # Keep fixed coverage reasons scoped to the file in project mode.
+            scoped = self.runtime.setdefault("controlFlowByFile", {}).setdefault(self.filename, {})
+            scoped[reason] = scoped.get(reason, 0) + 1
+
+
+class AesOrder:
+    """Bounded per-module ordering analysis over borrowed AST nodes and result rows."""
+    def __init__(self, parents, sites, skip):
+        self.parents = parents
+        self.sites = sites
+        self.skip = skip
+        self.frames = []
+        self.steps = 0
+
+    def enter(self):
+        frame = dict(statements=[],current=None,outputs=[],checks={},checked=set(),opaque={},escapes=set(),
+                     transforms=set(),window_lost=False)
+        self.frames.append(frame)
+        return frame
+
+    def leave(self):
+        self.frames.pop()
+
+    def aes_order_record(self, node, state, name, role, identity, auth, row):
+        if not self.frames or state["mode"] != "GCM" or state["direction"] != "decrypt":
+            return
+        frame = self.frames[-1]
+        statement = frame["current"]
+        stage = state["stage"]
+        combined = (stage == "high" and name == "decrypt") or (stage == "py" and name == "decrypt_and_verify")
+        if role == "decrypt" or role == "update":
+            row["aes"]["authenticationOrder"] = "unknown"
+            if stage == "stream":
+                usable = name == "update" and aes_call_shape(node,("data",)) and aes_arg_usable(aes_arg(node,"data",0))
+            elif stage == "high":
+                usable = (aes_call_shape(node,("nonce","data","associated_data")) and
+                          aes_arg_usable(aes_arg(node,"nonce",0)) and aes_arg_usable(aes_arg(node,"data",1)) and
+                          aes_arg(node,"associated_data",2)[1] == "supplied")
+            else:
+                allowed = ("ciphertext","received_mac_tag","output") if combined else ("ciphertext","output")
+                usable = (aes_call_shape(node,allowed) and aes_arg_usable(aes_arg(node,"ciphertext",0)) and
+                          not aes_arg_usable(aes_arg(node,"output",len(allowed)-1)))
+            if usable and (not combined or auth == "verify-attempt") and identity not in frame["checked"]:
+                frame["outputs"].append((len(frame["statements"])-1,node,identity,combined,row))
+        elif auth == "verify-attempt" and (
+                (name == "finalize" and aes_call_shape(node,())) or
+                (name == "finalize_with_tag" and aes_call_shape(node,("tag",))) or
+                (name == "verify" and aes_call_shape(node,("received_mac_tag",)))):
+            # Only an unwrapped, standalone check is ordered with a later use.
+            if isinstance(statement,ast.Expr) and statement.value is node:
+                frame["checks"].setdefault(statement,[]).append((identity,node))
+                frame["checked"].add(identity)
+            else:
+                frame["opaque"].setdefault(statement,set()).add(identity)
+        elif name in ("verify","finalize_with_tag","finalize") and (
+                any(isinstance(arg,ast.Starred) for arg in node.args) or any(kw.arg is None for kw in node.keywords)):
+            # A dynamic check is neither proof of a check nor proof of no check.
+            frame["opaque"].setdefault(statement,set()).add(identity)
+
+    def aes_order_notes(self, row, use=None, check=None):
+        steps = [dict(path=self.sites.filename,kind=kind,**self.sites.coordinate(site)) for kind,site in
+                 (("aes-output-use",use),("aes-tag-check",check)) if site is not None and self.sites.filename]
+        if not steps:
+            return
+        trace = row["evidence"]
+        room = 8 - len(steps)
+        if len(trace) > room:
+            mandatory = [item for item in trace if item["kind"].startswith("aes-") and item["kind"].endswith("-argument")
+                         or item["kind"] == "call"]
+            spare = room - len(mandatory)
+            extras = [item for item in trace if item not in mandatory][:max(0,spare)]
+            trace = [item for item in trace if item in mandatory or item in extras][-room:]
+        row["evidence"] = trace + steps
+
+    def aes_order_finish(self, frame):
+        if not frame["outputs"]:
+            return
+        statements = frame["statements"]
+        barriers = (ast.If,ast.For,ast.AsyncFor,ast.While,ast.Try,getattr(ast,"TryStar",ast.Try),ast.With,
+                    ast.AsyncWith,ast.Match,ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef,ast.Assert)
+        for offset,origin,receiver,combined,row in frame["outputs"]:
+            initial = statements[offset]
+            outer = self.parents.get(initial)
+            while outer is not None and not isinstance(outer,(ast.FunctionDef,ast.AsyncFunctionDef,ast.Module)):
+                if isinstance(outer,(ast.Try,getattr(ast,"TryStar",ast.Try),ast.ExceptHandler,ast.With,ast.AsyncWith)):
+                    break
+                outer = self.parents.get(outer)
+            if outer is not None and not isinstance(outer,(ast.FunctionDef,ast.AsyncFunctionDef,ast.Module)):
+                continue
+            direct = lambda expr: expr is origin
+            use,ambiguous = aes_order_use(frame,initial,direct)
+            check = origin if combined else None
+            later = check
+            order = ("after-check-attempt" if check is not None else "before-check") if use is not None else None
+            tracked = set()
+            if not use and not ambiguous and isinstance(initial,(ast.Assign,ast.AnnAssign)) and direct(initial.value):
+                targets = initial.targets if isinstance(initial,ast.Assign) else [initial.target]
+                if all(isinstance(target,ast.Name) for target in targets):
+                    tracked.update(target.id for target in targets)
+            if order is None and not tracked:
+                continue
+            if isinstance(initial,(ast.Return,ast.Raise)) or check is not None and order is not None:
+                row["aes"]["authenticationOrder"] = order
+                self.aes_order_notes(row,use,check)
+                continue
+            count = 0
+            for statement in statements[offset+1:offset+33]:
+                count += 1
+                self.steps += 1
+                if self.steps > 4096:
+                    if self.steps == 4097:
+                        self.skip("aes-order-budget")
+                    ambiguous = True
+                    break
+                matched = next((site for owner,site in frame["checks"].get(statement,()) if owner is receiver),None)
+                if matched is not None:
+                    later = matched
+                    if order is not None:
+                        break
+                    continue
+                if isinstance(statement,barriers) or receiver in frame["opaque"].get(statement,()):
+                    ambiguous = True
+                    break
+                if order is not None:
+                    continue
+                reaches = lambda expr: isinstance(expr,ast.Name) and expr.id in tracked
+                use,ambiguous = aes_order_use(frame,statement,reaches)
+                if use is not None:
+                    check = later
+                    order = "after-check-attempt" if check is not None else "before-check"
+                    if order == "after-check-attempt" or isinstance(statement,ast.Return):
+                        break
+                    continue
+                if ambiguous:
+                    break
+                if isinstance(statement,(ast.Assign,ast.AnnAssign)) and reaches(statement.value):
+                    targets = statement.targets if isinstance(statement,ast.Assign) else [statement.target]
+                    if all(isinstance(target,ast.Name) for target in targets) and len(tracked) + len(targets) <= 16:
+                        tracked.update(target.id for target in targets)
+                        continue
+                # Any unmodeled read or complex statement is an ordering barrier.
+                # Only a small bounded AST visit is permitted per step.
+                for i,part in enumerate(ast.walk(statement)):
+                    if i >= 64 or isinstance(part,ast.Name) and isinstance(part.ctx,ast.Load) and part.id in tracked:
+                        ambiguous = True
+                        break
+                if ambiguous or isinstance(statement,(ast.Return,ast.Raise,ast.Break,ast.Continue)):
+                    break
+                tracked.difference_update(names_written(statement))
+                if not tracked:
+                    break
+            else:
+                if offset+1+count < len(statements):
+                    if not frame["window_lost"]:
+                        self.skip("aes-order-budget")
+                        frame["window_lost"] = True
+                    ambiguous = True
+            if order is not None:
+                row["aes"]["authenticationOrder"] = order
+                self.aes_order_notes(row,use,check or later)
+            elif tracked and not ambiguous:
+                row["aes"]["authenticationOrder"] = "buffered"
+
+
+
+def provider_member(base, node, runtime, aes_states, skip):
+    """Resolve supported receiver members against shared invalidation and AES state."""
+    provider, identity = base["value"]
+    if identity in runtime.get("invalidProviders", ()):
+        state = aes_states.get(identity)
+        if state and node.attr in aes_members(state):
+            skip("control-flow-aes-state")
+        return None
+    if provider == "nacl.signing.SigningKey" and node.attr == "verify_key":
+        return value("provider-instance", ("nacl.signing.VerifyKey", identity), base["trace"])
+    method = provider + "." + node.attr
+    state = aes_states.get(identity)
+    if state and node.attr in aes_members(state):
+        return value("provider-method", (method, identity), base["trace"])
+    if (state and state["stage"] == "py" and state["mode"] in ("unknown","unsupported") and
+            node.attr in ("encrypt","decrypt","encrypt_and_digest","decrypt_and_verify","update","digest","verify")):
+        skip("control-flow-aes-state")
+        return None
+    if method in PROVIDER_METHODS:
+        return value("provider-method", (method, identity), base["trace"])
+    return None
+
+
+def resolved_binary(node, left, right, evidence):
+    """Combine already-resolved bounded scalars without touching the environment."""
+    if isinstance(node.op, ast.Mult) and left and right:
+        data, count = (left, right) if left["kind"] == "byte-literal" else (right, left)
+        if data["kind"] == "byte-literal" and count["kind"] == "integer" and 0 <= count["value"] <= 256:
+            if len(data["value"]) * count["value"] <= 512:
+                return value("byte-literal", data["value"] * count["value"], data["trace"] + count["trace"])
+    if isinstance(node.op, ast.Add) and left and right and left["kind"] == right["kind"] == "literal":
+        combined = left["value"] + right["value"]
+        return value("literal", combined, left["trace"] + right["trace"]) if len(combined) <= 128 else None
+    if left and right and left["kind"] == right["kind"] == "integer":
+        a, b = left["value"], right["value"]
+        if isinstance(node.op, (ast.FloorDiv, ast.Mod)) and b == 0 or isinstance(node.op, ast.Pow) and not 0 <= b <= 53:
+            return None
+        result = a+b if isinstance(node.op, ast.Add) else a-b if isinstance(node.op, ast.Sub) else a*b if isinstance(node.op, ast.Mult) else a//b if isinstance(node.op, ast.FloorDiv) else a%b if isinstance(node.op, ast.Mod) else a**b
+        if abs(result) <= 9007199254740991:
+            return value("integer", result, left["trace"] + right["trace"] + [evidence(node, "bounded-integer")])
+        return None
+    return None
+
+
+class ImportedFunctionEscapes:
+    """Lazy lexical escape index with original shared budget and invalidation timing."""
+    def __init__(self, tree, parents, runtime, unsafe_factories):
+        self.tree = tree
+        self.parents = parents
+        self.runtime = runtime
+        self.unsafe_factories = unsafe_factories
+        self.escaped_names = None
+
+    def charge_lookup(self, node, found):
+        if self.escaped_names is None:
+            escaped = set()
+            for ref in ast.walk(self.tree):
+                self.runtime["steps"] += 1
+                if self.runtime["steps"] > 20000:
+                    self.runtime["limitReached"] = True
+                    return False
+                if isinstance(ref, ast.Name) and isinstance(ref.ctx, ast.Load):
+                    parent = self.parents.get(ref)
+                    if not isinstance(parent, ast.Call) or parent.func is not ref:
+                        escaped.add(ref.id)
+                        # Preserve an already-observed escape of the
+                        # current binding even if a later node exhausts
+                        # the budget before the index can be published.
+                        if ref.id == node.id:
+                            self.unsafe_factories.add(found["value"])
+            self.escaped_names = escaped
+        if node.id in self.escaped_names:
+            self.unsafe_factories.add(found["value"])
+        return True
+
+
+def classify_kdf_options(node, env, algorithm, pycrypto, kdf_dictionary, kdf_resolve, evidence):
+    """Bind only admitted KDF options, returning settings and ordered evidence."""
+    api = {}
+    kdf_trace = []
+    parameters = {}
+    expanded = []
+    dictionaries_known = True
+    dictionary_bindings = {}
+    kdf_dependencies = set()
+    for keyword in node.keywords:
+        if keyword.arg is not None:
+            expanded.append((keyword.arg, keyword.value))
+        else:
+            entries = kdf_dictionary(keyword.value, node, env, dependencies=kdf_dependencies)
+            if entries is None:
+                dictionaries_known = False
+            else:
+                for key, (value_node, captured) in entries.items():
+                    expanded.append((key, value_node))
+                    dictionary_bindings[id(value_node)] = captured
+                kdf_trace.append(evidence(keyword.value, "kdf-options-dictionary"))
+    if not any(isinstance(a, ast.Starred) for a in node.args) and dictionaries_known and len({name for name, _ in expanded}) == len(expanded):
+        def selected(name, index=None):
+            found = [value_node for key, value_node in expanded if key == name]
+            if index is not None and len(node.args) > index:
+                found.append(node.args[index])
+            return found[0] if len(found) == 1 else None
+        def parameter_value(value_node):
+            if id(value_node) in dictionary_bindings:
+                return dictionary_bindings[id(value_node)]
+            return kdf_resolve(value_node, env)
+        pb = algorithm == "PBKDF2 API"
+        if pycrypto:
+            fields = (("iterations", "count", 3), ("outputBytes", "dkLen", 2)) if pb else (
+                ("outputBytes", "key_len", 2), ("N", "N", 3), ("r", "r", 4), ("p", "p", 5))
+        else:
+            fields = (("iterations", "iterations", 3), ("outputBytes", "dklen", 4)) if pb else (
+                ("outputBytes", "dklen", None), ("N", "n", None), ("r", "r", None), ("p", "p", None))
+        for field, name, index in fields:
+            value_node = selected(name, index)
+            observed = parameter_value(value_node)
+            if observed and observed["kind"] == "integer":
+                parameters[field] = observed["value"]
+                kdf_trace.extend(observed["trace"])
+        digest_node = selected("hash_name", 0) if pb and not pycrypto else None
+        digest_value = parameter_value(digest_node)
+        if digest_value and digest_value["kind"] == "literal":
+            parameters["digest"] = digest_value["value"]
+            kdf_trace.extend(digest_value["trace"])
+        salt_node = selected("salt", 1 if pycrypto else 2 if pb else None)
+        salt_value = parameter_value(salt_node)
+        if salt_value and salt_value["kind"] == "byte-literal":
+            parameters.update(saltLiteral=True, saltBytes=len(salt_value["value"]) // 2)
+            kdf_trace.extend(salt_value["trace"])
+        if salt_value and salt_value["kind"] == "literal":
+            parameters["saltLiteral"] = True
+            kdf_trace.extend(salt_value["trace"])
+            try:
+                parameters["saltBytes"] = len(salt_value["value"].encode("utf-8"))
+            except UnicodeEncodeError:
+                pass
+        if isinstance(salt_node, ast.Constant) and isinstance(salt_node.value, (str, bytes)):
+            parameters["saltLiteral"] = True
+            try:
+                parameters["saltBytes"] = len(salt_node.value.encode("utf-8") if isinstance(salt_node.value, str) else salt_node.value)
+            except UnicodeEncodeError:
+                pass
+    api["kdfParameters"] = parameters
+    api["kdfDependencies"] = list(kdf_dependencies)
+    return api, kdf_trace
+
+
+def consumer_evidence(node, env, callee, parents, immediate_next, resolve, mutated_roots, evidence):
+    """Source-only consumer proof; never asserts runtime purpose or verification."""
+    consumer=[]
+    outer=parents.get(node)
+    if isinstance(outer,ast.Call) and isinstance(outer.func,(ast.Name,ast.Attribute)) and not outer.keywords:
+        selected_outer=resolve(outer.func,env)
+        owner=selected_outer["value"] if selected_outer and selected_outer["kind"]=="symbol" else ""
+        if owner.split(".")[0] not in mutated_roots():
+            if (callee=="hmac.digest" and owner=="hmac.compare_digest" and len(outer.args)==2 and
+                    sum(a is node for a in outer.args)==1 and all(a is node or isinstance(a,(ast.Name,ast.Constant)) for a in outer.args)
+                    and all(isinstance(a,(ast.Name,ast.Attribute,ast.Constant)) for a in node.args)
+                    and not node.keywords):
+                consumer.append(evidence(outer,"consumer-mac-comparison"))
+            if (callee in ("hashlib.pbkdf2_hmac","hashlib.scrypt") and owner in (AES_HIGH,_CHACHA_AEAD)
+                    and len(outer.args)==1 and outer.args[0] is node and
+                    all(isinstance(a,(ast.Name,ast.Constant)) for a in node.args)
+                    and all(kw.arg is not None and isinstance(kw.value,(ast.Name,ast.Constant)) for kw in node.keywords)):
+                consumer.append(evidence(outer,"consumer-aead-key"))
+    if not consumer and callee in ("hmac.digest", "hashlib.pbkdf2_hmac", "hashlib.scrypt"):
+        # A one-shot MAC or KDF may be connected to the next source
+        # consumer through a direct single-name store and at most one
+        # name copy. No alias escape, deferred body, intervening call,
+        # attribute store or branch is admitted. This proves only a
+        # lexical consumer relationship; it does not establish successful
+        # authentication, valid key length or actual invocation.
+        statement = parents.get(node)
+        if (isinstance(statement, ast.Assign) and statement.value is node and
+                len(statement.targets) == 1 and isinstance(statement.targets[0], ast.Name) and
+                all(isinstance(a, (ast.Name, ast.Constant)) for a in node.args) and
+                all(kw.arg is not None and isinstance(kw.value, (ast.Name, ast.Constant)) for kw in node.keywords)):
+            stored = statement.targets[0].id
+            assigned = {stored}
+            following = immediate_next.get(statement)
+            if (isinstance(following, ast.Assign) and len(following.targets) == 1 and
+                    isinstance(following.targets[0], ast.Name) and
+                    isinstance(following.value, ast.Name) and following.value.id == stored):
+                stored = following.targets[0].id
+                assigned.add(stored)
+                following = immediate_next.get(following)
+            outer = following.value if isinstance(following, (ast.Expr, ast.Assign, ast.Return)) else None
+            if isinstance(following, ast.Assign) and (len(following.targets) != 1 or not isinstance(following.targets[0], ast.Name)):
+                outer = None
+            # Reading the consumer expression must not select an alias
+            # just overwritten by either of the modeled stores.
+            root = outer.func if isinstance(outer, ast.Call) else None
+            while isinstance(root, ast.Attribute):
+                root = root.value
+            if (isinstance(outer, ast.Call) and isinstance(root, ast.Name) and root.id not in assigned
+                    and not outer.keywords and all(isinstance(a, (ast.Name, ast.Constant)) for a in outer.args)
+                    and sum(isinstance(a, ast.Name) and a.id == stored for a in outer.args) == 1
+                    and not any(isinstance(a, ast.Name) and a.id in assigned and a.id != stored for a in outer.args)):
+                resolved = resolve(outer.func, env)
+                owner = resolved["value"] if resolved and resolved["kind"] == "symbol" else ""
+                # The one-shot MAC call was signature-checked before
+                # algorithm identification. KDF calls must separately
+                # satisfy the required positional/keyword grammar.
+                pos = (("hash_name", "password", "salt", "iterations", "dklen") if callee == "hashlib.pbkdf2_hmac"
+                       else ("password",))
+                allowed = set(pos) if callee == "hashlib.pbkdf2_hmac" else {"password", "salt", "n", "r", "p", "maxmem", "dklen"}
+                required = set(pos[:4]) if callee == "hashlib.pbkdf2_hmac" else {"password", "salt", "n", "r", "p"}
+                keyword_names = [kw.arg for kw in node.keywords]
+                supplied = set(pos[:len(node.args)])
+                kdf_shape = (len(node.args) <= len(pos) and len(keyword_names) == len(set(keyword_names))
+                             and not supplied.intersection(keyword_names) and
+                             set(keyword_names) <= allowed and required <= supplied.union(keyword_names))
+                if owner.split(".")[0] not in mutated_roots():
+                    if callee == "hmac.digest" and owner == "hmac.compare_digest" and len(outer.args) == 2:
+                        consumer.append(evidence(outer, "consumer-mac-comparison"))
+                    elif callee != "hmac.digest" and kdf_shape and owner in (AES_HIGH, _CHACHA_AEAD) and len(outer.args) == 1:
+                        consumer.append(evidence(outer, "consumer-aead-key"))
+    return consumer
+
+
+def call_display(node, callee, api, selected, syntax_text, coordinate):
+    """Project the callable or explicit digest selector token, never payload text."""
+    matched_text = ast.get_source_segment(syntax_text, node.func)
+    display_span = None
+    if callee in ("hashlib.new", "hashlib.file_digest", "hmac.new", "hmac.digest"):
+        # Reuse text only at the explicit algorithm selector, not the
+        # message, key, data or unrelated nested call. A computed
+        # selector has no single lexical token to re-use.
+        end = coordinate(selected, True)
+        start = end
+        if isinstance(selected, (ast.Name, ast.Constant)):
+            start = coordinate(selected)
+        elif isinstance(selected, ast.Attribute):
+            selector_text = ast.get_source_segment(syntax_text, selected)
+            if selector_text and selector_text.endswith(selected.attr):
+                start = {"line": end["line"], "column": end["column"] - len(selected.attr.encode("utf-16-le")) // 2}
+        display_span = {"start": start, "end": end}
+    elif not api and (callee in CRYPTO_HASH_CONSTRUCTORS or
+                    callee.startswith("hashlib.") and callee != "hashlib.new"):
+        end = coordinate(node.func, True)
+        start = end  # complex callable or normalized token: no text merge
+        if isinstance(node.func, ast.Name):
+            start = coordinate(node.func)
+        elif isinstance(node.func, ast.Attribute) and matched_text and matched_text.endswith(node.func.attr):
+            start = {"line": end["line"], "column": end["column"] - len(node.func.attr.encode("utf-16-le")) // 2}
+        display_span = {"start": start, "end": end}
+    return matched_text, display_span
+
+
+class AesInputs:
+    """Record key/IV/nonce/tag inputs on the owned configuration without raw source."""
+    def __init__(self, sites, material, parents, aes_lengths):
+        self.sites = sites
+        self.material = material
+        self.parents = parents
+        self.aes_lengths = aes_lengths
+        self.aes_parameter_cache = {}
+
+    def aes_material(self, expr, env):
+        source, identity = self.material(expr, env)
+        if source == "unknown" and isinstance(expr, ast.Name) and env.get(expr.id) is None:
+            scope = self.parents.get(expr)
+            while scope is not None and not isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ListComp,
+                                                                   ast.SetComp, ast.DictComp, ast.GeneratorExp, ast.ClassDef)):
+                scope = self.parents.get(scope)
+            if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if scope not in self.aes_parameter_cache:
+                    args = scope.args
+                    parameters = {arg.arg for arg in args.posonlyargs + args.args + args.kwonlyargs}
+                    written = set().union(*(names_written(node) for node in scope.body))
+                    self.aes_parameter_cache[scope] = parameters - written
+                if expr.id in self.aes_parameter_cache[scope]:
+                    source = "caller-supplied"
+        length = None
+        if source == "literal" and identity:
+            length = len(identity[1]) // 2
+        elif identity is not None:
+            length = self.aes_lengths.get(identity)
+        return source, identity, length
+
+    def aes_argument_site(self, state, aspect, item):
+        expr, status = item
+        state["argument_sites"].pop(aspect, None)
+        if status == "supplied" and expr is not None and self.sites.filename:
+            # Track the argument expression site, never its text or identifier.
+            state["argument_sites"][aspect] = dict(path=self.sites.filename, kind="aes-" + aspect + "-argument",
+                                                    **self.sites.coordinate(expr))
+
+    def aes_input(self, state, aspect, item, env, provider_managed=False):
+        self.aes_argument_site(state, aspect, item)
+        expr, status = item
+        source, identity, length = self.aes_material(expr, env)
+        if provider_managed and status == "omitted":
+            source = "provider-managed"
+        state["fields"][aspect + "Source"] = source
+        state["identities"][aspect] = identity
+        if aspect != "key":
+            state["fields"][aspect + "Argument"] = status
+        if length is not None and aspect in ("key", "iv", "nonce"):
+            state["fields"][aspect + "Bytes"] = length
+
+
+
+def bind_invocation_arguments(function, node, arguments, keywords, defaults, skip):
+    """Bind already-resolved arguments/defaults; preserve validation order."""
+    positional = function.args.posonlyargs + function.args.args
+    if len(arguments) > len(positional):
+        skip("invalid-arguments")
+        return None
+    supplied = {parameter.arg: item for parameter, item in zip(positional, arguments)}
+    allowed = {arg.arg for arg in function.args.args + function.args.kwonlyargs}
+    for kw, item in zip(node.keywords, keywords):
+        if kw.arg not in allowed or kw.arg in supplied:
+            skip("invalid-arguments")
+            return None
+        supplied[kw.arg] = item
+    captured = defaults.get(function.lineno, {})
+    parameters = positional + function.args.kwonlyargs
+    if any(arg.arg not in supplied and arg.arg not in captured for arg in parameters):
+        skip("invalid-arguments")
+        return None
+    return positional, supplied, captured, parameters
+
+
+class JWTLexicalState:
+    """One module analysis owns lexical JWT options, independent of flow joins.
+
+    The project or isolated analysis owns the shared runtime limit bit. The
+    lexical indexes are borrowed read-only; frames, the dedicated step
+    counter and cached lexical hazards belong to this module analysis.
+    Mapping values preserve object identity so aliases are tainted together.
+    """
+    def __init__(self, runtime, parents, dictionary_assignments, jwt_reads, integer_writes):
+        self.runtime = runtime
+        self.parents = parents
+        self.dictionary_assignments = dictionary_assignments
+        self.reads = jwt_reads
+        self.integer_writes = integer_writes
+        self.frames = []
+        self.steps = 0
+        self.lexical_hazards = {}
+
+    def enter_frame(self, env):
+        state = (env, {}, [None])
+        self.frames.append(state)
+        return state
+
+    def leave_frame(self):
+        self.frames.pop()
+
+    def tick(self):
+        self.steps += 1
+        if self.steps <= 20000:
+            return True
+        self.runtime["limitReached"] = True
+        return False
+
+    def named_sequence(self, expr):
+        # Recover only a single read of a literal string sequence in the same
+        # straight-line block. Separate reads include mutations and escapes.
+        decl = self.dictionary_assignments.get(expr.id)
+        if (not decl or not isinstance(decl.value, (ast.List, ast.Tuple))
+                or self.reads.get(expr.id) != 1 or self.integer_writes.get(expr.id) != 1
+                or len(decl.value.elts) > 32
+                or not all(isinstance(e, ast.Constant) and type(e.value) is str for e in decl.value.elts)):
+            return expr
+        owner = self.parents.get(decl)
+        if not isinstance(owner, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef)):
+            return expr
+        stmt = expr
+        while stmt in self.parents and not isinstance(stmt, ast.stmt):
+            if not self.tick() or isinstance(stmt, (ast.Lambda, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+                return expr
+            stmt = self.parents[stmt]
+        if self.parents.get(stmt) is not owner or not isinstance(stmt, (ast.Assign, ast.Expr, ast.Return, ast.AnnAssign)):
+            return expr
+        seen = False
+        for part in owner.body:
+            if not self.tick():
+                return expr
+            if part is stmt:
+                return decl.value if seen else expr
+            if part is decl:
+                seen = True
+            elif seen:
+                if not (isinstance(part, ast.Assign) and len(part.targets) == 1 and isinstance(part.targets[0], ast.Name)):
+                    return expr
+                for item in ast.walk(part.value):
+                    if not self.tick() or not isinstance(item, (ast.Dict, ast.List, ast.Tuple, ast.Constant, ast.Load)):
+                        return expr
+        return expr
+
+    def literal(self, expr, bindings, depth=0, work=None):
+        if work is None:
+            work = [512]
+        work[0] -= 1
+        if depth > JWT_MAX_DEPTH or work[0] < 0 or not self.tick():
+            return JWT_UNKNOWN
+        if isinstance(expr, ast.Name):
+            return bindings[expr.id] if expr.id in bindings else self.named_sequence(expr)
+        if not isinstance(expr, ast.Dict):
+            return expr
+        if len(expr.keys) > JWT_MAX_PROPERTIES:
+            return JWT_UNKNOWN
+        result = JWTMapping()
+        for key, item in zip(expr.keys, expr.values):
+            contents = self.literal(item, bindings, depth + 1, work)
+            if work[0] < 0:
+                return JWT_UNKNOWN
+            if key is None:
+                if not isinstance(contents, JWTMapping) or contents.tainted:
+                    result.entries.clear()
+                    result.incomplete = True
+                    continue
+                if contents.incomplete:
+                    result.entries.clear()
+                    result.incomplete = True
+                result.entries.update(contents.entries)
+            elif isinstance(key, ast.Constant) and type(key.value) is str:
+                result.entries[key.value] = contents
+            else:
+                return JWT_UNKNOWN
+            if len(result.entries) > JWT_MAX_PROPERTIES:
+                return JWT_UNKNOWN
+        return result
+
+    def poison(self, mappings):
+        todo = list(mappings)
+        while todo:
+            item = todo.pop()
+            if not self.tick():
+                return
+            if isinstance(item, JWTMapping) and not item.tainted:
+                item.tainted = True
+                todo.extend(item.entries.values())
+
+    def poison_refs(self, node, bindings):
+        if node is None or not bindings:
+            return
+        for part in ast.walk(node):
+            if not self.tick():
+                bindings.clear()
+                return
+            if isinstance(part, ast.Name) and part.id in bindings:
+                self.poison((bindings[part.id],))
+
+    def plain(self, node, bindings, depth=0):
+        """Allow plain dictionary construction; otherwise invalidate escaped aliases."""
+        if node is None:
+            return
+        if not self.tick() or depth > JWT_MAX_DEPTH:
+            self.poison_refs(node, bindings)
+            return
+        if isinstance(node, (ast.Name, ast.Constant)):
+            return
+        if isinstance(node, ast.Dict) and len(node.keys) <= JWT_MAX_PROPERTIES:
+            for key, item in zip(node.keys, node.values):
+                if key is not None and not (isinstance(key, ast.Constant) and type(key.value) is str):
+                    self.poison_refs(key, bindings)
+                self.plain(item, bindings, depth + 1)
+            return
+        self.poison_refs(node, bindings)
+
+    def call_state(self, node, env):
+        if not self.frames or self.steps > 20000:
+            return {}
+        owner, bindings, allowed = self.frames[-1]
+        return bindings if owner is env and node is allowed[0] else {}
+
+    def prepare(self, node, env, bindings, allowed, resolve):
+        # The exact statement root may read modeled options. Opaque calls
+        # through containers, closure capture and unsupported statement flow
+        # invalidate relevant state rather than preserving an old value.
+        allowed[0] = None
+        if not bindings:
+            return
+        expr = node.value if isinstance(node, (ast.Expr, ast.Return, ast.Assign, ast.AnnAssign)) else None
+        # Suspend or reflective namespace access can invalidate the
+        # time-sensitive state even if this expression never names the map.
+        for part in ast.walk(node):
+            if not self.tick() or isinstance(part, (ast.Await, ast.Yield, ast.YieldFrom)) or (
+                    isinstance(part, ast.Call) and isinstance(part.func, ast.Name)
+                    and part.func.id in ("exec", "eval", "globals", "locals", "vars")):
+                bindings.clear()
+                return
+        if isinstance(expr, ast.Call):
+            binding = resolve(expr.func, env)
+            callee = binding["value"] if binding and binding["kind"] == "symbol" else (
+                binding["value"][0] if binding and binding["kind"] == "provider-method" else "")
+            if callee and (CRYPTO_APIS.get(callee) or PROVIDER_METHODS.get(callee) or ("", ""))[0] == "PyJWT API":
+                allowed[0] = expr
+                self.poison_refs(expr.func, bindings)
+                for i, arg in enumerate(expr.args):
+                    if 2 <= i <= 3:
+                        self.plain(arg, bindings)
+                    else:
+                        self.poison_refs(arg, bindings)
+                for kw in expr.keywords:
+                    if kw.arg is None:
+                        self.plain(kw.value, bindings)
+                        supplied = self.literal(kw.value, bindings)
+                        if isinstance(supplied, JWTMapping) and not supplied.tainted and not supplied.incomplete:
+                            self.poison(item for key, item in supplied.entries.items() if key not in ("options", "headers"))
+                        else:
+                            self.poison_refs(kw.value, bindings)
+                    elif kw.arg in ("options", "headers", "algorithm", "algorithms", "audience", "issuer", "subject"):
+                        self.plain(kw.value, bindings)
+                        if kw.arg not in ("options", "headers"):
+                            self.poison_refs(kw.value, bindings)
+                    else:
+                        self.poison_refs(kw.value, bindings)
+                return
+        if isinstance(node, (ast.Assign, ast.AnnAssign)):
+            if isinstance(node, ast.AnnAssign):
+                self.poison_refs(node.annotation, bindings)
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if len(targets) == 1 and isinstance(targets[0], ast.Name):
+                self.plain(expr, bindings)
+                return
+            if len(targets) == 1 and self.write_parts(targets[0], expr) is not None:
+                return
+        # Plain RHS reads assigned to a name are handled above. Any other
+        # use, including subscript extracts routed to opaque code, is unsafe.
+        self.poison_refs(node, bindings)
+
+    @staticmethod
+    def write_parts(target, expr):
+        if (isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name)
+                and isinstance(target.slice, ast.Constant) and type(target.slice.value) is str
+                and isinstance(expr, (ast.Constant, ast.Name))):
+            return target.value.id, target.slice.value
+
+    def hazards(self, stmt):
+        # A binding can escape by closure capture before its assignment.
+        # Reject names referenced inside other lexical scopes or declared
+        # global/nonlocal in this scope, regardless of source order.
+        owner = self.parents.get(stmt)
+        scopes = (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+        while owner is not None and not isinstance(owner, scopes):
+            owner = self.parents.get(owner)
+        if owner is None:
+            return None
+        if owner in self.lexical_hazards:
+            return self.lexical_hazards[owner]
+        hazards = set()
+        pending = [(node, False) for node in owner.body]
+        while pending:
+            node, nested = pending.pop()
+            if not self.tick():
+                return None
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef,
+                                 ast.Lambda, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+                nested = True
+            if isinstance(node, ast.Name) and nested:
+                hazards.add(node.id)
+            if isinstance(node, (ast.Global, ast.Nonlocal)):
+                hazards.update(node.names)
+            pending.extend((child, nested) for child in ast.iter_child_nodes(node))
+        self.lexical_hazards[owner] = hazards
+        return hazards
+
+    def finish(self, node, bindings):
+        if not isinstance(node, (ast.Assign, ast.AnnAssign)):
+            # Python scope/resolution imports and pattern bindings are either
+            # opaque or reassigned; never let the old known dictionary survive.
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                for alias in node.names:
+                    if alias.name == "*":
+                        bindings.clear()
+                    else:
+                        bindings.pop(alias.asname or alias.name.split(".")[0], None)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                bindings.pop(node.name, None)
+            return
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        if len(targets) != 1:
+            # Chained/destructuring assignment is outside the local grammar.
+            for target in targets:
+                self.poison_refs(target, bindings)
+            return
+        target, expr = targets[0], node.value
+        if isinstance(node, ast.AnnAssign) and not isinstance(node.annotation, (ast.Name, ast.Constant)):
+            # Permit subscription-only annotations such as dict[str, bool].
+            # Executable annotations may run after assignment, outside the
+            # tracked write grammar.
+            if not isinstance(node.annotation, ast.Subscript) or any(
+                    not isinstance(part, (ast.Subscript, ast.Name, ast.Tuple, ast.Constant, ast.Load))
+                    for part in ast.walk(node.annotation)):
+                self.poison_refs(expr, bindings)
+                self.poison_refs(target, bindings)
+                return
+        if isinstance(target, ast.Name):
+            captured = self.literal(expr, bindings) if isinstance(expr, (ast.Name, ast.Dict)) else None
+            bindings.pop(target.id, None)
+            if isinstance(captured, JWTMapping):
+                hazards = self.hazards(node)
+                if hazards is not None and target.id not in hazards and len(bindings) < JWT_MAX_PROPERTIES:
+                    bindings[target.id] = captured
+                else:
+                    self.poison((captured,))
+            return
+        parts = self.write_parts(target, expr)
+        if parts is None:
+            # Evaluating a complex assignment target follows the RHS. A
+            # resolved RHS provider call may have been a supported read,
+            # but the target can still escape the map before a later call.
+            self.poison_refs(target, bindings)
+            return
+        name, key = parts
+        mapping = bindings.get(name)
+        if mapping is None:
+            self.poison_refs(expr, bindings)
+            return
+        # Update only a uniquely held local map. A shallow dictionary copy
+        # may still hold nested references; unsupported alias writes taint
+        # every view of that original object.
+        if (mapping.tainted or mapping.incomplete or
+                sum(other is mapping for other in bindings.values()) != 1 or
+                (key not in mapping.entries and len(mapping.entries) >= JWT_MAX_PROPERTIES)):
+            self.poison((mapping,))
+            self.poison((bindings.get(expr.id),) if isinstance(expr, ast.Name) else ())
+        else:
+            new = self.literal(expr, bindings)
+            if isinstance(new, JWTMapping):
+                self.poison((mapping, new))
+            else:
+                mapping.entries[key] = new
+
+
+
+class ReceiverState:
+    """Borrow shared receiver maps and invalidate aliases by their original identity."""
+    def __init__(self, runtime, classes, iterator_facts):
+        self.runtime = runtime
+        self.classes = classes
+        self.iterator_facts = iterator_facts
+
+    def invalidate_receivers(self, items):
+        pending, seen = list(items), set()
+        while pending:
+            item = pending.pop()
+            if not item:
+                continue
+            kind, key = item["kind"], item["value"]
+            if kind == "provider-iterator":
+                if (kind, key) not in seen:
+                    seen.add((kind, key))
+                    pending.extend(self.iterator_facts[key]["items"])
+                continue
+            if kind in ("provider-instance", "provider-method"):
+                self.runtime.setdefault("invalidProviders", set()).add(key[1])
+                continue
+            if kind == "closure":
+                self.runtime.setdefault("invalidClosures",set()).add(key[2])
+                continue
+            if kind == "bound-method":
+                kind, key = key[2:]
+            elif kind == "super":
+                pending.append(value("class", key[0], []))
+                pending.append(value("class", key[2][:2], []))
+                kind, key = key[1:]
+            if kind not in ("class", "instance") or (kind, key) in seen:
+                continue
+            seen.add((kind, key))
+            self.runtime.setdefault("invalidClasses" if kind == "class" else "invalidInstances", set()).add(key)
+            if kind == "instance":
+                pending.extend(self.runtime.get("instances", {}).get(key, {}).values())
+            else:
+                pending.extend(self.classes.get(key, {}).get("attrs", {}).values())
+
+    def hierarchy_invalid(self, key):
+        return any(base in self.runtime.get("invalidClasses", set()) for base in self.classes[key]["mro"])
+
+    def find_member(self, key, name, after=None):
+        order = self.classes[key]["mro"]
+        if after is not None:
+            if after not in order:
+                return None, None
+            order = order[order.index(after) + 1:]
+        for owner in order:
+            if owner != OBJECT_KEY and name in self.classes[owner]["attrs"]:
+                return owner, self.classes[owner]["attrs"][name]
+        return None, None
+
+    def initializer_problem(self, function, key):
+        positional = function.args.posonlyargs + function.args.args
+        if not positional or function.args.vararg or function.args.kwarg:
+            return "unsupported-constructor"
+        receiver = positional[0].arg
+        for statement in function.body:
+            if not isinstance(statement, (ast.Assign, ast.AnnAssign, ast.Pass, ast.Expr)):
+                return "complex-constructor"
+            for child in ast.walk(statement):
+                if isinstance(child, (ast.IfExp, ast.BoolOp, ast.NamedExpr, ast.Lambda, ast.ListComp, ast.DictComp, ast.SetComp, ast.GeneratorExp)):
+                    return "branching-constructor-expression"
+                if isinstance(child, (ast.Attribute, ast.Subscript)) and isinstance(child.ctx, (ast.Store, ast.Del)):
+                    owner, item = self.find_member(key, child.attr) if isinstance(child, ast.Attribute) else (None, None)
+                    if (not isinstance(child, ast.Attribute) or not isinstance(child.value, ast.Name) or child.value.id != receiver or
+                            child.attr.startswith("__") or (owner is not None and (self.classes[owner]["modes"].get(child.attr) == "property" or item is None and child.attr not in self.classes[owner]["plainAttrs"]))):
+                        return "unsupported-constructor-write"
+        return ""
+
+
+
+def classify_aes_method(node, state, name, env, inputs):
+    """Update the caller-owned snapshot and classify its role/authentication evidence.
+
+    Publication, ordering evidence, and receiver invalidation remain in the caller.
+    """
+    stage = state["stage"]
+    auth = "unknown"
+    role = "configuration"
+    if stage == "high":
+        role = name.removesuffix("_into")
+        state["direction"] = role
+        inputs.aes_input(state,"nonce",aes_arg(node,"nonce",0),env)
+        aad, aad_status = aes_arg(node,"associated_data",2)
+        if aad_status != "unknown":
+            state["fields"]["aadSupplied"] = aad_status == "supplied" and not (
+                isinstance(aad,ast.Constant) and aad.value is None)
+        # The into variants write caller-owned buffers; inventory the
+        # operation but do not infer authentication or output ordering
+        # from their additional buffer argument.
+        if name in ("encrypt", "decrypt") and aes_arg_usable(aes_arg(node,"data",1)):
+            auth = "appended-tag" if name == "encrypt" else "verify-attempt"
+    elif name in ("encrypt","decrypt","encrypt_and_digest","decrypt_and_verify"):
+        role = "encrypt" if name.startswith("encrypt") else "decrypt"
+        state["direction"] = role
+        if name == "encrypt_and_digest" and aes_arg_usable(aes_arg(node,"plaintext",0)):
+            auth = "separate-tag-output"
+        elif name == "decrypt_and_verify":
+            tag = aes_arg(node,"received_mac_tag",1)
+            if aes_arg_usable(tag) and aes_arg_usable(aes_arg(node,"ciphertext",0)):
+                auth = "verify-attempt"
+            state["fields"]["tagArgument"] = tag[1]
+            inputs.aes_argument_site(state,"tag",tag)
+    elif name in ("authenticate_additional_data",) or (stage == "py" and name == "update"):
+        role = "aad"
+        state["fields"]["aadSupplied"] = True
+    elif name in ("update","update_into"):
+        role = "update"
+    elif name == "digest":
+        role, auth = "tag-generate", "separate-tag-output"
+        state["direction"] = "encrypt"
+    elif name == "verify" or name == "finalize_with_tag":
+        role = "tag-verify"
+        state["direction"] = "decrypt"
+        tag = aes_arg(node,"tag" if name == "finalize_with_tag" else "received_mac_tag",0)
+        state["fields"]["tagArgument"] = tag[1]
+        inputs.aes_argument_site(state,"tag",tag)
+        if stage == "stream":
+            state["fields"].pop("tagBytes", None)
+            _,_,tag_size = inputs.aes_material(tag[0],env)
+            if tag_size is not None:
+                state["fields"]["tagBytes"] = tag_size
+        if aes_arg_usable(tag):
+            auth = "verify-attempt"
+    elif name == "finalize":
+        role = "finalize"
+        if state["direction"] == "decrypt" and state["fields"].get("tagArgument") == "supplied":
+            auth = "verify-attempt"
+    return role, auth
+
+
+class InvocationFrame:
+    """One entered invocation's cleanup of four borrowed, project-shared stacks.
+
+    Construct only after the caller pushes all four entries, in its existing
+    evaluation order. The body may return early or raise; no stack entry
+    may survive this frame. No runtime target function is invoked here.
+    """
+    def __init__(self, stack, rooted_calls, context_traces, frames):
+        self.stack = stack
+        self.rooted_calls = rooted_calls
+        self.context_traces = context_traces
+        self.frames = frames
+
+    def analyze(self, block, statements, inner):
+        try:
+            return block(statements, inner, True)
+        finally:
+            self.stack.pop()
+            self.rooted_calls.pop()
+            self.context_traces.pop()
+            self.frames.pop()
+
+
 def analyze_flow(tree, text, filename="", project=None):
     lines = re.split(r"\r\n|\r|\n", text)
     syntax_text = "\n".join(lines)
@@ -321,68 +1875,20 @@ def analyze_flow(tree, text, filename="", project=None):
     aes_states = runtime.setdefault("aesStates", {})
     aes_lengths = runtime.setdefault("aesMaterialLengths", {})
     aes_branches = runtime.setdefault("aesBranches", [])
-    aes_order_frames = []
-    aes_order_steps = 0
     iterator_facts = runtime.setdefault("iteratorFacts", {})
     iterator_snapshots = {}
     iterator_limit = 32
 
-    def skip(reason):
-        skipped[reason] = skipped.get(reason, 0) + 1
-        if reason.startswith("control-flow-") or reason in ("aes-reuse-budget","aes-order-budget"):
-            # Keep fixed coverage reasons scoped to the file in project mode.
-            scoped = runtime.setdefault("controlFlowByFile", {}).setdefault(filename, {})
-            scoped[reason] = scoped.get(reason, 0) + 1
+    diagnostics = FlowDiagnostics(runtime, skipped, filename)
+    skip = diagnostics.skip
 
-    def evidence(node, kind, origin=None):
-        item = {"line": node.lineno, "kind": kind}
-        if origin or filename:
-            item["path"] = filename if origin is None else origin
-        return item
+    sites = SourceSites(lines, filename)
+    evidence = sites.evidence
 
-    def value(kind, data, trace):
-        unique = []
-        for step in trace:
-            if step not in unique:
-                unique.append(step)
-        bounded = unique if len(unique) <= 8 else unique[:1] + unique[-7:]
-        return {"kind": kind, "value": data, "trace": bounded}
 
-    def identity(binding):
-        return None if binding is None else (binding["kind"], binding["value"])
 
-    def invalidate_receivers(items):
-        pending, seen = list(items), set()
-        while pending:
-            item = pending.pop()
-            if not item:
-                continue
-            kind, key = item["kind"], item["value"]
-            if kind == "provider-iterator":
-                if (kind, key) not in seen:
-                    seen.add((kind, key))
-                    pending.extend(iterator_facts[key]["items"])
-                continue
-            if kind in ("provider-instance", "provider-method"):
-                runtime.setdefault("invalidProviders", set()).add(key[1])
-                continue
-            if kind == "closure":
-                runtime.setdefault("invalidClosures",set()).add(key[2])
-                continue
-            if kind == "bound-method":
-                kind, key = key[2:]
-            elif kind == "super":
-                pending.append(value("class", key[0], []))
-                pending.append(value("class", key[2][:2], []))
-                kind, key = key[1:]
-            if kind not in ("class", "instance") or (kind, key) in seen:
-                continue
-            seen.add((kind, key))
-            runtime.setdefault("invalidClasses" if kind == "class" else "invalidInstances", set()).add(key)
-            if kind == "instance":
-                pending.extend(runtime.get("instances", {}).get(key, {}).values())
-            else:
-                pending.extend(classes.get(key, {}).get("attrs", {}).values())
+    receivers = ReceiverState(runtime, classes, iterator_facts)
+    invalidate_receivers = receivers.invalidate_receivers
 
     integer_writes = {}
     for item in ast.walk(tree):
@@ -421,143 +1927,18 @@ def analyze_flow(tree, text, filename="", project=None):
     dictionary_snapshots = {}
     digest_dictionary_snapshots = {}
     digest_dictionary_values = {}
-    digest_name_index = None
-    digest_assignment_cache = {}
     dictionary_values = runtime.setdefault("kdfDictionaries", {})
     dictionary_dependencies = runtime.setdefault("kdfDictionaryDependencies", {})
     invalid_dictionaries = runtime.setdefault("kdfInvalidDictionaries", set())
     unsafe_factories = runtime.setdefault("kdfUnsafeFactories", set())
     dictionary_factories = runtime.setdefault("kdfDictionaryFactories", {})
 
-    def digest_lexical_owner(node):
-        scope_types = (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda,
-                       ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
-        current = node
-        while current is not None and not isinstance(current, scope_types):
-            current = parents.get(current)
-        return current
+    lexical = LexicalAuthority(parents, digest_subscript_names, integer_writes, project, runtime)
+    digest_lexical_owner = lexical.digest_lexical_owner
 
-    def digest_dictionary_allowed(display):
-        # This is intentionally separate from KDF dictionary authority. Only
-        # direct construction plus nonescaping constant-key reads can provide
-        # a digest selector. The actual environment still proves dominance.
-        nonlocal digest_name_index
-        if display in digest_assignment_cache:
-            return digest_assignment_cache[display]
-        digest_assignment_cache[display] = False
-        parent = parents.get(display)
-        if isinstance(parent, ast.Subscript) and parent.value is display and isinstance(parent.ctx, ast.Load):
-            if isinstance(parent.slice, ast.Constant) and type(parent.slice.value) is str:
-                digest_assignment_cache[display] = True
-                return True
-            return False
-        if (not isinstance(parent, ast.Assign) or parent.value is not display or len(parent.targets) != 1
-                or not isinstance(parent.targets[0], ast.Name)):
-            return False
-        target = parent.targets[0]
-        name = target.id
-        if name not in digest_subscript_names or integer_writes.get(name) != 1:
-            return False
-        if digest_name_index is None:
-            refs = {key: [] for key in digest_subscript_names}
-            shadowed = set()
-            hazard = False
-            namespace_hazards = {"globals", "locals", "vars", "exec", "eval", "__import__", "__dict__",
-                                 "__globals__", "__builtins__", "modules", "import_module"}
-            for item in parents:
-                if isinstance(item, ast.Name):
-                    if item.id in refs:
-                        refs[item.id].append(item)
-                    hazard |= item.id in namespace_hazards
-                elif isinstance(item, ast.Attribute):
-                    hazard |= item.attr in namespace_hazards
-                elif isinstance(item, ast.Constant) and type(item.value) is str:
-                    hazard |= item.value in namespace_hazards
-                elif isinstance(item, (ast.Import, ast.ImportFrom)):
-                    for alias in item.names:
-                        shadowed.add(alias.asname or alias.name.split(".")[0])
-                        hazard |= alias.name in namespace_hazards or alias.name == "*"
-                elif isinstance(item, ast.arg):
-                    shadowed.add(item.arg)
-                elif isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.ExceptHandler,
-                                       ast.MatchAs, ast.MatchStar)):
-                    shadowed.add(item.name)
-                elif isinstance(item, ast.MatchMapping):
-                    shadowed.add(item.rest)
-                elif isinstance(item, (ast.Global, ast.Nonlocal)):
-                    shadowed.update(item.names)
-                elif type(item).__name__ in ("TypeVar", "ParamSpec", "TypeVarTuple"):
-                    shadowed.add(item.name)
-            digest_name_index = refs, shadowed, hazard
-        refs, shadowed, hazard = digest_name_index
-        if hazard or name in shadowed:
-            return False
-        owner = digest_lexical_owner(parent)
-        if not isinstance(owner, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef)):
-            return False
-        # Module-scope dictionaries may be exported and changed elsewhere in
-        # a multi-source graph. Only function-local/ephemeral displays have
-        # the closed per-file authority proved above.
-        if project and (project.invalidated or isinstance(owner, ast.Module) and len(project.sources) != 1):
-            return False
-        for ref in refs[name]:
-            if ref is target:
-                continue
-            use = parents.get(ref)
-            if not (isinstance(ref.ctx, ast.Load) and isinstance(use, ast.Subscript) and use.value is ref
-                    and isinstance(use.ctx, ast.Load) and isinstance(use.slice, ast.Constant)
-                    and type(use.slice.value) is str and digest_lexical_owner(ref) is owner):
-                return False
-        digest_assignment_cache[display] = True
-        return True
+    digest_dictionary_allowed = lexical.digest_dictionary_allowed
 
-    sequence_authority_cache={}
-    sequence_candidate_names={ref.value.id for ref in parents if isinstance(ref,ast.Subscript)
-                              and isinstance(ref.value,ast.Name) and isinstance(ref.ctx,ast.Load)}
-    def static_sequence_index(index):
-        sign=1
-        if isinstance(index,ast.UnaryOp) and isinstance(index.op,(ast.UAdd,ast.USub)):
-            sign=-1 if isinstance(index.op,ast.USub) else 1
-            index=index.operand
-        return sign*index.value if isinstance(index,ast.Constant) and type(index.value) is int else None
-    def literal_sequence_allowed(display):
-        # Direct list displays or one lexical assignment with only bounded
-        # constant-index reads. Never generalize a mutable escaped list.
-        if not isinstance(display,(ast.List,ast.Tuple)) or not (0<len(display.elts)<=32) or not all(
-                isinstance(v,ast.Constant) and type(v.value) is str and len(v.value)<=128 for v in display.elts):
-            return False
-        if display in sequence_authority_cache:return sequence_authority_cache[display]
-        sequence_authority_cache[display]=False
-        use=parents.get(display)
-        if isinstance(use,ast.Subscript) and use.value is display and isinstance(use.ctx,ast.Load):
-            return static_sequence_index(use.slice) is not None
-        if not (isinstance(use,ast.Assign) and use.value is display and len(use.targets)==1 and isinstance(use.targets[0],ast.Name)):
-            return False
-        dest=use.targets[0];name=dest.id;owner=digest_lexical_owner(use)
-        if (name not in sequence_candidate_names or integer_writes.get(name)!=1 or len(parents)>12000
-                or not isinstance(owner,(ast.Module,ast.FunctionDef,ast.AsyncFunctionDef))
-                or project and (project.invalidated or isinstance(owner,ast.Module) and len(project.sources)!=1)):
-            return False
-        hazards={"globals","locals","vars","exec","eval","__import__","__dict__","__globals__","__builtins__","modules","import_module"}
-        for ref in parents:
-            if not charged_iterator_step():return False
-            if (isinstance(ref,ast.Name) and ref.id in hazards or isinstance(ref,ast.Attribute) and ref.attr in hazards
-                    or isinstance(ref,ast.Constant) and type(ref.value) is str and ref.value in hazards):
-                return False
-            if isinstance(ref,ast.Name) and ref.id==name and ref is not dest:
-                read=parents.get(ref)
-                if (not isinstance(ref.ctx,ast.Load) or not isinstance(read,ast.Subscript) or read.value is not ref
-                        or not isinstance(read.ctx,ast.Load) or static_sequence_index(read.slice) is None
-                        or digest_lexical_owner(ref) is not owner):
-                    return False
-            elif isinstance(ref,(ast.Import,ast.ImportFrom)) and any(a.name=="*" or (a.asname or a.name.split(".")[0])==name for a in ref.names):
-                return False
-            elif isinstance(ref,ast.arg) and ref.arg==name or isinstance(ref,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef,ast.ExceptHandler,ast.MatchAs,ast.MatchStar)) and ref.name==name:
-                return False
-            elif isinstance(ref,ast.MatchMapping) and ref.rest==name or isinstance(ref,(ast.Global,ast.Nonlocal)) and name in ref.names:
-                return False
-        sequence_authority_cache[display]=True
-        return True
+    literal_sequence_allowed = lexical.literal_sequence_allowed
 
     def digest_selector_subscript(node, env):
         if (project and project.invalidated or not isinstance(node, ast.Subscript) or not isinstance(node.ctx, ast.Load)
@@ -579,13 +1960,6 @@ def analyze_flow(tree, text, filename="", project=None):
         return value(observed["kind"], observed["value"], binding["trace"] + observed["trace"] +
                      [evidence(node, "digest-dictionary-subscript")])
 
-    def kdf_entry_value(binding, extra):
-        if binding is None:
-            return None
-        trace = binding["trace"] + extra
-        markers = {step["kind"]: step for step in trace if step["kind"] in ("kdf-dictionary-constant", "kdf-factory-return")}
-        trace = [step for step in trace if step["kind"] not in markers] + list(markers.values())
-        return value(binding["kind"], binding["value"], trace)
 
     checking_kdf_factories = set()
 
@@ -752,42 +2126,9 @@ def analyze_flow(tree, text, filename="", project=None):
             return None
         return found
 
-    namespace_authority_cache={}
-    def closed_stdlib_namespace(root):
-        if root not in namespace_authority_cache:
-            namespace_authority_cache[root]=compute_stdlib_namespace_authority(root)
-        return namespace_authority_cache[root]
+    closed_stdlib_namespace = lexical.closed_stdlib_namespace
 
-    def compute_stdlib_namespace_authority(root):
-        # The fresh lanes admit only a canonical, nonescaping imported
-        # namespace; direct members may be captured as aliases by the normal
-        # value flow, but module object mutation or reflection denies proof.
-        names, members = set(), set()
-        for n in parents:
-            if isinstance(n, ast.Import):
-                names.update(a.asname or root for a in n.names if a.name == root)
-            elif isinstance(n, ast.ImportFrom) and n.level==0 and n.module==root:
-                members.update(a.asname or a.name for a in n.names if a.name in MODULE_ATTRIBUTES[root])
-        if len(parents) > 12000:
-            return False
-        for n in parents:
-            if isinstance(n, ast.Name) and n.id in names:
-                access = parents.get(n)
-                if (not isinstance(n.ctx, ast.Load) or not isinstance(access, ast.Attribute)
-                        or access.value is not n or access.attr not in MODULE_ATTRIBUTES[root]
-                        or not isinstance(access.ctx, ast.Load)):
-                    return False
-            if isinstance(n,ast.Name) and n.id in members:
-                use=parents.get(n)
-                if (not isinstance(n.ctx,ast.Load) or
-                        not ((isinstance(use,ast.Call) and use.func is n) or
-                             root=="dataclasses" and isinstance(use,ast.ClassDef) and n in use.decorator_list)):
-                    return False
-            if isinstance(n, ast.Name) and n.id in ("globals", "locals", "vars", "exec", "eval", "__import__"):
-                return False
-            if isinstance(n, ast.Attribute) and n.attr in ("__dict__", "__getattribute__", "__setattr__"):
-                return False
-        return True
+    compute_stdlib_namespace_authority = lexical.compute_stdlib_namespace_authority
 
     def simple_partial(node, binding, env):
         # A zero-bound-argument partial over a supported digest constructor
@@ -826,10 +2167,9 @@ def analyze_flow(tree, text, filename="", project=None):
                 return None
         return value("symbol", wrapped["value"], wrapped["trace"] + [evidence(node, "assignment")])
 
-    cross_module_escaped_names = None
+    escapes = ImportedFunctionEscapes(tree, parents, runtime, unsafe_factories)
 
     def resolve(node, env, depth=0):
-        nonlocal cross_module_escaped_names
         if depth > 20:
             return None
         if isinstance(node, (ast.List, ast.Tuple)):
@@ -891,25 +2231,8 @@ def analyze_flow(tree, text, filename="", project=None):
                 # calls could be inspected. Charge one full bounded pass, then
                 # apply the same escape test to each actual binding (including
                 # a later rebinding of the same local name).
-                if cross_module_escaped_names is None:
-                    escaped = set()
-                    for ref in ast.walk(tree):
-                        runtime["steps"] += 1
-                        if runtime["steps"] > 20000:
-                            runtime["limitReached"] = True
-                            return None
-                        if isinstance(ref, ast.Name) and isinstance(ref.ctx, ast.Load):
-                            parent = parents.get(ref)
-                            if not isinstance(parent, ast.Call) or parent.func is not ref:
-                                escaped.add(ref.id)
-                                # Preserve an already-observed escape of the
-                                # current binding even if a later node exhausts
-                                # the budget before the index can be published.
-                                if ref.id == node.id:
-                                    unsafe_factories.add(found["value"])
-                    cross_module_escaped_names = escaped
-                if node.id in cross_module_escaped_names:
-                    unsafe_factories.add(found["value"])
+                if not escapes.charge_lookup(node, found):
+                    return None
             if found and found["kind"] == "kdf-dictionary" and not safe_kdf_name(node.id, env):
                 invalid_dictionaries.add(found["value"])
                 return None
@@ -917,25 +2240,7 @@ def analyze_flow(tree, text, filename="", project=None):
         if isinstance(node, ast.Attribute):
             base = resolve(node.value, env, depth + 1)
             if base and base["kind"] == "provider-instance":
-                provider, identity = base["value"]
-                if identity in runtime.get("invalidProviders", ()):
-                    state = aes_states.get(identity)
-                    if state and node.attr in aes_members(state):
-                        skip("control-flow-aes-state")
-                    return None
-                if provider == "nacl.signing.SigningKey" and node.attr == "verify_key":
-                    return value("provider-instance", ("nacl.signing.VerifyKey", identity), base["trace"])
-                method = provider + "." + node.attr
-                state = aes_states.get(identity)
-                if state and node.attr in aes_members(state):
-                    return value("provider-method", (method, identity), base["trace"])
-                if (state and state["stage"] == "py" and state["mode"] in ("unknown","unsupported") and
-                        node.attr in ("encrypt","decrypt","encrypt_and_digest","decrypt_and_verify","update","digest","verify")):
-                    skip("control-flow-aes-state")
-                    return None
-                if method in PROVIDER_METHODS:
-                    return value("provider-method", (method, identity), base["trace"])
-                return None
+                return provider_member(base, node, runtime, aes_states, skip)
             if base and base["kind"] in ("class", "instance", "super"):
                 return member(base, node.attr, node)
             if base and base["kind"] == "module" and project:
@@ -968,22 +2273,7 @@ def analyze_flow(tree, text, filename="", project=None):
                 return value("integer", -operand["value"] if isinstance(node.op, ast.USub) else operand["value"], operand["trace"] + [evidence(node, "bounded-integer")])
         if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.FloorDiv, ast.Mod, ast.Pow)):
             left, right = resolve(node.left, env, depth + 1), resolve(node.right, env, depth + 1)
-            if isinstance(node.op, ast.Mult) and left and right:
-                data, count = (left, right) if left["kind"] == "byte-literal" else (right, left)
-                if data["kind"] == "byte-literal" and count["kind"] == "integer" and 0 <= count["value"] <= 256:
-                    if len(data["value"]) * count["value"] <= 512:
-                        return value("byte-literal", data["value"] * count["value"], data["trace"] + count["trace"])
-            if isinstance(node.op, ast.Add) and left and right and left["kind"] == right["kind"] == "literal":
-                combined = left["value"] + right["value"]
-                return value("literal", combined, left["trace"] + right["trace"]) if len(combined) <= 128 else None
-            if left and right and left["kind"] == right["kind"] == "integer":
-                a, b = left["value"], right["value"]
-                if isinstance(node.op, (ast.FloorDiv, ast.Mod)) and b == 0 or isinstance(node.op, ast.Pow) and not 0 <= b <= 53:
-                    return None
-                result = a+b if isinstance(node.op, ast.Add) else a-b if isinstance(node.op, ast.Sub) else a*b if isinstance(node.op, ast.Mult) else a//b if isinstance(node.op, ast.FloorDiv) else a%b if isinstance(node.op, ast.Mod) else a**b
-                if abs(result) <= 9007199254740991:
-                    return value("integer", result, left["trace"] + right["trace"] + [evidence(node, "bounded-integer")])
-                return None
+            return resolved_binary(node, left, right, evidence)
         if isinstance(node, ast.Constant) and isinstance(node.value, str) and len(node.value) <= 128:
             return value("literal", node.value, [evidence(node, "literal")])
         return None
@@ -1003,19 +2293,9 @@ def analyze_flow(tree, text, filename="", project=None):
                                 definingClass=owner)
         return True
 
-    def hierarchy_invalid(key):
-        return any(base in runtime.get("invalidClasses", set()) for base in classes[key]["mro"])
+    hierarchy_invalid = receivers.hierarchy_invalid
 
-    def find_member(key, name, after=None):
-        order = classes[key]["mro"]
-        if after is not None:
-            if after not in order:
-                return None, None
-            order = order[order.index(after) + 1:]
-        for owner in order:
-            if owner != OBJECT_KEY and name in classes[owner]["attrs"]:
-                return owner, classes[owner]["attrs"][name]
-        return None, None
+    find_member = receivers.find_member
 
     def member(base, name, node):
         proxy = base["kind"] == "super"
@@ -1315,23 +2595,7 @@ def analyze_flow(tree, text, filename="", project=None):
             return None
         return instance
 
-    def initializer_problem(function, key):
-        positional = function.args.posonlyargs + function.args.args
-        if not positional or function.args.vararg or function.args.kwarg:
-            return "unsupported-constructor"
-        receiver = positional[0].arg
-        for statement in function.body:
-            if not isinstance(statement, (ast.Assign, ast.AnnAssign, ast.Pass, ast.Expr)):
-                return "complex-constructor"
-            for child in ast.walk(statement):
-                if isinstance(child, (ast.IfExp, ast.BoolOp, ast.NamedExpr, ast.Lambda, ast.ListComp, ast.DictComp, ast.SetComp, ast.GeneratorExp)):
-                    return "branching-constructor-expression"
-                if isinstance(child, (ast.Attribute, ast.Subscript)) and isinstance(child.ctx, (ast.Store, ast.Del)):
-                    owner, item = find_member(key, child.attr) if isinstance(child, ast.Attribute) else (None, None)
-                    if (not isinstance(child, ast.Attribute) or not isinstance(child.value, ast.Name) or child.value.id != receiver or
-                            child.attr.startswith("__") or (owner is not None and (classes[owner]["modes"].get(child.attr) == "property" or item is None and child.attr not in classes[owner]["plainAttrs"]))):
-                        return "unsupported-constructor-write"
-        return ""
+    initializer_problem = receivers.initializer_problem
 
     def function_info(binding):
         owner, line = binding["value"]
@@ -1391,333 +2655,11 @@ def analyze_flow(tree, text, filename="", project=None):
             return None
         return value("super", (anchor["value"], receiver["kind"], receiver["value"]), binding["trace"] + anchor["trace"] + receiver["trace"] + [evidence(node, "super-proxy")])
 
-    def names_written(node):
-        # Comprehension iteration variables are local to their implicit
-        # scope; attribute/subscript stores and walrus stores can still
-        # affect the enclosing scope and must stay in the write set.
-        comp_targets = {item for clause in ast.walk(node) if isinstance(clause, ast.comprehension)
-                        for item in ast.walk(clause.target)
-                        if isinstance(item, ast.Name) and isinstance(item.ctx, ast.Store)}
-        names = {child.id for child in ast.walk(node)
-                 if isinstance(child, ast.Name) and isinstance(child.ctx, (ast.Store, ast.Del))
-                 and child not in comp_targets}
-        for child in ast.walk(node):
-            if isinstance(child, (ast.Attribute, ast.Subscript)) and isinstance(child.ctx, (ast.Store, ast.Del)):
-                base = child.value
-                while isinstance(base, (ast.Attribute, ast.Subscript)):
-                    base = base.value
-                if isinstance(base, ast.Name):
-                    names.add(base.id)
-            if isinstance(child, (ast.Import, ast.ImportFrom)):
-                names.update(alias.asname or alias.name.split(".")[0] for alias in child.names)
-            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                names.add(child.name)
-            if isinstance(child, ast.ExceptHandler) and child.name:
-                names.add(child.name)
-            if isinstance(child, (ast.Global, ast.Nonlocal)):
-                names.update(child.names)
-            if isinstance(child, ast.MatchAs) and child.name:
-                names.add(child.name)
-            if isinstance(child, ast.MatchStar) and child.name:
-                names.add(child.name)
-            if isinstance(child, ast.MatchMapping) and child.rest:
-                names.add(child.rest)
-        return names
 
-    def coordinate(node, end=False):
-        line = node.end_lineno if end else node.lineno
-        byte = node.end_col_offset if end else node.col_offset
-        physical = lines[line - 1]
-        bom = line == 1 and physical.startswith("\ufeff")
-        if bom:
-            physical = physical[1:]
-        prefix = physical.encode("utf-8")[:byte].decode("utf-8")
-        return {"line": line, "column": len(prefix.encode("utf-16-le")) // 2 + int(bom) + 1}
+    coordinate = sites.coordinate
 
-    # Static option state is lexical and intentionally not threaded through
-    # the interprocedural engine, branch joins or the generic provider env.
-    jwt_frames = []
-    jwt_steps = 0
     jwt_active = "jwt" in text or project is not None
-    jwt_lexical_hazards = {}
-
-    def jwt_tick():
-        nonlocal jwt_steps
-        jwt_steps += 1
-        if jwt_steps <= 20000:
-            return True
-        runtime["limitReached"] = True
-        return False
-
-    def jwt_named_sequence(expr):
-        # Recover only a single read of a literal string sequence in the same
-        # straight-line block. Separate reads include mutations and escapes.
-        decl = dictionary_assignments.get(expr.id)
-        if (not decl or not isinstance(decl.value, (ast.List, ast.Tuple))
-                or jwt_reads.get(expr.id) != 1 or integer_writes.get(expr.id) != 1
-                or len(decl.value.elts) > 32
-                or not all(isinstance(e, ast.Constant) and type(e.value) is str for e in decl.value.elts)):
-            return expr
-        owner = parents.get(decl)
-        if not isinstance(owner, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef)):
-            return expr
-        stmt = expr
-        while stmt in parents and not isinstance(stmt, ast.stmt):
-            if not jwt_tick() or isinstance(stmt, (ast.Lambda, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
-                return expr
-            stmt = parents[stmt]
-        if parents.get(stmt) is not owner or not isinstance(stmt, (ast.Assign, ast.Expr, ast.Return, ast.AnnAssign)):
-            return expr
-        seen = False
-        for part in owner.body:
-            if not jwt_tick():
-                return expr
-            if part is stmt:
-                return decl.value if seen else expr
-            if part is decl:
-                seen = True
-            elif seen:
-                if not (isinstance(part, ast.Assign) and len(part.targets) == 1 and isinstance(part.targets[0], ast.Name)):
-                    return expr
-                for item in ast.walk(part.value):
-                    if not jwt_tick() or not isinstance(item, (ast.Dict, ast.List, ast.Tuple, ast.Constant, ast.Load)):
-                        return expr
-        return expr
-
-    def jwt_literal(expr, bindings, depth=0, work=None):
-        if work is None:
-            work = [512]
-        work[0] -= 1
-        if depth > JWT_MAX_DEPTH or work[0] < 0 or not jwt_tick():
-            return JWT_UNKNOWN
-        if isinstance(expr, ast.Name):
-            return bindings[expr.id] if expr.id in bindings else jwt_named_sequence(expr)
-        if not isinstance(expr, ast.Dict):
-            return expr
-        if len(expr.keys) > JWT_MAX_PROPERTIES:
-            return JWT_UNKNOWN
-        result = JWTMapping()
-        for key, item in zip(expr.keys, expr.values):
-            contents = jwt_literal(item, bindings, depth + 1, work)
-            if work[0] < 0:
-                return JWT_UNKNOWN
-            if key is None:
-                if not isinstance(contents, JWTMapping) or contents.tainted:
-                    result.entries.clear()
-                    result.incomplete = True
-                    continue
-                if contents.incomplete:
-                    result.entries.clear()
-                    result.incomplete = True
-                result.entries.update(contents.entries)
-            elif isinstance(key, ast.Constant) and type(key.value) is str:
-                result.entries[key.value] = contents
-            else:
-                return JWT_UNKNOWN
-            if len(result.entries) > JWT_MAX_PROPERTIES:
-                return JWT_UNKNOWN
-        return result
-
-    def jwt_poison(mappings):
-        todo = list(mappings)
-        while todo:
-            item = todo.pop()
-            if not jwt_tick():
-                return
-            if isinstance(item, JWTMapping) and not item.tainted:
-                item.tainted = True
-                todo.extend(item.entries.values())
-
-    def jwt_poison_refs(node, bindings):
-        if node is None or not bindings:
-            return
-        for part in ast.walk(node):
-            if not jwt_tick():
-                bindings.clear()
-                return
-            if isinstance(part, ast.Name) and part.id in bindings:
-                jwt_poison((bindings[part.id],))
-
-    def jwt_plain(node, bindings, depth=0):
-        """Allow plain dictionary construction; otherwise invalidate escaped aliases."""
-        if node is None:
-            return
-        if not jwt_tick() or depth > JWT_MAX_DEPTH:
-            jwt_poison_refs(node, bindings)
-            return
-        if isinstance(node, (ast.Name, ast.Constant)):
-            return
-        if isinstance(node, ast.Dict) and len(node.keys) <= JWT_MAX_PROPERTIES:
-            for key, item in zip(node.keys, node.values):
-                if key is not None and not (isinstance(key, ast.Constant) and type(key.value) is str):
-                    jwt_poison_refs(key, bindings)
-                jwt_plain(item, bindings, depth + 1)
-            return
-        jwt_poison_refs(node, bindings)
-
-    def jwt_call_state(node, env):
-        if not jwt_frames or jwt_steps > 20000:
-            return {}
-        owner, bindings, allowed = jwt_frames[-1]
-        return bindings if owner is env and node is allowed[0] else {}
-
-    def jwt_prepare(node, env, bindings, allowed):
-        # The exact statement root may read modeled options. Opaque calls
-        # through containers, closure capture and unsupported statement flow
-        # invalidate relevant state rather than preserving an old value.
-        allowed[0] = None
-        if not bindings:
-            return
-        expr = node.value if isinstance(node, (ast.Expr, ast.Return, ast.Assign, ast.AnnAssign)) else None
-        # Suspend or reflective namespace access can invalidate the
-        # time-sensitive state even if this expression never names the map.
-        for part in ast.walk(node):
-            if not jwt_tick() or isinstance(part, (ast.Await, ast.Yield, ast.YieldFrom)) or (
-                    isinstance(part, ast.Call) and isinstance(part.func, ast.Name)
-                    and part.func.id in ("exec", "eval", "globals", "locals", "vars")):
-                bindings.clear()
-                return
-        if isinstance(expr, ast.Call):
-            binding = resolve(expr.func, env)
-            callee = binding["value"] if binding and binding["kind"] == "symbol" else (
-                binding["value"][0] if binding and binding["kind"] == "provider-method" else "")
-            if callee and (CRYPTO_APIS.get(callee) or PROVIDER_METHODS.get(callee) or ("", ""))[0] == "PyJWT API":
-                allowed[0] = expr
-                jwt_poison_refs(expr.func, bindings)
-                for i, arg in enumerate(expr.args):
-                    if 2 <= i <= 3:
-                        jwt_plain(arg, bindings)
-                    else:
-                        jwt_poison_refs(arg, bindings)
-                for kw in expr.keywords:
-                    if kw.arg is None:
-                        jwt_plain(kw.value, bindings)
-                        supplied = jwt_literal(kw.value, bindings)
-                        if isinstance(supplied, JWTMapping) and not supplied.tainted and not supplied.incomplete:
-                            jwt_poison(item for key, item in supplied.entries.items() if key not in ("options", "headers"))
-                        else:
-                            jwt_poison_refs(kw.value, bindings)
-                    elif kw.arg in ("options", "headers", "algorithm", "algorithms", "audience", "issuer", "subject"):
-                        jwt_plain(kw.value, bindings)
-                        if kw.arg not in ("options", "headers"):
-                            jwt_poison_refs(kw.value, bindings)
-                    else:
-                        jwt_poison_refs(kw.value, bindings)
-                return
-        if isinstance(node, (ast.Assign, ast.AnnAssign)):
-            if isinstance(node, ast.AnnAssign):
-                jwt_poison_refs(node.annotation, bindings)
-            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-            if len(targets) == 1 and isinstance(targets[0], ast.Name):
-                jwt_plain(expr, bindings)
-                return
-            if len(targets) == 1 and jwt_write_parts(targets[0], expr) is not None:
-                return
-        # Plain RHS reads assigned to a name are handled above. Any other
-        # use, including subscript extracts routed to opaque code, is unsafe.
-        jwt_poison_refs(node, bindings)
-
-    def jwt_write_parts(target, expr):
-        if (isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name)
-                and isinstance(target.slice, ast.Constant) and type(target.slice.value) is str
-                and isinstance(expr, (ast.Constant, ast.Name))):
-            return target.value.id, target.slice.value
-
-    def jwt_hazards(stmt):
-        # A binding can escape by closure capture before its assignment.
-        # Reject names referenced inside other lexical scopes or declared
-        # global/nonlocal in this scope, regardless of source order.
-        owner = parents.get(stmt)
-        scopes = (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
-        while owner is not None and not isinstance(owner, scopes):
-            owner = parents.get(owner)
-        if owner is None:
-            return None
-        if owner in jwt_lexical_hazards:
-            return jwt_lexical_hazards[owner]
-        hazards = set()
-        pending = [(node, False) for node in owner.body]
-        while pending:
-            node, nested = pending.pop()
-            if not jwt_tick():
-                return None
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef,
-                                 ast.Lambda, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
-                nested = True
-            if isinstance(node, ast.Name) and nested:
-                hazards.add(node.id)
-            if isinstance(node, (ast.Global, ast.Nonlocal)):
-                hazards.update(node.names)
-            pending.extend((child, nested) for child in ast.iter_child_nodes(node))
-        jwt_lexical_hazards[owner] = hazards
-        return hazards
-
-    def jwt_finish(node, bindings):
-        if not isinstance(node, (ast.Assign, ast.AnnAssign)):
-            # Python scope/resolution imports and pattern bindings are either
-            # opaque or reassigned; never let the old known dictionary survive.
-            if isinstance(node, (ast.Import, ast.ImportFrom)):
-                for alias in node.names:
-                    if alias.name == "*":
-                        bindings.clear()
-                    else:
-                        bindings.pop(alias.asname or alias.name.split(".")[0], None)
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                bindings.pop(node.name, None)
-            return
-        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-        if len(targets) != 1:
-            # Chained/destructuring assignment is outside the local grammar.
-            for target in targets:
-                jwt_poison_refs(target, bindings)
-            return
-        target, expr = targets[0], node.value
-        if isinstance(node, ast.AnnAssign) and not isinstance(node.annotation, (ast.Name, ast.Constant)):
-            # Permit subscription-only annotations such as dict[str, bool].
-            # Executable annotations may run after assignment, outside the
-            # tracked write grammar.
-            if not isinstance(node.annotation, ast.Subscript) or any(
-                    not isinstance(part, (ast.Subscript, ast.Name, ast.Tuple, ast.Constant, ast.Load))
-                    for part in ast.walk(node.annotation)):
-                jwt_poison_refs(expr, bindings)
-                jwt_poison_refs(target, bindings)
-                return
-        if isinstance(target, ast.Name):
-            captured = jwt_literal(expr, bindings) if isinstance(expr, (ast.Name, ast.Dict)) else None
-            bindings.pop(target.id, None)
-            if isinstance(captured, JWTMapping):
-                hazards = jwt_hazards(node)
-                if hazards is not None and target.id not in hazards and len(bindings) < JWT_MAX_PROPERTIES:
-                    bindings[target.id] = captured
-                else:
-                    jwt_poison((captured,))
-            return
-        parts = jwt_write_parts(target, expr)
-        if parts is None:
-            # Evaluating a complex assignment target follows the RHS. A
-            # resolved RHS provider call may have been a supported read,
-            # but the target can still escape the map before a later call.
-            jwt_poison_refs(target, bindings)
-            return
-        name, key = parts
-        mapping = bindings.get(name)
-        if mapping is None:
-            jwt_poison_refs(expr, bindings)
-            return
-        # Update only a uniquely held local map. A shallow dictionary copy
-        # may still hold nested references; unsupported alias writes taint
-        # every view of that original object.
-        if (mapping.tainted or mapping.incomplete or
-                sum(other is mapping for other in bindings.values()) != 1 or
-                (key not in mapping.entries and len(mapping.entries) >= JWT_MAX_PROPERTIES)):
-            jwt_poison((mapping,))
-            jwt_poison((bindings.get(expr.id),) if isinstance(expr, ast.Name) else ())
-        else:
-            new = jwt_literal(expr, bindings)
-            if isinstance(new, JWTMapping):
-                jwt_poison((mapping, new))
-            else:
-                mapping.entries[key] = new
+    jwt_state_owner = JWTLexicalState(runtime, parents, dictionary_assignments, jwt_reads, integer_writes)
 
     def password_parameters(node, env, callee, receiver=None):
         # Never serialize a password, encoded digest or salt.
@@ -1772,11 +2714,6 @@ def analyze_flow(tree, text, filename="", project=None):
             return dict(params, saltSource="literal")
         return dict(params, saltSource="unknown")
 
-    def nacl_argument(node, name, index=0):
-        matches = [kw.value for kw in node.keywords if kw.arg == name]
-        if len(node.args) > index and not any(isinstance(arg, ast.Starred) for arg in node.args[:index + 1]):
-            matches.append(node.args[index])
-        return matches[0] if len(matches) == 1 else None
 
     def material(expr, env):
         # The second tuple member is internal only, never included in a report.
@@ -1803,12 +2740,6 @@ def analyze_flow(tree, text, filename="", project=None):
             return source, receiver
         return "unknown", receiver
 
-    def key_warnings(source):
-        if source == "literal":
-            return ["hardcoded-key"]
-        if source in ("non-crypto-random", "deterministic"):
-            return ["review-key-generator"]
-        return []
 
     def box_settings(node, env, callee, receiver, operation):
         source, key = runtime["boxKeys"][receiver]
@@ -1836,109 +2767,24 @@ def analyze_flow(tree, text, filename="", project=None):
                 warnings.append("possible-nonce-reuse")
         return dict(keySource=source, nonceSource=nonce, warnings=warnings)
 
-    def aes_members(state):
-        stage = state["stage"]
-        mode = state["mode"]
-        direction = state["direction"]
-        if stage == "high":
-            return {"encrypt", "decrypt", "encrypt_into", "decrypt_into"}
-        if stage == "cipher":
-            return {"encryptor", "decryptor"}
-        if stage == "stream":
-            members = {"update", "update_into", "finalize"}
-            if mode == "GCM":
-                members.add("authenticate_additional_data")
-                members.add("tag" if direction == "encrypt" else "finalize_with_tag")
-            return members
-        if stage == "py":
-            if mode == "GCM":
-                return {"encrypt", "decrypt", "encrypt_and_digest", "decrypt_and_verify", "digest", "verify", "update", "nonce"}
-            if mode in ("ECB", "CBC", "CTR"):
-                return {"encrypt", "decrypt"} | ({"iv"} if mode == "CBC" else {"nonce"} if mode == "CTR" else set())
-        return set()
 
-    def aes_arg(node, names, index=None):
-        if isinstance(names, str):
-            names = (names,)
-        if any(isinstance(a, ast.Starred) for a in node.args) or any(k.arg is None for k in node.keywords):
-            return None, "unknown"
-        values = [kw.value for kw in node.keywords if kw.arg in names]
-        if index is not None and len(node.args) > index:
-            values.append(node.args[index])
-        if len(values) == 1:
-            return values[0], "supplied"
-        return None, "unknown" if values else "omitted"
 
-    aes_parameter_cache = {}
 
-    def aes_arg_usable(item):
-        expr, status = item
-        return status == "supplied" and not (isinstance(expr,ast.Constant) and expr.value is None)
 
-    def aes_managed_omission(node, keywords):
-        # Reflect the definite API's omission path, never actual RNG success.
-        # Unexpected/duplicate options or extra positional values are opaque.
-        names = [kw.arg for kw in node.keywords]
-        return (len(node.args) <= 2 and not any(isinstance(arg, ast.Starred) for arg in node.args)
-                and len(names) == len(set(names)) and all(name in keywords for name in names))
 
-    def aes_material(expr, env):
-        source, identity = material(expr, env)
-        if source == "unknown" and isinstance(expr, ast.Name) and env.get(expr.id) is None:
-            scope = parents.get(expr)
-            while scope is not None and not isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ListComp,
-                                                                   ast.SetComp, ast.DictComp, ast.GeneratorExp, ast.ClassDef)):
-                scope = parents.get(scope)
-            if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                if scope not in aes_parameter_cache:
-                    args = scope.args
-                    parameters = {arg.arg for arg in args.posonlyargs + args.args + args.kwonlyargs}
-                    written = set().union(*(names_written(node) for node in scope.body))
-                    aes_parameter_cache[scope] = parameters - written
-                if expr.id in aes_parameter_cache[scope]:
-                    source = "caller-supplied"
-        length = None
-        if source == "literal" and identity:
-            length = len(identity[1]) // 2
-        elif identity is not None:
-            length = aes_lengths.get(identity)
-        return source, identity, length
+    aes_inputs = AesInputs(sites, material, parents, aes_lengths)
+    aes_material = aes_inputs.aes_material
 
-    def aes_info(provider, mode, stage, direction="unknown"):
-        return dict(provider=provider,mode=mode,stage=stage,direction=direction,fields={},identities={},argument_sites={})
 
-    def aes_argument_site(state, aspect, item):
-        expr, status = item
-        state["argument_sites"].pop(aspect, None)
-        if status == "supplied" and expr is not None and filename:
-            # Track the argument expression site, never its text or identifier.
-            state["argument_sites"][aspect] = dict(path=filename, kind="aes-" + aspect + "-argument",
-                                                    **coordinate(expr))
+    aes_argument_site = aes_inputs.aes_argument_site
 
-    def aes_input(state, aspect, item, env, provider_managed=False):
-        aes_argument_site(state, aspect, item)
-        expr, status = item
-        source, identity, length = aes_material(expr, env)
-        if provider_managed and status == "omitted":
-            source = "provider-managed"
-        state["fields"][aspect + "Source"] = source
-        state["identities"][aspect] = identity
-        if aspect != "key":
-            state["fields"][aspect + "Argument"] = status
-        if length is not None and aspect in ("key", "iv", "nonce"):
-            state["fields"][aspect + "Bytes"] = length
+    aes_input = aes_inputs.aes_input
 
     def aes_bound_state(callee, state, node, binding):
         identity = object()
         aes_states[identity] = state
         return value("provider-instance", (callee, identity), binding["trace"] + [evidence(node, "aes-binding")])
 
-    def aes_call_shape(node, positional, keywords=()):
-        if len(node.args) > len(positional) or any(isinstance(arg,ast.Starred) for arg in node.args):
-            return False
-        named = [kw.arg for kw in node.keywords]
-        return len(named) == len(set(named)) and all(name in positional[len(node.args):] or name in keywords
-                                                   for name in named)
 
     def aes_reuse_scope(node):
         # Compare exact-start observations only in one source/caller scope.
@@ -1961,24 +2807,6 @@ def analyze_flow(tree, text, filename="", project=None):
             return mode,None,None
         return (mode,state["provider"],aes_reuse_scope(node)),inputs.get("key"),state["exact_start"]
 
-    def aes_payload_shape(node, stage, name):
-        # Reuse review needs a plausible invocation with a supplied payload.
-        # Keep call-site inventory for omitted, malformed or opaque arguments.
-        allowed = {
-            ("high","encrypt"): ("nonce","data","associated_data"),
-            ("py","encrypt"): ("plaintext","output"),
-            ("py","encrypt_and_digest"): ("plaintext","output"),
-            ("stream","update"): ("data",),
-            ("stream","update_into"): ("data","buf"),
-        }.get((stage,name))
-        if not allowed or not aes_call_shape(node,allowed):
-            return False
-        if stage == "high":
-            return (aes_arg_usable(aes_arg(node,"nonce",0)) and aes_arg_usable(aes_arg(node,"data",1))
-                    and aes_arg(node,"associated_data",2)[1] == "supplied")
-        if name == "update_into" and not aes_arg_usable(aes_arg(node,"buf",1)):
-            return False
-        return aes_arg_usable(aes_arg(node,allowed[0],0))
 
     def aes_emit(node, state, role, binding, conditional, operation=None, auth="unknown", identity=None,
                  reuse_candidate=False):
@@ -2046,166 +2874,12 @@ def analyze_flow(tree, text, filename="", project=None):
         calls.append(row)
         return row
 
-    def aes_order_record(node, state, name, role, identity, auth, row):
-        if not aes_order_frames or state["mode"] != "GCM" or state["direction"] != "decrypt":
-            return
-        frame = aes_order_frames[-1]
-        statement = frame["current"]
-        stage = state["stage"]
-        combined = (stage == "high" and name == "decrypt") or (stage == "py" and name == "decrypt_and_verify")
-        if role == "decrypt" or role == "update":
-            row["aes"]["authenticationOrder"] = "unknown"
-            if stage == "stream":
-                usable = name == "update" and aes_call_shape(node,("data",)) and aes_arg_usable(aes_arg(node,"data",0))
-            elif stage == "high":
-                usable = (aes_call_shape(node,("nonce","data","associated_data")) and
-                          aes_arg_usable(aes_arg(node,"nonce",0)) and aes_arg_usable(aes_arg(node,"data",1)) and
-                          aes_arg(node,"associated_data",2)[1] == "supplied")
-            else:
-                allowed = ("ciphertext","received_mac_tag","output") if combined else ("ciphertext","output")
-                usable = (aes_call_shape(node,allowed) and aes_arg_usable(aes_arg(node,"ciphertext",0)) and
-                          not aes_arg_usable(aes_arg(node,"output",len(allowed)-1)))
-            if usable and (not combined or auth == "verify-attempt") and identity not in frame["checked"]:
-                frame["outputs"].append((len(frame["statements"])-1,node,identity,combined,row))
-        elif auth == "verify-attempt" and (
-                (name == "finalize" and aes_call_shape(node,())) or
-                (name == "finalize_with_tag" and aes_call_shape(node,("tag",))) or
-                (name == "verify" and aes_call_shape(node,("received_mac_tag",)))):
-            # Only an unwrapped, standalone check is ordered with a later use.
-            if isinstance(statement,ast.Expr) and statement.value is node:
-                frame["checks"].setdefault(statement,[]).append((identity,node))
-                frame["checked"].add(identity)
-            else:
-                frame["opaque"].setdefault(statement,set()).add(identity)
-        elif name in ("verify","finalize_with_tag","finalize") and (
-                any(isinstance(arg,ast.Starred) for arg in node.args) or any(kw.arg is None for kw in node.keywords)):
-            # A dynamic check is neither proof of a check nor proof of no check.
-            frame["opaque"].setdefault(statement,set()).add(identity)
+    aes_order = AesOrder(parents, sites, skip)
+    aes_order_record = aes_order.aes_order_record
 
-    def aes_order_notes(row, use=None, check=None):
-        steps = [dict(path=filename,kind=kind,**coordinate(site)) for kind,site in
-                 (("aes-output-use",use),("aes-tag-check",check)) if site is not None and filename]
-        if not steps:
-            return
-        trace = row["evidence"]
-        room = 8 - len(steps)
-        if len(trace) > room:
-            mandatory = [item for item in trace if item["kind"].startswith("aes-") and item["kind"].endswith("-argument")
-                         or item["kind"] == "call"]
-            spare = room - len(mandatory)
-            extras = [item for item in trace if item not in mandatory][:max(0,spare)]
-            trace = [item for item in trace if item in mandatory or item in extras][-room:]
-        row["evidence"] = trace + steps
 
-    def aes_order_use(frame, statement, reaches):
-        # A bounded syntactic handoff, not proof of release. Direct return
-        # or a named consumer (or write/send) is distinguishable from local
-        # storage/conversion; unsupported aliases stay unknown.
-        if isinstance(statement,ast.Return) and reaches(statement.value):
-            return statement,False
-        root = getattr(statement,"value",None)
-        if not isinstance(root,ast.Call):
-            return None,False
-        passing = any(reaches(item) for item in root.args) or any(reaches(kw.value) for kw in root.keywords)
-        if not passing:
-            return None,False
-        if (root in frame["escapes"] or root in frame["transforms"] or any(isinstance(item,ast.Starred) for item in root.args)
-                or any(kw.arg is None for kw in root.keywords)):
-            return None,True
-        if not (isinstance(root.func,ast.Name) or isinstance(root.func,ast.Attribute) and
-                isinstance(root.func.value,ast.Name) and root.func.attr in ("write","send","sendall")):
-            return None,True
-        return root,False
 
-    def aes_order_finish(frame):
-        nonlocal aes_order_steps
-        if not frame["outputs"]:
-            return
-        statements = frame["statements"]
-        barriers = (ast.If,ast.For,ast.AsyncFor,ast.While,ast.Try,getattr(ast,"TryStar",ast.Try),ast.With,
-                    ast.AsyncWith,ast.Match,ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef,ast.Assert)
-        for offset,origin,receiver,combined,row in frame["outputs"]:
-            initial = statements[offset]
-            outer = parents.get(initial)
-            while outer is not None and not isinstance(outer,(ast.FunctionDef,ast.AsyncFunctionDef,ast.Module)):
-                if isinstance(outer,(ast.Try,getattr(ast,"TryStar",ast.Try),ast.ExceptHandler,ast.With,ast.AsyncWith)):
-                    break
-                outer = parents.get(outer)
-            if outer is not None and not isinstance(outer,(ast.FunctionDef,ast.AsyncFunctionDef,ast.Module)):
-                continue
-            direct = lambda expr: expr is origin
-            use,ambiguous = aes_order_use(frame,initial,direct)
-            check = origin if combined else None
-            later = check
-            order = ("after-check-attempt" if check is not None else "before-check") if use is not None else None
-            tracked = set()
-            if not use and not ambiguous and isinstance(initial,(ast.Assign,ast.AnnAssign)) and direct(initial.value):
-                targets = initial.targets if isinstance(initial,ast.Assign) else [initial.target]
-                if all(isinstance(target,ast.Name) for target in targets):
-                    tracked.update(target.id for target in targets)
-            if order is None and not tracked:
-                continue
-            if isinstance(initial,(ast.Return,ast.Raise)) or check is not None and order is not None:
-                row["aes"]["authenticationOrder"] = order
-                aes_order_notes(row,use,check)
-                continue
-            count = 0
-            for statement in statements[offset+1:offset+33]:
-                count += 1
-                aes_order_steps += 1
-                if aes_order_steps > 4096:
-                    if aes_order_steps == 4097:
-                        skip("aes-order-budget")
-                    ambiguous = True
-                    break
-                matched = next((site for owner,site in frame["checks"].get(statement,()) if owner is receiver),None)
-                if matched is not None:
-                    later = matched
-                    if order is not None:
-                        break
-                    continue
-                if isinstance(statement,barriers) or receiver in frame["opaque"].get(statement,()):
-                    ambiguous = True
-                    break
-                if order is not None:
-                    continue
-                reaches = lambda expr: isinstance(expr,ast.Name) and expr.id in tracked
-                use,ambiguous = aes_order_use(frame,statement,reaches)
-                if use is not None:
-                    check = later
-                    order = "after-check-attempt" if check is not None else "before-check"
-                    if order == "after-check-attempt" or isinstance(statement,ast.Return):
-                        break
-                    continue
-                if ambiguous:
-                    break
-                if isinstance(statement,(ast.Assign,ast.AnnAssign)) and reaches(statement.value):
-                    targets = statement.targets if isinstance(statement,ast.Assign) else [statement.target]
-                    if all(isinstance(target,ast.Name) for target in targets) and len(tracked) + len(targets) <= 16:
-                        tracked.update(target.id for target in targets)
-                        continue
-                # Any unmodeled read or complex statement is an ordering barrier.
-                # Only a small bounded AST visit is permitted per step.
-                for i,part in enumerate(ast.walk(statement)):
-                    if i >= 64 or isinstance(part,ast.Name) and isinstance(part.ctx,ast.Load) and part.id in tracked:
-                        ambiguous = True
-                        break
-                if ambiguous or isinstance(statement,(ast.Return,ast.Raise,ast.Break,ast.Continue)):
-                    break
-                tracked.difference_update(names_written(statement))
-                if not tracked:
-                    break
-            else:
-                if offset+1+count < len(statements):
-                    if not frame["window_lost"]:
-                        skip("aes-order-budget")
-                        frame["window_lost"] = True
-                    ambiguous = True
-            if order is not None:
-                row["aes"]["authenticationOrder"] = order
-                aes_order_notes(row,use,check or later)
-            elif tracked and not ambiguous:
-                row["aes"]["authenticationOrder"] = "buffered"
+    aes_order_finish = aes_order.aes_order_finish
 
     def aes_call(node, env, binding, conditional):
         """Return whether the call belongs to this bounded AES lane and its internal value."""
@@ -2230,57 +2904,7 @@ def analyze_flow(tree, text, filename="", project=None):
                 aes_emit(node,state,"context",binding,conditional,
                          auth="tag-supplied" if state["fields"].get("tagArgument") == "supplied" else "unknown")
                 return True,aes_bound_state(AES_CIPHER + ".CipherContext",state,node,binding)
-            auth = "unknown"
-            role = "configuration"
-            if stage == "high":
-                role = name.removesuffix("_into")
-                state["direction"] = role
-                aes_input(state,"nonce",aes_arg(node,"nonce",0),env)
-                aad, aad_status = aes_arg(node,"associated_data",2)
-                if aad_status != "unknown":
-                    state["fields"]["aadSupplied"] = aad_status == "supplied" and not (
-                        isinstance(aad,ast.Constant) and aad.value is None)
-                # The into variants write caller-owned buffers; inventory the
-                # operation but do not infer authentication or output ordering
-                # from their additional buffer argument.
-                if name in ("encrypt", "decrypt") and aes_arg_usable(aes_arg(node,"data",1)):
-                    auth = "appended-tag" if name == "encrypt" else "verify-attempt"
-            elif name in ("encrypt","decrypt","encrypt_and_digest","decrypt_and_verify"):
-                role = "encrypt" if name.startswith("encrypt") else "decrypt"
-                state["direction"] = role
-                if name == "encrypt_and_digest" and aes_arg_usable(aes_arg(node,"plaintext",0)):
-                    auth = "separate-tag-output"
-                elif name == "decrypt_and_verify":
-                    tag = aes_arg(node,"received_mac_tag",1)
-                    if aes_arg_usable(tag) and aes_arg_usable(aes_arg(node,"ciphertext",0)):
-                        auth = "verify-attempt"
-                    state["fields"]["tagArgument"] = tag[1]
-                    aes_argument_site(state,"tag",tag)
-            elif name in ("authenticate_additional_data",) or (stage == "py" and name == "update"):
-                role = "aad"
-                state["fields"]["aadSupplied"] = True
-            elif name in ("update","update_into"):
-                role = "update"
-            elif name == "digest":
-                role, auth = "tag-generate", "separate-tag-output"
-                state["direction"] = "encrypt"
-            elif name == "verify" or name == "finalize_with_tag":
-                role = "tag-verify"
-                state["direction"] = "decrypt"
-                tag = aes_arg(node,"tag" if name == "finalize_with_tag" else "received_mac_tag",0)
-                state["fields"]["tagArgument"] = tag[1]
-                aes_argument_site(state,"tag",tag)
-                if stage == "stream":
-                    state["fields"].pop("tagBytes", None)
-                    _,_,tag_size = aes_material(tag[0],env)
-                    if tag_size is not None:
-                        state["fields"]["tagBytes"] = tag_size
-                if aes_arg_usable(tag):
-                    auth = "verify-attempt"
-            elif name == "finalize":
-                role = "finalize"
-                if state["direction"] == "decrypt" and state["fields"].get("tagArgument") == "supplied":
-                    auth = "verify-attempt"
+            role, auth = classify_aes_method(node, state, name, env, aes_inputs)
             row = aes_emit(node,state,role,binding,conditional,auth=auth,identity=identity,
                            reuse_candidate=aes_payload_shape(node,stage,name))
             if name not in ("encrypt_into", "decrypt_into"):
@@ -2450,77 +3074,15 @@ def analyze_flow(tree, text, filename="", project=None):
                 api["passwordParameters"] = {k: v for k, v in settings.items() if v is not None}
             if algorithm == "PyJWT API":
                 api["algorithmStatus"] = "unresolved-key-type"
-                bindings = jwt_call_state(node, env)
+                bindings = jwt_state_owner.call_state(node, env)
                 work = [512]
-                api["jwt"] = jwt_configuration(node, operation == "token-encoding", lambda expr: jwt_literal(expr, bindings, work=work))
+                api["jwt"] = jwt_configuration(node, operation == "token-encoding", lambda expr: jwt_state_owner.literal(expr, bindings, work=work))
                 if work[0] < 0:
                     runtime["limitReached"] = True
             if operation == "key-derivation":
-                parameters = {}
-                expanded = []
-                dictionaries_known = True
-                dictionary_bindings = {}
-                kdf_dependencies = set()
-                for keyword in node.keywords:
-                    if keyword.arg is not None:
-                        expanded.append((keyword.arg, keyword.value))
-                    else:
-                        entries = kdf_dictionary(keyword.value, node, env, dependencies=kdf_dependencies)
-                        if entries is None:
-                            dictionaries_known = False
-                        else:
-                            for key, (value_node, captured) in entries.items():
-                                expanded.append((key, value_node))
-                                dictionary_bindings[id(value_node)] = captured
-                            kdf_trace.append(evidence(keyword.value, "kdf-options-dictionary"))
-                if not any(isinstance(a, ast.Starred) for a in node.args) and dictionaries_known and len({name for name, _ in expanded}) == len(expanded):
-                    def selected(name, index=None):
-                        found = [value_node for key, value_node in expanded if key == name]
-                        if index is not None and len(node.args) > index:
-                            found.append(node.args[index])
-                        return found[0] if len(found) == 1 else None
-                    def parameter_value(value_node):
-                        if id(value_node) in dictionary_bindings:
-                            return dictionary_bindings[id(value_node)]
-                        return kdf_resolve(value_node, env)
-                    pb = algorithm == "PBKDF2 API"
-                    if pycrypto:
-                        fields = (("iterations", "count", 3), ("outputBytes", "dkLen", 2)) if pb else (
-                            ("outputBytes", "key_len", 2), ("N", "N", 3), ("r", "r", 4), ("p", "p", 5))
-                    else:
-                        fields = (("iterations", "iterations", 3), ("outputBytes", "dklen", 4)) if pb else (
-                            ("outputBytes", "dklen", None), ("N", "n", None), ("r", "r", None), ("p", "p", None))
-                    for field, name, index in fields:
-                        value_node = selected(name, index)
-                        observed = parameter_value(value_node)
-                        if observed and observed["kind"] == "integer":
-                            parameters[field] = observed["value"]
-                            kdf_trace.extend(observed["trace"])
-                    digest_node = selected("hash_name", 0) if pb and not pycrypto else None
-                    digest_value = parameter_value(digest_node)
-                    if digest_value and digest_value["kind"] == "literal":
-                        parameters["digest"] = digest_value["value"]
-                        kdf_trace.extend(digest_value["trace"])
-                    salt_node = selected("salt", 1 if pycrypto else 2 if pb else None)
-                    salt_value = parameter_value(salt_node)
-                    if salt_value and salt_value["kind"] == "byte-literal":
-                        parameters.update(saltLiteral=True, saltBytes=len(salt_value["value"]) // 2)
-                        kdf_trace.extend(salt_value["trace"])
-                    if salt_value and salt_value["kind"] == "literal":
-                        parameters["saltLiteral"] = True
-                        kdf_trace.extend(salt_value["trace"])
-                        try:
-                            parameters["saltBytes"] = len(salt_value["value"].encode("utf-8"))
-                        except UnicodeEncodeError:
-                            pass
-                    if isinstance(salt_node, ast.Constant) and isinstance(salt_node.value, (str, bytes)):
-                        parameters["saltLiteral"] = True
-                        try:
-                            parameters["saltBytes"] = len(salt_node.value.encode("utf-8") if isinstance(salt_node.value, str) else salt_node.value)
-                        except UnicodeEncodeError:
-                            pass
-                api["kdfParameters"] = parameters
-                api["kdfDependencies"] = list(kdf_dependencies)
+                kdf_api, kdf_trace = classify_kdf_options(node, env, algorithm, pycrypto,
+                                                         kdf_dictionary, kdf_resolve, evidence)
+                api.update(kdf_api)
             if algorithm == "RSA key generation" and not any(isinstance(arg, ast.Starred) for arg in node.args) and not any(kw.arg is None for kw in node.keywords):
                 size_name, index = ("bits", 0) if pycrypto else ("key_size", 1)
                 sizes = [kw.value for kw in node.keywords if kw.arg == size_name] + node.args[index:index + 1]
@@ -2582,104 +3144,17 @@ def analyze_flow(tree, text, filename="", project=None):
         # not infer semantic purpose from variable names, and reject dynamic
         # arguments or opaque outer consumers. The trace is intersected across
         # all modeled paths to this site.
-        consumer=[]
-        outer=parents.get(node)
-        if isinstance(outer,ast.Call) and isinstance(outer.func,(ast.Name,ast.Attribute)) and not outer.keywords:
-            selected_outer=resolve(outer.func,env)
-            owner=selected_outer["value"] if selected_outer and selected_outer["kind"]=="symbol" else ""
-            if owner.split(".")[0] not in mutated_roots():
-                if (callee=="hmac.digest" and owner=="hmac.compare_digest" and len(outer.args)==2 and
-                        sum(a is node for a in outer.args)==1 and all(a is node or isinstance(a,(ast.Name,ast.Constant)) for a in outer.args)
-                        and all(isinstance(a,(ast.Name,ast.Attribute,ast.Constant)) for a in node.args)
-                        and not node.keywords):
-                    consumer.append(evidence(outer,"consumer-mac-comparison"))
-                if (callee in ("hashlib.pbkdf2_hmac","hashlib.scrypt") and owner in (AES_HIGH,_CHACHA_AEAD)
-                        and len(outer.args)==1 and outer.args[0] is node and
-                        all(isinstance(a,(ast.Name,ast.Constant)) for a in node.args)
-                        and all(kw.arg is not None and isinstance(kw.value,(ast.Name,ast.Constant)) for kw in node.keywords)):
-                    consumer.append(evidence(outer,"consumer-aead-key"))
-        if not consumer and callee in ("hmac.digest", "hashlib.pbkdf2_hmac", "hashlib.scrypt"):
-            # A one-shot MAC or KDF may be connected to the next source
-            # consumer through a direct single-name store and at most one
-            # name copy. No alias escape, deferred body, intervening call,
-            # attribute store or branch is admitted. This proves only a
-            # lexical consumer relationship; it does not establish successful
-            # authentication, valid key length or actual invocation.
-            statement = parents.get(node)
-            if (isinstance(statement, ast.Assign) and statement.value is node and
-                    len(statement.targets) == 1 and isinstance(statement.targets[0], ast.Name) and
-                    all(isinstance(a, (ast.Name, ast.Constant)) for a in node.args) and
-                    all(kw.arg is not None and isinstance(kw.value, (ast.Name, ast.Constant)) for kw in node.keywords)):
-                stored = statement.targets[0].id
-                assigned = {stored}
-                following = immediate_next.get(statement)
-                if (isinstance(following, ast.Assign) and len(following.targets) == 1 and
-                        isinstance(following.targets[0], ast.Name) and
-                        isinstance(following.value, ast.Name) and following.value.id == stored):
-                    stored = following.targets[0].id
-                    assigned.add(stored)
-                    following = immediate_next.get(following)
-                outer = following.value if isinstance(following, (ast.Expr, ast.Assign, ast.Return)) else None
-                if isinstance(following, ast.Assign) and (len(following.targets) != 1 or not isinstance(following.targets[0], ast.Name)):
-                    outer = None
-                # Reading the consumer expression must not select an alias
-                # just overwritten by either of the modeled stores.
-                root = outer.func if isinstance(outer, ast.Call) else None
-                while isinstance(root, ast.Attribute):
-                    root = root.value
-                if (isinstance(outer, ast.Call) and isinstance(root, ast.Name) and root.id not in assigned
-                        and not outer.keywords and all(isinstance(a, (ast.Name, ast.Constant)) for a in outer.args)
-                        and sum(isinstance(a, ast.Name) and a.id == stored for a in outer.args) == 1
-                        and not any(isinstance(a, ast.Name) and a.id in assigned and a.id != stored for a in outer.args)):
-                    resolved = resolve(outer.func, env)
-                    owner = resolved["value"] if resolved and resolved["kind"] == "symbol" else ""
-                    # The one-shot MAC call was signature-checked before
-                    # algorithm identification. KDF calls must separately
-                    # satisfy the required positional/keyword grammar.
-                    pos = (("hash_name", "password", "salt", "iterations", "dklen") if callee == "hashlib.pbkdf2_hmac"
-                           else ("password",))
-                    allowed = set(pos) if callee == "hashlib.pbkdf2_hmac" else {"password", "salt", "n", "r", "p", "maxmem", "dklen"}
-                    required = set(pos[:4]) if callee == "hashlib.pbkdf2_hmac" else {"password", "salt", "n", "r", "p"}
-                    keyword_names = [kw.arg for kw in node.keywords]
-                    supplied = set(pos[:len(node.args)])
-                    kdf_shape = (len(node.args) <= len(pos) and len(keyword_names) == len(set(keyword_names))
-                                 and not supplied.intersection(keyword_names) and
-                                 set(keyword_names) <= allowed and required <= supplied.union(keyword_names))
-                    if owner.split(".")[0] not in mutated_roots():
-                        if callee == "hmac.digest" and owner == "hmac.compare_digest" and len(outer.args) == 2:
-                            consumer.append(evidence(outer, "consumer-mac-comparison"))
-                        elif callee != "hmac.digest" and kdf_shape and owner in (AES_HIGH, _CHACHA_AEAD) and len(outer.args) == 1:
-                            consumer.append(evidence(outer, "consumer-aead-key"))
+        consumer = consumer_evidence(node, env, callee, parents, immediate_next, resolve, mutated_roots, evidence)
         trace = binding["trace"] + context + (argument["trace"] if argument else []) + kdf_trace + consumer + [evidence(node, "call")]
         trace = value("evidence", None, trace)["trace"]
         # For fixed digest constructors, display text may be re-used only
         # from the actual callable token, never from nested argument calls or
         # literal data with the same algorithm spelling. Keep the full AST
         # call span and its start independent of this projection constraint.
-        matched_text = ast.get_source_segment(syntax_text, node.func)
-        display_span = None
-        if callee in ("hashlib.new", "hashlib.file_digest", "hmac.new", "hmac.digest"):
-            # Reuse text only at the explicit algorithm selector, not the
-            # message, key, data or unrelated nested call. A computed
-            # selector has no single lexical token to re-use.
-            end = coordinate(selected, True)
-            start = end
-            if isinstance(selected, (ast.Name, ast.Constant)):
-                start = coordinate(selected)
-            elif isinstance(selected, ast.Attribute):
-                selector_text = ast.get_source_segment(syntax_text, selected)
-                if selector_text and selector_text.endswith(selected.attr):
-                    start = {"line": end["line"], "column": end["column"] - len(selected.attr.encode("utf-16-le")) // 2}
-            display_span = {"start": start, "end": end}
-        elif not api and (callee in CRYPTO_HASH_CONSTRUCTORS or
-                        callee.startswith("hashlib.") and callee != "hashlib.new"):
-            end = coordinate(node.func, True)
-            start = end  # complex callable or normalized token: no text merge
-            if isinstance(node.func, ast.Name):
-                start = coordinate(node.func)
-            elif isinstance(node.func, ast.Attribute) and matched_text and matched_text.endswith(node.func.attr):
-                start = {"line": end["line"], "column": end["column"] - len(node.func.attr.encode("utf-16-le")) // 2}
-            display_span = {"start": start, "end": end}
+        matched_text, display_span = call_display(
+            node, callee, api,
+            selected if callee in ("hashlib.new", "hashlib.file_digest", "hmac.new", "hmac.digest") else None,
+            syntax_text, coordinate)
         calls.append({
             "path": filename,
             "algorithm": algorithm, "resolvedCallee": callee,
@@ -2926,10 +3401,6 @@ def analyze_flow(tree, text, filename="", project=None):
         escaping_nested_cache[node]=frozenset(captures)
         return escaping_nested_cache[node]
 
-    def closed_callable_symbol(path):
-        return (path in CRYPTO_APIS or path in CRYPTO_HASH_CONSTRUCTORS or path in PROVIDER_FACTORIES
-                or path in BYTE_GENERATORS or path in ("hmac.new", "hmac.digest") or
-                path.startswith("hashlib.") and path.split(".",1)[1] in MODULE_ATTRIBUTES["hashlib"])
 
     await_authority_cache = [None]
 
@@ -3294,22 +3765,10 @@ def analyze_flow(tree, text, filename="", project=None):
             skip("expanded-arguments")
             invalidate_receivers(arguments + keywords)
             return None
-        positional = function.args.posonlyargs + function.args.args
-        if len(arguments) > len(positional):
-            skip("invalid-arguments")
+        bound = bind_invocation_arguments(function, node, arguments, keywords, defaults, skip)
+        if bound is None:
             return None
-        supplied = {parameter.arg: item for parameter, item in zip(positional, arguments)}
-        allowed = {arg.arg for arg in function.args.args + function.args.kwonlyargs}
-        for kw, item in zip(node.keywords, keywords):
-            if kw.arg not in allowed or kw.arg in supplied:
-                skip("invalid-arguments")
-                return None
-            supplied[kw.arg] = item
-        captured = defaults.get(function.lineno, {})
-        parameters = positional + function.args.kwonlyargs
-        if any(arg.arg not in supplied and arg.arg not in captured for arg in parameters):
-            skip("invalid-arguments")
-            return None
+        positional, supplied, captured, parameters = bound
         local = set().union(*(names_written(statement) for statement in function.body)) if function.body else set()
         local.update(arg.arg for arg in parameters)
         inner = {name: item for name, item in global_scope.items() if name not in local}
@@ -3363,13 +3822,8 @@ def analyze_flow(tree, text, filename="", project=None):
                            first=positional[0].arg if positional else None, env=inner, constructor=bool(constructor),
                            callable_parameters={arg.arg for arg in parameters}, nested_direct=nested_direct,
                            owns_nested_direct=owns_nested, nested_authority=nested_authority))
-        try:
-            falls_through, exits = block(function.body, inner, True)
-        finally:
-            stack.pop()
-            rooted_calls.pop()
-            context_traces.pop()
-            frames.pop()
+        frame = InvocationFrame(stack, rooted_calls, context_traces, frames)
+        falls_through, exits = frame.analyze(block, function.body, inner)
         # Implicit None, an unsupported exit, or possible nontermination cannot
         # supply a trusted reusable return-value summary.
         returned = exits.get("return")
@@ -3463,19 +3917,6 @@ def analyze_flow(tree, text, filename="", project=None):
             result = None
         expression_snapshots[(id(env), id(node))] = (env, result)
 
-    def lexical_condition(node, depth=0):
-        # Unknown conditions may choose a branch, but only side-effect-free
-        # lexical tests can establish a reusable common binding. Calls,
-        # property reads and subscripts can expose mutable provider objects.
-        if depth > 12:
-            return False
-        if isinstance(node, (ast.Name, ast.Constant)):
-            return True
-        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
-            return lexical_condition(node.operand, depth+1)
-        if isinstance(node, ast.BoolOp) and len(node.values) <= 64:
-            return all(lexical_condition(part, depth+1) for part in node.values)
-        return False
 
     def expression_branch(node, env, conditional):
         runtime["steps"] += 1
@@ -3770,8 +4211,8 @@ def analyze_flow(tree, text, filename="", project=None):
             if handled:
                 call_values[(id(env), id(node))] = aes_result
                 return
-            if aes_order_frames and aes_order_frames[-1]["outputs"]:
-                frame = aes_order_frames[-1]
+            if aes_order.frames and aes_order.frames[-1]["outputs"]:
+                frame = aes_order.frames[-1]
                 if binding and binding["kind"] == "symbol" and binding["value"] in (
                         "builtins.bytes","builtins.bytearray","builtins.memoryview","builtins.len","builtins.str",
                         "builtins.tuple","builtins.list","builtins.dict","builtins.set","builtins.bool","builtins.repr"):
@@ -3997,51 +4438,16 @@ def analyze_flow(tree, text, filename="", project=None):
             env[target.id] = value(binding["kind"], binding["value"],
                                    binding["trace"] + [evidence(node, "assignment")])
 
-    def merge_exits(destination, source):
-        for kind, result in source.items():
-            if kind not in destination:
-                destination[kind] = result
-            elif kind in ("break", "continue"):
-                # Keep a single conservative binding state for each abrupt
-                # loop exit, not a list of every path.
-                joined = {}
-                join_continuing(joined, [destination[kind], result])
-                destination[kind] = joined
-            elif kind == "return":
-                earlier = destination[kind]
-                if earlier is result:
-                    continue
-                if earlier and result and identity(earlier) == identity(result):
-                    destination[kind] = value(earlier["kind"], earlier["value"], earlier["trace"] + result["trace"])
-                else:
-                    note_join(max(binding_scope(earlier), binding_scope(result)))
-                    destination[kind] = None
 
     provider_roots = {callee.split(".")[0] for callee in CRYPTO_APIS} | {"hashlib", "hmac"}
 
-    def binding_scope(binding):
-        if binding is None:
-            return 0
-        kind = binding["kind"]
-        if kind == "provider-iterator":
-            return iterator_facts[binding["value"]]["scope"]
-        if kind in ("provider-instance", "provider-method") or (
-                kind == "symbol" and binding["value"].split(".")[0] in provider_roots):
-            return 2
-        # A generic helper or source module may wrap a supported operation, but
-        # losing its binding does not establish loss of a known provider.
-        return int(kind in ("symbol", "module", "function", "class", "instance", "bound-method", "super", "closure", "closure-template"))
+    joins = BindingJoins(iterator_facts, provider_roots, skip)
+    binding_scope = joins.binding_scope
+    merge_exits = joins.merge_exits
 
-    def note_lost_iterator_binding(binding):
-        if any(step["kind"] == "bounded-iterator-target" for step in binding["trace"]):
-            skip("control-flow-iterator-target")
+    note_lost_iterator_binding = joins.note_lost_iterator_binding
 
-    def charged_iterator_step():
-        runtime["steps"] += 1
-        if runtime["steps"] > 20000:
-            runtime["limitReached"] = True
-            return False
-        return True
+    charged_iterator_step = lexical.charged_iterator_step
 
     def iterator_provider_hint(node, env):
         """Look for modeled provider values, never take a hint as a binding."""
@@ -4166,107 +4572,20 @@ def analyze_flow(tree, text, filename="", project=None):
             return binding["value"].split(".")[0] not in mutated_roots()
         return binding is not None
 
-    def note_join(scope, provider_reason="control-flow-binding-join"):
-        if scope:
-            skip(provider_reason if scope == 2 else "control-flow-unresolved-binding")
+    note_join = joins.note_join
 
-    def join_continuing(env, paths):
-        # Compare at most the two branches of this construct, never enumerate paths.
-        joined = dict(paths[0])
-        lost_scope = 0
-        for path in paths[1:]:
-            for name in joined.keys() | path.keys():
-                first, other = joined.get(name), path.get(name)
-                if first is other:
-                    continue
-                if identity(first) != identity(other):
-                    lost_scope = max(lost_scope, binding_scope(first), binding_scope(other))
-                    joined.pop(name, None)
-                elif first and other:
-                    joined[name] = value(first["kind"], first["value"], first["trace"] + other["trace"])
-        note_join(lost_scope)
-        env.clear()
-        env.update(joined)
+    join_continuing = joins.join_continuing
 
-    def without_writes(env, names, provider_reason="control-flow-binding-join"):
-        copy = {name: item for name, item in env.items() if name not in names}
-        note_join(max((binding_scope(env.get(name)) for name in names), default=0), provider_reason)
-        return copy
+    without_writes = joins.without_writes
 
-    static_unknown = object()
+    syntax = StaticSyntax()
+    static_unknown = syntax.unknown
 
-    def static_literal(node):
-        if isinstance(node, ast.Constant) and type(node.value) in (
-                type(None), type(Ellipsis), bool, int, float, complex, str, bytes):
-            return node.value
-        if (isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub))
-                and isinstance(node.operand, ast.Constant) and type(node.operand.value) in (int, float, complex)):
-            return -node.operand.value if isinstance(node.op, ast.USub) else node.operand.value
-        return static_unknown
+    static_literal = syntax.static_literal
 
-    def constant_truth(test, depth=0):
-        # Built-in AST literals only: no source-controlled truth, comparison,
-        # overloaded operators, calls, or execution.
-        if depth > 12:
-            return None
-        literal = static_literal(test)
-        if literal is not static_unknown:
-            return bool(literal)
-        if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
-            inner = constant_truth(test.operand, depth+1)
-            return None if inner is None else not inner
-        if isinstance(test, ast.BoolOp) and len(test.values) <= 64:
-            for part in test.values:
-                truth = constant_truth(part, depth+1)
-                if truth is None:
-                    return None
-                if isinstance(test.op, ast.And) and not truth or isinstance(test.op, ast.Or) and truth:
-                    return truth
-            return truth
-        if isinstance(test, ast.IfExp):
-            truth = constant_truth(test.test, depth+1)
-            return None if truth is None else constant_truth(test.body if truth else test.orelse, depth+1)
-        if isinstance(test, ast.Compare) and len(test.ops) == 1:
-            left, right = static_literal(test.left), static_literal(test.comparators[0])
-            if left is static_unknown or right is static_unknown:
-                return None
-            op = test.ops[0]
-            if isinstance(op, (ast.Eq, ast.NotEq)):
-                equal = left == right
-                return equal if isinstance(op, ast.Eq) else not equal
-            if (isinstance(op, (ast.Is, ast.IsNot)) and
-                    all(type(x) in (type(None), type(Ellipsis), bool) for x in (left, right))):
-                same = left is right
-                return same if isinstance(op, ast.Is) else not same
-        return None
+    constant_truth = syntax.constant_truth
 
-    def match_pattern(pattern, subject, depth=0):
-        """Bounded scalar pattern/capture proof; None means no trusted dispatch."""
-        if depth > 8:
-            return None
-        if isinstance(pattern, ast.MatchAs):
-            decision = (True, ()) if pattern.pattern is None else match_pattern(pattern.pattern, subject, depth+1)
-            if decision is None:
-                return None
-            matched, names = decision
-            return matched, names + ((pattern.name,) if matched and pattern.name is not None else ())
-        if isinstance(pattern, ast.MatchOr) and len(pattern.patterns) <= 16:
-            for alternative in pattern.patterns:
-                decision = match_pattern(alternative, subject, depth+1)
-                if decision is None or decision[1]:
-                    return None
-                if decision[0]:
-                    return True, ()
-            return False, ()
-        if subject is static_unknown:
-            return None
-        if isinstance(pattern, ast.MatchSingleton):
-            return subject is pattern.value, ()
-        if isinstance(pattern, ast.MatchValue):
-            other = static_literal(pattern.value)
-            if other is not static_unknown:
-                return subject == other, ()
-        return None
+    match_pattern = syntax.match_pattern
 
     def match_plan(node, env):
         # Only simple subject expressions with no source-controlled evaluation
@@ -4491,41 +4810,7 @@ def analyze_flow(tree, text, filename="", project=None):
             join_continuing(env, continuing)
         return bool(continuing), escapes
 
-    def reaches_back_edge(statements):
-        """One-way proof: only return False when this body cannot run twice."""
-        budget = 128
-
-        def effects(section):
-            nonlocal budget
-            for statement in section:
-                budget -= 1
-                if budget < 0:
-                    return True, True
-                if isinstance(statement, ast.Continue):
-                    return False, True
-                if isinstance(statement, (ast.Break, ast.Return, ast.Raise)):
-                    return False, False
-                if isinstance(statement, ast.If):
-                    truth = constant_truth(statement.test)
-                    left_falls, left_repeats = effects(statement.body) if truth is not False else (False, False)
-                    right_falls, right_repeats = effects(statement.orelse) if truth is not True else (False, False)
-                    if left_repeats or right_repeats:
-                        return True, True
-                    if not left_falls and not right_falls:
-                        return False, False
-                elif isinstance(statement, (ast.For, ast.AsyncFor, ast.While)):
-                    # A transfer in an inner loop's else targets the outer
-                    # loop; transfers in its body belong to the inner loop.
-                    if effects(statement.orelse)[1]:
-                        return True, True
-                elif isinstance(statement, (ast.With, ast.AsyncWith, ast.Try, getattr(ast, "TryStar", ast.Try), ast.Match)):
-                    # These compounds can transform transfers. Do not use
-                    # them to certify single-iteration entry bindings.
-                    return True, True
-            return True, False
-
-        falls, repeats = effects(statements)
-        return falls or repeats
+    reaches_back_edge = syntax.reaches_back_edge
 
     def loop(node, env, conditional, history):
         for_loop = isinstance(node, (ast.For, ast.AsyncFor))
@@ -4647,16 +4932,13 @@ def analyze_flow(tree, text, filename="", project=None):
         return bool(continuing), escapes
 
     def block(statements, env, conditional=False, functions=None, history=None):
-        frame = dict(statements=[],current=None,outputs=[],checks={},checked=set(),opaque={},escapes=set(),
-                     transforms=set(),window_lost=False)
-        aes_order_frames.append(frame)
-        jwt_state = (env, {}, [None])
-        jwt_frames.append(jwt_state)
+        frame = aes_order.enter()
+        jwt_state = jwt_state_owner.enter_frame(env)
         try:
             result = run_block(statements,env,conditional,functions,history,frame,jwt_state)
         finally:
-            jwt_frames.pop()
-            aes_order_frames.pop()
+            jwt_state_owner.leave_frame()
+            aes_order.leave()
         aes_order_finish(frame)
         return result
 
@@ -4674,7 +4956,7 @@ def analyze_flow(tree, text, filename="", project=None):
             frame["current"] = node
             frame["statements"].append(node)
             if jwt_active:
-                jwt_prepare(node, env, jwt_state[1], jwt_state[2])
+                jwt_state_owner.prepare(node, env, jwt_state[1], jwt_state[2], resolve)
             if isinstance(node, ast.Return):
                 expression(node.value, env, conditional)
                 result = resolve(node.value, env)
@@ -4852,7 +5134,7 @@ def analyze_flow(tree, text, filename="", project=None):
                     env.pop(name, None)
                 expression(node, env, conditional)
             if jwt_active:
-                jwt_finish(node, jwt_state[1])
+                jwt_state_owner.finish(node, jwt_state[1])
             if history is not None:
                 for name in names_written(node) | set(env):
                     history.setdefault(name, set()).add(identity(env.get(name)))

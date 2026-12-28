@@ -155,7 +155,10 @@ const contextRequest=(source:string,filename:string,findings:Finding[],flow?:Flo
 });
 
 // Only the scanner-owned program is compiled. Scanned code stays in request data.
-const BOOTSTRAP = 'import io,json,sys\npayload=json.load(sys.stdin.buffer)\nsys.stdin=io.StringIO(json.dumps(payload["request"]))\nexec(compile(payload["program"], "<quantum-safe-worker>", "exec"))';
+// Compile the trusted helpers and the main analyzer in separate units to
+// bound compiler peak memory. Both share the same globals. Pad the second
+// unit to retain original source positions. Never split or compile request data.
+const BOOTSTRAP = 'import io,json,sys\npayload=json.load(sys.stdin.buffer)\nsys.stdin=io.StringIO(json.dumps(payload["request"]))\ncut=payload["program"].find("\\ndef analyze_flow(")\nif cut < 0:\n    exec(compile(payload["program"], "<quantum-safe-worker>", "exec"))\nelse:\n    exec(compile(payload["program"][:cut], "<quantum-safe-worker>", "exec"))\n    exec(compile("\\n"*payload["program"].count("\\n",0,cut)+payload["program"][cut:], "<quantum-safe-worker>", "exec"))';
 async function runWorker<T>(executable: string, program: string, request: unknown, timeout: number, maxBuffer: number): Promise<T> {
   const command = /[\\/]/.test(executable) ? path.resolve(executable) : executable;
   return new Promise<T>((resolve, reject) => {

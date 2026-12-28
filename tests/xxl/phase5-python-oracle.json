@@ -1,0 +1,2548 @@
+{
+  "version": 1,
+  "seed": "phase5-source-first-v1",
+  "description": "Handwritten deterministic inert pairs; expected selected observations and forbidden nearest negatives preregistered before refactor; source authority only. Not an accuracy score.",
+  "cases": [
+    {
+      "id": "08-01-P",
+      "task": "08-01",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Job:\n def __init__(self, cb): self.callback=cb\n def submit(self): return self.callback(payload)\nwork=Job(api.sha512)\nwork.submit()\n"
+      },
+      "required": [
+        {
+          "start.line": 4,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [
+        {
+          "start.line": 4,
+          "algorithm": "MD5"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-01-N",
+      "task": "08-01",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Job:\n def __init__(self, cb): self.callback=cb\n def submit(self): return self.callback(payload)\nwork=Job(other)\nwork.submit()\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "start.line": 4,
+          "algorithm": "MD5"
+        },
+        {
+          "algorithm": "SHA-512"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-02-P",
+      "task": "08-02",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Service:\n maker=api.sha384\n @classmethod\n def run(cls): return cls.maker(msg)\nService.run()\n"
+      },
+      "required": [
+        {
+          "start.line": 5,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-02-N",
+      "task": "08-02",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Service:\n maker=other\n @classmethod\n def run(cls): return cls.maker(msg)\nService.run()\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-03-P",
+      "task": "08-03",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Service:\n @staticmethod\n def run(fn): return fn(msg)\nService.run(api.sha1)\n"
+      },
+      "required": [
+        {
+          "start.line": 4,
+          "algorithm": "SHA-1"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-03-N",
+      "task": "08-03",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Service:\n @staticmethod\n def run(fn): return fn(msg)\nService.run(other)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-1"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-04-P",
+      "task": "08-04",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Root:\n def compute(self): return api.sha224(msg)\nclass Leaf(Root): pass\nLeaf().compute()\n"
+      },
+      "required": [
+        {
+          "start.line": 3,
+          "algorithm": "SHA-224"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-04-N",
+      "task": "08-04",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Root:\n def compute(self): return api.sha224(msg)\nclass Leaf(Root):\n def compute(self): return other(msg)\nLeaf().compute()\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-224"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-05-P",
+      "task": "08-05",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Parent:\n def digest(self): return api.sha1\nclass Child(Parent):\n def digest(self): return api.sha384\nChild().digest()(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 6,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [
+        {
+          "start.line": 6,
+          "algorithm": "SHA-1"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-05-N",
+      "task": "08-05",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Parent:\n def digest(self): return api.sha1\nclass Child(Parent):\n def digest(self): return other\nChild().digest()(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "start.line": 6,
+          "algorithm": "SHA-1"
+        },
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-06-P",
+      "task": "08-06",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass A:\n def pick(self):return api.sha512\nclass B(A):\n def pick(self):return super().pick()\nB().pick()(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 6,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-06-N",
+      "task": "08-06",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass A:\n def pick(self):return other\nclass B(A):\n def pick(self):return super().pick()\nB().pick()(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-512"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-07-P",
+      "task": "08-07",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Base:\n def pick(self):return api.sha224\nclass Ext(Base):\n def pick(self):return super(Ext,self).pick()\nExt().pick()(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 6,
+          "algorithm": "SHA-224"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-07-N",
+      "task": "08-07",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Base:\n def pick(self):return other\nclass Ext(Base):\n def pick(self):return super(Ext,self).pick()\nExt().pick()(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-224"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-08-P",
+      "task": "08-08",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Layer:\n @property\n def selected(self):return api.sha384\nLayer().selected(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 5,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-08-N",
+      "task": "08-08",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Layer:\n @unknown\n def selected(self):return api.sha384\nLayer().selected(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-09-P",
+      "task": "08-09",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Job: pass\nitem=Job(); other_ref=item\nother_ref.make=api.sha384\nitem.make(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 5,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-09-N",
+      "task": "08-09",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Job: pass\nitem=Job(); other_ref=item\nother_ref.make=api.sha384\nother_ref.make=other\nitem.make(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-10-P",
+      "task": "08-10",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass A:\n def pick(self):return api.sha384\nclass B:\n def pick(self):return api.sha384\nobj=A() if flag else B()\nobj.pick()(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 7,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-10-N",
+      "task": "08-10",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass A:\n def pick(self):return api.sha384\nclass B:\n def pick(self):return other\nobj=A() if flag else B()\nobj.pick()(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-11-P",
+      "task": "08-11",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Key:\n @property\n def selected(self):return api.sha384\nKey().selected(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 5,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-11-N",
+      "task": "08-11",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Key:\n @other.property\n def selected(self):return api.sha384\nKey().selected(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-12-P",
+      "task": "08-12",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Root:\n def get(self):return api.sha512\nclass Left(Root):pass\nclass Right(Root):pass\nclass Both(Left,Right):pass\nBoth().get()(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 7,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "08-12-N",
+      "task": "08-12",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nclass Root:\n def get(self):return api.sha512\nclass Left(Root):pass\nclass Right(Root):pass\nclass A(Left,Right):pass\nclass B(Right,Left):pass\nclass Both(A,B):pass\nBoth().get()(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-512"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-01-P",
+      "task": "10-01",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nfactory=api.new\nfactory('sha512',msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 3,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-01-N",
+      "task": "10-01",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nfactory=other.new\nfactory('sha512',msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-512"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-02-P",
+      "task": "10-02",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hmac as hm\nfrom hashlib import sha512 as dig\nhm.new(key,msg,dig)\n"
+      },
+      "required": [
+        {
+          "start.line": 3,
+          "algorithm": "HMAC-SHA512"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-02-N",
+      "task": "10-02",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hmac as hm\nfrom hashlib import sha512 as dig\nhm=other\nhm.new(key,msg,dig)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "HMAC-SHA512"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-03-P",
+      "task": "10-03",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nargs={'hash_name':'sha256','password':pw,'salt':b'xy','iterations':54321}\napi.pbkdf2_hmac(**args)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "hashlib.pbkdf2_hmac",
+          "kdfParameters.iterations": 54321
+        }
+      ],
+      "forbidden": [],
+      "notes": "Mutation must not retain definite iteration; control allows incomplete call.",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-03-N",
+      "task": "10-03",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nargs={'hash_name':'sha256','password':pw,'salt':b'xy','iterations':54321}\nargs.update(unknown)\napi.pbkdf2_hmac(**args)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "hashlib.pbkdf2_hmac"
+        }
+      ],
+      "forbidden": [
+        {
+          "resolvedCallee": "hashlib.pbkdf2_hmac",
+          "kdfParameters.iterations": 54321
+        }
+      ],
+      "notes": "Mutation must not retain definite iteration; control allows incomplete call.",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-04-P",
+      "task": "10-04",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\napi.scrypt(pw,salt=b'xyz',n=4096,r=8,p=3,dklen=24)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "hashlib.scrypt",
+          "kdfParameters.N": 4096,
+          "kdfParameters.r": 8,
+          "kdfParameters.p": 3,
+          "kdfParameters.outputBytes": 24
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-04-N",
+      "task": "10-04",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\napi.scrypt(pw,salt=b'xyz',n=opaque,r=8,p=3,dklen=24)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "hashlib.scrypt"
+        }
+      ],
+      "forbidden": [
+        {
+          "resolvedCallee": "hashlib.scrypt",
+          "kdfParameters.N": 4096,
+          "kdfParameters.r": 8,
+          "kdfParameters.p": 3,
+          "kdfParameters.outputBytes": 24
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-05-P",
+      "task": "10-05",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import bcrypt as bc\ns=bc.gensalt(rounds=14)\nbc.hashpw(pw,s)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "bcrypt.hashpw",
+          "passwordParameters.rounds": 14,
+          "passwordParameters.saltSource": "generated"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-05-N",
+      "task": "10-05",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import bcrypt as bc\ns=bc.gensalt(rounds=opaque)\nbc.hashpw(pw,s)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "bcrypt.hashpw"
+        }
+      ],
+      "forbidden": [
+        {
+          "resolvedCallee": "bcrypt.hashpw",
+          "passwordParameters.rounds": 14,
+          "passwordParameters.saltSource": "generated"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-06-P",
+      "task": "10-06",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from argon2 import PasswordHasher as PH\np=PH(time_cost=4,memory_cost=32768,parallelism=3)\np.hash(pw)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "argon2.PasswordHasher.hash",
+          "passwordParameters.parallelism": 3,
+          "passwordParameters.timeCost": 4,
+          "passwordParameters.memoryKiB": 32768
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-06-N",
+      "task": "10-06",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from argon2 import PasswordHasher as PH\np=PH(time_cost=4,memory_cost=32768,parallelism=opaque)\np.hash(pw)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "argon2.PasswordHasher.hash"
+        }
+      ],
+      "forbidden": [
+        {
+          "resolvedCallee": "argon2.PasswordHasher.hash",
+          "passwordParameters.parallelism": 3,
+          "passwordParameters.timeCost": 4,
+          "passwordParameters.memoryKiB": 32768
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-07-P",
+      "task": "10-07",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import jwt as token\nallowed=['RS256','PS256']\ntoken.decode(raw,key,algorithms=allowed)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "jwt.decode",
+          "jwt.algorithms": [
+            "RS256",
+            "PS256"
+          ]
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-07-N",
+      "task": "10-07",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import jwt as token\nallowed=['RS256',unknown]\ntoken.decode(raw,key,algorithms=allowed)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "jwt.decode"
+        }
+      ],
+      "forbidden": [
+        {
+          "resolvedCallee": "jwt.decode",
+          "jwt.algorithms": [
+            "RS256",
+            "PS256"
+          ]
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-08-P",
+      "task": "10-08",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from jwt import decode as parse\nparse(blob,key,options={'verify_exp':True,'verify_aud':False})\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "jwt.decode",
+          "jwt.claimChecks.exp": "enabled",
+          "jwt.claimChecks.aud": "disabled"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-08-N",
+      "task": "10-08",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from jwt import decode as parse\nparse(blob,key,options={'verify_exp':opaque,'verify_aud':False})\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "jwt.decode"
+        }
+      ],
+      "forbidden": [
+        {
+          "resolvedCallee": "jwt.decode",
+          "jwt.claimChecks.exp": "enabled",
+          "jwt.claimChecks.aud": "disabled"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-09-P",
+      "task": "10-09",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from jwt import decode_complete as parse\nparse(blob,key,options={'verify_signature':False})\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "jwt.decode_complete",
+          "jwt.verifySignature": "disabled"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-09-N",
+      "task": "10-09",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from jwt import decode_complete as parse\nparse(blob,key,options={'verify_signature':opaque})\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "jwt.decode_complete"
+        }
+      ],
+      "forbidden": [
+        {
+          "resolvedCallee": "jwt.decode_complete",
+          "jwt.verifySignature": "disabled"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-10-P",
+      "task": "10-10",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef create():return api.pbkdf2_hmac\ncreate()('sha256',pw,b'123',33333)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "hashlib.pbkdf2_hmac",
+          "kdfParameters.iterations": 33333
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-10-N",
+      "task": "10-10",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef create():return other\ncreate()('sha256',pw,b'123',33333)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "resolvedCallee": "hashlib.pbkdf2_hmac",
+          "kdfParameters.iterations": 33333
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-11-P",
+      "task": "10-11",
+      "lane": "worker-flow",
+      "sources": {
+        "settings.py": "OPTIONS={'iterations':44127,'salt':b'salt'}\n",
+        "scenario.py": "import hashlib as api\nfrom settings import OPTIONS\napi.pbkdf2_hmac('sha256',pw,**OPTIONS)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "hashlib.pbkdf2_hmac",
+          "kdfParameters.iterations": 44127
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-11-N",
+      "task": "10-11",
+      "lane": "worker-flow",
+      "sources": {
+        "settings.py": "OPTIONS={'iterations':44127,'salt':b'salt'}\n",
+        "scenario.py": "import hashlib as api\nfrom settings import OPTIONS\nopaque(OPTIONS)\napi.pbkdf2_hmac('sha256',pw,**OPTIONS)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "hashlib.pbkdf2_hmac"
+        }
+      ],
+      "forbidden": [
+        {
+          "resolvedCallee": "hashlib.pbkdf2_hmac",
+          "kdfParameters.iterations": 44127
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-12-P",
+      "task": "10-12",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nfrom bcrypt import gensalt,hashpw\nhashpw(pw,gensalt(rounds=12))\napi.sha256(msg)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "bcrypt.hashpw",
+          "passwordParameters.rounds": 12
+        },
+        {
+          "start.line": 4,
+          "algorithm": "SHA-256"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "10-12-N",
+      "task": "10-12",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nfrom bcrypt import gensalt,hashpw\nhashpw=other\nhashpw(pw,gensalt(rounds=12))\napi.sha256(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 5,
+          "algorithm": "SHA-256"
+        }
+      ],
+      "forbidden": [
+        {
+          "resolvedCallee": "bcrypt.hashpw",
+          "passwordParameters.rounds": 12
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-01-P",
+      "task": "11-01",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from Crypto.Cipher import AES as Cipher\nfrom os import urandom\niv=urandom(16)\nc=Cipher.new(key,Cipher.MODE_CBC,iv)\nc.encrypt(msg)\n"
+      },
+      "required": [
+        {
+          "aes.mode": "CBC",
+          "aes.ivSource": "random",
+          "aes.ivBytes": 16
+        },
+        {
+          "aes.direction": "encrypt"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-01-N",
+      "task": "11-01",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from Crypto.Cipher import AES as Cipher\nfrom os import urandom\niv=opaque(16)\nc=Cipher.new(key,Cipher.MODE_CBC,iv)\nc.encrypt(msg)\n"
+      },
+      "required": [
+        {
+          "aes.mode": "CBC"
+        }
+      ],
+      "forbidden": [
+        {
+          "aes.mode": "CBC",
+          "aes.ivSource": "random",
+          "aes.ivBytes": 16
+        },
+        {
+          "aes.direction": "encrypt"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-02-P",
+      "task": "11-02",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from Crypto.Cipher import AES as Cipher\nn=b'12345678'\nc=Cipher.new(key,Cipher.MODE_CTR,nonce=n)\nc.decrypt(msg)\n"
+      },
+      "required": [
+        {
+          "aes.mode": "CTR",
+          "aes.nonceSource": "literal",
+          "aes.nonceBytes": 8
+        },
+        {
+          "aes.direction": "decrypt"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-02-N",
+      "task": "11-02",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from Crypto.Cipher import AES as Cipher\nn=opaque\nc=Cipher.new(key,Cipher.MODE_CTR,nonce=n)\nc.decrypt(msg)\n"
+      },
+      "required": [
+        {
+          "aes.mode": "CTR"
+        }
+      ],
+      "forbidden": [
+        {
+          "aes.mode": "CTR",
+          "aes.nonceSource": "literal",
+          "aes.nonceBytes": 8
+        },
+        {
+          "aes.direction": "decrypt"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-03-P",
+      "task": "11-03",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from Crypto.Cipher import AES as Cipher\nc=Cipher.new(key,Cipher.MODE_GCM,nonce=nonce)\nc.decrypt(ct)\nc.verify(tag)\n"
+      },
+      "required": [
+        {
+          "aes.direction": "decrypt",
+          "aes.authentication": "same-context-verify-observed"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-03-N",
+      "task": "11-03",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from Crypto.Cipher import AES as Cipher\nc=Cipher.new(key,Cipher.MODE_GCM,nonce=nonce)\nc.decrypt(ct)\nother.verify(tag)\n"
+      },
+      "required": [
+        {
+          "aes.direction": "decrypt"
+        }
+      ],
+      "forbidden": [
+        {
+          "aes.direction": "decrypt",
+          "aes.authentication": "same-context-verify-observed"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-04-P",
+      "task": "11-04",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from nacl.secret import SecretBox as SB\nfrom nacl.utils import random as rn\nb=SB(key)\nb.encrypt(msg,rn(24))\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "nacl.secret.SecretBox.encrypt",
+          "nacl.nonceSource": "random",
+          "nacl.nonceBytes": 24
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-04-N",
+      "task": "11-04",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from nacl.secret import SecretBox as SB\nfrom nacl.utils import random as rn\nb=SB(key)\nb.encrypt(msg,opaque(24))\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "nacl.secret.SecretBox.encrypt"
+        }
+      ],
+      "forbidden": [
+        {
+          "resolvedCallee": "nacl.secret.SecretBox.encrypt",
+          "nacl.nonceSource": "random",
+          "nacl.nonceBytes": 24
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-05-P",
+      "task": "11-05",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from nacl.secret import SecretBox as SB\nfrom os import urandom\nb=SB(urandom(32))\nb.encrypt(msg)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "nacl.secret.SecretBox",
+          "nacl.keySource": "random",
+          "nacl.keyBytes": 32
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-05-N",
+      "task": "11-05",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from nacl.secret import SecretBox as SB\nb=SB(opaque)\nb.encrypt(msg)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "nacl.secret.SecretBox"
+        }
+      ],
+      "forbidden": [
+        {
+          "resolvedCallee": "nacl.secret.SecretBox",
+          "nacl.keySource": "random",
+          "nacl.keyBytes": 32
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-06-P",
+      "task": "11-06",
+      "lane": "tls",
+      "sources": {
+        "scenario.py": "import requests as r\nr.get(url,verify=False)\n"
+      },
+      "required": [
+        {
+          "consumer": "python.requests.request",
+          "settings.trust-chain": "disabled"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-06-N",
+      "task": "11-06",
+      "lane": "tls",
+      "sources": {
+        "scenario.py": "import requests as r\nr.get(url,verify=external)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "consumer": "python.requests.request",
+          "settings.trust-chain": "disabled"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-07-P",
+      "task": "11-07",
+      "lane": "tls",
+      "sources": {
+        "scenario.py": "import ssl\nctx=ssl.create_default_context()\nctx.check_hostname=False\nctx.wrap_socket(sock,server_hostname='unit.test')\n"
+      },
+      "required": [
+        {
+          "consumer": "python.ssl.wrap-socket",
+          "settings.hostname-check": "disabled"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-07-N",
+      "task": "11-07",
+      "lane": "tls",
+      "sources": {
+        "scenario.py": "import ssl\nctx=ssl.create_default_context()\nctx=opaque\nctx.wrap_socket(sock,server_hostname='unit.test')\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "consumer": "python.ssl.wrap-socket",
+          "settings.hostname-check": "disabled"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-08-P",
+      "task": "11-08",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from cryptography.hazmat.primitives.asymmetric import rsa as r\nkey=r.generate_private_key(public_exponent=65537,key_size=3072)\n"
+      },
+      "required": [
+        {
+          "start.line": 2,
+          "algorithm": "RSA-3072"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-08-N",
+      "task": "11-08",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from cryptography.hazmat.primitives.asymmetric import rsa as r\nr=other\nkey=r.generate_private_key(public_exponent=65537,key_size=3072)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "RSA-3072"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-09-P",
+      "task": "11-09",
+      "lane": "pq",
+      "sources": {
+        "scenario.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nref=k.MLKEM768PrivateKey\n"
+      },
+      "required": [],
+      "forbidden": [],
+      "notes": "P reference-only, N active key generation; no PQ credit for reference.",
+      "expectEmpty": true
+    },
+    {
+      "id": "11-09-N",
+      "task": "11-09",
+      "lane": "pq",
+      "sources": {
+        "scenario.py": "from cryptography.hazmat.primitives.asymmetric import mlkem as k\nref=k.MLKEM768PrivateKey.generate()\n"
+      },
+      "required": [
+        {
+          "operation": "key-generation"
+        }
+      ],
+      "forbidden": [],
+      "notes": "P reference-only, N active key generation; no PQ credit for reference.",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-10-P",
+      "task": "11-10",
+      "lane": "pq",
+      "sources": {
+        "scenario.py": "from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey as K\nk=K.generate()\nk.public_key().encapsulate()\n"
+      },
+      "required": [
+        {
+          "operation": "key-generation"
+        },
+        {
+          "operation": "encapsulation"
+        }
+      ],
+      "forbidden": [],
+      "notes": "PQC static component not a verified hybrid/runtime claim.",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-10-N",
+      "task": "11-10",
+      "lane": "pq",
+      "sources": {
+        "scenario.py": "from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey as K\nK=other\nk=K.generate()\nk.public_key().encapsulate()\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "operation": "key-generation"
+        },
+        {
+          "operation": "encapsulation"
+        }
+      ],
+      "notes": "PQC static component not a verified hybrid/runtime claim.",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-11-P",
+      "task": "11-11",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import mystery_crypto as c\nc.sha512(msg)\n"
+      },
+      "required": [],
+      "forbidden": [],
+      "notes": "Unknown provider versus concrete import.",
+      "expectEmpty": true
+    },
+    {
+      "id": "11-11-N",
+      "task": "11-11",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\napi.sha512(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 2,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [],
+      "notes": "Unknown provider versus concrete import.",
+      "expectEmpty": false
+    },
+    {
+      "id": "11-12-P",
+      "task": "11-12",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nnote='SHA-512 PBKDF2 jwt.decode'\n# api.sha384(msg)\n"
+      },
+      "required": [],
+      "forbidden": [],
+      "notes": "Mention versus bound call.",
+      "expectEmpty": true
+    },
+    {
+      "id": "11-12-N",
+      "task": "11-12",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nnote='SHA-512 PBKDF2 jwt.decode'\napi.sha384(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 3,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "Mention versus bound call.",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-01-P",
+      "task": "12-01",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef apply(make,*,value):return make(value)\napply(api.sha384,value=msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 2,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-01-N",
+      "task": "12-01",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef apply(make,*,value):return make(value)\napply(other,value=msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-02-P",
+      "task": "12-02",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef run(fn, /): return fn(msg)\nrun(api.sha224)\n"
+      },
+      "required": [
+        {
+          "start.line": 2,
+          "algorithm": "SHA-224"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-02-N",
+      "task": "12-02",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef run(fn, /): return fn(msg)\nrun(fn=api.sha224)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-224"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-03-P",
+      "task": "12-03",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef run(*,fn): return fn(msg)\nrun(fn=api.sha512)\n"
+      },
+      "required": [
+        {
+          "start.line": 2,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-03-N",
+      "task": "12-03",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef run(*,fn): return fn(msg)\nrun(api.sha512)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-512"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-04-P",
+      "task": "12-04",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef run(*jobs):return jobs[0](msg)\nrun(api.sha384,other)\n"
+      },
+      "required": [
+        {
+          "start.line": 2,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-04-N",
+      "task": "12-04",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef run(*jobs):return jobs[0](msg)\nrun(other,api.sha384)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-05-P",
+      "task": "12-05",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef run(fn):return fn(msg)\nrun(api.sha512)\n"
+      },
+      "required": [
+        {
+          "start.line": 2,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-05-N",
+      "task": "12-05",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef run(fn):return fn(msg)\nrun(api.sha512,fn=other)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-512"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-06-P",
+      "task": "12-06",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndefaults={'fn':api.sha224}\ndef run(opts=defaults):return opts['fn'](msg)\nrun()\n"
+      },
+      "required": [
+        {
+          "start.line": 3,
+          "algorithm": "SHA-224"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-06-N",
+      "task": "12-06",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndefaults={'fn':api.sha224}\ndef run(opts=defaults):return opts['fn'](msg)\ndefaults['fn']=other\nrun()\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-224"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-07-P",
+      "task": "12-07",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef outer(fn):\n def inner():return fn(msg)\n return inner\nouter(api.sha384)()\n"
+      },
+      "required": [
+        {
+          "start.line": 3,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-07-N",
+      "task": "12-07",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef outer(fn):\n def inner():return fn(msg)\n return inner\nouter(other)()\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-08-P",
+      "task": "12-08",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef outer():\n selected=api.sha512\n def wrapped():return selected(msg)\n return wrapped()\nouter()\n"
+      },
+      "required": [
+        {
+          "start.line": 4,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-08-N",
+      "task": "12-08",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef outer():\n selected=api.sha512\n def wrapped():return selected(msg)\n selected=other\n return wrapped()\nouter()\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-512"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-09-P",
+      "task": "12-09",
+      "lane": "worker-flow",
+      "sources": {
+        "factory.py": "import hashlib as api\ndef make():return api.sha224\n",
+        "scenario.py": "from factory import make\nmake()(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 2,
+          "algorithm": "SHA-224",
+          "path": "scenario.py"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-09-N",
+      "task": "12-09",
+      "lane": "worker-flow",
+      "sources": {
+        "factory.py": "import hashlib as api\ndef make():return other\n",
+        "scenario.py": "from factory import make\nmake()(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-224"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-10-P",
+      "task": "12-10",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef loop():return loop()\nloop()\napi.sha384(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 4,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "Recursion termination; inspect skip counters separately.",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-10-N",
+      "task": "12-10",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef loop():return loop()\nloop()\nother.sha384(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "Recursion termination; inspect skip counters separately.",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-11-P",
+      "task": "12-11",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef a():return b()\ndef b():return a()\na()\napi.sha512(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 5,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-11-N",
+      "task": "12-11",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef a():return b()\ndef b():return a()\na()\nother.sha512(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-512"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-12-P",
+      "task": "12-12",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef broken(fn):raise ValueError()\nbroken(api.sha1)\ndef next(fn):return fn(msg)\nnext(api.sha384)\n"
+      },
+      "required": [
+        {
+          "start.line": 4,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "12-12-N",
+      "task": "12-12",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef broken(fn):raise ValueError()\nbroken(api.sha1)\ndef next(fn):return fn(msg)\nnext(other)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-01-P",
+      "task": "13-01",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nfn=other\nif flag:fn=api.sha512\nelse:fn=api.sha512\nfn(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 5,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-01-N",
+      "task": "13-01",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nfn=other\nif flag:fn=api.sha512\nelse:fn=other\nfn(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-512"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-02-P",
+      "task": "13-02",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nif flag:\n alias=api.sha384\nelse:\n alias=api.sha384\nalias(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 6,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-02-N",
+      "task": "13-02",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nif flag:\n alias=api.sha384\nelse:\n alias=other\nalias(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-03-P",
+      "task": "13-03",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nif flag:fn=api.md5\nelse:fn=api.sha512\nfn(msg)\n"
+      },
+      "required": [],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": true
+    },
+    {
+      "id": "13-03-N",
+      "task": "13-03",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nif flag:fn=api.sha512\nelse:fn=api.sha512\nfn(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 4,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-04-P",
+      "task": "13-04",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nfn=api.sha512\nfor item in []:fn=other\nfn(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 4,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-04-N",
+      "task": "13-04",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nfn=api.sha512\nfor item in [1]:fn=other\nfn(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-512"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-05-P",
+      "task": "13-05",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nfor item in []: pass\nelse:fn=api.sha384\nfn(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 4,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-05-N",
+      "task": "13-05",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nfor item in [1]:break\nelse:fn=api.sha384\nfn(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-06-P",
+      "task": "13-06",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nfor fn in [api.sha384]:\n continue\n fn=other\nfn(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 5,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-06-N",
+      "task": "13-06",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nfor fn in [api.sha384]:\n fn=other\n break\nfn(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-07-P",
+      "task": "13-07",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef select():\n try:return other\n finally:return api.sha512\nselect()(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 5,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-07-N",
+      "task": "13-07",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef select():\n try:return api.sha512\n finally:return other\nselect()(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-512"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-08-P",
+      "task": "13-08",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef go(stop):\n if stop:return None\n return api.sha224(msg)\ngo(False)\n"
+      },
+      "required": [
+        {
+          "start.line": 4,
+          "algorithm": "SHA-224"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-08-N",
+      "task": "13-08",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef go(stop):\n if stop:return None\n return api.sha224(msg)\ngo(True)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-224"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-09-P",
+      "task": "13-09",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ntry:raise ValueError()\nexcept ValueError as exc:fn=api.sha224\nfn(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 4,
+          "algorithm": "SHA-224"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-09-N",
+      "task": "13-09",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ntry:raise ValueError()\nexcept ValueError as exc:fn=other\nfn(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-224"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-10-P",
+      "task": "13-10",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nfn=api.sha512\nunused=[fn for fn in values]\nfn(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 4,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-10-N",
+      "task": "13-10",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nfn=other\nunused=[fn for fn in [api.sha512]]\nfn(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-512"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-11-P",
+      "task": "13-11",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nimport asyncio\nasync def make():return api.sha384\nasync def go():\n f=await make()\n return f(msg)\nasyncio.run(go())\n"
+      },
+      "required": [
+        {
+          "start.line": 6,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-11-N",
+      "task": "13-11",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nimport asyncio\nasync def make():return api.sha384\nasync def go():\n f=make()\n return f(msg)\nasyncio.run(go())\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-12-P",
+      "task": "13-12",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nif 0:api.sha1(msg)\nelse:api.sha512(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 3,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [
+        {
+          "start.line": 2,
+          "algorithm": "SHA-1"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "13-12-N",
+      "task": "13-12",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nif 1:other.sha1(msg)\nelse:api.sha512(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "start.line": 2,
+          "algorithm": "SHA-1"
+        },
+        {
+          "algorithm": "SHA-512"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-01-P",
+      "task": "14-01",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nfn=getattr(api,'sha224')\nfn(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 3,
+          "algorithm": "SHA-224"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-01-N",
+      "task": "14-01",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ngetattr=opaque\nfn=getattr(api,'sha224')\nfn(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-224"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-02-P",
+      "task": "14-02",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ngetattr(api,external)(msg)\n"
+      },
+      "required": [],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": true
+    },
+    {
+      "id": "14-02-N",
+      "task": "14-02",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ngetattr(api,'sha512')(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 2,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-03-P",
+      "task": "14-03",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from importlib import import_module as load\nmodule=load('hashlib')\nmodule.sha384(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 3,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-03-N",
+      "task": "14-03",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from importlib import import_module as load\nload=opaque\nmodule=load('hashlib')\nmodule.sha384(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-04-P",
+      "task": "14-04",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from importlib import import_module as load\nmodule=load(external)\nmodule.sha384(msg)\n"
+      },
+      "required": [],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": true
+    },
+    {
+      "id": "14-04-N",
+      "task": "14-04",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "from importlib import import_module as load\nmodule=load('hashlib')\nmodule.sha384(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 3,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-05-P",
+      "task": "14-05",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nopts={'iterations':22331}\napi.pbkdf2_hmac('sha256',pw,b'salt',**opts)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "hashlib.pbkdf2_hmac",
+          "kdfParameters.iterations": 22331
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-05-N",
+      "task": "14-05",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nopts={'iterations':22331,**external}\napi.pbkdf2_hmac('sha256',pw,b'salt',**opts)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "hashlib.pbkdf2_hmac"
+        }
+      ],
+      "forbidden": [
+        {
+          "resolvedCallee": "hashlib.pbkdf2_hmac",
+          "kdfParameters.iterations": 22331
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-06-P",
+      "task": "14-06",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nopts={'iterations':22331}; alias=opts\napi.pbkdf2_hmac('sha256',pw,b'salt',**opts)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "hashlib.pbkdf2_hmac",
+          "kdfParameters.iterations": 22331
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-06-N",
+      "task": "14-06",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nopts={'iterations':22331}; alias=opts\nalias.update(external)\napi.pbkdf2_hmac('sha256',pw,b'salt',**opts)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "hashlib.pbkdf2_hmac"
+        }
+      ],
+      "forbidden": [
+        {
+          "resolvedCallee": "hashlib.pbkdf2_hmac",
+          "kdfParameters.iterations": 22331
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-07-P",
+      "task": "14-07",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef maker():return {'fn':api.sha384}\nd=maker()\nd['fn'](msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 4,
+          "algorithm": "SHA-384"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-07-N",
+      "task": "14-07",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef maker():return {'fn':api.sha384}\nd=maker()\nd['fn']=other\nd['fn'](msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-08-P",
+      "task": "14-08",
+      "lane": "worker-flow",
+      "sources": {
+        "pkg/__init__.py": "from .middle import fn\n",
+        "pkg/middle.py": "from .leaf import fn\n",
+        "pkg/leaf.py": "import hashlib as api\nfn=api.sha512\n",
+        "scenario.py": "from pkg import fn\nfn(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 2,
+          "algorithm": "SHA-512",
+          "path": "scenario.py"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-08-N",
+      "task": "14-08",
+      "lane": "worker-flow",
+      "sources": {
+        "pkg/__init__.py": "from .middle import fn\n",
+        "pkg/middle.py": "from .leaf import fn\n",
+        "pkg/leaf.py": "fn=other\n",
+        "scenario.py": "from pkg import fn\nfn(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-512"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-09-P",
+      "task": "14-09",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import jwt\njwt.decode(blob,key,options=external)\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "jwt.decode",
+          "jwt.verifySignature": "unknown"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-09-N",
+      "task": "14-09",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import jwt\njwt.decode(blob,key,options={'verify_signature':True})\n"
+      },
+      "required": [
+        {
+          "resolvedCallee": "jwt.decode",
+          "jwt.verifySignature": "enabled"
+        }
+      ],
+      "forbidden": [
+        {
+          "resolvedCallee": "jwt.decode",
+          "jwt.verifySignature": "unknown"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-10-P",
+      "task": "14-10",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nx='😀'; api.sha384(msg); api.sha512(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 2,
+          "algorithm": "SHA-384"
+        },
+        {
+          "start.line": 2,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [],
+      "notes": "Distinct columns with astral prefix and identical line.",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-10-N",
+      "task": "14-10",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\nx='😀'; other.sha384(msg); api.sha512(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 2,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "Distinct columns with astral prefix and identical line.",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-11-P",
+      "task": "14-11",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\ndef choose():return api.sha512\nchoose()(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 3,
+          "algorithm": "SHA-512"
+        }
+      ],
+      "forbidden": [],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-11-N",
+      "task": "14-11",
+      "lane": "worker-flow",
+      "sources": {
+        "scenario.py": "import hashlib as api\n@replacement\ndef choose():return api.sha512\nchoose()(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-512"
+        }
+      ],
+      "notes": "",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-12-P",
+      "task": "14-12",
+      "lane": "worker-flow",
+      "sources": {
+        "left.py": "import hashlib as api\ndef chooser():return api.sha384\n",
+        "scenario.py": "import left\nleft.chooser()(msg)\n"
+      },
+      "required": [
+        {
+          "start.line": 2,
+          "algorithm": "SHA-384",
+          "path": "scenario.py"
+        }
+      ],
+      "forbidden": [],
+      "notes": "Direct native source authority only; actual public withheld attribution needs CLI evidence.",
+      "expectEmpty": false
+    },
+    {
+      "id": "14-12-N",
+      "task": "14-12",
+      "lane": "worker-flow",
+      "sources": {
+        "left.py": "import hashlib as api\ndef chooser():return api.sha384\n",
+        "scenario.py": "import left\nopaque(left)\nleft.chooser()(msg)\n"
+      },
+      "required": [],
+      "forbidden": [
+        {
+          "algorithm": "SHA-384"
+        }
+      ],
+      "notes": "Direct native source authority only; actual public withheld attribution needs CLI evidence.",
+      "expectEmpty": false
+    }
+  ]
+}

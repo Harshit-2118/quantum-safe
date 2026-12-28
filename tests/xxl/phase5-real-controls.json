@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "seed": "phase5-real-controls-v1-4371",
+  "files": {
+    "entry.py": "import hashlib as digest_api\nvalue = digest_api.sha256(b'inert')\n",
+    "decoy.py": "class LocalDigest:\n    def sha256(self, data): return 'safe local'\nvalue = LocalDigest().sha256(b'inert')\n",
+    "keep.js": "import {createHash} from 'node:crypto';\nconst digest = createHash('sha512');\n",
+    "dist/omit.py": "import hashlib\ndigest = hashlib.md5(b'inert')\n",
+    "node_modules/omitted.js": "import crypto from 'node:crypto';\ncrypto.createHash('sha1');\n"
+  },
+  "checks": {
+    "optionalPython": {
+      "file": "entry.py",
+      "family": "SHA-256",
+      "operation": "digest",
+      "provider": "hashlib"
+    },
+    "optionalNearestNegative": {
+      "file": "decoy.py",
+      "provider": "hashlib",
+      "family": "SHA-256"
+    },
+    "defaultExclusions": [
+      "dist/omit.py",
+      "node_modules/omitted.js"
+    ],
+    "aggregate": {
+      "python": 2,
+      "javascript": 1,
+      "total": 3
+    },
+    "minimumRequiredSourceCounts": {
+      "entry.py": 1,
+      "keep.js": 1
+    }
+  }
+}

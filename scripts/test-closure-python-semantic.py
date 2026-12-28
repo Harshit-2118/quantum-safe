@@ -83,7 +83,8 @@ group(47,1,[
 ({"ns/a.py":"from ns.b import fn\nfn(x)\nimport hashlib\nhashlib.sha256(x)\n"},[("ns/a.py",4,"SHA-256")]),
 ({"main.py":"from hashlib import sha1\nsha1(x)\n"},[("main.py",2,"SHA-1")]),
 ({"main.py":"from hashlib import sha1\nsha1(x)\n","hashlib.py":"def sha1(x):pass\n"},[]),
-({"main.py":"from hashlib import sha1\nsha1(x)\nimport hmac\nhmac.digest(k,m,'sha512')\n","hashlib/__init__.py":""},[("main.py",4,"SHA-512")]),
+# The local hashlib shadows sha1, but hmac.digest remains a keyed MAC.
+({"main.py":"from hashlib import sha1\nsha1(x)\nimport hmac\nhmac.digest(k,m,'sha512')\n","hashlib/__init__.py":""},[("main.py",4,"HMAC-SHA512")]),
 ({"a.py":"from b import fn\n","b.py":"from a import fn\n","main.py":"from a import fn\nfn(x)\n"},[]),
 ({"a.py":"from b import fn\n","b.py":"from hashlib import sha256 as fn\n","main.py":"from a import fn\nfn(x)\n"},[("main.py",2,"SHA-256")]),
 ({"a.py":"from b import fn\n","b.py":"from a import fn\n","main.py":"from a import fn\nfn(x)\nimport hashlib\nhashlib.sha1(x)\n"},[("main.py",4,"SHA-1")]),
