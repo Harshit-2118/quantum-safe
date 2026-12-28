@@ -301,6 +301,46 @@ class Recovery:
             cur=up
         return False
 
+    def emit_scrypt_defaults(self, call):
+        """Index declarations feeding a resolved call, never their effective values."""
+        if len(call.args)>1 or any(isinstance(a,ast.Starred) for a in call.args):return
+        args={kw.arg:kw.value for kw in call.keywords}
+        if (len(args)!=len(call.keywords) or not {"salt","n","r","p"}<=args.keys()
+                or args.keys()-{"password","salt","n","r","p","maxmem","dklen"}
+                or bool(call.args)==("password" in args)):return
+        stmt=self.parents.get(call)
+        if not isinstance(stmt,(ast.Assign,ast.Return,ast.AnnAssign)) or stmt.value is not call:return
+        method=self.parents.get(stmt)
+        opts=self.scrypt_defaults.get(id(method))
+        if not opts or len(method.body)>128:return
+        receiver=method.args.args[0].arg
+        params={a.arg for a in [*method.args.args,*method.args.kwonlyargs]}-{receiver}
+        # Only unbranched simple parameter fallbacks, no intervening rewrites.
+        fallbacks={}
+        for prior in method.body:
+            if prior is stmt:break
+            if isinstance(prior,ast.Expr) and isinstance(prior.value,(ast.Constant,ast.Call)):continue
+            if not (isinstance(prior,ast.Assign) and len(prior.targets)==1 and isinstance(prior.targets[0],ast.Name)):return
+            name=prior.targets[0].id
+            expr=prior.value
+            if name in fallbacks or name not in params or not (isinstance(expr,ast.BoolOp)
+                    and isinstance(expr.op,ast.Or) and len(expr.values)==2
+                    and isinstance(expr.values[0],ast.Name) and expr.values[0].id==name):return
+            fallbacks[name]=expr.values[1]
+        for key in ("n","r","p","maxmem","dklen"):
+            v=args.get(key)
+            if isinstance(v,ast.Name):v=fallbacks.get(v.id)
+            if isinstance(v,ast.BoolOp) and isinstance(v.op,ast.Or) and len(v.values)==2 and isinstance(v.values[0],ast.Name) and v.values[0].id in params:
+                v=v.values[1]
+            if not isinstance(v,ast.Attribute) or not isinstance(v.value,ast.Name) or v.value.id!=receiver:continue
+            decl=opts.get(v.attr)
+            if not decl:continue
+            assignment,target=decl
+            ident=(id(assignment),"hashlib","scrypt")
+            if ident not in self.class_config_emitted:
+                self.class_config_emitted.add(ident)
+                self.emit(assignment,target,"hashlib","scrypt","configuration","configuration","configuration","effective-setting-unresolved")
+
     def emit_class_option(self,value,env,provider,family):
         if not isinstance(value,ast.Attribute) or not isinstance(value.value,ast.Name):return
         owner=self.symbol(value.value,env)
@@ -419,6 +459,8 @@ class Recovery:
                 provider,family,op,role=CALLS[api]
                 family=self.digest_family(api,node,env) or family
                 self.emit(node,node.func,provider,family,op,role,"call","runtime-unverified" if family!="unknown" else "algorithm-unresolved")
+                if api=="hashlib.scrypt":
+                    self.emit_scrypt_defaults(node)
                 if api=="argon2.Parameters" and self.complete_argon_params(node):
                     for kw in node.keywords:
                         if kw.arg in {"time_cost","memory_cost","parallelism"}:self.emit_class_option(kw.value,env,"argon2","Argon2")
@@ -999,6 +1041,8 @@ class Recovery:
         self.class_receiver_options={}
         self.class_receiver_digests={}
         self.class_config_emitted=set()
+        self.scrypt_defaults={}
+        power_defaults=set()
         option_nodes={}
         digest_attrs={}
         global_attributes=set()
@@ -1101,6 +1145,14 @@ class Recovery:
                         if sym and sym[0]=="api" and sym[1].startswith("hashlib.") and sym[1].removeprefix("hashlib.") in HASH_NAMES and not any(sym[1]==x or sym[1].startswith(x+".") or x.startswith(sym[1]+".") for x in hash_unsafe):
                             digests[ts[0].id]=sym[1]
                             continue
+                    # Keep bounded powers as lexical defaults only. Never evaluate code.
+                    expr=item.value
+                    if (isinstance(expr,ast.BinOp) and isinstance(expr.op,ast.Pow)
+                            and isinstance(expr.left,ast.Constant) and type(expr.left.value) is int and expr.left.value==2
+                            and isinstance(expr.right,ast.Constant) and type(expr.right.value) is int and 0<=expr.right.value<=62):
+                        power_defaults.add(item)
+                        options[ts[0].id]=(item,ts[0])
+                        continue
                     try:v=ast.literal_eval(item.value)
                     except (ValueError,TypeError,SyntaxError,RecursionError,MemoryError):continue
                     if v is None or isinstance(v,str) and len(v)<=100 or type(v) is int and abs(v)<=2**63 or type(v) is tuple and len(v)<=8 and all(isinstance(x,str) and len(x)<=100 for x in v):
@@ -1276,7 +1328,7 @@ class Recovery:
             for k,variants in digest_variants.items():
                 known=variants-{None}
                 if len(known)==1:exact_digests[k]=(next(iter(known)),None in variants)
-            if not vals and not exact_digests:continue
+            if not vals and not exact_digests and not opts:continue
             for method in n.body:
                 if isinstance(method,ast.FunctionDef) and not method.decorator_list and method.args.args:
                     # A direct top-level method body only; no dynamic self
@@ -1286,9 +1338,12 @@ class Recovery:
                            (not isinstance(q.ctx,ast.Load) or not isinstance(self.parents.get(q),ast.Attribute) or self.parents[q].value is not q)
                            for q in ast.walk(method)):
                         continue
+                    if opts and not any(isinstance(q,ast.NamedExpr) for q in ast.walk(method)):
+                        self.scrypt_defaults[id(method)]=opts
+                    if not vals and not exact_digests:continue
                     receivers[id(method)]=vals
                     self.class_receiver_data[id(method)]=data
-                    self.class_receiver_options[id(method)]=opts
+                    self.class_receiver_options[id(method)]={k:v for k,v in opts.items() if v[0] not in power_defaults}
                     self.class_receiver_digests[id(method)]=exact_digests
         # Provider-wide guard across admitted method bodies. A mutated or
         # escaped module object may be the same cached import on a later load;

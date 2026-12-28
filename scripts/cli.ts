@@ -122,7 +122,7 @@ async function main() {
     throw new Error("Scale summary is an aggregate-only stdout JSON scan.");
   }
   if (scaleProject && (values["source-tls"] || values["source-tls-project"] || values.tls!.length ||
-      values.python || values["python-snapshot"] || lookup !== undefined || pairLookup !== undefined)) {
+      values.python || values["python-snapshot"] || pairLookup !== undefined)) {
     throw new Error("Scale mode supports offline static source scanning only.");
   }
   if (projectTls && !values["source-tls"]) throw new Error("--source-tls-project requires --source-tls.");
@@ -130,8 +130,8 @@ async function main() {
   const selectedLookup = pairLookup === undefined ? "lookup-private-site" : "lookup-tls-pair";
   const lookupGuards = {stdinIsTTY:process.stdin.isTTY === true,stdoutIsTTY:process.stdout.isTTY === true,
     stderrIsTTY:process.stderr.isTTY === true,
-    conflictingOptions:tokens.some(token=>token.kind === "option" &&
-      ![selectedLookup,"source-tls","source-tls-project","python-syntax","exclude","max-file-mb"].includes(token.name)) ||
+    conflictingOptions:tokens.filter(t=>t.kind==="option" && t.name==="scale-project").length>1 || tokens.some(token=>token.kind === "option" &&
+      ![selectedLookup,...(lookup !== undefined ? ["scale-project"] : []),"source-tls","source-tls-project","python-syntax","exclude","max-file-mb"].includes(token.name)) ||
       tokens.filter(token=>token.kind === "option" && token.name === selectedLookup).length !== 1,
     ci:["CI","GITHUB_ACTIONS","GITLAB_CI","TF_BUILD","BUILDKITE","TEAMCITY_VERSION","JENKINS_URL","CIRCLECI"]
       .some(name=>Object.hasOwn(process.env,name))};
@@ -976,7 +976,20 @@ async function main() {
     process.exitCode=incomplete?2:0;return;
   }
   if (lookup !== undefined) {
-    writePrivateSiteLookup(lookup,{...lookupGuards,scanComplete:!incomplete,sites:findings,
+    // Resolve the original site before serialization. Never invert public file labels.
+    // Filtering by ID first keeps duplicate matches visible to the terminal guard.
+    const sites = findings.filter(site => site.id === lookup);
+    if (scaleProject) {
+      const file = sites.length === 1 ? sites[0].file : undefined;
+      const record = file && scaleRecords.get(file);
+      if (!protectSourceScope || !file || !record || !record.admitted || !record.read ||
+          !record.parsed || !record.graphAdmitted || record.terminal !== "graphAnalyzed" ||
+          scaleUncertain || scaleCoverageIncomplete || scaleResultLimit ||
+          sourceFiles.filter(source => source.path === file).length !== 1) {
+        throw new Error("No unique complete project site.");
+      }
+    }
+    writePrivateSiteLookup(lookup,{...lookupGuards,scanComplete:!incomplete,sites,
       write:line=>process.stdout.write(line)});
     return;
   }

@@ -40,7 +40,7 @@ def validate(kind,raw,exit_code,root=ROOT):
         counts=membership(x["results"],["CLOSURE-ENTRYPOINT-02"])
         if counts.get("pass"):
             row=x["results"][0]
-            need(exit_code==0 and row["priorSha256"]=="279f52501beb463e03d50862f666537186f7d6b1e20e4532b97f6c4f5d68644b" and row["currentSha256"]=="98eeb8a003d4b87e964406596f575bbdaa7f06037210324a5f5b1f71c8d1a5f5")
+            need(exit_code==0 and row["priorSha256"]=="279f52501beb463e03d50862f666537186f7d6b1e20e4532b97f6c4f5d68644b" and row["currentSha256"]=="df49ec9bf4c4174d66eb95f675dd8ae11848e26a1c99a6957f2e5debfb7e32ca")
             need(row["scanExit"]==2 and row["scanned"]==130 and row["projectStatus"]=="project-size-limit" and row["directBound"]==1 and row["falseCrossBound"]==0 and row["optInHelpExit"]==0 and row["optInHelpPresent"] is True)
             return {"closureCounts":counts,"entrypointReceipt":{"currentSha256":row["currentSha256"],"priorSha256":row["priorSha256"],"optInHelpExit":row["optInHelpExit"],"optInHelpPresent":row["optInHelpPresent"],"scope":"approved-private-writer-and-real-cli-isolation"}},0
     elif kind=="js-pure":
