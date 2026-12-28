@@ -1,0 +1,738 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:quantumsafe:development-parity:1.0",
+  "title": "Development-only command parity receipt envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "sourceTree",
+    "handoffBase",
+    "manifestDigest",
+    "splitDigest",
+    "handoffDigest",
+    "receiptDigest",
+    "commands",
+    "scanModes",
+    "analysis",
+    "invocations",
+    "coverage"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "sourceTree": {
+      "$ref": "#/definitions/hash"
+    },
+    "handoffBase": {
+      "const": "staged-b95ea82b3a43a178bb1767581dcefd734d763574"
+    },
+    "manifestDigest": {
+      "$ref": "#/definitions/hash"
+    },
+    "splitDigest": {
+      "$ref": "#/definitions/hash"
+    },
+    "handoffDigest": {
+      "$ref": "#/definitions/hash"
+    },
+    "receiptDigest": {
+      "$ref": "#/definitions/hash"
+    },
+    "commands": {
+      "const": [
+        "default-scan",
+        "default-python-syntax",
+        "source-inventory"
+      ]
+    },
+    "scanModes": {
+      "enum": [
+        [
+          "isolated"
+        ],
+        [
+          "project"
+        ],
+        [
+          "isolated",
+          "project"
+        ]
+      ]
+    },
+    "analysis": {
+      "$ref": "#/definitions/analysis"
+    },
+    "invocations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 150,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "command",
+          "mode"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "command": {
+            "enum": [
+              "default-scan",
+              "default-python-syntax",
+              "source-inventory"
+            ]
+          },
+          "mode": {
+            "enum": [
+              "isolated",
+              "project"
+            ]
+          }
+        }
+      }
+    },
+    "coverage": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": [
+          "command",
+          "mode",
+          "plannedFiles",
+          "plannedBytes",
+          "fileStatus",
+          "reportedBytes",
+          "reportedFiles",
+          "reportedFindings",
+          "unattributedPredictions",
+          "perFileSeenBytesKnown",
+          "perFileSeenBytesUnknownFiles"
+        ],
+        "properties": {
+          "command": {
+            "enum": [
+              "default-scan",
+              "default-python-syntax",
+              "source-inventory"
+            ]
+          },
+          "mode": {
+            "enum": [
+              "isolated",
+              "project"
+            ]
+          },
+          "plannedFiles": {
+            "const": 31
+          },
+          "plannedBytes": {
+            "const": 335825
+          },
+          "fileStatus": {
+            "type": "object"
+          },
+          "reportedBytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "reportedFiles": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "reportedFindings": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "unattributedPredictions": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "perFileSeenBytesKnown": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "perFileSeenBytesUnknownFiles": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "command": {
+      "enum": [
+        "default-scan",
+        "default-python-syntax",
+        "source-inventory"
+      ]
+    },
+    "mode": {
+      "enum": [
+        "isolated",
+        "project"
+      ]
+    },
+    "site": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "file": {
+          "type": "string",
+          "pattern": "^R[0-9]{2}$"
+        },
+        "operation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "family": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "referenceTier": {
+          "type": "string",
+          "minLength": 1
+        },
+        "representable": {
+          "type": "boolean"
+        },
+        "evaluated": {
+          "type": "boolean"
+        },
+        "state": {
+          "enum": [
+            "exact",
+            "unmatched",
+            "unavailable",
+            "incomparable"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "prediction": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ambiguous": {
+          "type": "boolean"
+        },
+        "attributes": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "related": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "minItems": 0
+        },
+        "referenceRole": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "file",
+        "operation",
+        "family",
+        "provider",
+        "referenceTier",
+        "representable",
+        "evaluated",
+        "state",
+        "reason",
+        "prediction",
+        "ambiguous",
+        "attributes",
+        "related",
+        "referenceRole"
+      ],
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nativeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "file": {
+          "type": "string",
+          "pattern": "^R[0-9]{2}$"
+        },
+        "operation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "family": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provider": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidenceTier": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "locationKind": {
+          "enum": [
+            "point",
+            "span"
+          ]
+        },
+        "state": {
+          "enum": [
+            "matched",
+            "unmatched",
+            "unassessed"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "relatedLabels": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        },
+        "usable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "nativeId",
+        "file",
+        "operation",
+        "family",
+        "provider",
+        "evidenceTier",
+        "locationKind",
+        "state",
+        "reason",
+        "label",
+        "relatedLabels",
+        "usable"
+      ],
+      "additionalProperties": true
+    },
+    "stratum": {
+      "type": "object",
+      "properties": {
+        "dimension": {
+          "enum": [
+            "overall",
+            "language",
+            "repo",
+            "family",
+            "split",
+            "coverage",
+            "confidence"
+          ]
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "eligible": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "representable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evaluated": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exact": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unmatched": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ambiguous": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unavailable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "incomparable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknown": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "excluded": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "predictions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "attributedPredictions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unattributedPredictions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "matchedPredictions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unmatchedPredictions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unassessedPredictions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "endToEndEligibleSiteReach": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "conditionalAgreement": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "precision": {
+          "type": "null"
+        },
+        "precisionReason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "attributeAgreement": {
+          "type": "object"
+        },
+        "predictionCountScope": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "dimension",
+        "key",
+        "eligible",
+        "representable",
+        "evaluated",
+        "exact",
+        "unmatched",
+        "ambiguous",
+        "unavailable",
+        "incomparable",
+        "unknown",
+        "excluded",
+        "predictions",
+        "attributedPredictions",
+        "unattributedPredictions",
+        "matchedPredictions",
+        "unmatchedPredictions",
+        "unassessedPredictions",
+        "endToEndEligibleSiteReach",
+        "conditionalAgreement",
+        "precision",
+        "precisionReason",
+        "attributeAgreement",
+        "predictionCountScope"
+      ],
+      "additionalProperties": false
+    },
+    "macro": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "repositories": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "weighting": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "value",
+        "repositories",
+        "weighting"
+      ],
+      "additionalProperties": false
+    },
+    "run": {
+      "type": "object",
+      "properties": {
+        "command": {
+          "$ref": "#/definitions/command"
+        },
+        "mode": {
+          "$ref": "#/definitions/mode"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "repo",
+              "language",
+              "split",
+              "role",
+              "bytes",
+              "sha256",
+              "status",
+              "seenBytes",
+              "semanticAvailable"
+            ]
+          },
+          "minItems": 31,
+          "maxItems": 31
+        },
+        "sites": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/site"
+          },
+          "minItems": 315,
+          "maxItems": 315
+        },
+        "predictions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/finding"
+          },
+          "minItems": 0
+        },
+        "unattributed": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "minItems": 0
+        },
+        "summaries": {
+          "type": "object",
+          "properties": {
+            "strata": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/stratum"
+              },
+              "minItems": 1
+            },
+            "repositoryMacro": {
+              "type": "object",
+              "properties": {
+                "endToEndEligibleSiteReach": {
+                  "$ref": "#/definitions/macro"
+                },
+                "conditionalAgreement": {
+                  "$ref": "#/definitions/macro"
+                }
+              },
+              "required": [
+                "endToEndEligibleSiteReach",
+                "conditionalAgreement"
+              ],
+              "additionalProperties": false
+            },
+            "scopeWarning": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "strata",
+            "repositoryMacro",
+            "scopeWarning"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "command",
+        "mode",
+        "files",
+        "sites",
+        "predictions",
+        "unattributed",
+        "summaries"
+      ],
+      "additionalProperties": true
+    },
+    "analysis": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "endpoint": {
+          "const": "semantic-operation-family-point-span-v1"
+        },
+        "crosswalkSha256": {
+          "$ref": "#/definitions/hash"
+        },
+        "labelsSha256": {
+          "$ref": "#/definitions/hash"
+        },
+        "receiptSha256": {
+          "$ref": "#/definitions/hash"
+        },
+        "population": {
+          "const": {
+            "eligible": 315,
+            "unknown": 94,
+            "excluded": 70
+          }
+        },
+        "history": {
+          "type": "object",
+          "required": [
+            "freshEvidence",
+            "pairReceiptSha256",
+            "historicalPopulation",
+            "runs"
+          ],
+          "properties": {
+            "freshEvidence": {
+              "const": false
+            }
+          }
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/run"
+          },
+          "minItems": 3,
+          "maxItems": 6
+        },
+        "comparison": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "mode",
+              "defaultCommand",
+              "optionalCommand",
+              "both",
+              "defaultOnly",
+              "optionalOnly",
+              "neither",
+              "attribution"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 4
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "version",
+        "endpoint",
+        "crosswalkSha256",
+        "labelsSha256",
+        "receiptSha256",
+        "population",
+        "history",
+        "runs",
+        "comparison",
+        "scope"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

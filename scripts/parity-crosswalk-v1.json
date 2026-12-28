@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "endpoint": "semantic-operation-family-point-span-v1",
+  "definition": "Exact source-site geometry and exact normalized operation plus family, without equating source-only and bound-static evidence, provider identity, invocation execution, context, parameters or effective configuration.",
+  "geometry": {
+    "sourceSpan": "same file and exact end-exclusive codepoint invocation start/end OR exact end-exclusive selector start/end; never overlap or nearest",
+    "defaultPoint": "same file and exact invocation start OR a separately disclosed bound selector point at exact label selector start; no span inference",
+    "matching": "deterministic maximum-cardinality bipartite assignment, ordered by candidate degree then label ID, adjacency by prediction ID; ambiguity disclosed",
+    "authority": "source-only observation never upgraded to bound-static or runtime; mismatching tier is disclosed separately"
+  },
+  "sourceInventory": {
+    "languages": ["python", "javascript", "typescript"],
+    "operations": ["digest","mac","kdf","signing","verification","password-hashing","password-hash","password-verification","randomness","comparison","constant-time-compare","tls-policy","configuration","key-import","key-export","key-generation","key-wrap","key-unwrap","signature","cipher","encryption","decryption","certificate","certificate-validation","key-exchange","key-agreement","key-management","encapsulate","decapsulate","token-decoding"],
+    "families": ["CSPRNG","HMAC","PBKDF2","password-hash","constant-time-comparison","constant-time comparison","constant-time-compare","scrypt","MD5","SHA-1","SHA-224","SHA-256","SHA-384","SHA-512","SHA3-224","SHA3-256","SHA3-384","SHA3-512","BLAKE2b","BLAKE2s","TLS","TLS/QUIC","X.509","Digest API","Signature API","Key API","Cipher API","KDF API","Crypto API","HKDF","RSA","RSA-PSS","RSA-OAEP","EC","CFRG","EdDSA","Ed25519","Ed448","ECDSA","ECDH","X25519","X448","AES","AES-GCM","AES-CBC","AES-CTR","AES-KW","ChaCha20-Poly1305","ML-DSA","ML-DSA-65","ML-KEM","ML-KEM-768","Hybrid KEM","Argon2","Argon2id","bcrypt","MAC","KMAC","HMAC-MD5","HMAC-SHA1","HMAC-SHA224","HMAC-SHA256","HMAC-SHA384","HMAC-SHA512","HMAC-SHA3-224","HMAC-BLAKE2b","HMAC-BLAKE2s","HMAC-SHA3-384","HMAC-SHA3-512"],
+    "operationAliases": {"password-hashing": "password-hash"},
+    "familyAliases": {"constant-time comparison": "constant-time-compare","constant-time-comparison":"constant-time-compare"},
+    "conditionalOperation": "comparison -> constant-time-compare only for closed constant-time family spelling; otherwise keep comparison",
+    "providerAliases": {"OpenSSL.SSL": "OpenSSL"}
+  },
+  "defaultScan": {
+    "languages": ["javascript", "typescript"],
+    "explicitPythonAddsLanguage": "python",
+    "typedOperations": ["key-generation","symmetric-key-generation","aead-configuration","signature-configuration","verification-configuration","signing","verification","key-derivation","encryption","decryption","token-encoding","token-decoding","password-hashing","password-verification","salt-generation","rehash-check","mac","mac-key-generation","mac-signing","mac-verification","digest"],
+    "operationAliases": {"symmetric-key-generation":"key-generation","key-derivation":"kdf","password-hashing":"password-hash","mac-key-generation":"key-generation","mac-signing":"mac","mac-verification":"mac"},
+    "exactBoundCallees": {
+      "node:crypto.createHash":"digest","crypto.createHash":"digest","node:crypto.createHmac":"mac","crypto.createHmac":"mac",
+      "hmac.new":"mac","hmac.digest":"mac","hashlib.file_digest":"digest","hashlib.new":"digest",
+      "webcrypto.subtle.digest":"digest",
+      "hashlib.md5":"digest","hashlib.sha1":"digest","hashlib.sha224":"digest","hashlib.sha256":"digest","hashlib.sha384":"digest","hashlib.sha512":"digest","hashlib.sha3_224":"digest","hashlib.sha3_256":"digest","hashlib.sha3_384":"digest","hashlib.sha3_512":"digest","hashlib.shake_128":"digest","hashlib.shake_256":"digest","hashlib.blake2b":"digest","hashlib.blake2s":"digest"
+    },
+    "conditionals": {"signature-configuration":"signing-configuration only for exact createSign","aead-configuration":"encryption or decryption only for exact createCipheriv/createDecipheriv"},
+    "familyAliasesByExactCallee": {
+      "hashlib.scrypt":["scrypt API","scrypt"],"node:crypto.scrypt":["scrypt API","scrypt"],"node:crypto.scryptSync":["scrypt API","scrypt"],
+      "hashlib.pbkdf2_hmac":["PBKDF2 API","PBKDF2"],"node:crypto.pbkdf2":["PBKDF2 API","PBKDF2"],"node:crypto.pbkdf2Sync":["PBKDF2 API","PBKDF2"],
+      "node:crypto.hkdf":["HKDF API","HKDF"],"node:crypto.hkdfSync":["HKDF API","HKDF"]
+    },
+    "familyPolicy": "Require bound dataFlow, source-bound evidence, and dataFlow.algorithm equal to reported rule family. Never derive a family from callee alone; unresolved-key-type means family unknown.",
+    "providerPolicy": "Exact established root namespace of bound callee only; crypto.* -> node:crypto (Node analyzer convention); no guessed installed provider.",
+    "providerPrefixes": ["hashlib","hmac","cryptography","Crypto","Cryptodome","nacl","bcrypt","argon2","jwt","node:crypto","crypto","webcrypto","jose","ssl"],
+    "familyVocabSource": "src/lib/rule-identifiers.json names plus typed-only source-bound SHA384, HMAC-SHA family, AES API and concrete families from src/lib/crypto-rules.ts"
+  },
+  "denominators": {
+    "eligible": "frozen V3 eligible population (all supplied labels, never observed-only)",
+    "representable": "schema-level operation/family vocabulary and language jointly permit the reference attributes; this does not establish detector support for provider/API combinations",
+    "evaluated": "representable and file listed complete/partial with semantic analysis available; complete/partial strata always separate; unavailable/error not treated as misses",
+    "exact": "one-to-one assignment under endpoint",
+    "conditionalAgreement": "exact / evaluated, or null if zero",
+    "endToEndEligibleSiteReach": "exact / eligible, or null if zero",
+    "precision": "null: provided labels are an exposed partial development census, unmatched predictions not adjudicated negatives",
+    "ambiguity": "multiple competing edges for label or assigned prediction; exact total uses deterministic maximum-cardinality assignment, ambiguity explicitly counted"
+  },
+  "provenance": ["src/lib/crypto-api.ts","src/lib/crypto-rules.ts","src/lib/rule-identifiers.json","src/lib/recovery-inventory.mjs","schemas/recovery-source-v1.schema.json","scripts/benchmark-v3-scan.mjs","scripts/benchmark-precision-project.mjs","docs/source-recovery-v1.md"]
+}
