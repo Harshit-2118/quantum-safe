@@ -328,9 +328,10 @@ export function isVerifiedHybridProbe(input: unknown): boolean {
     checked.connectedAddress === hybrid.connectedAddress && checked.peerHandshakeSignatureScheme === hybrid.peerHandshakeSignatureScheme;
 }
 export type ConnectionReference = { path: string; line: number; url: string; source: string; destination: string; transport: string };
-export function connectionReferences(content: string, file: string): ConnectionReference[] {
+export function connectionReferences(content: string, file: string, limit=Infinity): ConnectionReference[] {
   const records: ConnectionReference[] = [];
-  content.split("\n").forEach((line, index) => {
+  if(limit<=0)return records;
+  for (const [index,line] of content.split("\n").entries()) {
     for (const match of line.matchAll(/https?:\/\/[^\s"'<>\x60\\)]+/g)) {
       try {
         const url = new URL(match[0]);
@@ -338,10 +339,12 @@ export function connectionReferences(content: string, file: string): ConnectionR
         records.push({ path: file, line: index + 1, url: url.origin,
           source: /^(templates|static)\//.test(file) ? "browser" : "application or tooling",
           destination: url.hostname, transport: url.protocol === "https:" ? "HTTPS declaration" : "HTTP declaration" });
+        if(records.length>=limit)return records;
       } catch {
         records.push({ path: file, line: index + 1, url: "dynamic URL", source: "unknown", destination: "unknown", transport: "unresolved declaration" });
+        if(records.length>=limit)return records;
       }
     }
-  });
+  }
   return records;
 }

@@ -26,7 +26,10 @@ import { probeTLS, parseTarget, connectionReferences, isVerifiedHybridProbe, typ
 import { annotateSource, SOURCE_CONTEXT_VERSION } from "../src/lib/source-context";
 import type { JavaScriptFlowSummary } from "../src/lib/javascript-flow";
 import { annotateJavaScriptProject, type JavaScriptInput } from "../src/lib/javascript-project";
-import { annotatePython, annotatePythonProject, PYTHON_CONTEXT_VERSION, type PythonFlowSummary, type PythonProjectSummary } from "../src/lib/python-source-context";
+import { annotateScalableJavaScriptProject } from "../src/lib/javascript-scale-project";
+import { ScaleAdmission, SCALE_LIMITS, safeScalePath, compareScalePaths, planScaleUnits } from "../src/lib/project-scale-plan.mjs";
+import { makeScaleSummary, scaleLanguage } from "../src/lib/project-scale-report.mjs";
+import { annotatePython, annotatePythonProject, annotatePythonScaleProject, PYTHON_CONTEXT_VERSION, type PythonFlowSummary, type PythonProjectSummary } from "../src/lib/python-source-context";
 
 const HELP = [
   "Usage: npm run scan -- <project-folder> [options]",
@@ -36,6 +39,8 @@ const HELP = [
   "--max-file-mb <number>   Default 2, maximum 32",
   "--fail-on high|critical Exit 1 when the threshold is met",
   "--help                  Show help",
+  "--scale-project         Opt-in bounded dependency-closed project analysis (static scan only)",
+  "--scale-summary         With --scale-project --format json, aggregate-only stdout coverage",
   "--source-tls-project    Follow supported local imports; requires --source-tls (local CLI only)",
   "--lookup-tls-pair <provider@caller>   Resolve one numeric cross-file evidence pair in a trusted terminal",
   "--source-tls            Bounded static TLS configuration (no connections); Python needs --python-syntax",
@@ -94,6 +99,8 @@ async function main() {
       "export-python-snapshot": { type: "string" },
       "source-tls": { type: "boolean" },
       "source-tls-project": { type: "boolean" },
+      "scale-project": { type: "boolean" },
+      "scale-summary": { type: "boolean" },
       "lookup-tls-pair": { type: "string" },
       "lookup-private-site": { type: "string" },
       tls: { type: "string", multiple: true, default: [] },
@@ -108,6 +115,16 @@ async function main() {
   const lookup = values["lookup-private-site"];
   const pairLookup = values["lookup-tls-pair"];
   const projectTls = values["source-tls-project"] === true;
+  const scaleProject = values["scale-project"] === true;
+  const scaleSummary = values["scale-summary"] === true;
+  if (scaleSummary && (!scaleProject || values.format !== "json" || values.output || values.redact ||
+      values.actions || values.reviews || values["export-actions"] || values["export-reviews"] || values["export-python-snapshot"] || values["fail-on"])) {
+    throw new Error("Scale summary is an aggregate-only stdout JSON scan.");
+  }
+  if (scaleProject && (values["source-tls"] || values["source-tls-project"] || values.tls!.length ||
+      values.python || values["python-snapshot"] || lookup !== undefined || pairLookup !== undefined)) {
+    throw new Error("Scale mode supports offline static source scanning only.");
+  }
   if (projectTls && !values["source-tls"]) throw new Error("--source-tls-project requires --source-tls.");
   if (pairLookup !== undefined && (!projectTls || lookup !== undefined)) throw new Error("TLS pair lookup needs only the local project TLS mode.");
   const selectedLookup = pairLookup === undefined ? "lookup-private-site" : "lookup-tls-pair";
@@ -242,8 +259,12 @@ async function main() {
   const reviews = await loadReviews(reviewInput, projectIdentity);
   assertContract("reviews", reviews);
   const actions = await loadActions(actionInput, projectIdentity);
-  const gitBefore = gitProvenance(root);
+  const scaleAdmission = scaleProject ? new ScaleAdmission(root) : null;
+  if(scaleAdmission) for(const file of [...writePaths,...inputPaths]) scaleAdmission.reserve(file);
+  // The opt-in lane deliberately does not probe the project checkout.
+  const gitBefore = scaleProject ? {status:"unknown",commit:null,dirty:null} : gitProvenance(root);
   const sourceFiles: { path: string; sha256: string }[] = [];
+  if(scaleProject&&(values.exclude!.length>256||values.exclude!.reduce((n,x)=>n+Buffer.byteLength(x),0)>64*1024))throw new Error("Scale exclusion budget exceeded.");
   const exclusions = values.exclude!.map(item => item.replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/$/, ""));
   if (exclusions.some(item => !item || item.startsWith("/") || item.split("/").includes(".."))) {
     throw new Error("--exclude accepts a name or a path relative to the project.");
@@ -263,6 +284,30 @@ async function main() {
   const aesPrivacyCandidates = new Set<string>();
   let aesPrivacyUndetermined = false;
   const canCarryAes = (file: string) => /\.(?:py|[cm]?js|jsx|[cm]?ts|tsx)$/i.test(file);
+  type ScaleTerminal = "graphAnalyzed"|"graphPartial"|"fileOnly"|"textOnly"|"skipped"|"unavailable";
+  type ScaleRecord = {language:string;admitted:boolean;read:boolean;parsed:boolean;graphAdmitted:boolean;terminal:ScaleTerminal;reason?:string};
+  const scaleRecords=new Map<string,ScaleRecord>();
+  const scaleAllowedRequirements=new Set<string>();
+  let scaleUncertain=false, scaleCoverageIncomplete=false, scaleLegacyPrivacy=false, scaleResultLimit=false, scaleSkippedDirectories=0;
+  let scaleUnits=0,scaleWorkFiles=0,scaleWorkBytes=0;
+  const scaleHelperReasons:Record<string,number>={};
+  const scaleReason=(file:string,terminal:ScaleTerminal,reason:string,uncertain=false)=>{
+    if(!scaleProject)return;
+    const r=scaleRecords.get(file);
+    if(r){r.terminal=terminal;r.reason=reason;}
+    if(uncertain)scaleUncertain=true;
+  };
+  const addScaleReasons=(reasons:Record<string,number>)=>{
+    for(const [key,value] of Object.entries(reasons??{})) if(Number.isSafeInteger(value)&&value>0)
+      scaleHelperReasons[key]=(scaleHelperReasons[key]??0)+value;
+  };
+  // At most 4096 enriched results; no silent truncation on the opt-in lane.
+  const recordFindings=(hits:Finding[],source:string)=>{
+    if(!scaleProject){findings.push(...identifyFindings(hits,source));return;}
+    const remaining=Math.max(0,4096-findings.length);
+    if(hits.length>remaining){scaleResultLimit=true;scaleUncertain=true;}
+    if(remaining) findings.push(...identifyFindings(hits.slice(0,remaining),source));
+  };
   const pythonSources: { path: string; source: string; findings: Finding[] }[] = [];
   let pythonProject: PythonProjectSummary | null = null;
   let pythonSourceBytes = 0;
@@ -285,7 +330,8 @@ async function main() {
   // In project mode cap both entry collection and bytes actually read, before
   // allocating file contents. Do not retain an order-dependent prefix from an
   // overflowing directory. Default non-project scans keep the historical walk.
-  async function boundedEntries(directory:string) {
+  async function boundedEntries(directory:string,scaleDirectoryDepth=0) {
+    if (scaleAdmission) return scaleAdmission.entries(directory,scaleDirectoryDepth);
     if (!projectTls) return readdir(directory,{withFileTypes:true});
     const entries: import("node:fs").Dirent[]=[];
     for await (const entry of await opendir(directory)) {
@@ -295,6 +341,7 @@ async function main() {
     return entries;
   }
   async function boundedRead(file:string, limit:number) {
+    if (scaleAdmission) return (await scaleAdmission.read(file,Math.floor(maxMb*1024*1024))) ?? undefined;
     if (!projectTls) return readFile(file);
     const handle=await open(file, readInputFlags);
     try {
@@ -340,20 +387,26 @@ async function main() {
     }
   }
   function ordinaryPythonSpill(relative:string,content:string,omitted:number) {
-    if(projectTls || !values["python-syntax"] || !/\.py$/i.test(relative) || omitted || hasNonScanLineBreak(content))return false;
+    if(scaleProject || projectTls || !values["python-syntax"] || !/\.py$/i.test(relative) || omitted || hasNonScanLineBreak(content))return false;
     const size=Buffer.byteLength(content);
     return pythonProjectSizeLimit || pythonSources.length>=128 || size>1024*1024 || pythonSourceBytes+size>4*1024*1024;
   }
   async function visit(directory: string, depth=0): Promise<void> {
     if (projectTls && depth>TLS_ADMISSION_LIMITS.depth) {inventoryWalkLimited=true;return;}
     let entries;
-    try { entries = await boundedEntries(directory); }
+    try { entries = await boundedEntries(directory,depth); }
     catch { errors.push({ path: normalized(path.relative(root, directory)) || ".", reason: "Directory could not be read" }); return; }
-    entries.sort((a, b) => projectTls ? compareTlsPaths(a.name,b.name) : a.name.localeCompare(b.name, "en"));
+    entries.sort((a, b) => scaleProject ? compareScalePaths(a.name,b.name) : projectTls ? compareTlsPaths(a.name,b.name) : a.name.localeCompare(b.name, "en"));
     for (const entry of entries) {
       const absolute = path.join(directory, entry.name);
       const relative = normalized(path.relative(root, absolute));
       const language=projectTls && !entry.isDirectory() ? tlsAdmissionLanguage(relative) : undefined;
+      if(scaleProject&&!entry.isDirectory())scaleRecords.set(relative,{language:scaleLanguage(relative),admitted:false,read:false,parsed:false,graphAdmitted:false,terminal:"skipped"});
+      if(scaleProject&&!safeScalePath(relative)){
+        if(entry.isDirectory())scaleSkippedDirectories++;
+        else scaleReason(relative,"skipped","unsafe-path",true);
+        scaleAdmission!.note("unsafe-path");continue;
+      }
       if (language) discovered[language].add(relative);
       if (values["source-tls"]) {
         const candidate=entry.name.match(/^(ssl|requests|httpx|urllib)(?:\..+)?$/)?.[1];
@@ -365,6 +418,12 @@ async function main() {
         if (projectTls && entry.isDirectory() && exclusions.some(item=>item===entry.name || item===relative)) {
           opaqueProjectTraversal=true;
         }
+        if(scaleProject){
+          const explicit=exclusions.some(item=>item===entry.name||relative===item||relative.startsWith(item+"/"));
+          if(entry.isDirectory())scaleSkippedDirectories++;
+          if(explicit&&(entry.isDirectory()||canCarryAes(relative)))scaleUncertain=true;
+          scaleReason(relative,"skipped",explicit?"user-exclusion":"excluded");
+        }
         skipped.push({ path: relative, reason: "Excluded" }); continue;
       }
       try {
@@ -372,12 +431,14 @@ async function main() {
         if (stat.isSymbolicLink()) {
           if (values["source-tls"]) {noteTlsOmission(relative);tlsPythonOmitted=true;tlsNodeOmitted=true;}
           if (projectTls) opaqueProjectTraversal=true;
+          scaleReason(relative,"skipped","symbolic-link",true);
+          if(scaleAdmission)scaleAdmission.note("symbolic-link");
           skipped.push({path:relative,reason:"Symbolic link"});continue;
         }
-        if (stat.isDirectory()) { await visit(absolute,depth+1); continue; }
-        if (!stat.isFile()) { if(language)noteTlsOmission(relative);skipped.push({ path: relative, reason: "Special file" }); continue; }
+        if (stat.isDirectory()) { if(scaleProject)scaleRecords.delete(relative); await visit(absolute,depth+1); continue; }
+        if (!stat.isFile()) { if(language)noteTlsOmission(relative);scaleReason(relative,"skipped","special-file",canCarryAes(relative));skipped.push({ path: relative, reason: "Special file" }); continue; }
         if ([output, reviewInput, reviewOutput, snapshotInput, snapshotOutput, actionInput, actionOutput].includes(absolute) ||
-            outputKey?.resolved === absolute) { if(language)noteTlsOmission(relative);skipped.push({ path: relative, reason: "Report, review, or snapshot file" }); continue; }
+            outputKey?.resolved === absolute) { if(language)noteTlsOmission(relative);scaleReason(relative,"skipped","reserved-output",canCarryAes(relative));skipped.push({ path: relative, reason: "Report, review, or snapshot file" }); continue; }
         // A replaceable report path outside the project may be a hardlink to
         // an admitted source. Compare only actual entries visited through the
         // existing authorized walk. Confirm numeric candidate matches with
@@ -398,27 +459,31 @@ async function main() {
             continue;
           }
         }
+        if(scaleProject)scaleAllowedRequirements.add(relative);
         if (/^requirements(?:[-_.].*)?\.txt$/i.test(entry.name)) {
           manifests.push(relative);
           skipped.push({ path: relative, reason: "Handled by Python dependency collector" }); continue;
         }
         if (LOCKFILES.has(entry.name) || (!EXTENSIONS.has(path.extname(entry.name).toLowerCase()) && !CONFIG_NAMES.has(entry.name) && language!=="node")) {
           if (language) unsupported[language].add(relative);
+          scaleReason(relative,"skipped","unsupported");
           skipped.push({ path: relative, reason: "Unsupported file or lockfile" }); continue;
         }
         if (values["source-tls"] && /\.py$/i.test(relative)) tlsPythonEncountered=true;
-        if (stat.size > maxMb * 1024 * 1024) { noteTlsOmission(relative); aesPrivacyUndetermined ||= canCarryAes(relative); skipped.push({ path: relative, reason: "File size limit" }); continue; }
+        if (stat.size > maxMb * 1024 * 1024) { noteTlsOmission(relative); aesPrivacyUndetermined ||= canCarryAes(relative);scaleReason(relative,"skipped","file-byte-limit",true); skipped.push({ path: relative, reason: "File size limit" }); continue; }
         if (projectTls && stat.size>=TLS_ADMISSION_LIMITS.inventoryBytes-inventoryReadBytes) {
           inventoryWalkLimited=true; noteTlsOmission(relative);
           skipped.push({path:relative,reason:"Project inventory byte limit"});continue;
         }
+        if(scaleProject)scaleRecords.get(relative)!.admitted=true;
         const bytes = await boundedRead(absolute,Math.min(maxMb * 1024 * 1024 + 1,TLS_ADMISSION_LIMITS.inventoryBytes-inventoryReadBytes));
-        if (!bytes) {noteTlsOmission(relative);errors.push({path:relative,reason:"File could not be inspected or read"});continue;}
+        if (!bytes) {noteTlsOmission(relative);scaleReason(relative,"unavailable","file-unreadable",true);errors.push({path:relative,reason:"File could not be inspected or read"});continue;}
+        if(scaleProject)scaleRecords.get(relative)!.read=true;
         if (bytes.length > maxMb * 1024 * 1024) { noteTlsOmission(relative); aesPrivacyUndetermined ||= canCarryAes(relative); skipped.push({ path: relative, reason: "File size limit" }); continue; }
-        if (bytes.includes(0)) { noteTlsOmission(relative); aesPrivacyUndetermined ||= canCarryAes(relative); skipped.push({ path: relative, reason: "Binary or UTF-16 input" }); continue; }
+        if (bytes.includes(0)) { noteTlsOmission(relative); aesPrivacyUndetermined ||= canCarryAes(relative);scaleReason(relative,"skipped","invalid-encoding",true); skipped.push({ path: relative, reason: "Binary or UTF-16 input" }); continue; }
         let content;
         try { content = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
-        catch { noteTlsOmission(relative); aesPrivacyUndetermined ||= canCarryAes(relative); skipped.push({ path: relative, reason: "Invalid UTF-8" }); continue; }
+        catch { noteTlsOmission(relative); aesPrivacyUndetermined ||= canCarryAes(relative);scaleReason(relative,"skipped","invalid-encoding",true); skipped.push({ path: relative, reason: "Invalid UTF-8" }); continue; }
         const lines = logicalScanLines(content);
         let omitted = 0;
         const inspectedLines = lines.map(line => {
@@ -427,28 +492,67 @@ async function main() {
           return "";
         });
         const inspectedSource = omitted ? inspectedLines.join("\n") : content;
-        if(!projectTls) references.push(...connectionReferences(inspectedSource, relative));
+        if(!projectTls) {
+          const refs=connectionReferences(inspectedSource,relative,scaleProject?Math.max(0,2048-references.length)+1:Infinity);
+          if(scaleProject&&refs.length>Math.max(0,2048-references.length)){scaleResultLimit=true;scaleUncertain=true;references.push(...refs.slice(0,Math.max(0,2048-references.length)));}
+          else references.push(...refs);
+        }
         if (entry.name === "render.yaml" && /^\s*services:/m.test(inspectedSource)) renderConfigs.push(relative);
         if (entry.name === "Dockerfile") inspectedLines.forEach((line, index) => {
           const from = line.match(/^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)/i);
-          if (from) declaredImages.push({ path: relative, line: index + 1, reference: from[1] });
+          if(from){
+            if(scaleProject&&declaredImages.length>=2048){scaleResultLimit=true;scaleUncertain=true;}
+            else declaredImages.push({ path: relative, line: index + 1, reference: from[1] });
+          }
         });
         if (omitted) longLines.push({ path: relative, count: omitted });
         if (canCarryAes(relative) && (hasPotentialAesSource(content) || /\\(?:u[0-9a-f]{4}|u\{[0-9a-f]+\}|x[0-9a-f]{2})/i.test(content))) aesPrivacyCandidates.add(relative);
         let rawFindings:Finding[];
-        if(projectTls) {
-          const reviewed=scanTextWithCoverage(content,relative,Math.min(TLS_ADMISSION_LIMITS.findingsPerFile,
-            TLS_ADMISSION_LIMITS.findingsTotal-regexRetained));
+        if(projectTls || scaleProject) {
+          const reviewed=scanTextWithCoverage(content,relative,Math.max(0,Math.min(TLS_ADMISSION_LIMITS.findingsPerFile,
+            (scaleProject?4096:TLS_ADMISSION_LIMITS.findingsTotal)-regexRetained)));
           rawFindings=reviewed.findings;
           regexRetained+=rawFindings.length;
-          if(reviewed.findingLimitReached) regexOmitted[language??"other"]=true;
+          if(reviewed.findingLimitReached) {regexOmitted[language??"other"]=true;if(scaleProject){scaleResultLimit=true;scaleUncertain=true;}}
         } else rawFindings=scanText(content,relative);
         const requestedSyntax = /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i.test(relative) ||
           (Boolean(values["python-syntax"]) && /\.py$/i.test(relative));
         if (omitted || hasNonScanLineBreak(content)) noteTlsOmission(relative);
         // Preserve the historical finding order in mixed-language projects.
         if(!ordinaryPythonSpill(relative,content,omitted))await flushPythonSpill();
-        if (projectTls && language && !safePhysicalTlsPath(relative)) {
+        if(scaleProject) {
+          const rec=scaleRecords.get(relative)!;
+          const size=Buffer.byteLength(content);
+          if(requestedSyntax){
+            const py=/\.py$/i.test(relative);
+            if(py ? pythonSources.length>=128||pythonSourceBytes+size>4*1024*1024||size>1024*1024 :
+              javascriptSources.length>=64||javascriptBytes+size>4*1024*1024||size>1024*1024)scaleLegacyPrivacy=true;
+          }
+          if(requestedSyntax&&(omitted||hasNonScanLineBreak(content))){
+            scaleReason(relative,"textOnly","line-limit",true);
+            syntaxAnalysis.push({path:relative,status:omitted?"line-length-limit":"syntax-line-break-mismatch"});
+            recordFindings(rawFindings,content);
+          } else if(requestedSyntax && scaleAdmission!.retain(size)){
+            rec.terminal="unavailable"; // remains so until validated worker result
+            if(/\.py$/i.test(relative)){pythonSources.push({path:relative,source:content,findings:rawFindings});pythonSourceBytes+=size;}
+            else {javascriptSources.push({path:relative,source:content,findings:rawFindings});javascriptBytes+=size;}
+          } else {
+            if(requestedSyntax){
+              // No more semantic work beyond the global retain budget.
+              scaleReason(relative,"textOnly","retention-limit",true);
+              syntaxAnalysis.push({path:relative,status:"project-limit"});
+            }else{
+              // Python automatic and other languages retain historical lexical
+              // inventory, without invoking a Python executable.
+              const annotated=annotateSource(content,relative,rawFindings);
+              syntaxAnalysis.push({path:relative,status:annotated.status,flow:annotated.flowSummary});
+              rec.parsed=annotated.status==="parsed";
+              rec.terminal=rec.parsed?"fileOnly":"textOnly";
+              recordFindings(annotated.findings,content);
+            }
+            if(requestedSyntax)recordFindings(rawFindings,content);
+          }
+        } else if (projectTls && language && !safePhysicalTlsPath(relative)) {
           noteTlsOmission(relative);
           syntaxAnalysis.push({path:relative,status:"project-invalid-virtual-path"});
           findings.push(...identifyFindings(rawFindings,content));
@@ -511,14 +615,76 @@ async function main() {
       } catch {
         noteTlsOmission(relative);
         aesPrivacyUndetermined ||= canCarryAes(relative);
+        scaleReason(relative,"unavailable","file-unreadable",true);
         errors.push({ path: relative, reason: "File could not be inspected or read" });
       }
     }
   }
   await visit(root);
   if (outputAliasesProjectInput) throw projectOutputRefusal();
+  const excludedDeclaration=(relative:string)=>relative.split("/").some(part => EXCLUDED.has(part) || part.startsWith(".env.")) ||
+      exclusions.some(item => relative === item || relative.startsWith(item + "/") || relative.split("/").includes(item));
+  const scalePythonDependencies=scaleProject?await pythonDeclarations(root,manifests,Math.floor(maxMb*1024*1024),excludedDeclaration,{
+    allowed:(file)=>scaleAllowedRequirements.has(normalized(path.relative(root,file))),
+    read:async(file,maxBytes)=>{
+      const rel=normalized(path.relative(root,file));const rec=scaleRecords.get(rel);
+      if(!rec||!scaleAllowedRequirements.has(rel))return null;
+      rec.admitted=true;
+      const data=await scaleAdmission!.read(file,Math.floor(maxBytes));
+      if(data){rec.read=true;if(rec.terminal==="skipped"){rec.terminal="textOnly";rec.reason="text-only";}}
+      return data;
+    },maxRecords:4096
+  }):null;
+  if(scalePythonDependencies?.issues.length){scaleUncertain=true;scaleHelperReasons["requirements-limit"]=scalePythonDependencies.issues.length;}
   await flushPythonSpill();
-  if(javascriptSources.length) {
+  if(scaleProject){
+    // Check whole retained namespace (even small and mixed-language projects)
+    // for portable path/prefix ambiguity before any semantic worker sees it.
+    const pathOnly=planScaleUnits([...pythonSources,...javascriptSources].map(f=>({path:f.path,bytes:Buffer.byteLength(f.source),dependencies:[]})),{maxFiles:128,maxBytes:4*1024*1024});
+    const aliases=pathOnly.fallback.filter(f=>f.reason==="ambiguous-path"||f.reason==="unsafe-path");
+    if(aliases.length){scaleUncertain=true;scaleHelperReasons["ambiguous-path"]=aliases.length;}
+    const scopeIncomplete=scaleUncertain||Boolean(scaleAdmission!.diagnostics.limited);
+    const update=(file:any,admitted:boolean,graph:boolean,fileOnly=false,graphPartial=false)=>{
+      if((graph||graphPartial)&&file.status!=="parsed")throw new Error("Invalid scalability graph result.");
+
+      const rec=scaleRecords.get(file.path);
+      if(!rec)throw new Error("Scalability worker result outside admitted scope.");
+      rec.parsed=file.status==="parsed"||fileOnly;rec.graphAdmitted=admitted;
+      rec.terminal=graph&&rec.parsed?"graphAnalyzed":graphPartial&&rec.parsed?"graphPartial":rec.parsed?"fileOnly":"unavailable";
+      if(rec.terminal!=="graphAnalyzed")rec.reason=rec.terminal==="graphPartial"?"graph-partial":rec.parsed?"dependency-or-worker-fallback":"worker-incomplete";
+      syntaxAnalysis.push({path:file.path,status:file.status,flow:file.flowSummary});
+    };
+    if(javascriptSources.length){
+      const project=annotateScalableJavaScriptProject(javascriptSources,scopeIncomplete);
+      const admitted=new Set(project.scope.graphAdmittedPaths),graph=new Set(project.scope.graphPaths),fallback=new Set(project.scope.fallbackPaths),partial=new Set(project.scope.graphPartialPaths);
+      const byPath=new Map(javascriptSources.map(x=>[x.path,x]));
+      if(project.files.length!==byPath.size||new Set(project.files.map(f=>f.path)).size!==byPath.size||
+         [...admitted,...graph,...fallback,...partial].some(p=>!byPath.has(p))||graph.size!==project.scope.graphPaths.length||
+         admitted.size!==project.scope.graphAdmittedPaths.length||fallback.size!==project.scope.fallbackPaths.length||partial.size!==project.scope.graphPartialPaths.length||
+         [...graph].some(p=>!admitted.has(p)||fallback.has(p)||partial.has(p))||[...partial].some(p=>!admitted.has(p)||fallback.has(p)))throw new Error("Invalid scalability result membership.");
+      for(const f of project.files){const source=byPath.get(f.path);if(!source)throw new Error("Scalability worker result outside admitted scope.");update(f,admitted.has(f.path),graph.has(f.path),fallback.has(f.path),partial.has(f.path));recordFindings(f.findings,source.source);}
+      scaleUnits+=project.scope.units;scaleWorkFiles+=project.scope.workFiles;scaleWorkBytes+=project.scope.workBytes;addScaleReasons(project.scope.reasonCounts);
+      scaleCoverageIncomplete ||= project.scope.incomplete;
+      scaleUncertain ||= project.scope.incomplete&&!project.scope.legacyExact;
+    }
+    if(values["python-syntax"]&&pythonSources.length){
+      const project=await annotatePythonScaleProject(pythonSources,values["python-syntax"],scopeIncomplete);
+      pythonProject=project.summary;
+      const byPath=new Map(pythonSources.map(x=>[x.path,x]));
+      if(project.files.length!==byPath.size||new Set(project.files.map(f=>f.path)).size!==byPath.size)throw new Error("Invalid scalability result membership.");
+      for(const f of project.files){if(byPath.get(f.path)?.source!==f.source)throw new Error("Invalid scalability source identity.");update(f,f.graphAdmitted,f.scaleState==="graph-analyzed",f.scaleState==="file-only",f.scaleState==="graph-partial");recordFindings(f.findings,f.source);}
+      scaleUnits+=project.coverage.units;scaleWorkFiles+=project.coverage.workFiles;scaleWorkBytes+=project.coverage.workBytes;addScaleReasons(project.coverage.reasons);
+      const uncertain=project.coverage.incomplete||project.coverage.fileOnly>0||project.coverage.unavailable>0;
+      scaleCoverageIncomplete ||= uncertain;
+      scaleUncertain ||= uncertain&&!project.coverage.legacyExact;
+    }
+    syntaxAnalysis.sort((a,b)=>compareScalePaths(a.path,b.path));
+    if(scaleAdmission!.diagnostics.limited)scaleUncertain=true;
+    // Ignore the old count cap only for coverage completeness, never privacy.
+    if(scaleLegacyPrivacy)scaleHelperReasons["legacy-privacy-retained"]=1;
+    if(scaleResultLimit)scaleHelperReasons["result-limit"]=1;
+    if(scaleLegacyPrivacy||scaleUncertain||scaleResultLimit)aesPrivacyUndetermined=true;
+  } else if(javascriptSources.length) {
     const project=annotateJavaScriptProject(javascriptSources,javascriptLimit);
     for(const file of project.files) {
       syntaxAnalysis.push({path:file.path,status:file.status,flow:file.flowSummary});
@@ -526,7 +692,7 @@ async function main() {
     }
     syntaxAnalysis.sort((a,b)=>a.path.localeCompare(b.path,"en"));
   }
-  if (values["python-syntax"]) {
+  if (!scaleProject && values["python-syntax"]) {
     const project = await annotatePythonProject(pythonSources, values["python-syntax"], pythonProjectSizeLimit || (projectTls && (tlsPythonOmitted || inventoryWalkLimited || opaqueProjectTraversal)),projectTls);
     pythonProject = project.summary;
     for (const file of project.files) {
@@ -734,9 +900,7 @@ async function main() {
       reference: "https://render.com/docs/web-services", runtimeUse: "deployment association requires confirmation" })),
     limitations: "URL references can be examples, tests, or disabled features. Relative requests, redirects, and dynamic destinations need review. No discovered endpoint is probed automatically.",
   };
-  const pythonDependencies = await pythonDeclarations(root, manifests, maxMb * 1024 * 1024,
-    relative => relative.split("/").some(part => EXCLUDED.has(part) || part.startsWith(".env.")) ||
-      exclusions.some(item => relative === item || relative.startsWith(item + "/") || relative.split("/").includes(item)));
+  const pythonDependencies = scalePythonDependencies ?? await pythonDeclarations(root, manifests, maxMb * 1024 * 1024, excludedDeclaration);
   let pythonRuntime: { source: "imported" | "collected"; snapshot: PythonSnapshot } | null = null;
   let runtimeError: string | null = null;
   try {
@@ -746,7 +910,7 @@ async function main() {
     runtimeError = "Python runtime collection or snapshot validation failed. Check the executable or snapshot schema.";
   }
   const reportedDependencies = protectSourceScope ? {declarations:[],files:[],issues:[]} : pythonDependencies;
-  const gitAfter = gitProvenance(root);
+  const gitAfter = scaleProject ? {status:"unknown",commit:null,dirty:null} : gitProvenance(root);
   if (JSON.stringify(gitBefore) !== JSON.stringify(gitAfter)) errors.push({ path: ".", reason: "Git state changed during scan" });
   const records = new Map(reviews.records.map(record => [record.findingId, record]));
   const currentIds = new Set(findings.map(finding => finding.id));
@@ -795,7 +959,7 @@ async function main() {
   const jsAesIncomplete = jsAesCoverageReasons.length > 0;
   const sourceTlsIncomplete=sourceTls && Object.values(sourceTls.coverage).some(scope=>scope.mode === "partial");
   const semanticUnsupported = syntaxAnalysis.filter(file=>isUnsupportedSourceSyntax(file.path,file.status)).length;
-  const incomplete = semanticUnsupported > 0 || Boolean(sourceTlsIncomplete) || errors.length > 0 || scanned === 0 || longLines.length > 0 || pythonDependencies.issues.length > 0 ||
+  const incomplete = (scaleProject && (scaleUncertain||scaleCoverageIncomplete||scaleResultLimit||Boolean(scaleAdmission!.diagnostics.limited))) || semanticUnsupported > 0 || Boolean(sourceTlsIncomplete) || errors.length > 0 || scanned === 0 || longLines.length > 0 || pythonDependencies.issues.length > 0 ||
     pythonFlowIncomplete || jsAesIncomplete || runtimeError !== null || tlsIncomplete || (pythonRuntime?.snapshot.errors.length ?? 0) > 0 ||
     syntaxAnalysis.some(file => /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i.test(file.path) && file.status !== "parsed") ||
     (Boolean(values["python-syntax"]) && syntaxAnalysis.some(file => /\.py$/i.test(file.path) && file.status !== "parsed")) ||
@@ -805,6 +969,12 @@ async function main() {
       pythonProject.issues.some(issue => ["ambiguous-module", "ambiguous-export", "import-cycle", "parse-error",
         "import-depth-limit", "relative-import-outside-root", "module-mutation"].includes(issue.reason)))) ||
     skipped.some(file => ["File size limit", "Invalid UTF-8", "Binary or UTF-16 input"].includes(file.reason));
+  if(scaleSummary){
+    const aggregate=makeScaleSummary(scaleRecords.values(),{admission:scaleAdmission!.diagnostics,skippedDirectories:scaleSkippedDirectories,
+      units:scaleUnits,workFiles:scaleWorkFiles,workBytes:scaleWorkBytes,incomplete,privacyWithheld:protectSourceScope,helperReasons:scaleHelperReasons,findings:findings.length});
+    process.stdout.write(JSON.stringify(aggregate,null,2)+"\n");
+    process.exitCode=incomplete?2:0;return;
+  }
   if (lookup !== undefined) {
     writePrivateSiteLookup(lookup,{...lookupGuards,scanComplete:!incomplete,sites:findings,
       write:line=>process.stdout.write(line)});
@@ -843,6 +1013,9 @@ async function main() {
     scope: "Recognized source and configuration files using bundled detection rules",
     limitations: [
       "Pattern matches require review of actual cryptographic use and data flow.",
+      ...(scaleProject ? ["Opt-in bounded scale analysis; graph context is limited to admitted dependency-closed units, not runtime execution. Use --scale-summary for aggregate coverage." ] : []),
+      ...(scaleProject && (scaleUncertain||scaleCoverageIncomplete) ? ["Scalability scope incomplete; unconfirmed contexts may be absent."] : []),
+      ...(scaleProject && scaleResultLimit ? ["Scalability result cap reached; evidence is incomplete."] : []),
       ...(regexOmitted.python || regexOmitted.node || regexOmitted.other
         ? ["Project lexical inventory reached its finding budget; reported findings are not exhaustive."] : []),
       ...(protectSourceScope ? ["Source privacy applies to this local scan, including unrelated and cross-language files: excerpts, filenames, source digests, Git revisions, dependency detail, connection references, and source-derived traces are withheld. File ordinals identify files only within this report. Site IDs and matching public metadata do not establish unchanged source; saved reviews and action declarations remain history, not active decisions. A scan that cannot evaluate an eligible source file also uses this scope."] : []),
@@ -999,6 +1172,7 @@ async function main() {
     ...report.limitations, "",
   ];
   const rendered = values.format === "json" ? JSON.stringify(values.redact ? redactReport(report) : report, null, 2) + "\n" : lines.map(display).join("\n");
+  if(scaleProject&&Buffer.byteLength(rendered)>16*1024*1024)throw new Error("Scale output budget exceeded; narrow the project.");
   // Revalidate a same-root output that appeared or changed during analysis
   // before publishing any of the independently written artifacts. This is
   // not atomic CAS against an untrusted writer; the directory must be trusted.
@@ -1028,7 +1202,7 @@ async function main() {
   process.exitCode = incomplete ? 2 : thresholdMet ? 1 : 0;
 }
 void main().catch(error => {
-  const privateInvocation=process.argv.slice(2).some(arg=>/^--(?:lookup-private-site|lookup-tls-pair|source-tls(?:-project)?|redact)(?:=|$)/.test(arg));
+  const privateInvocation=process.argv.slice(2).some(arg=>/^--(?:lookup-private-site|lookup-tls-pair|source-tls(?:-project)?|redact|scale-project|scale-summary)(?:=|$)/.test(arg));
   process.stderr.write("quantumsafe: " + (privateInvocation ? "Private scan or lookup refused or incomplete." :
     error instanceof Error ? error.message : String(error)) + "\n");
   process.exitCode = 2;

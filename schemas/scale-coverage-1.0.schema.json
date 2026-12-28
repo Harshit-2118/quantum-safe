@@ -1,0 +1,459 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:quantumsafe:scale-coverage:1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "kind",
+    "scope",
+    "discoveryComplete",
+    "incomplete",
+    "privacyWithheld",
+    "languages",
+    "totals",
+    "resources",
+    "reasons",
+    "reportedFindings"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "kind": {
+      "const": "scale-coverage"
+    },
+    "scope": {
+      "const": "opt-in-bounded-static"
+    },
+    "discoveryComplete": {
+      "type": "boolean"
+    },
+    "incomplete": {
+      "type": "boolean"
+    },
+    "privacyWithheld": {
+      "type": "boolean"
+    },
+    "languages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "python",
+        "javascript",
+        "typescript",
+        "other"
+      ],
+      "properties": {
+        "python": {
+          "$ref": "#/definitions/counters"
+        },
+        "javascript": {
+          "$ref": "#/definitions/counters"
+        },
+        "typescript": {
+          "$ref": "#/definitions/counters"
+        },
+        "other": {
+          "$ref": "#/definitions/counters"
+        }
+      }
+    },
+    "totals": {
+      "$ref": "#/definitions/counters"
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entriesRead",
+        "bytesRead",
+        "filesRead",
+        "retainedFiles",
+        "retainedBytes",
+        "skippedDirectories",
+        "units",
+        "workFiles",
+        "workBytes"
+      ],
+      "properties": {
+        "entriesRead": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bytesRead": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "filesRead": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retainedFiles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retainedBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skippedDirectories": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "workFiles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "workBytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "reasons": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "excluded": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unsupported": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reserved-output": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "symbolic-link": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "special-file": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "file-byte-limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "inventory-byte-limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "invalid-encoding": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unsafe-path": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "directory-changed": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "directory-unreadable": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "depth-limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "entry-limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "file-changed": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "file-unreadable": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "retention-limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "line-limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parser-unavailable": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "syntax-incomplete": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dependency-or-worker-fallback": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "worker-incomplete": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "result-limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "requirements-limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "user-exclusion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "legacy-privacy-retained": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source-privacy": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "text-only": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "other-bounded-limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ambiguous-path": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unresolved-import": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "vertex-budget": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fan-out-budget": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "edge-budget": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "component-limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "work-budget": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "global-scope-incomplete": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "legacy-incomplete": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parser-unavailable-or-limited": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "admission-incomplete": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parse-error": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "index-node-budget": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "index-resolution-budget": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unit-incomplete": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cross-unit-authority-uncertain": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unplanned-file": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ambient-shared-scope": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ambiguous-local-module": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "missing-or-unsupported-module": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unsupported-specifier": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unsupported-path-alias": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unsupported-dynamic-import": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unsupported-import-equals": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unsupported-dynamic-require": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dynamic-scope": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "declaration-only": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "scope-incomplete": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "index-unavailable": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "opaque-mutation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dynamic-dependency": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "graph-budget": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "worker-unavailable": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unavailable-local-import": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pending-result-limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "result-budget": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "graph-partial": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "reportedFindings": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "definitions": {
+    "counters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "discovered",
+        "admitted",
+        "read",
+        "parsed",
+        "graphAdmitted",
+        "graphAnalyzed",
+        "fileOnly",
+        "textOnly",
+        "skipped",
+        "unavailable",
+        "withheld",
+        "graphPartial"
+      ],
+      "properties": {
+        "discovered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "admitted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "read": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "parsed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "graphAdmitted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "graphAnalyzed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fileOnly": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "textOnly": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unavailable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "withheld": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "graphPartial": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

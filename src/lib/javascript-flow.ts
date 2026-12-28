@@ -39,7 +39,7 @@ const unwrap = (node: ts.Expression): ts.Expression => {
 };
 
 /** Single-file binding evidence only. Host never reads, imports or executes project files. */
-export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], analyzerVersion: string, project?: JavaScriptGraph) {
+export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], analyzerVersion: string, project?: JavaScriptGraph, inspectScaleIsolation=false) {
   const summary: JavaScriptFlowSummary = { resolvedCalls: 0, unresolvedCalls: 0,
     interproceduralCalls: 0, skippedCalls: {}, limitReached: false };
   const perFile=new Map((project?.sources || [source]).map(file=>[file.fileName, {resolvedCalls:0,unresolvedCalls:0,interproceduralCalls:0,skippedCalls:{} as Record<string,number>,limitReached:false}]));
@@ -1759,6 +1759,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
   };
   linkCommonOptions();
   flowEnabled = true;
+  let webScaleUnsafe = false;
   let calls = 0;
   for (const node of nodes) {
     if (!ts.isCallExpression(node)) continue;
@@ -1808,7 +1809,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     const webAes = analyzeWebCryptoAes(nodes, checker, writes, reason => {
       if (reason === "limit") summary.limitReached = true;
       skip(reason === "limit" ? "web-crypto-aes-limit" : "web-crypto-aes-unsupported");
-    });
+    }, inspectScaleIsolation ? unsafe=>{webScaleUnsafe=unsafe;} : undefined);
     for (const item of webAes) {
       accountingFile = item.node.getSourceFile().fileName;
       if(noFallthrough(item.node)){skip("unreachable-after-abrupt-statement");continue;}
@@ -1850,5 +1851,9 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     return [{ordinal:index+1,line:position.line+1,column:position.character+1}];
   });
   const boundCallerSites:BoundJavaScriptCallerSite[]=result.flatMap((finding,index)=>{const callers=boundCallers.get(finding);return finding.dataFlow&&callers?.length?[{ordinal:index+1,callers}]:[];});
-  return { findings: result, summary, fileSummaries:perFile, boundSourceSites, boundCallerSites };
+  // Internal-only conservative witness: these guards formerly applied to
+  // every admitted source in a single project. A component scheduler cannot
+  // assume that a guard in another unit has no effect on global authority.
+  return { findings: result, summary, fileSummaries:perFile, boundSourceSites, boundCallerSites,
+    ...(inspectScaleIsolation?{scaleIsolationUnsafe:providerTainted||moduleObjectsUnsafe||requireWritten||promisifyUnsafe||arrayIteratorUncertain||objectAssignUnsafe||dynamicScopeFiles.size>0||aesBufferWritten||aesUint8Written||signaturePrototypeTouched||webScaleUnsafe}: {}) };
 }

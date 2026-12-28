@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "scope": "Synthetic source-only expectations; no implementation read, no target execution, no authenticated runtime claim",
+  "layout": "a_provider sorts first; b000... independent fillers; m_decoy; z_consumer sorts last. Exactly threshold+1 modules for positive. Wrong, missing, shadow, mutation, conditional are twins; all negative anchors require no bound SHA-512. Never reverse anonymous output.",
+  "languages": {
+    "python": {
+      "extension": "py",
+      "count": 129,
+      "filler": "value = 1\n",
+      "provider": "from hashlib import sha512 as external_digest\n",
+      "consumer": "from a_provider import external_digest\ndef cross(p):\n    return external_digest(p)\n",
+      "call": "external_digest(p)",
+      "negatives": {
+        "wrong": "from a_provider import nonexistent as external_digest\ndef cross(p):\n    return external_digest(p)\n",
+        "missing": "from absent_provider import external_digest\ndef cross(p):\n    return external_digest(p)\n",
+        "shadow": "from a_provider import external_digest\ndef cross(external_digest, p):\n    return external_digest(p)\n",
+        "conditional": "if enabled:\n    from a_provider import external_digest\ndef cross(p):\n    return external_digest(p)\n",
+        "mutation": "from a_provider import external_digest\nexternal_digest = unknown\ndef cross(p):\n    return external_digest(p)\n"
+      },
+      "decoy": "def external_digest(p):\n    return p\n",
+      "expectedFamily": "SHA-512",
+      "expectedProvider": "hashlib.",
+      "anchors": {
+        "callStartUtf16": 64,
+        "callEndUtf16": 82,
+        "lineOneBased": 3,
+        "columnOneBasedUtf16": 12
+      }
+    },
+    "javascript": {
+      "extension": "js",
+      "count": 65,
+      "filler": "export const value = 1;\n",
+      "provider": "export {createHash as externalDigest} from 'node:crypto';\n",
+      "consumer": "import {externalDigest} from './a_provider.js';\nexport function cross(p){return externalDigest('sha512').update(p);}\n",
+      "call": "externalDigest('sha512')",
+      "negatives": {
+        "wrong": "import {missing as externalDigest} from './a_provider.js';\nexport function cross(p){return externalDigest('sha512').update(p);}\n",
+        "missing": "import {externalDigest} from './absent_provider.js';\nexport function cross(p){return externalDigest('sha512').update(p);}\n",
+        "shadow": "import {externalDigest} from './a_provider.js';\nexport function cross(externalDigest,p){return externalDigest('sha512').update(p);}\n",
+        "conditional": "let externalDigest;\nif (enabled) { externalDigest = unknown; }\nexport function cross(p){ return externalDigest('sha512').update(p); }\n",
+        "mutation": "import {externalDigest as orig} from './a_provider.js';\nlet externalDigest = orig; externalDigest = unknown;\nexport function cross(p){ return externalDigest('sha512').update(p); }\n"
+      },
+      "decoy": "export function externalDigest(p){return p;}\n",
+      "expectedFamily": "SHA-512",
+      "expectedProvider": "node:crypto.",
+      "anchors": {
+        "callStartUtf16": 80,
+        "callEndUtf16": 104,
+        "lineOneBased": 2,
+        "columnOneBasedUtf16": 33
+      }
+    },
+    "typescript": {
+      "extension": "ts",
+      "count": 65,
+      "filler": "export const value: number = 1;\n",
+      "provider": "export {createHash as externalDigest} from 'node:crypto';\n",
+      "consumer": "import {externalDigest} from './a_provider.js';\nexport function cross(p: string){return externalDigest('sha512').update(p);}\n",
+      "call": "externalDigest('sha512')",
+      "negatives": {
+        "wrong": "import {missing as externalDigest} from './a_provider.js';\nexport function cross(p: string){return externalDigest('sha512').update(p);}\n",
+        "missing": "import {externalDigest} from './absent_provider.js';\nexport function cross(p: string){return externalDigest('sha512').update(p);}\n",
+        "shadow": "import {externalDigest} from './a_provider.js';\nexport function cross(externalDigest: any,p: string){return externalDigest('sha512').update(p);}\n",
+        "conditional": "let externalDigest: any;\nif (enabled) { externalDigest = unknown; }\nexport function cross(p: string){ return externalDigest('sha512').update(p); }\n",
+        "mutation": "import {externalDigest as orig} from './a_provider.js';\nlet externalDigest: any = orig; externalDigest = unknown;\nexport function cross(p: string){ return externalDigest('sha512').update(p); }\n"
+      },
+      "decoy": "export function externalDigest(p: string){return p;}\n",
+      "expectedFamily": "SHA-512",
+      "expectedProvider": "node:crypto.",
+      "anchors": {
+        "callStartUtf16": 88,
+        "callEndUtf16": 112,
+        "lineOneBased": 2,
+        "columnOneBasedUtf16": 41
+      }
+    }
+  },
+  "extraCases": {
+    "mixed": "all three language families within one root; distinct directories",
+    "separateRoots": "same consumer paths but absent provider in second root",
+    "unreachable": "provider exists under excluded dist only; must not bind",
+    "cycle": "connected 65 JS modules with two-way import chain must not cut as graph",
+    "encoding": [
+      "UTF-8 BOM before source",
+      "CRLF lines",
+      "astral character on caller line",
+      "spaces/deep path in inert root",
+      "prefix sibling package subtree"
+    ],
+    "determinism": [
+      "reverse creation order",
+      "rename independent fillers",
+      "shuffle graph edge argument order",
+      "three repeated process runs",
+      "parallel independent roots",
+      "worker process reset"
+    ],
+    "failure": [
+      "explicit unavailable interpreter",
+      "nonzero synthetic worker",
+      "timeout",
+      "truncated JSON",
+      "unexpected result ID",
+      "invalid syntax",
+      "overlong source line",
+      "global budget exceeded",
+      "dependency cap exceeded",
+      "interrupted isolated child",
+      "incomplete exit remains nonzero"
+    ]
+  }
+}

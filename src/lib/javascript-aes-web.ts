@@ -64,7 +64,7 @@ const safeNumber = (n: number | undefined, max: number): n is number => n !== un
 
 /** Proof of static binding and adapter arguments, not execution or successful authentication. */
 export function analyzeWebCryptoAes(nodes: readonly ts.Node[], checker: ts.TypeChecker, writes: ReadonlySet<ts.Symbol>,
-  skipped?: (reason: AesSkip) => void): (WebCryptoAesObservation | WebCryptoDigestObservation)[] {
+  skipped?: (reason: AesSkip) => void, isolationRisk?: (unsafe:boolean)=>void): (WebCryptoAesObservation | WebCryptoDigestObservation)[] {
   let remaining = Math.min(220_000, Math.max(4000, 12 * nodes.length)), limited = false;
   const step = (depth: number) => {
     if (--remaining < 0) { limited = true; return false; }
@@ -534,6 +534,7 @@ export function analyzeWebCryptoAes(nodes: readonly ts.Node[], checker: ts.TypeC
       } else modes.set(signature, observation);
     }
   }
+  isolationRisk?.(limited || requireWritten || poisoned.size>0 || mutatedBuiltins.size>0);
   if (limited) { skipped?.("limit"); return []; }
   return observations;
 }

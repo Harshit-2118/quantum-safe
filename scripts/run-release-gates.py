@@ -219,7 +219,7 @@ def main():
                             current=hashlib.sha256((ROOT/"scripts/cli.ts").read_bytes()).hexdigest()
                             if (len(bad)!=1 or bad[0].get("id")!="PQC-W-01" or bad[0].get("pass") is not False or
                                 bad[0].get("actual")!={"newHelpExit":0,"legacyEntrypointBytesEqual":False} or
-                                current!="849745728783e6e5a9bd2fd256e42c3aa0017c65c904e924a0fb41e50aca6913"):
+                                current!="98eeb8a003d4b87e964406596f575bbdaa7f06037210324a5f5b1f71c8d1a5f5"):
                                 raise ValueError("CLI controls")
                             row["historicalControls"]=[{"id":"PQC-W-01","state":"historical-disagreement","originalPass":False,
                                 "expectedLegacyEntrypointSha256":"99fadc011b52f60c2897f91439e830ad35444facb6d144587ce2bcab24e51b67",

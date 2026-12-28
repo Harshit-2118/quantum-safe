@@ -9,8 +9,8 @@ import type { Finding } from "./crypto-rules";
 import { applyFieldPurpose } from "./field-purpose";
 
 export type JavaScriptInput = {path:string;source:string;findings:Finding[]};
-export type JavaScriptProjectResult = {files:{path:string;status:string;findings:Finding[];flowSummary?:JavaScriptFlowSummary;boundSourceSites?:BoundJavaScriptSourceSite[];boundCallerSites?:BoundJavaScriptCallerSite[]}[];issues:ModuleIssue[];hash:string};
-export function annotateJavaScriptProject(input:JavaScriptInput[], sizeLimitReached=false, options:JavaScriptGraphOptions={}):JavaScriptProjectResult {
+export type JavaScriptProjectResult = {files:{path:string;status:string;findings:Finding[];flowSummary?:JavaScriptFlowSummary;boundSourceSites?:BoundJavaScriptSourceSite[];boundCallerSites?:BoundJavaScriptCallerSite[]}[];issues:ModuleIssue[];hash:string;scaleIsolationUnsafe?:boolean};
+export function annotateJavaScriptProject(input:JavaScriptInput[], sizeLimitReached=false, options:JavaScriptGraphOptions={}, inspectScaleIsolation=false):JavaScriptProjectResult {
   const sorted=[...input].sort((a,b)=>a.path.localeCompare(b.path,"en"));
   const inputIdentity=sorted.map(file=>[file.path,file.source.replace(/\r\n/g,"\n")]);
   const hash=createHash("sha256").update(JSON.stringify(options.reviewedPackageMetadata!==undefined?
@@ -40,7 +40,7 @@ export function annotateJavaScriptProject(input:JavaScriptInput[], sizeLimitReac
   if(!sources.length) return {files:annotated,issues,hash};
   try {
     const graph=buildJavaScriptGraph(sources,hash,options);
-    const flow=analyzeJavaScript(sources[0],annotated.flatMap(file=>file.findings),SOURCE_CONTEXT_VERSION,graph);
+    const flow=analyzeJavaScript(sources[0],annotated.flatMap(file=>file.findings),SOURCE_CONTEXT_VERSION,graph,inspectScaleIsolation);
     issues.push(...graph.issues);
     const project={hash,modules:sources.length,issues,incomplete:issues.length>0||flow.summary.limitReached,
       countersScope:"flow counters are per file; project.aggregate is the project total",aggregate:flow.summary};
@@ -56,8 +56,8 @@ export function annotateJavaScriptProject(input:JavaScriptInput[], sizeLimitReac
         if(anchor)boundSourceSites.push({...anchor,ordinal:findings.length});
         const caller=callers.get(index+1);if(caller)boundCallerSites.push({...caller,ordinal:findings.length});
       });
-      return {...file,findings,boundSourceSites,boundCallerSites,flowSummary:{...summary,...flow.fileSummaries?.get(file.path),project}};
-    }),issues,hash};
+      return {...file,findings,boundSourceSites,boundCallerSites,flowSummary:{...summary,...("fileSummaries" in flow?flow.fileSummaries?.get(file.path):undefined),project}};
+    }),issues,hash,...(inspectScaleIsolation?{scaleIsolationUnsafe:!("scaleIsolationUnsafe" in flow)||flow.scaleIsolationUnsafe!==false}: {})};
   } catch {
     issues.push({path:"<project>",module:"",reason:"project-analysis-error"});
     return {files:annotated.map(file=>({...file,status:"project-error"})),issues,hash};

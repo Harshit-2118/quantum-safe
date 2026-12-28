@@ -10,6 +10,7 @@ import { isInventoryRule, API_REVIEW_REASON } from "./crypto-api";
 import {applyFieldPurpose} from "./field-purpose";
 
 import {analyzePassword, type PasswordParameters} from "./password-parameters";
+import { planScaleUnits, safeScalePath, compareScalePaths } from "./project-scale-plan.mjs";
 export const PYTHON_CONTEXT_VERSION = "python-crypto-providers-29";
 export const PYTHON_AES_CONTEXT_VERSION = "python-aes-evidence-1";
 export type PythonDynamicImport = { path: string; line: number; column: number; importer: string;
@@ -277,7 +278,7 @@ function annotatePythonResult(result:ContextResult,findings:Finding[],fileName:s
       superResolution: result.flow.superResolution } };
 }
 
-export async function annotatePythonProject(files: { path: string; source: string; findings: Finding[] }[], executable: string, sizeLimitReached = false, boundedBatch = false, contextMode: "auto" | "legacy-sequential" = "auto") {
+export async function annotatePythonProject(files: { path: string; source: string; findings: Finding[] }[], executable: string, sizeLimitReached = false, boundedBatch = false, contextMode: "auto" | "legacy-sequential" = "auto", scaleStrict = false) {
   const sources = Object.fromEntries([...files].sort((a, b) => a.path.localeCompare(b.path, "en")).map(file => [file.path, file.source]));
   let potentialAes = files.some(file => hasPotentialPythonAes(file.source));
   const summary: PythonProjectSummary = { status: "parsed", projectHash: null, modules: 0,
@@ -296,6 +297,7 @@ export async function annotatePythonProject(files: { path: string; source: strin
         imports: PythonProjectSummary["imports"]; issues: PythonProjectSummary["issues"] }>(executable, program +
         '\nimport json, sys\nprint(json.dumps(ProjectFlow(json.load(sys.stdin)).analyze()))', sources, 10000, 8 * 1024 * 1024);
       if (!result.files || !Array.isArray(result.calls)) throw new Error("Invalid project flow result");
+      if (scaleStrict) validateScaleFlows(result, Object.keys(sources));
       flows = result.files;
       potentialAes ||= result.calls.some(call => expectsAesEvidence(call) || call.algorithm === "AES-GCM");
       const droppedAes = result.calls.filter(call => expectsAesEvidence(call) && !readProjectedAes(call)).length;
@@ -333,7 +335,7 @@ export async function annotatePythonProject(files: { path: string; source: strin
       let context=contexts?.[index];
       // The former per-file output cap was 4 MiB. A large batch must not
       // turn over-limit per-file evidence into a newly accepted claim.
-      if(!boundedBatch && context) {
+      if((!boundedBatch || scaleStrict) && context) {
         // Python json.dumps defaults to ensure_ascii plus separator spaces.
         // Conservatively count escaped UTF-16 units and every separator,
         // even inside strings; a near-cap row returns to the exact old path.
@@ -357,4 +359,285 @@ export async function annotatePythonProject(files: { path: string; source: strin
     results.push({ path: file.path, source: file.source, ...result });
   }
   return { summary, files: results };
+}
+
+// Isolated opt-in project expansion. The worker's original 128-member, 4 MiB
+// request, 8 MiB response and semantic budgets are unchanged. Source strings
+// are still data. This helper owns no I/O against the target project.
+type ScalePythonInput = { path:string; source:string; findings:Finding[] };
+type ScalePythonState = "graph-analyzed"|"graph-partial"|"file-only"|"unavailable";
+type ScalePythonFile = Awaited<ReturnType<typeof annotatePythonProject>>["files"][number] & {
+  scaleState: ScalePythonState; scaleReason?:string; graphAdmitted:boolean;
+};
+type ScalePythonCoverage = {
+  graphAnalyzed:number; graphPartial:number; graphAdmitted:number; fileOnly:number; unavailable:number;
+  units:number; workFiles:number; workBytes:number; incomplete:boolean; legacyExact:boolean; reasons:Record<string,number>;
+};
+type ScaleIndexRow = {path:string;sha256:string;bytes:number;dependencies:string[];unresolved:string[]};
+const scaleIndexReasons = new Set(["invalid-module-path","ambiguous-module","non-package-parent","unresolved-import",
+  "star-import","parse-error","relative-import-outside-root"]);
+const scaleGlobalReasons = new Set(["parse-error","opaque-mutation","dynamic-dependency"]);
+const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==="object"&&!Array.isArray(value);
+function validateScaleFlows(value:unknown, paths:string[]) {
+  if(!record(value) || !record(value.files) || value.modules!==paths.length ||
+     Object.keys(value.files).length!==paths.length || !paths.every(p=>Object.hasOwn(value.files as object,p)) ||
+     !Array.isArray(value.calls) || !Array.isArray(value.imports) || !Array.isArray(value.issues) ||
+     typeof value.limitReached!=="boolean") throw Error("Invalid scale flow membership");
+  const allowed=new Set(paths);
+  const moduleNames=new Set<string>();
+  for(const p of paths){
+    const parts=p.slice(0,-3).split("/");
+    if(parts.at(-1)==="__init__")parts.pop();
+    for(let i=1;i<=parts.length;i++)moduleNames.add(parts.slice(0,i).join("."));
+  }
+  const allowedNum=(v:unknown)=>Number.isSafeInteger(v)&&Number(v)>=0;
+  const flow=(f:unknown,owner?:string)=>{
+    if(!record(f)||!Array.isArray(f.calls)||!allowedNum(f.unresolvedCalls)||!allowedNum(f.interproceduralCalls)||
+       typeof f.limitReached!=="boolean"||!record(f.skippedCalls)||!Object.values(f.skippedCalls).every(allowedNum)||
+       !["dynamicImports","dynamicDispatch","classDefinitions","methodResolution","superResolution"].every(k=>Array.isArray(f[k])))
+      throw Error("Invalid scale flow status");
+    for(const call of f.calls){
+      if(!record(call)||typeof call.path!=="string"||!allowed.has(call.path)||owner!==undefined&&call.path!==owner||
+         typeof call.algorithm!=="string"||typeof call.resolvedCallee!=="string"||typeof call.matchedText!=="string"||
+         !record(call.start)||!record(call.end)||!["line","column"].every(k=>allowedNum((call.start as Record<string,unknown>)[k])&&Number((call.start as Record<string,unknown>)[k])>0&&allowedNum((call.end as Record<string,unknown>)[k])&&Number((call.end as Record<string,unknown>)[k])>0)||
+         !Array.isArray(call.evidence)||!Array.isArray(call.callChains)||typeof call.conditional!=="boolean")
+        throw Error("Invalid scale call ownership");
+      for(const e of call.evidence)if(!record(e)||e.path!==undefined&&(typeof e.path!=="string"||!allowed.has(e.path)))throw Error("Invalid scale evidence path");
+      for(const chain of call.callChains){
+        if(!Array.isArray(chain))throw Error("Invalid scale chain");
+        for(const e of chain)if(!record(e)||[e.path,e.functionPath].some(p=>p!==undefined&&(typeof p!=="string"||!allowed.has(p))))throw Error("Invalid scale chain path");
+      }
+    }
+    // The additional project metadata must not reference an unadmitted
+    // source, including class/MRO resolution from another worker result.
+    const sourcePath=(p:unknown)=>typeof p==="string"&&allowed.has(p)&&(owner===undefined||owner===p);
+    const ref=(r:unknown)=>record(r)&&typeof r.path==="string"&&
+      (allowed.has(r.path)||r.path===""&&r.builtin===true);
+    for(const key of ["dynamicImports","dynamicDispatch","classDefinitions","methodResolution","superResolution"]){
+      for(const x of f[key] as unknown[]){
+        if(!record(x)||!sourcePath(x.path))throw Error("Invalid scale metadata ownership");
+        if(key==="classDefinitions"&&(!Array.isArray(x.bases)||!Array.isArray(x.mro)||!x.bases.every(ref)||!x.mro.every(ref)))throw Error("Invalid scale class reference");
+        if(key==="methodResolution"&&(typeof x.classPath!=="string"||!allowed.has(x.classPath)||!ref(x.definingClass)))throw Error("Invalid scale method reference");
+        if(key==="superResolution"&&(x.anchor!==null&&!ref(x.anchor)||x.receiver!==null&&!ref(x.receiver)))throw Error("Invalid scale super reference");
+      }
+    }
+  };
+  flow(value);
+  let count=0;
+  for(const p of paths){const f=value.files[p];flow(f,p);const supplied=(f as {calls:unknown[]}).calls;count+=supplied.length;
+    const aggregate=value.calls.filter(c=>record(c)&&c.path===p);
+    if(JSON.stringify(aggregate)!==JSON.stringify(supplied))throw Error("Invalid scale call identity");}
+  if(count!==value.calls.length)throw Error("Invalid scale call count");
+  for(const row of value.imports)if(!record(row)||typeof row.path!=="string"||!allowed.has(row.path)||typeof row.module!=="string")throw Error("Invalid scale import");
+  for(const row of value.issues)if(!record(row)||typeof row.path!=="string"||
+    (row.path!==""&&!allowed.has(row.path)&&!moduleNames.has(row.path))||
+    typeof row.reason!=="string"||typeof row.module!=="string")throw Error("Invalid scale issue");
+}
+function readScaleIndex(result:unknown, files:ScalePythonInput[]) {
+  if(!record(result)||Object.keys(result).sort().join(",")!=="globalUnsafe,localProviderShadow,rows,version"||result.version!==1||typeof result.localProviderShadow!=="boolean"||
+    !Array.isArray(result.rows)||result.rows.length!==files.length||!Array.isArray(result.globalUnsafe)||
+    !result.globalUnsafe.every(x=>typeof x==="string"&&scaleGlobalReasons.has(x))) throw Error("Invalid scale index");
+  const expected=new Map(files.map(f=>[f.path,f])),seen=new Set<string>(),rows:ScaleIndexRow[]=[];
+  let edgeCount=0;
+  for(const row of result.rows){
+    if(!record(row)||Object.keys(row).sort().join(",")!=="bytes,dependencies,path,sha256,unresolved"||
+       typeof row.path!=="string"||seen.has(row.path)||!expected.has(row.path)||
+       typeof row.sha256!=="string"||!Array.isArray(row.dependencies)||!Array.isArray(row.unresolved)||
+       !row.unresolved.every(x=>typeof x==="string"&&scaleIndexReasons.has(x))||
+       row.dependencies.length>50000 || !row.dependencies.every(x=>typeof x==="string"&&expected.has(x))) throw Error("Invalid scale index row");
+    const source=expected.get(row.path)!.source;
+    edgeCount+=row.dependencies.length;
+    if(edgeCount>50000||row.bytes!==Buffer.byteLength(source)||row.sha256!==contextDigest(source))throw Error("Invalid scale index identity");
+    seen.add(row.path);rows.push(row as ScaleIndexRow);
+  }
+  return {rows,globalUnsafe:result.globalUnsafe as string[],localProviderShadow:result.localProviderShadow};
+}
+function emptyScaleSummary():PythonProjectSummary {
+  return {status:"parsed",modules:0,projectHash:null,resolvedCalls:0,unresolvedCalls:0,interproceduralCalls:0,
+    skippedCalls:{},limitReached:false,dynamicImports:[],dynamicDispatch:[],classDefinitions:[],methodResolution:[],
+    superResolution:[],imports:[],issues:[]};
+}
+function mergeScaleSummary(target:PythonProjectSummary, source:PythonProjectSummary) {
+  target.modules+=source.modules;target.resolvedCalls+=source.resolvedCalls;target.unresolvedCalls+=source.unresolvedCalls;
+  target.interproceduralCalls+=source.interproceduralCalls;target.limitReached||=source.limitReached;
+  for(const [key,n] of Object.entries(source.skippedCalls))target.skippedCalls[key]=(target.skippedCalls[key]??0)+n;
+  target.dynamicImports.push(...source.dynamicImports);target.dynamicDispatch.push(...source.dynamicDispatch);
+  target.classDefinitions.push(...source.classDefinitions);target.methodResolution.push(...source.methodResolution);
+  target.superResolution.push(...source.superResolution);target.imports.push(...source.imports);target.issues.push(...source.issues);
+}
+function stripPartitionedAuthority(findings:Finding[], stripKdf:boolean) {
+  // Unit-specific project hashes must never masquerade as full-root identity.
+  // Graph-wide lexical nested declarations and dependency-sensitive KDF
+  // configurations are not portable across partitioned coverage.
+  return findings.flatMap(f=>{
+    if(!f.dataFlow)return [f];
+    const flow={...f.dataFlow};
+    delete flow.projectHash;
+    if(stripKdf)delete flow.kdf;
+    if(flow.method==="python-declared-body-inventory"){
+      // Delete synthetic declaration-only rows; retain original regex
+      // occurrences as inventory-only if they had a non-flow origin.
+      if(f.id.startsWith("flow-"))return [];
+      const {dataFlow:_,...text}=f;
+      return [text];
+    }
+    return [{...f,dataFlow:flow}];
+  });
+}
+function unavailablePythonRows(files:ScalePythonInput[],reason:string):ScalePythonFile[] {
+  return files.map(f=>({...f,status:"parser-unavailable",scaleState:"unavailable",scaleReason:reason,graphAdmitted:false}));
+}
+async function fallbackPythonRows(files:ScalePythonInput[],reason:string,executable:string,onAttempt:(batch:ScalePythonInput[])=>void,retainIndependent=false):Promise<ScalePythonFile[]> {
+  // Syntax-only context remains useful, but an unknown import universe
+  // cannot authenticate even an apparent direct external provider. The
+  // existing bounded batch worker parses inert source; retain only original
+  // lexical rows and non-flow context, with explicit loss of authority.
+  const output:ScalePythonFile[]=[];
+  for(let offset=0;offset<files.length;){
+    let batch:ScalePythonInput[]=[],cost=0;
+    while(offset<files.length&&batch.length<64){
+      const f=files[offset],n=Buffer.byteLength(f.source);
+      if(n>1024*1024){output.push(...unavailablePythonRows([f],"file-byte-limit"));offset++;continue;}
+      if(batch.length&&cost+n>2*1024*1024)break;
+      batch.push(f);cost+=n;offset++;
+    }
+    if(!batch.length)continue;
+    try{
+      onAttempt(batch);
+      const result=await annotatePythonProject(batch,executable,true,true,"auto",true);
+      if(result.files.length!==batch.length)throw Error("Fallback membership");
+      for(const [i,f] of batch.entries()){
+        const parsed=result.files[i];
+        if(parsed.path!==f.path||parsed.status!=="parsed"){output.push(...unavailablePythonRows([f],reason));continue;}
+        const rows=parsed.findings.filter(r=>!r.dataFlow&&!r.id.startsWith("flow-"));
+        const contexts=new Map(rows.map(r=>[r.id,r]));
+        const findings=retainIndependent?parsed.findings:f.findings.map(raw=>contexts.get(raw.id)??raw);
+        output.push({...f,status:"parsed",findings,...(retainIndependent?{flowSummary:parsed.flowSummary}:{}),scaleState:"file-only",scaleReason:reason,graphAdmitted:false});
+      }
+    }catch{output.push(...unavailablePythonRows(batch,reason));}
+  }
+  return output;
+}
+export async function annotatePythonScaleProject(input:ScalePythonInput[],executable:string,scopeIncomplete=false) {
+  const files=[...input].sort((a,b)=>compareScalePaths(a.path,b.path));
+  const summary=emptyScaleSummary();
+  const coverage:ScalePythonCoverage={graphAnalyzed:0,graphPartial:0,graphAdmitted:0,fileOnly:0,unavailable:0,units:0,workFiles:0,workBytes:0,incomplete:false,legacyExact:false,reasons:{}};
+  const out=new Map<string,ScalePythonFile>();
+  const admittedPaths=new Set<string>();
+  const charge=(batch:ScalePythonInput[])=>{coverage.workFiles+=batch.length;coverage.workBytes+=batch.reduce((n,f)=>n+Buffer.byteLength(f.source),0);
+    if(coverage.workFiles>2000||coverage.workBytes>32*1024*1024)throw Error("Scale worker work bound");};
+  const fallback=(batch:ScalePythonInput[],reason:string,retainIndependent=false)=>fallbackPythonRows(batch,reason,executable,charge,retainIndependent);
+  const add=(rows:ScalePythonFile[])=>{for(const f of rows){
+    if(out.has(f.path))throw Error("Duplicate scalable Python result owner");
+    out.set(f.path,f);
+  }};
+  const finish=()=>{
+    const result=files.map(f=>({...out.get(f.path)??unavailablePythonRows([f],"worker-unavailable")[0],graphAdmitted:admittedPaths.has(f.path)}));
+    for(const f of result){
+      if(f.scaleState==="graph-analyzed")coverage.graphAnalyzed++;
+      else if(f.scaleState==="graph-partial")coverage.graphPartial++;
+      else if(f.scaleState==="file-only")coverage.fileOnly++;
+      else coverage.unavailable++;
+      if(f.scaleReason)coverage.reasons[f.scaleReason]=(coverage.reasons[f.scaleReason]??0)+1;
+    }
+    coverage.incomplete=Boolean(coverage.graphPartial||coverage.fileOnly||coverage.unavailable||summary.limitReached||summary.issues.length);
+    if((coverage.fileOnly||coverage.unavailable)&&!coverage.legacyExact){
+      summary.status=coverage.graphAnalyzed?"project-size-limit":coverage.unavailable?"project-parser-unavailable":"project-size-limit";
+      summary.limitReached=true;
+    }
+    return {summary,files:result,coverage};
+  };
+  if(!files.length)return finish();
+  const names=new Set(files.map(f=>f.path));
+  const rawBytes=files.reduce((n,f)=>n+Buffer.byteLength(f.source),0);
+  if(files.length>1000||rawBytes>16*1024**2||names.size!==files.length){
+    add(unavailablePythonRows(files,"work-budget"));return finish();
+  }
+  if(scopeIncomplete||files.some(f=>!safeScalePath(f.path)||!f.path.endsWith(".py")||Buffer.byteLength(f.source)>1024**2)){
+    add(await fallback(files,scopeIncomplete?"scope-incomplete":"work-budget"));
+    return finish();
+  }
+  const sources=Object.fromEntries(files.map(f=>[f.path,f.source]));
+  // Preserve ordinary supported small graph semantics, project hash and
+  // identities byte-for-byte. Validate the strict added lane separately;
+  // case aliases are never accepted as an unambiguous graph.
+  const caseNames=new Set(files.map(f=>f.path.normalize("NFC").toLowerCase()));
+  if(caseNames.size!==files.length){add(await fallback(files,"ambiguous-path"));return finish();}
+  if(files.length<=128&&Buffer.byteLength(JSON.stringify(sources))<=4*1024**2){
+    try {
+      coverage.graphAdmitted=files.length;coverage.units=1;files.forEach(f=>admittedPaths.add(f.path));charge(files);
+      const original=await annotatePythonProject(files,executable,false,false,"auto",true);
+      if(Buffer.byteLength(JSON.stringify(original))<=16*1024*1024&&original.summary.status==="parsed"&&original.summary.modules===files.length){
+        Object.assign(summary,original.summary);
+        coverage.legacyExact=true;
+        const partial=original.summary.limitReached||original.summary.issues.length>0||original.files.some(f=>f.status!=="parsed");
+        add(original.files.map(f=>({...f,scaleState:f.status==="parsed"?(partial?"graph-partial":"graph-analyzed"):"unavailable",graphAdmitted:true,
+          ...(f.status==="parsed"?partial?{scaleReason:original.summary.issues.some(x=>x.reason==="module-mutation")?"opaque-mutation":original.summary.issues.length?"unresolved-import":"worker-incomplete"}:{}:{scaleReason:"worker-unavailable"})})));
+        return finish();
+      }
+    }catch{/* failed project response never published as graph */}
+    add(await fallback(files,"worker-unavailable"));return finish();
+  }
+  let indexed:ReturnType<typeof readScaleIndex>;
+  try {
+    const serialized=JSON.stringify(sources);
+    if(Buffer.byteLength(serialized)>24*1024**2)throw Error("Index request bound");
+    const worker=await readFile(path.join(__dirname,"python-flow.py"),"utf8");
+    const index=await readFile(path.join(__dirname,"python-scale-index.py"),"utf8");
+    indexed=readScaleIndex(await runWorker<unknown>(executable,worker+"\n"+index,sources,12000,4*1024*1024),files);
+  }catch {add(await fallback(files,"index-unavailable"));return finish();}
+  if(indexed.globalUnsafe.length){
+    add(await fallback(files,indexed.globalUnsafe[0]));return finish();
+  }
+  const byPath=new Map(files.map(f=>[f.path,f]));
+  // Charge escaped JSON source/path bytes, rather than decoded input bytes,
+  // against the worker request limit. Per-file original byte cap checked above.
+  let plan;
+  try {plan=planScaleUnits(indexed.rows.map(r=>({path:r.path,bytes:Buffer.byteLength(JSON.stringify({[r.path]:byPath.get(r.path)!.source})),
+    dependencies:r.dependencies,unresolved:r.unresolved})),{maxFiles:128,maxBytes:4*1024*1024,maxFileBytes:1024*1024,
+    maxVertices:1000,maxEdges:50000,maxFanOut:512,maxWorkFiles:1000,maxWorkBytes:16*1024*1024});}
+  catch{add(await fallback(files,"graph-budget"));return finish();}
+  const pending:{files:ScalePythonFile[];summary:PythonProjectSummary}[]=[];
+  let anyGraphIssue=plan.fallback.length>0,globalMutation=false,workerUncertain=false,resultLimited=false,retainedResultBytes=0;
+  const missed=new Map<string,string>();
+  for(const p of plan.fallback)missed.set(p.path,p.reason);
+  for(const unit of plan.units){
+    let inputUnit:ScalePythonInput[]=unit.paths.map(p=>byPath.get(p)!);
+    coverage.graphAdmitted+=inputUnit.length;coverage.units++;inputUnit.forEach(f=>admittedPaths.add(f.path));charge(inputUnit);
+    try {
+      // Strict batch: one graph + one context worker per admitted unit. No
+      // repeated per-file retries on malformed/truncated/timeout responses.
+      const result=await annotatePythonProject(inputUnit,executable,false,true,"auto",true);
+      if(result.summary.issues.some(x=>x.reason==="module-mutation"))globalMutation=true;
+      if(result.summary.status!=="parsed"||result.summary.modules!==inputUnit.length||result.summary.limitReached||
+        result.files.some(f=>f.status!=="parsed")||result.summary.issues.some(x=>x.reason==="import-cycle"||x.reason==="import-depth-limit")){
+        anyGraphIssue=true;workerUncertain=true;
+        for(const f of inputUnit)missed.set(f.path,"worker-incomplete");
+        continue;
+      }
+      if(result.summary.issues.length)anyGraphIssue=true;
+      // Bound transformed pending output cumulatively before retaining it.
+      // A cap on one worker stdout alone is not a bound on the whole scan.
+      const bytes=Buffer.byteLength(JSON.stringify(result));
+      if(retainedResultBytes+bytes>16*1024*1024){resultLimited=true;break;}
+      retainedResultBytes+=bytes;
+      pending.push({summary:result.summary,files:result.files.map(f=>({...f,scaleState:result.summary.issues.length?"graph-partial":"graph-analyzed",graphAdmitted:true,
+        ...(result.summary.issues.length?{scaleReason:"unresolved-import"}:{})}))});
+    }catch{anyGraphIssue=true;workerUncertain=true;for(const f of inputUnit)missed.set(f.path,"worker-unavailable");}
+  }
+  // Some existing worker invalidations are graph-wide. A smaller unit must
+  // never hide a mutation and promote other pending results prematurely.
+  if(globalMutation || workerUncertain || resultLimited || plan.globalUnavailable){
+    add(await fallback(files,globalMutation?"opaque-mutation":resultLimited?"result-limit":workerUncertain?"worker-incomplete":"graph-budget"));return finish();
+  }
+  for(const unit of pending){
+    mergeScaleSummary(summary,unit.summary);
+    add(unit.files.map(f=>({...f,findings:stripPartitionedAuthority(f.findings,anyGraphIssue)})));
+  }
+  const fallbackGroups=new Map<string,ScalePythonInput[]>();
+  for(const [filename,reason] of missed){const group=fallbackGroups.get(reason)??[];group.push(byPath.get(filename)!);fallbackGroups.set(reason,group);}
+  for(const [reason,group] of fallbackGroups)add(await fallback(group,reason,!indexed.localProviderShadow));
+  // Every retained graph result has exactly one admitted owner. Missing
+  // authority remains visible through closed aggregate counts.
+  return finish();
 }

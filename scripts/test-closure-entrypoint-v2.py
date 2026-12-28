@@ -5,7 +5,7 @@ binds the spill change and checks real over-limit behavior.
 import hashlib,json,pathlib,runpy,shutil,sys,tempfile
 R=pathlib.Path(__file__).resolve().parents[1]
 BEFORE='279f52501beb463e03d50862f666537186f7d6b1e20e4532b97f6c4f5d68644b'
-CURRENT='849745728783e6e5a9bd2fd256e42c3aa0017c65c904e924a0fb41e50aca6913'
+CURRENT='98eeb8a003d4b87e964406596f575bbdaa7f06037210324a5f5b1f71c8d1a5f5'
 actual=hashlib.sha256((R/'scripts/cli.ts').read_bytes()).hexdigest()
 row={'id':'CLOSURE-ENTRYPOINT-02','priorSha256':BEFORE,'currentSha256':actual,'state':'fail','scope':'approved-private-writer-and-real-cli-isolation'}
 if not shutil.which('node') or not (R/'node_modules/typescript/package.json').is_file() or not (R/'node_modules/ajv/package.json').is_file():

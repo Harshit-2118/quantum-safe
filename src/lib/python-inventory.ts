@@ -21,15 +21,27 @@ const responsibility = (name: string) => {
   return "Purpose requires application review.";
 };
 
-export async function pythonDeclarations(root: string, manifests: string[], maxBytes: number, excluded: (relative: string) => boolean) {
+export async function pythonDeclarations(root: string, manifests: string[], maxBytes: number, excluded: (relative: string) => boolean,
+  bounded?: {allowed:(file:string)=>boolean;read:(file:string,maxBytes:number)=>Promise<Buffer|null>;maxRecords:number}) {
   const declarations: Declaration[] = [];
   const files: { path: string; sha256: string }[] = [];
   const issues: { path: string; line?: number; reason: string }[] = [];
   const visited = new Set<string>();
+  let boundedExhausted=false;
   const relative = (file: string) => path.relative(root, file).split(path.sep).join("/");
+  const budgetReached=(file:string)=>{
+    if(!bounded)return false;
+    if(boundedExhausted)return true;
+    if(declarations.length+issues.length<bounded.maxRecords)return false;
+    boundedExhausted=true;
+    issues.push({path:relative(file),reason:"Requirements result budget"});
+    return true;
+  };
   async function parse(file: string, kind: Declaration["kind"], stack: string[]) {
+    if(budgetReached(file))return;
     let resolved;
-    try { resolved = await realpath(file); }
+    if(bounded && !bounded.allowed(file)){issues.push({path:relative(file),reason:"Requirements include not admitted in bounded scan"});return;}
+    try { resolved = bounded ? path.resolve(file) : await realpath(file); }
     catch { issues.push({ path: relative(file), reason: "Requirements file could not be read" }); return; }
     const rel = relative(resolved);
     if (rel.startsWith("../") || path.isAbsolute(rel) || excluded(rel)) {
@@ -42,16 +54,23 @@ export async function pythonDeclarations(root: string, manifests: string[], maxB
     visited.add(key);
     let text;
     try {
-      const data = await readFile(resolved);
-      if (data.length > maxBytes || data.includes(0)) throw new Error();
+      const data = bounded ? await bounded.read(file,maxBytes) : await readFile(resolved);
+      if (!data || data.length > maxBytes || data.includes(0)) throw new Error();
       text = new TextDecoder("utf-8", { fatal: true }).decode(data).replace(/\r\n/g, "\n");
     } catch { issues.push({ path: rel, reason: "Requirements file unreadable, oversized, or invalid UTF-8" }); return; }
     if (!files.some(item => item.path === rel)) files.push({ path: rel, sha256: digest(text) });
     const lines = text.split("\n");
     for (let index = 0; index < lines.length; index++) {
+      if(budgetReached(resolved))return;
       const start = index + 1;
-      let line = lines[index].trim();
-      while (line.endsWith("\\") && index + 1 < lines.length) line = line.slice(0, -1) + lines[++index].trim();
+      let line = lines[index].trim(),continued=0;
+      while (line.endsWith("\\") && index + 1 < lines.length) {
+        if(bounded && (++continued>32 || line.length+lines[index+1].length>8192)){
+          issues.push({path:rel,line:start,reason:"Requirements logical line budget"});return;
+        }
+        line = line.slice(0, -1) + lines[++index].trim();
+      }
+      if(bounded&&line.length>8192){issues.push({path:rel,line:start,reason:"Requirements logical line budget"});return;}
       line = line.replace(/\s+#.*$/, "").trim();
       if (!line || line.startsWith("#")) continue;
       const include = line.match(/^(?:-r\s*|--requirement(?:=|\s+))(.+)$/);
