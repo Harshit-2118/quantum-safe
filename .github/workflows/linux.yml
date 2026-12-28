@@ -147,7 +147,7 @@ jobs:
       - name: Python module and reachability regressions
         shell: pwsh
         run: |
-          $env:QS_TEST_PYTHON = (Get-Command python -CommandType Application -ErrorAction Stop).Source
+          $env:QS_TEST_PYTHON = (Get-Command python.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
           & $env:QS_TEST_PYTHON --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm.cmd run test:python-modules
