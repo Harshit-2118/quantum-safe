@@ -105,6 +105,12 @@ jobs:
         with:
           node-version: "24"
           cache: npm
+      - name: Resolve Windows temporary directory aliases for private exports
+        shell: pwsh
+        run: |
+          $canonical = node -p "require('node:fs').realpathSync.native(require('node:os').tmpdir())"
+          if ($LASTEXITCODE -ne 0 -or !$canonical) { throw "Cannot resolve temporary directory" }
+          "TEMP=$canonical", "TMP=$canonical" | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
       - name: Clean installation and CLI acceptance
         shell: pwsh
         run: |
