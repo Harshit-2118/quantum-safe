@@ -1,3 +1,4 @@
+import {invalidSyntax} from "./javascript-syntax.mjs";
 // Optional, independent lexical provenance of actual source-only facts.
 // Never authenticate a package, installed runtime, caller, or execution.
 // Inputs are admitted bytes only; no filesystem/TS module resolution.
@@ -10,7 +11,7 @@ const publicSpec=s=>s==='crypto'||s==='node:crypto';
 const origins=new Set(['esm-namespace','esm-named','esm-default','commonjs-namespace','commonjs-named','none']);
 const qualifications=new Set(['public-lexical','public-const-receiver','unresolved']);
 const reasons=new Set(['not-js','literal-internal-request-only','unsupported-provider','parser-unavailable','syntax-error','budget','not-exact-public-call','unproved-binding','provider-write-or-escape','receiver-write-or-escape','ambiguous-or-out-of-scope']);
-const publicMethods=new Set(['createHash','hash','createHmac','createSign','createVerify','timingSafeEqual','randomBytes','randomInt','randomFill','randomFillSync','randomUUID','pbkdf2','pbkdf2Sync','scrypt','scryptSync','hkdf','hkdfSync','sign','verify','createCipheriv','createDecipheriv','generateKey','generateKeySync','generateKeyPair','generateKeyPairSync','createPublicKey','createPrivateKey','createSecretKey','encapsulate','decapsulate']);
+const publicMethods=new Set(['createHash','hash','createHmac','createSign','createVerify','timingSafeEqual','randomBytes','randomInt','randomFill','randomFillSync','randomUUID','pbkdf2','pbkdf2Sync','scrypt','scryptSync','hkdf','hkdfSync','sign','verify','publicEncrypt','privateEncrypt','publicDecrypt','privateDecrypt','createCipheriv','createDecipheriv','generateKey','generateKeySync','generateKeyPair','generateKeyPairSync','createPublicKey','createPrivateKey','createSecretKey','encapsulate','decapsulate']);
 const receiverMethods={createHash:new Set(['update','digest']),createHmac:new Set(['update','digest']),createSign:new Set(['update','sign']),createVerify:new Set(['update','verify']),createCipheriv:new Set(['update','final']),createDecipheriv:new Set(['update','final'])};
 const keys=(o,allowed)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===allowed.length&&allowed.every(k=>Object.hasOwn(o,k));
 const isToken=s=>typeof s==='string'&&s.length<=128&&/^[\p{ID_Start}_$][\p{ID_Continue}_$\u200c\u200d]*$/u.test(s);
@@ -47,7 +48,7 @@ async function proveEntry(e,f){
  let ts;try{const m=await import('typescript');ts=m.default??m;}catch{return unresolved('parser-unavailable');}
  const name=f.language==='typescript'?'source.ts':'source.js';
  const sf=ts.createSourceFile(name,e.source,ts.ScriptTarget.Latest,true,f.language==='typescript'?ts.ScriptKind.TS:ts.ScriptKind.JS);
- if(sf.parseDiagnostics.length)return unresolved('syntax-error');
+ if(invalidSyntax(ts,sf))return unresolved('syntax-error');
  const opts={allowJs:true,noLib:true,noResolve:true,target:ts.ScriptTarget.Latest};
  const host={...ts.createCompilerHost(opts),getSourceFile:n=>n===name?sf:undefined,fileExists:n=>n===name,readFile:n=>n===name?e.source:undefined,getDefaultLibFileName:()=>'',writeFile:()=>{}};
  let checker;try{checker=ts.createProgram([name],opts,host).getTypeChecker();}catch{return unresolved('parser-unavailable');}

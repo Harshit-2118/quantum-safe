@@ -28,6 +28,11 @@ jobs:
           python3 --version
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
+      - name: Check Phase 6 parser boundaries and mixed worker visibility
+        run: |
+          node --import tsx scripts/test-phase6-syntax.ts
+          node --import tsx scripts/test-phase6-scale-native.mjs . "$(command -v python3)" 37-03
+          python3 -I -B scripts/test-phase6-installed-linux.py
       - name: Validate code and inventory
         run: |
           npm run lint

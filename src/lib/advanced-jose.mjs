@@ -1,3 +1,4 @@
+import {invalidSyntax} from "./javascript-syntax.mjs";
 /** Exact, opt-in JOSE source declarations and direct call chains only.
  * No target module import, token processing, endpoint contact or runtime claim. */
 import ts from 'typescript';
@@ -51,7 +52,7 @@ export function analyzeJoseDeclarations(inputs){
   if(!f||!Number.isSafeInteger(f.ordinal)||f.ordinal<1||f.ordinal>128||seen.has(f.ordinal)||!validPath(f.path)||typeof f.source!=='string'||Buffer.byteLength(f.source)>262144||(allBytes+=Buffer.byteLength(f.source))>2097152)return {version:1,status:'rejected',rows:[]};
   seen.add(f.ordinal);const row={ordinal:f.ordinal,status:'parsed',reason:null,facts:[]};rows.push(row);
   const fail=reason=>{row.status='partial';row.reason=reason;row.facts=[];};
-  const sf=ts.createSourceFile(f.path,f.source,ts.ScriptTarget.Latest,true);if(sf.parseDiagnostics.length){fail('partial-source');continue;}
+  const sf=ts.createSourceFile(f.path,f.source,ts.ScriptTarget.Latest,true);if(invalidSyntax(ts,sf)){fail('partial-source');continue;}
   const imports=sf.statements.filter(n=>ts.isImportDeclaration(n)&&names(n.moduleSpecifier)==='jose'&&n.importClause&&!n.importClause.isTypeOnly);
   if(!imports.length)continue;
   const host={getSourceFile:n=>n===f.path?sf:undefined,getDefaultLibFileName:()=>'',getCurrentDirectory:()=>'',getDirectories:()=>[],fileExists:n=>n===f.path,readFile:n=>n===f.path?f.source:undefined,getCanonicalFileName:n=>n,useCaseSensitiveFileNames:()=>true,getNewLine:()=>'\n',writeFile(){throw Error('emit forbidden');},resolveModuleNames:n=>n.map(()=>undefined)};

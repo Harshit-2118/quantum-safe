@@ -39,7 +39,7 @@ export function annotateJavaScriptProject(input:JavaScriptInput[], sizeLimitReac
   for(const file of annotated) if(file.status!=="parsed") issues.push({path:file.path,module:"",reason:file.status});
   if(!sources.length) return {files:annotated,issues,hash};
   try {
-    const graph=buildJavaScriptGraph(sources,hash,options);
+    const graph=buildJavaScriptGraph(sources,hash,options,sorted.map(file=>file.path));
     const flow=analyzeJavaScript(sources[0],annotated.flatMap(file=>file.findings),SOURCE_CONTEXT_VERSION,graph,inspectScaleIsolation);
     issues.push(...graph.issues);
     const project={hash,modules:sources.length,issues,incomplete:issues.length>0||flow.summary.limitReached,

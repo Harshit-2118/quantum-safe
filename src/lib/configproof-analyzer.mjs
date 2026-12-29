@@ -1,3 +1,4 @@
+import {invalidSyntax} from "./javascript-syntax.mjs";
 // Configuration syntax only, intentionally independent of scoring and reference data.
 // The existing recovery scanner is used solely as an exact lexical binding gate.
 // New field/slot extraction is from TypeScript AST nodes; no runtime values,
@@ -123,7 +124,7 @@ function scan(source,language,{mode='isolated',modulePath,moduleSources,role}={}
  if(!['isolated','project'].includes(mode))return empty('rejected','invalid-project-input');
  const name=language==='typescript'?'source.ts':'source.js';
  const sf=ts.createSourceFile(name,source,ts.ScriptTarget.Latest,true,language==='typescript'?ts.ScriptKind.TS:ts.ScriptKind.JS);
- if(sf.parseDiagnostics.length)return empty('partial','syntax-error');
+ if(invalidSyntax(ts,sf))return empty('partial','syntax-error');
  const nodes=[],todo=[sf];
  while(todo.length){
   if(nodes.length>=MAX_NODES)return empty('partial','node-cap');
@@ -135,7 +136,7 @@ function scan(source,language,{mode='isolated',modulePath,moduleSources,role}={}
  // admitted pure re-export edges, rejects provider mutation and escape. Never
  // infer authority from the returned provider string alone.
  const legacy=scanRecoveryJavaScript(source,language,mode==='project'?{modulePath,moduleSources}:{});
- const reasons=new Set(legacy.reasons);
+ const reasons=new Set(legacy.reasons.map(reason=>reason==='unbound-webcrypto-method'?'unbound-method':reason==='unsupported-operation-taxonomy'?'parser-or-analysis-limit':reason));
  if(mode==='project')reasons.add('project-bounded');
  const nativeBySpan=new Map();
  for(const f of legacy.facts||[]){

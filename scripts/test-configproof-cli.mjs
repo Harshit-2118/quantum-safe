@@ -66,7 +66,7 @@ function cloneScanner(destination,withParser){
  mkdirSync(join(destination,'src','lib'),{recursive:true});
  mkdirSync(join(destination,'schemas'));mkdirSync(join(destination,'node_modules'));
  cpSync(cli,join(destination,'scripts','recovery-inventory.mjs'));
- for(const name of ['private-atomic-writer.mjs','recovery-inventory.mjs','configproof-report.mjs','configproof-analyzer.mjs','configproof-policy.mjs','recovery-javascript.mjs'])cpSync(join(tree,'src','lib',name),join(destination,'src','lib',name));
+ for(const name of ['javascript-syntax.mjs','private-atomic-writer.mjs','recovery-inventory.mjs','configproof-report.mjs','configproof-analyzer.mjs','configproof-policy.mjs','recovery-javascript.mjs'])cpSync(join(tree,'src','lib',name),join(destination,'src','lib',name));
  for(const name of ['recovery-source-v1.schema.json','configproof-v1.schema.json','configproof-manifest-v1.schema.json'])cpSync(join(tree,'schemas',name),join(destination,'schemas',name));
  for(const name of ['ajv','fast-deep-equal','fast-json-stable-stringify','json-schema-traverse','punycode','uri-js',...withParser?['typescript']:[]])cpSync(join(tree,'node_modules',name),join(destination,'node_modules',name),{recursive:true});
  return join(destination,'scripts','recovery-inventory.mjs');

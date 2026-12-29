@@ -5,6 +5,7 @@
  * candidate extractor only; the existing per-unit semantic binder establishes
  * all facts and its original limits remain unchanged.
  */
+import { invalidSyntax } from "./javascript-syntax.mjs";
 import ts from "typescript";
 import { createHash } from "node:crypto";
 import { annotateJavaScriptProject, type JavaScriptInput, type JavaScriptProjectResult } from "./javascript-project";
@@ -85,7 +86,7 @@ function indexInput(input:JavaScriptInput[]):{nodes:Node[];failure?:string} {
     let source:ts.SourceFile;
     try{source=ts.createSourceFile(file.path,file.source,ts.ScriptTarget.Latest,true);}
     catch{return {nodes:[],failure:"parse-error"};}
-    if((source as ts.SourceFile&{parseDiagnostics:readonly ts.Diagnostic[]}).parseDiagnostics.length)
+    if(invalidSyntax(ts,source))
       return {nodes:[],failure:"parse-error"};
     const deps=new Set<string>(),missing=new Set<string>(),requests=new Set<string>();
     let risk=false,local=0,resolutionLimited=false;

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 QuantumSafe Scanner Contributors
 // SPDX-License-Identifier: MIT
+import { invalidSyntax } from "./javascript-syntax.mjs";
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import type ts from 'typescript';
@@ -49,8 +50,7 @@ export function analyzeNodePq(inputs:Input[],project?:NodeProjectConfig,incomple
       if(!input.path||path.posix.isAbsolute(input.path)||/[\\\0]/.test(input.path)||input.path.split('/').some(x=>!x||x==='.'||x==='..'||x==='node_modules')||files.has(input.path)||
          !Number.isSafeInteger(input.input)||input.input<1||input.input>128||ordinals.has(input.input)){limited('ambiguous-binding');continue;}
       const source=t.createSourceFile(input.path,input.source,t.ScriptTarget.Latest,true);
-      const issues=(source as ts.SourceFile & {parseDiagnostics?:readonly ts.Diagnostic[]}).parseDiagnostics;
-      if(issues?.length){limited('unsupported-form');continue;}
+      if(invalidSyntax(t,source)){limited('unsupported-form');continue;}
       // Count syntax nodes before binding; depth is bounded to protect traversal.
       let count=0,overflow=false;
       const pending:ts.Node[]=[source];

@@ -1,0 +1,5665 @@
+{
+  "seed": "phase6-binding-20261229-v1",
+  "cases": [
+    {
+      "id": "01-01",
+      "subject": "named import",
+      "files": {
+        "main.js": "import {createHash} from \"node:crypto\";\n/*site*/createHash(\"sha512\")\n// development challenge 01-01\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 48,
+        "end": 68,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "9ecb06a0071fe30343deee6728ec29a1dc8535528508cfcbbdb0c53d8b732edf"
+      }
+    },
+    {
+      "id": "01-02",
+      "subject": "named import",
+      "files": {
+        "fake.js": "export function createHash(x){return x;}\n// development challenge 01-02\n",
+        "main.js": "import {createHash} from \"./fake.js\";\n/*site*/createHash(\"sha512\")\n// development challenge 01-02\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 46,
+        "end": 66,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "fake.js": "43be18d972c800412db765b6b0e4a105806fe7502dad3909119a3101c5242ad1",
+        "main.js": "8bea34afee0a978d9265ef9226468b4dc8887d03b5b7074efe927a33a9071d8a"
+      }
+    },
+    {
+      "id": "01-03",
+      "subject": "renamed import",
+      "files": {
+        "main.js": "import {createHash as digestA} from \"node:crypto\";\n/*site*/digestA(\"sha512\")\n// development challenge 01-03\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 59,
+        "end": 76,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "2f63dcad2d52dd8ea94b18cd560bc8da9775d25cbcaae024027e09612867636a"
+      }
+    },
+    {
+      "id": "01-04",
+      "subject": "renamed import",
+      "files": {
+        "main.js": "import {createHash as digestB} from \"other-package\";\n/*site*/digestB(\"sha512\")\n// development challenge 01-04\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 61,
+        "end": 78,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "81508564f09f3c5c3c65ab617f56b3e60cc7d4259b846211c6bf1ffec45c76c3"
+      }
+    },
+    {
+      "id": "01-05",
+      "subject": "namespace method",
+      "files": {
+        "main.js": "import * as c from \"node:crypto\";\n/*site*/c.createHash(\"sha512\")\n// development challenge 01-05\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 42,
+        "end": 64,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "e8a839234024cfd60e836facdeca52a5e821d3ae61c82b2aab36af835a631b50"
+      }
+    },
+    {
+      "id": "01-06",
+      "subject": "namespace method",
+      "files": {
+        "local.js": "export const createHash=x=>x\n// development challenge 01-06\n",
+        "main.js": "import * as c from \"./local.js\";\n/*site*/c.createHash(\"sha512\")\n// development challenge 01-06\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 41,
+        "end": 63,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "local.js": "7ba473f35a369fe277c418f4debe569606fe4fe3e79e5f666f951196de28f397",
+        "main.js": "6cb9a1777ae1546abc85ac7bd0b1aec96ea596e406af9c36ac1d6d83d7ae1a28"
+      }
+    },
+    {
+      "id": "01-07",
+      "subject": "default interop",
+      "files": {
+        "main.js": "import c from \"node:crypto\";\n/*site*/c.createHash(\"sha512\")\n// development challenge 01-07\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 37,
+        "end": 59,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "3ef0cb66872a9049028c1013567b6d8ac86c84adb4885a4f814a57e8db2ee910"
+      }
+    },
+    {
+      "id": "01-08",
+      "subject": "default interop",
+      "files": {
+        "default.js": "export default {createHash:x=>x};\n// development challenge 01-08\n",
+        "main.js": "import c from \"./default.js\";\n/*site*/c.createHash(\"sha512\")\n// development challenge 01-08\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 38,
+        "end": 60,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "default.js": "0dd805d19a978627b46173cf9a1c2ec149ff9fe4685ee8cc2f6b456a0773c7e8",
+        "main.js": "2ce21e2d70a159642a32c1747fd8c5625e2ba9be2cc430aabfeebf176a5e082a"
+      }
+    },
+    {
+      "id": "01-09",
+      "subject": "binding before declaration",
+      "files": {
+        "main.js": "/*site*/h(\"sha512\");\nimport {createHash as h} from \"node:crypto\";\n// development challenge 01-09\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 8,
+        "end": 19,
+        "line": 1,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "a320096c238155469f4e8d7f8040292e955436c2685d7e3938516482e5cae654"
+      }
+    },
+    {
+      "id": "01-10",
+      "subject": "binding before declaration",
+      "files": {
+        "main.js": "/*site*/h(\"sha512\");\nconst h=x=>x;\n// development challenge 01-10\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 8,
+        "end": 19,
+        "line": 1,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "321863942e939e89fbc451ae44f036f66ce0067873180672536a378f93264cab"
+      }
+    },
+    {
+      "id": "01-11",
+      "subject": "side effect import",
+      "files": {
+        "main.js": "import \"ignored\"; import {createHash as real} from \"node:crypto\";\n/*site*/real(\"sha512\")\n// development challenge 01-11\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 74,
+        "end": 88,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "fc38350cced421a1803edacce355369d7d99567102a0ad529c156ab079b82a75"
+      }
+    },
+    {
+      "id": "01-12",
+      "subject": "side effect import",
+      "files": {
+        "main.js": "import \"node:crypto\"; const createHash=x=>x;\n/*site*/createHash(\"sha512\")\n// development challenge 01-12\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 53,
+        "end": 73,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "c20779b970b1be5970576ea0e7acda6d70f1568097cd443bc1d91cbd4a9eb9e2"
+      }
+    },
+    {
+      "id": "01-13",
+      "subject": "duplicate local names",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; { const h=x=>x; h(\"not-site\"); }\n/*site*/h(\"sha512\")\n// development challenge 01-13\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 86,
+        "end": 97,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "9e77745c65fe296ec67814aad9d2a00ec62de5b15b62a932cae03d3ff3aa8b5e"
+      }
+    },
+    {
+      "id": "01-14",
+      "subject": "duplicate local names",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; { const h=x=>x;\n/*site*/h(\"sha512\"); }\n// development challenge 01-14\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 69,
+        "end": 80,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "010060ca75ac2cccab26a640ad8e978f69108f7a00eae57db2b50a6903fcd429"
+      }
+    },
+    {
+      "id": "01-15",
+      "subject": "same-name parameter",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; function work(other){\n/*site*/h(\"sha512\"); }\n// development challenge 01-15\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 75,
+        "end": 86,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "df4780e9769921688e1779f94e00c4f1a922c7c1678bb9283ef9486631fe34c8"
+      }
+    },
+    {
+      "id": "01-16",
+      "subject": "same-name parameter",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; function work(h){\n/*site*/h(\"sha512\"); }\n// development challenge 01-16\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 71,
+        "end": 82,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "c7162281897790361d2a53fc0ed8f983403fb687cd489c839005d587af2284a6"
+      }
+    },
+    {
+      "id": "01-17",
+      "subject": "nested block",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; { let alias=h;\n/*site*/alias(\"sha512\"); }\n// development challenge 01-17\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 68,
+        "end": 83,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "91e30e085e83ae4d20842fc55ebeebba6b275695428bbb58a9d01e50c4f5e5a0"
+      }
+    },
+    {
+      "id": "01-18",
+      "subject": "nested block",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; { let alias=x=>x;\n/*site*/alias(\"sha512\"); }\n// development challenge 01-18\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 71,
+        "end": 86,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "6b94153462904347829e742af9fcb2779e79e0bf9e6ee50a622b53a033f7d236"
+      }
+    },
+    {
+      "id": "01-19",
+      "subject": "catch scope",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; try {} catch(problem){\n/*site*/h(\"sha512\"); }\n// development challenge 01-19\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 76,
+        "end": 87,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "59a10a0b13e25fe2e929ca10fb7d227bbdc8789a11b20e1a645abf2a1f33465d"
+      }
+    },
+    {
+      "id": "01-20",
+      "subject": "catch scope",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; try {} catch(h){\n/*site*/h(\"sha512\"); }\n// development challenge 01-20\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 70,
+        "end": 81,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "0f611a01e1823adb92199d20711fdb69ceb4c525e89a96d5aee32c5eb99e0546"
+      }
+    },
+    {
+      "id": "01-21",
+      "subject": "module re-export",
+      "files": {
+        "barrel.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 01-21\n",
+        "main.js": "import {leaf} from \"./barrel.js\";\n/*site*/leaf(\"sha512\")\n// development challenge 01-21\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 42,
+        "end": 56,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "barrel.js": "0b05b9dc05a2516cc41ad2f9b579916ae8d993139fcd790c17fefe3e74cf2e6e",
+        "main.js": "e9337220b5903bba1bbc125cc1d218b1e8a652e10b7d6174f039c75183c7e4bc"
+      }
+    },
+    {
+      "id": "01-22",
+      "subject": "module re-export",
+      "files": {
+        "barrel.js": "export {leaf} from \"./local.js\";\n// development challenge 01-22\n",
+        "local.js": "export const leaf=x=>x;\n// development challenge 01-22\n",
+        "main.js": "import {leaf} from \"./barrel.js\";\n/*site*/leaf(\"sha512\")\n// development challenge 01-22\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 42,
+        "end": 56,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "barrel.js": "3afc56975f92defa69b27eecc7ae792b17ae937d2e42bd20d495441292561fc9",
+        "local.js": "aec8e1ed9131f3c2214abd37317bafbbd7f72f6ddaa6d482b4cf9eb3d6f8f4d8",
+        "main.js": "d9889dcdd13771e4c91c9d2fcdf3d8cf7f13ef74b5a425fd1632ae0c2a13d70a"
+      }
+    },
+    {
+      "id": "01-23",
+      "subject": "star collision",
+      "files": {
+        "all.js": "export * from \"./right.js\";\n// development challenge 01-23\n",
+        "right.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 01-23\n",
+        "main.js": "import {leaf} from \"./all.js\";\n/*site*/leaf(\"sha512\")\n// development challenge 01-23\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 39,
+        "end": 53,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "all.js": "a0bf4d7f42f29ce6ad1e1ff896e99cf5544f3a9773a696ace4a84db46086c111",
+        "right.js": "bc35bebe3d6c715647abe9309f369fa5dba509282f87447367c84653c5a322ad",
+        "main.js": "3f80a87dfb1885f688c4b8ab66e313c7bfa16d4b4c6e2fe3c4a083a91ce16510"
+      }
+    },
+    {
+      "id": "01-24",
+      "subject": "star collision",
+      "files": {
+        "all.js": "export * from \"./right.js\";export * from \"./wrong.js\";\n// development challenge 01-24\n",
+        "right.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 01-24\n",
+        "wrong.js": "export const leaf=x=>x;\n// development challenge 01-24\n",
+        "main.js": "import {leaf} from \"./all.js\";\n/*site*/leaf(\"sha512\")\n// development challenge 01-24\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 39,
+        "end": 53,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "all.js": "83da33c574146bcf69e017838cf17e07ec446f11d4d91f65d4a74ef80033c75b",
+        "right.js": "32b8250ef44a4fe4a48cb482b883bd6f4e15e67f100dcbb993af69d070032ebd",
+        "wrong.js": "76888c5b5a40484c311ed15858cf18804c2c5dd683a050e7d595307adbb7d428",
+        "main.js": "52e7da3f73e3252983c9ef15b3e5b98b8a94fd006e6193f8f591a1af9e7c0a22"
+      }
+    },
+    {
+      "id": "02-01",
+      "subject": "literal require",
+      "files": {
+        "main.js": "const c=require(\"node:crypto\"); /*site*/c.createHash(\"sha512\")\n// development challenge 02-01\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 40,
+        "end": 62,
+        "line": 1,
+        "column": 41
+      },
+      "hashes": {
+        "main.js": "ef21e147d07cb160efe9a573b5724fba73d4245c3f334d000330b3c1f95c1e6d"
+      }
+    },
+    {
+      "id": "02-02",
+      "subject": "literal require",
+      "files": {
+        "local.js": "module.exports={createHash:x=>x}\n// development challenge 02-02\n",
+        "main.js": "const c=require(\"./local.js\"); /*site*/c.createHash(\"sha512\")\n// development challenge 02-02\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 39,
+        "end": 61,
+        "line": 1,
+        "column": 40
+      },
+      "hashes": {
+        "local.js": "02b1b78587a32940cbaedfa06b6e3f7e2d24f7965818f007b1c92f16c350270d",
+        "main.js": "1b46fad49273ba2032b4ffae65bffb36b36459f7c727e5b311812858473b246c"
+      }
+    },
+    {
+      "id": "02-03",
+      "subject": "destructured alias",
+      "files": {
+        "main.js": "const {createHash:dig}=require(\"node:crypto\"); /*site*/dig(\"sha512\")\n// development challenge 02-03\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 55,
+        "end": 68,
+        "line": 1,
+        "column": 56
+      },
+      "hashes": {
+        "main.js": "eb413612447b589d76a8fe3f8d5b215619952b7e9df7d1216084eedca299e6c9"
+      }
+    },
+    {
+      "id": "02-04",
+      "subject": "destructured alias",
+      "files": {
+        "main.js": "const {createHash:dig}=require(\"unknown\"); /*site*/dig(\"sha512\")\n// development challenge 02-04\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 51,
+        "end": 64,
+        "line": 1,
+        "column": 52
+      },
+      "hashes": {
+        "main.js": "27dcebf4beaed6985726853d6b3b33f08e97d8c89c06995c7d9f054e72f39cce"
+      }
+    },
+    {
+      "id": "02-05",
+      "subject": "namespace property",
+      "files": {
+        "main.js": "const h=require(\"node:crypto\").createHash; /*site*/h(\"sha512\")\n// development challenge 02-05\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 51,
+        "end": 62,
+        "line": 1,
+        "column": 52
+      },
+      "hashes": {
+        "main.js": "e29c3bcaabe5b99dba2510d5cf16d23ac3a687268b48214527343e18f2ed59fb"
+      }
+    },
+    {
+      "id": "02-06",
+      "subject": "namespace property",
+      "files": {
+        "main.js": "const h=require(\"unknown\").createHash; /*site*/h(\"sha512\")\n// development challenge 02-06\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 47,
+        "end": 58,
+        "line": 1,
+        "column": 48
+      },
+      "hashes": {
+        "main.js": "cec1b2fafc2849a66df1bb243659196165bc6c96ac9e856eb563d09a02f9a7b4"
+      }
+    },
+    {
+      "id": "02-07",
+      "subject": "late assignment",
+      "files": {
+        "main.js": "let h; h=require(\"node:crypto\").createHash; /*site*/h(\"sha512\")\n// development challenge 02-07\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 52,
+        "end": 63,
+        "line": 1,
+        "column": 53
+      },
+      "hashes": {
+        "main.js": "d5b2ac85dc8a0194ec3cbe9a063f6c9ee402de9f2db51983c59c6aac8235332a"
+      }
+    },
+    {
+      "id": "02-08",
+      "subject": "late assignment",
+      "files": {
+        "main.js": "let h; h=require(\"node:crypto\").createHash; h=x=>x; /*site*/h(\"sha512\")\n// development challenge 02-08\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 60,
+        "end": 71,
+        "line": 1,
+        "column": 61
+      },
+      "hashes": {
+        "main.js": "3017c559bb0e3c6314154b9cfb3865d50cfc9e0280e3ed1348a25dc28fb4ddc2"
+      }
+    },
+    {
+      "id": "02-09",
+      "subject": "module.exports object",
+      "files": {
+        "lib.js": "module.exports={h:require(\"node:crypto\").createHash};\n// development challenge 02-09\n",
+        "main.js": "const lib=require(\"./lib.js\"); /*site*/lib.h(\"sha512\")\n// development challenge 02-09\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 39,
+        "end": 54,
+        "line": 1,
+        "column": 40
+      },
+      "hashes": {
+        "lib.js": "bea25b4b0fe5853853c2c49e9fcf58c6354753f1e544435914464299bc467c0f",
+        "main.js": "7f421180d7f1a643c72a15da0e7f718b2e4750108f74f993b473bc52934c8b45"
+      }
+    },
+    {
+      "id": "02-10",
+      "subject": "module.exports object",
+      "files": {
+        "lib.js": "module.exports={h:x=>x};\n// development challenge 02-10\n",
+        "main.js": "const lib=require(\"./lib.js\"); /*site*/lib.h(\"sha512\")\n// development challenge 02-10\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 39,
+        "end": 54,
+        "line": 1,
+        "column": 40
+      },
+      "hashes": {
+        "lib.js": "ac84ec6770926f19613542985b4d568d821dab0e43b92346199a16c066203128",
+        "main.js": "2f01f1ed00c1ab8f833331879dd512d31aeeb3e60026e6198d2000b04c0747d5"
+      }
+    },
+    {
+      "id": "02-11",
+      "subject": "exports alias",
+      "files": {
+        "lib.js": "exports.h=require(\"node:crypto\").createHash;\n// development challenge 02-11\n",
+        "main.js": "const lib=require(\"./lib.js\"); /*site*/lib.h(\"sha512\")\n// development challenge 02-11\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 39,
+        "end": 54,
+        "line": 1,
+        "column": 40
+      },
+      "hashes": {
+        "lib.js": "2a448deead57d532d7a7e2a1d46a9de98b4e6661ec0d15df65f22b1cd43a85e4",
+        "main.js": "d10e2fa106c651993bbef669f59c04fc0b93c3eb2741fcb52e4bb5aa109aceb6"
+      }
+    },
+    {
+      "id": "02-12",
+      "subject": "exports alias",
+      "files": {
+        "lib.js": "exports={h:require(\"node:crypto\").createHash};\n// development challenge 02-12\n",
+        "main.js": "const lib=require(\"./lib.js\"); /*site*/lib.h(\"sha512\")\n// development challenge 02-12\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 39,
+        "end": 54,
+        "line": 1,
+        "column": 40
+      },
+      "hashes": {
+        "lib.js": "1b0b5f68817a4f0b57ed71caadefda49d45b9f91b977204634de0aeed7094ec2",
+        "main.js": "bbbe3615dc3f444edca933dc18c0660fbb41baf9dc20857599051afbe189ad47"
+      }
+    },
+    {
+      "id": "02-13",
+      "subject": "require shadow",
+      "files": {
+        "main.js": "function fn(other){const {createHash:h}=require(\"node:crypto\"); /*site*/h(\"sha512\") }\n// development challenge 02-13\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 72,
+        "end": 83,
+        "line": 1,
+        "column": 73
+      },
+      "hashes": {
+        "main.js": "4163a83e00e7dbffbd390cf32bd7c3561f7a103b1ffad0056b70765ad316d9f1"
+      }
+    },
+    {
+      "id": "02-14",
+      "subject": "require shadow",
+      "files": {
+        "main.js": "function fn(require){const {createHash:h}=require(\"node:crypto\"); /*site*/h(\"sha512\") }\n// development challenge 02-14\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 74,
+        "end": 85,
+        "line": 1,
+        "column": 75
+      },
+      "hashes": {
+        "main.js": "73a5143bffeb5d451724b773cfca79bf9ade1ba5c1f80697e1579a61d12f1b5b"
+      }
+    },
+    {
+      "id": "02-15",
+      "subject": "conditional require",
+      "files": {
+        "main.js": "const c=flag?require(\"node:crypto\"):require(\"node:crypto\"); /*site*/c.createHash(\"sha512\")\n// development challenge 02-15\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 68,
+        "end": 90,
+        "line": 1,
+        "column": 69
+      },
+      "hashes": {
+        "main.js": "7d3f33f2a1e10238264836f1b2a5dcecf47a84b5fb607e080a848b83ac2d0b8e"
+      }
+    },
+    {
+      "id": "02-16",
+      "subject": "conditional require",
+      "files": {
+        "main.js": "const c=flag?require(\"node:crypto\"):require(\"unknown\"); /*site*/c.createHash(\"sha512\")\n// development challenge 02-16\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 64,
+        "end": 86,
+        "line": 1,
+        "column": 65
+      },
+      "hashes": {
+        "main.js": "6d70ae899da3dd1451c0674394a6d8d9f7c6aaaa2fa53c10471be970114a20b0"
+      }
+    },
+    {
+      "id": "02-17",
+      "subject": "computed property",
+      "files": {
+        "main.js": "const c=require(\"node:crypto\"); /*site*/c[\"createHash\"](\"sha512\")\n// development challenge 02-17\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 40,
+        "end": 65,
+        "line": 1,
+        "column": 41
+      },
+      "hashes": {
+        "main.js": "d4a3e7f18cf5aab24b2d12de33185373e89d0f0f32cb6172910705f84ccc49ae"
+      }
+    },
+    {
+      "id": "02-18",
+      "subject": "computed property",
+      "files": {
+        "main.js": "const c=require(\"node:crypto\"); /*site*/c[key](\"sha512\")\n// development challenge 02-18\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 40,
+        "end": 56,
+        "line": 1,
+        "column": 41
+      },
+      "hashes": {
+        "main.js": "7b09cfd566836f754e3a8e927b16af4d193c8bee8d43d055437cc451b61ec0a9"
+      }
+    },
+    {
+      "id": "02-19",
+      "subject": "mixed ESM interop",
+      "files": {
+        "lib.js": "exports.leaf=require(\"node:crypto\").createHash;\n// development challenge 02-19\n",
+        "main.js": "import {leaf} from \"./lib.js\"; /*site*/leaf(\"sha512\")\n// development challenge 02-19\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 39,
+        "end": 53,
+        "line": 1,
+        "column": 40
+      },
+      "hashes": {
+        "lib.js": "d79dc73d6f5eab955c14df199a62dfac966738f3d4415e229658405cfe5e8a87",
+        "main.js": "d7cf83f02ff32209ab8444980685e902de49f1cbf0e2c1a5e2845a223ac32162"
+      }
+    },
+    {
+      "id": "02-20",
+      "subject": "mixed ESM interop",
+      "files": {
+        "lib.js": "exports.leaf=x=>x;\n// development challenge 02-20\n",
+        "main.js": "import {leaf} from \"./lib.js\"; /*site*/leaf(\"sha512\")\n// development challenge 02-20\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 39,
+        "end": 53,
+        "line": 1,
+        "column": 40
+      },
+      "hashes": {
+        "lib.js": "357560b39c6a238ef1ca4f940731823c68c215a50d0e972c463f1433983e0cfe",
+        "main.js": "1ee44247be1e8b1eb8b0f846755f64f225df98f8c24373f8182e421adc263bb7"
+      }
+    },
+    {
+      "id": "02-21",
+      "subject": "module cache uncertainty",
+      "files": {
+        "main.js": "const m=require(\"node:crypto\"); /*site*/m.createHash(\"sha512\")\n// development challenge 02-21\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 40,
+        "end": 62,
+        "line": 1,
+        "column": 41
+      },
+      "hashes": {
+        "main.js": "e880da182129820dfafc8f37a6f6a2ff5a805568cf60f74c5cbd00898cfb2688"
+      }
+    },
+    {
+      "id": "02-22",
+      "subject": "module cache uncertainty",
+      "files": {
+        "main.js": "const m=require(\"node:crypto\"); require.cache[slot]=other; /*site*/m.createHash(\"sha512\")\n// development challenge 02-22\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 67,
+        "end": 89,
+        "line": 1,
+        "column": 68
+      },
+      "hashes": {
+        "main.js": "6cf1b7c5900b941e8b949c4626e7e60d4b10392631f89df68f00d885844f67f3"
+      }
+    },
+    {
+      "id": "02-23",
+      "subject": "overwritten exports",
+      "files": {
+        "lib.js": "exports.h=x=>x; exports.h=require(\"node:crypto\").createHash;\n// development challenge 02-23\n",
+        "main.js": "const lib=require(\"./lib.js\"); /*site*/lib.h(\"sha512\")\n// development challenge 02-23\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 39,
+        "end": 54,
+        "line": 1,
+        "column": 40
+      },
+      "hashes": {
+        "lib.js": "ea582a510a0650a032a09a7584a6db0750d14d880c1a340febf21da7abcc9346",
+        "main.js": "c6d775bca7780fbafb2ef39a795d994ea1488683807adf8dcf175a5fe2a27abe"
+      }
+    },
+    {
+      "id": "02-24",
+      "subject": "overwritten exports",
+      "files": {
+        "lib.js": "exports.h=require(\"node:crypto\").createHash; module.exports={h:x=>x};\n// development challenge 02-24\n",
+        "main.js": "const lib=require(\"./lib.js\"); /*site*/lib.h(\"sha512\")\n// development challenge 02-24\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 39,
+        "end": 54,
+        "line": 1,
+        "column": 40
+      },
+      "hashes": {
+        "lib.js": "8efc739bfe45f580ed4b70f308b907bc081d112e2df9d6525caa3a4a2b6aa7a4",
+        "main.js": "4f746c717e1ddd839f7ecefd1d01d7481d397b08cbcc0fd795e965b988893c59"
+      }
+    },
+    {
+      "id": "03-01",
+      "subject": "relative sibling",
+      "files": {
+        "sibling.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 03-01\n",
+        "main.js": "import {leaf as d0} from \"./sibling.js\"; /*site*/d0(\"sha512\")\n// development challenge 03-01\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 49,
+        "end": 61,
+        "line": 1,
+        "column": 50
+      },
+      "hashes": {
+        "sibling.js": "7210447d06d942098cd04fafd86027c4c1f6cbcd72ff928bbb050d2685fca311",
+        "main.js": "4d0c55cd05ac08d4d67d43aa5dacd98577fb442de9273f8f6533dc4420cacb2d"
+      }
+    },
+    {
+      "id": "03-02",
+      "subject": "relative sibling",
+      "files": {
+        "sub/sibling.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 03-02\n",
+        "main.js": "import {leaf as absent0} from \"./sibling.js\"; /*site*/absent0(\"sha512\")\n// development challenge 03-02\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 54,
+        "end": 71,
+        "line": 1,
+        "column": 55
+      },
+      "hashes": {
+        "sub/sibling.js": "237c106fe4cf639c27bb1c3720adc70c424d950d7732ce8edfc613b8bc221cf9",
+        "main.js": "76eabfe9f827703a21add92cccc9c37747d5db4d5215b5969b74ea29e4f71632"
+      }
+    },
+    {
+      "id": "03-03",
+      "subject": "directory index",
+      "files": {
+        "pkg/index.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 03-03\n",
+        "main.js": "import {leaf as d1} from \"./pkg\"; /*site*/d1(\"sha512\")\n// development challenge 03-03\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 42,
+        "end": 54,
+        "line": 1,
+        "column": 43
+      },
+      "hashes": {
+        "pkg/index.js": "e40a4a9b5a214645da69b3e2fe1ddc35367e357db01d03b490d01c230afc9090",
+        "main.js": "fb1d9ede553e1f0a210af5d6aeda3e3bf191d1ff57ad0a675c92671528137b12"
+      }
+    },
+    {
+      "id": "03-04",
+      "subject": "directory index",
+      "files": {
+        "not-pkg/index.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 03-04\n",
+        "main.js": "import {leaf as absent1} from \"./pkg\"; /*site*/absent1(\"sha512\")\n// development challenge 03-04\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 47,
+        "end": 64,
+        "line": 1,
+        "column": 48
+      },
+      "hashes": {
+        "not-pkg/index.js": "8aac1216f0a7f7236c10b7ed0c65068ade02f44e02e556b3b5144a6edf3718ad",
+        "main.js": "c1ee668fd2fa8648ef4a947eee38790cbca9a6f5e0c788a1316af3687bde457b"
+      }
+    },
+    {
+      "id": "03-05",
+      "subject": "extension precedence",
+      "files": {
+        "m.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 03-05\n",
+        "m.ts": "export const leaf=x=>x;\n// development challenge 03-05\n",
+        "main.js": "import {leaf as d2} from \"./m.js\"; /*site*/d2(\"sha512\")\n// development challenge 03-05\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 43,
+        "end": 55,
+        "line": 1,
+        "column": 44
+      },
+      "hashes": {
+        "m.js": "e1eaa3f247d0425cdbfd6fe469e74a6e8d491b229c4082c898122bf134ffb326",
+        "m.ts": "ea63743885ec409af91066db556e8c2d52b7ca7fdcf0a5ad6dd2c0302488e9c0",
+        "main.js": "175146e2fa09099cd368993e7b592162d395e096cd271c3178c293184d4544bc"
+      }
+    },
+    {
+      "id": "03-06",
+      "subject": "extension precedence",
+      "files": {
+        "m.js": "export const leaf=x=>x;\n// development challenge 03-06\n",
+        "m.ts": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 03-06\n",
+        "main.js": "import {leaf as absent2} from \"./m.js\"; /*site*/absent2(\"sha512\")\n// development challenge 03-06\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 48,
+        "end": 65,
+        "line": 1,
+        "column": 49
+      },
+      "hashes": {
+        "m.js": "ddae6b7b48c47b0319bcc2676d0afff46bac161fc65b526999859868482f3027",
+        "m.ts": "91e17d420a3ec50f073d68a282daf2dab0d83444e2d15a684515f49049476a84",
+        "main.js": "cbbc79b0d2aae0fd1df53fb93bec9cc712bbce3b14d451fe3be883066b168dd8"
+      }
+    },
+    {
+      "id": "03-07",
+      "subject": "root alias",
+      "files": {
+        "leaf.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 03-07\n",
+        "main.js": "import {leaf as d3} from \"@root/leaf\"; /*site*/d3(\"sha512\")\n// development challenge 03-07\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 47,
+        "end": 59,
+        "line": 1,
+        "column": 48
+      },
+      "hashes": {
+        "leaf.js": "41e5acb52df2d3e1a0b87fc08b591f3c52023d28fe2630969041b5eff9f09423",
+        "main.js": "397443c56a54a994486f13657b1c67cd28548021b80d068aca47a0148b25ad3e"
+      }
+    },
+    {
+      "id": "03-08",
+      "subject": "root alias",
+      "files": {
+        "foreign/leaf.js": "export const leaf=x=>x;\n// development challenge 03-08\n",
+        "main.js": "import {leaf as absent3} from \"@root/leaf\"; /*site*/absent3(\"sha512\")\n// development challenge 03-08\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 52,
+        "end": 69,
+        "line": 1,
+        "column": 53
+      },
+      "hashes": {
+        "foreign/leaf.js": "f7b1c9157a8678ec15b9fd5d65ca89c234f57b208390917c8d5e68230837c587",
+        "main.js": "f1c282842a7cdaed7146aafd12ef2b1615fae0896bdec34d43c55bc67878896d"
+      }
+    },
+    {
+      "id": "03-09",
+      "subject": "package-name collision",
+      "files": {
+        "main.js": "import {createHash as d4} from \"crypto\"; /*site*/d4(\"sha512\")\n// development challenge 03-09\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 49,
+        "end": 61,
+        "line": 1,
+        "column": 50
+      },
+      "hashes": {
+        "main.js": "19840bbc0af28e35749e5b405cbffbfe4e4fb39ab5f90cf5d191aa49aae0bf6e"
+      }
+    },
+    {
+      "id": "03-10",
+      "subject": "package-name collision",
+      "files": {
+        "crypto.js": "export const leaf=x=>x;\n// development challenge 03-10\n",
+        "main.js": "import {createHash as absent4} from \"./crypto.js\"; /*site*/absent4(\"sha512\")\n// development challenge 03-10\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 59,
+        "end": 76,
+        "line": 1,
+        "column": 60
+      },
+      "hashes": {
+        "crypto.js": "ac89eca21e319f30e4901bcd1ffdab25927c0f243a5007f00fd137690118b7d8",
+        "main.js": "73151370e9a67c5a0906593c5fdd948fbb55b43eb6cc5ab6c3c46448ccbecca5"
+      }
+    },
+    {
+      "id": "03-11",
+      "subject": "two roots",
+      "files": {
+        "r/leaf.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 03-11\n",
+        "other/leaf.js": "export const leaf=x=>x;\n// development challenge 03-11\n",
+        "main.js": "import {leaf as d5} from \"./r/leaf.js\"; /*site*/d5(\"sha512\")\n// development challenge 03-11\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 48,
+        "end": 60,
+        "line": 1,
+        "column": 49
+      },
+      "hashes": {
+        "r/leaf.js": "d5ed3c5999f2ddcb5b038aad19f0316b52d08a3b319d7cb12d648e83c442bf5f",
+        "other/leaf.js": "27fd6ca11e0c687bb0d9d135fb46a8ab47f31d89dae8899d146a41a4a4cec923",
+        "main.js": "a0f8d77a7b2a33f8c136e4e3a74601a313f300cc43edcd7cbcc848e4b78ac357"
+      }
+    },
+    {
+      "id": "03-12",
+      "subject": "two roots",
+      "files": {
+        "r/leaf.js": "export const leaf=x=>x;\n// development challenge 03-12\n",
+        "other/leaf.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 03-12\n",
+        "main.js": "import {leaf as absent5} from \"./r/leaf.js\"; /*site*/absent5(\"sha512\")\n// development challenge 03-12\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 53,
+        "end": 70,
+        "line": 1,
+        "column": 54
+      },
+      "hashes": {
+        "r/leaf.js": "0ec96934883f807c63879a4a2ea90746db8d2793f8ba218dd8f87d7364e0ca11",
+        "other/leaf.js": "130911ab9e567b16377ddda22521134b1511575cf918f82b932572c4f74aff01",
+        "main.js": "3ab48e83ff378fc672dd9e6546230cab4ef5aea7247a4f897d6f66697dae2738"
+      }
+    },
+    {
+      "id": "03-13",
+      "subject": "barrel chain",
+      "files": {
+        "one.js": "export {leaf} from \"./two.js\";\n// development challenge 03-13\n",
+        "two.js": "export {leaf} from \"./three.js\";\n// development challenge 03-13\n",
+        "three.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 03-13\n",
+        "main.js": "import {leaf as d6} from \"./one.js\"; /*site*/d6(\"sha512\")\n// development challenge 03-13\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 45,
+        "end": 57,
+        "line": 1,
+        "column": 46
+      },
+      "hashes": {
+        "one.js": "fb18c2bb62bf97e80dafffa22e1f37bb739eccc45e54ed0ee1b8020d2267421b",
+        "two.js": "589fad016e719a951bb0ab5aab43fd313c9164efbf575131a9a9760bf05bc07b",
+        "three.js": "af4f03a62f668ceb2b50a694197479c5a55c9d1d7d895c2140271666aa009eef",
+        "main.js": "128a1ae35e3f11933df706f245cead23fc193a6420927cab55b893c672b79078"
+      }
+    },
+    {
+      "id": "03-14",
+      "subject": "barrel chain",
+      "files": {
+        "one.js": "export {leaf} from \"./two.js\";\n// development challenge 03-14\n",
+        "two.js": "export {leaf} from \"./missing.js\";\n// development challenge 03-14\n",
+        "main.js": "import {leaf as absent6} from \"./one.js\"; /*site*/absent6(\"sha512\")\n// development challenge 03-14\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 50,
+        "end": 67,
+        "line": 1,
+        "column": 51
+      },
+      "hashes": {
+        "one.js": "8cc66824976b5536bf116ec87aeaa56a7c58fdf2a5489dd2667247185ea17d2c",
+        "two.js": "a3e20479107a3a3612e4ebc243319b53c508d28b6c847ff95a2807338332b94a",
+        "main.js": "ed1c09408a8df98d2aa2dbf2f3f0dfdc7adaba888ac182254134d630c00295a5"
+      }
+    },
+    {
+      "id": "03-15",
+      "subject": "cycle",
+      "files": {
+        "first.js": "export {leaf} from \"./second.js\";\n// development challenge 03-15\n",
+        "second.js": "export {createHash as leaf} from \"node:crypto\"; export * from \"./first.js\";\n// development challenge 03-15\n",
+        "main.js": "import {leaf as d7} from \"./first.js\"; /*site*/d7(\"sha512\")\n// development challenge 03-15\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 47,
+        "end": 59,
+        "line": 1,
+        "column": 48
+      },
+      "hashes": {
+        "first.js": "36c74d016beb2e8ce12c6245f75a7ffcabac0dd309e00ccf9c319afc49b84415",
+        "second.js": "df0e6271694ef0c829dcd5bde58806f15d454285384f4c92fc7bb4ae3aa6d628",
+        "main.js": "582ccc79c2ee69c8d27d643b54a29279c85d39e89111a97bb61d4cbb55ea159b"
+      }
+    },
+    {
+      "id": "03-16",
+      "subject": "cycle",
+      "files": {
+        "first.js": "export {leaf} from \"./second.js\";\n// development challenge 03-16\n",
+        "second.js": "export {leaf} from \"./first.js\";\n// development challenge 03-16\n",
+        "main.js": "import {leaf as absent7} from \"./first.js\"; /*site*/absent7(\"sha512\")\n// development challenge 03-16\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 52,
+        "end": 69,
+        "line": 1,
+        "column": 53
+      },
+      "hashes": {
+        "first.js": "67e522d7f363cf9792d043cdb51e4aa38cd544444f2bb64f9c07da67e0cf737e",
+        "second.js": "49a86687204c14b6de08273f532bc4ace0f91f6afea63fbf17cca4c7da256aed",
+        "main.js": "4a2f2230e0dbd1a6a7d74b974bdaff12191009f7e33d83313bcf6da25ac7bdc8"
+      }
+    },
+    {
+      "id": "03-17",
+      "subject": "cross-root escape",
+      "files": {
+        "inside.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 03-17\n",
+        "main.js": "import {leaf as d8} from \"./inside.js\"; /*site*/d8(\"sha512\")\n// development challenge 03-17\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 48,
+        "end": 60,
+        "line": 1,
+        "column": 49
+      },
+      "hashes": {
+        "inside.js": "d6f857f77b4d86774f42642b0d5423d327fe8d42c4bac25f2d6fdf276c100953",
+        "main.js": "b034499e79294e141f93fc729222d486c3c50ffb340519a773ffe52921cced48"
+      }
+    },
+    {
+      "id": "03-18",
+      "subject": "cross-root escape",
+      "files": {
+        "outside.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 03-18\n",
+        "main.js": "import {leaf as absent8} from \"../outside.js\"; /*site*/absent8(\"sha512\")\n// development challenge 03-18\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 55,
+        "end": 72,
+        "line": 1,
+        "column": 56
+      },
+      "hashes": {
+        "outside.js": "95f5ae080751b9e3786f750074fff5ef4ee6987001f10de07a71c962cd108705",
+        "main.js": "2d0e6317e8d1621a2e330402b193c2826cfe13fb910038de9b5a23bf070d720d"
+      }
+    },
+    {
+      "id": "03-19",
+      "subject": "omitted member",
+      "files": {
+        "included.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 03-19\n",
+        "main.js": "import {leaf as d9} from \"./included.js\"; /*site*/d9(\"sha512\")\n// development challenge 03-19\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 50,
+        "end": 62,
+        "line": 1,
+        "column": 51
+      },
+      "hashes": {
+        "included.js": "1102c135ab03dbc133eb9070889f5b26a519990c4e308d6b7da3f1a2ecb411ec",
+        "main.js": "e6645f7094d034b475751168948712e6c49468ec13ef72ce1169078c7449d9d1"
+      }
+    },
+    {
+      "id": "03-20",
+      "subject": "omitted member",
+      "files": {
+        "main.js": "import {leaf as absent9} from \"./included.js\"; /*site*/absent9(\"sha512\")\n// development challenge 03-20\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 55,
+        "end": 72,
+        "line": 1,
+        "column": 56
+      },
+      "hashes": {
+        "main.js": "9ba3dd4d7351fef2f0b90a671389eefd7f9d5c36ef6a49ab36a15929e3bda1f9"
+      }
+    },
+    {
+      "id": "03-21",
+      "subject": "symlink refusal",
+      "files": {
+        "ordinary.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 03-21\n",
+        "main.js": "import {leaf as d10} from \"./ordinary.js\"; /*site*/d10(\"sha512\")\n// development challenge 03-21\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 51,
+        "end": 64,
+        "line": 1,
+        "column": 52
+      },
+      "hashes": {
+        "ordinary.js": "dc9b8db0aa713fb800588f2edcdf15e4f48aef7ec01f98e5075afc5fda93166c",
+        "main.js": "0720bb5a972c476a8f69d4ff6853e7cb756908462b64864a119a2f11f6937b71"
+      }
+    },
+    {
+      "id": "03-22",
+      "subject": "symlink refusal",
+      "files": {
+        "directory/ordinary.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 03-22\n",
+        "main.js": "import {leaf as absent10} from \"./ordinary.js\"; /*site*/absent10(\"sha512\")\n// development challenge 03-22\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 56,
+        "end": 74,
+        "line": 1,
+        "column": 57
+      },
+      "hashes": {
+        "directory/ordinary.js": "5af0f4180b9f2b87cc46b1847aedd355df80cbd73461774d6771276b26b6c3a3",
+        "main.js": "ec1e996051f0711838ba138474c6456f1e4b2b3361a8ae8770217c832a3960d3"
+      }
+    },
+    {
+      "id": "03-23",
+      "subject": "basename collision",
+      "files": {
+        "a/item.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 03-23\n",
+        "b/item.js": "export const leaf=x=>x;\n// development challenge 03-23\n",
+        "main.js": "import {leaf as d11} from \"./a/item.js\"; /*site*/d11(\"sha512\")\n// development challenge 03-23\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 49,
+        "end": 62,
+        "line": 1,
+        "column": 50
+      },
+      "hashes": {
+        "a/item.js": "c3bbc77310c29076cc2c26f9d14f796002ad6fecc820fe1ba93010963b3240e7",
+        "b/item.js": "4dae1a83906c629caca950506afb85b5b2a1732d5f3d7cdff17d01f4bb404e6b",
+        "main.js": "12f503042303ba7b3a8f6e49f22ab6f4862d85ba2ccaf00f06ff0127db6c03b3"
+      }
+    },
+    {
+      "id": "03-24",
+      "subject": "basename collision",
+      "files": {
+        "a/item.js": "export const leaf=x=>x;\n// development challenge 03-24\n",
+        "b/item.js": "export {createHash as leaf} from \"node:crypto\";\n// development challenge 03-24\n",
+        "main.js": "import {leaf as absent11} from \"./a/item.js\"; /*site*/absent11(\"sha512\")\n// development challenge 03-24\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 54,
+        "end": 72,
+        "line": 1,
+        "column": 55
+      },
+      "hashes": {
+        "a/item.js": "a1bf425de76a4b4a9066a59f893ebd94368c96019ae01b0efc70b231b4ca760a",
+        "b/item.js": "82e2392fd909a537e98932cc16201d9bac6db20a2c3f874d0a56e671e34737d3",
+        "main.js": "754ce53f96279a6baf82305345db1907df85f5cf79e4e7b2b6ce43da3bdba7ba"
+      }
+    },
+    {
+      "id": "04-01",
+      "subject": "type import",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; import type {Hash} from \"node:crypto\"; const x:Hash|undefined=undefined; /*site*/h(\"sha512\")\n// development challenge 04-01\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 126,
+        "end": 137,
+        "line": 1,
+        "column": 127
+      },
+      "hashes": {
+        "main.ts": "8eb506b41f0410db989df0e711f9a1d2f6427141bc0bcd154aaaa99c0f742674"
+      }
+    },
+    {
+      "id": "04-02",
+      "subject": "type import",
+      "files": {
+        "main.ts": "import type {createHash as h} from \"node:crypto\"; /*site*/h(\"sha512\")\n// development challenge 04-02\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 58,
+        "end": 69,
+        "line": 1,
+        "column": 59
+      },
+      "hashes": {
+        "main.ts": "03c57aead761e011aa222a9ed858bf11d9597a5ad126d7a794e5ebc2f210d0cc"
+      }
+    },
+    {
+      "id": "04-03",
+      "subject": "type re-export",
+      "files": {
+        "r.ts": "export {createHash as h} from \"node:crypto\";\n// development challenge 04-03\n",
+        "main.ts": "import {h} from \"./r.ts\"; /*site*/h(\"sha512\")\n// development challenge 04-03\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 34,
+        "end": 45,
+        "line": 1,
+        "column": 35
+      },
+      "hashes": {
+        "r.ts": "ad26ef3a011b59884320b857b83e25d8116cf8de26ac26405f4da0c2bff6cb01",
+        "main.ts": "529526115733b5fd8e7859853ecb571caab8bf78ac9f630f70f50acc87285f8b"
+      }
+    },
+    {
+      "id": "04-04",
+      "subject": "type re-export",
+      "files": {
+        "r.ts": "export type {createHash as h} from \"node:crypto\";\n// development challenge 04-04\n",
+        "main.ts": "import {h} from \"./r.ts\"; /*site*/h(\"sha512\")\n// development challenge 04-04\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 34,
+        "end": 45,
+        "line": 1,
+        "column": 35
+      },
+      "hashes": {
+        "r.ts": "9d2177f5c776296a835b917ec6fb78aea8e6edeb4ac7c5e6a96ef7732e60b93d",
+        "main.ts": "de52953d9dc9aa05ac72048e8ecc5cb8b99fab9d812200b4f262e6090a23f64b"
+      }
+    },
+    {
+      "id": "04-05",
+      "subject": "interface",
+      "files": {
+        "main.ts": "interface Reader { run(v:string):string }; import {createHash as h} from \"node:crypto\"; /*site*/h(\"sha512\")\n// development challenge 04-05\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 96,
+        "end": 107,
+        "line": 1,
+        "column": 97
+      },
+      "hashes": {
+        "main.ts": "6a9c1f2bc44652518e0b46ecff3d6b4c4bc29339c261547a051d47047ef7c082"
+      }
+    },
+    {
+      "id": "04-06",
+      "subject": "interface",
+      "files": {
+        "main.ts": "interface h { (v:string):string }; /*site*/h(\"sha512\")\n// development challenge 04-06\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 43,
+        "end": 54,
+        "line": 1,
+        "column": 44
+      },
+      "hashes": {
+        "main.ts": "27327c95d27bd0dc0e52caaaa5cfe1208b78d85342419b141153c01121e0fed1"
+      }
+    },
+    {
+      "id": "04-07",
+      "subject": "declare function",
+      "files": {
+        "main.ts": "declare function helper(v:string):string; import {createHash as h} from \"node:crypto\"; /*site*/h(\"sha512\")\n// development challenge 04-07\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 95,
+        "end": 106,
+        "line": 1,
+        "column": 96
+      },
+      "hashes": {
+        "main.ts": "1776c87e289a756d0c063f7c3eb7ecdc573a4203c5a30000644f335bb2a77ba2"
+      }
+    },
+    {
+      "id": "04-08",
+      "subject": "declare function",
+      "files": {
+        "main.ts": "declare function createHash(v:string):unknown; /*site*/createHash(\"sha512\")\n// development challenge 04-08\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 55,
+        "end": 75,
+        "line": 1,
+        "column": 56
+      },
+      "hashes": {
+        "main.ts": "fc752f195bd202130534692bf633c40110c94f2553ed181a16c6b3e0e1f0b8bb"
+      }
+    },
+    {
+      "id": "04-09",
+      "subject": "namespace merge",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; namespace Bag {export interface T{}}; /*site*/h(\"sha512\")\n// development challenge 04-09\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 91,
+        "end": 102,
+        "line": 1,
+        "column": 92
+      },
+      "hashes": {
+        "main.ts": "dfef129e9b469b3b8bc68be99fe78987c2b4843bed5ef498ae9aed936a2fd878"
+      }
+    },
+    {
+      "id": "04-10",
+      "subject": "namespace merge",
+      "files": {
+        "main.ts": "namespace Bag {export function createHash(v:string){return v}}; /*site*/Bag.createHash(\"sha512\")\n// development challenge 04-10\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 72,
+        "end": 96,
+        "line": 1,
+        "column": 73
+      },
+      "hashes": {
+        "main.ts": "5fd737653cd1a15f16ce6114765b149299f6ee75a8b9072cbae031b1e174d672"
+      }
+    },
+    {
+      "id": "04-11",
+      "subject": "ambient module",
+      "files": {
+        "main.ts": "declare module \"fiction\" {export const thing: string}; import {createHash as h} from \"node:crypto\"; /*site*/h(\"sha512\")\n// development challenge 04-11\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 108,
+        "end": 119,
+        "line": 1,
+        "column": 109
+      },
+      "hashes": {
+        "main.ts": "19a727cffb612d717a217cc2011c18070d9c20a2488b151df680b0ce6f9c5077"
+      }
+    },
+    {
+      "id": "04-12",
+      "subject": "ambient module",
+      "files": {
+        "main.ts": "declare module \"fiction\" {export function createHash(v:string):string}; import {createHash as h} from \"fiction\"; /*site*/h(\"sha512\")\n// development challenge 04-12\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 121,
+        "end": 132,
+        "line": 1,
+        "column": 122
+      },
+      "hashes": {
+        "main.ts": "441aaea0ac615fe279a8216dc019b810a8a641397e2ea8c41e36f6acc6caaa72"
+      }
+    },
+    {
+      "id": "04-13",
+      "subject": "const enum",
+      "files": {
+        "main.ts": "const enum K {one=1}; import {createHash as h} from \"node:crypto\"; /*site*/h(\"sha512\")\n// development challenge 04-13\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 75,
+        "end": 86,
+        "line": 1,
+        "column": 76
+      },
+      "hashes": {
+        "main.ts": "55f7044faf9cdabc07ca471fcbee5aabf267b21026270caa3c8615fc69f24749"
+      }
+    },
+    {
+      "id": "04-14",
+      "subject": "const enum",
+      "files": {
+        "main.ts": "const enum K {createHash=1}; /*site*/K.createHash(\"sha512\")\n// development challenge 04-14\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 37,
+        "end": 59,
+        "line": 1,
+        "column": 38
+      },
+      "hashes": {
+        "main.ts": "fcb1f8b227c8ffb56b8bf5071127669e0cc08ec85c67f38f93b3ec8fb4c81c37"
+      }
+    },
+    {
+      "id": "04-15",
+      "subject": "value alias",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const value:typeof h=h; /*site*/value(\"sha512\")\n// development challenge 04-15\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 77,
+        "end": 92,
+        "line": 1,
+        "column": 78
+      },
+      "hashes": {
+        "main.ts": "7d36e2dc49768981fb8e6ce849a1c3dcdfd28bfaa4a7856ea2d76bfb9238cffe"
+      }
+    },
+    {
+      "id": "04-16",
+      "subject": "value alias",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const value:typeof h=other; /*site*/value(\"sha512\")\n// development challenge 04-16\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 81,
+        "end": 96,
+        "line": 1,
+        "column": 82
+      },
+      "hashes": {
+        "main.ts": "24562d77d391c4dd6f758fea122d00d5d9a912f439e9153a5607cce58e10b146"
+      }
+    },
+    {
+      "id": "04-17",
+      "subject": "overloads",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; function f(v:string):string; function f(v:string){return v}; /*site*/h(\"sha512\")\n// development challenge 04-17\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 114,
+        "end": 125,
+        "line": 1,
+        "column": 115
+      },
+      "hashes": {
+        "main.ts": "47f8ae74eebbe4a7c8475aad0daec26cb1c922fc4f6e6360ac2954d47569f8e7"
+      }
+    },
+    {
+      "id": "04-18",
+      "subject": "overloads",
+      "files": {
+        "main.ts": "function createHash(v:string):string; function createHash(v:string){return v}; /*site*/createHash(\"sha512\")\n// development challenge 04-18\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 87,
+        "end": 107,
+        "line": 1,
+        "column": 88
+      },
+      "hashes": {
+        "main.ts": "4fddccea938569414b3a085988767054f2abaf377ccbb5c8b04c11c7b306804a"
+      }
+    },
+    {
+      "id": "04-19",
+      "subject": "parameter property",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; class C{constructor(public name:string){} run(){/*site*/h(\"sha512\")}}\n// development challenge 04-19\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 101,
+        "end": 112,
+        "line": 1,
+        "column": 102
+      },
+      "hashes": {
+        "main.ts": "68348b39a9870e234345dda1be5cd74878b4c0f50303496164a6d81c71d936f7"
+      }
+    },
+    {
+      "id": "04-20",
+      "subject": "parameter property",
+      "files": {
+        "main.ts": "class C{constructor(public createHash:any){} run(){/*site*/this.createHash(\"sha512\")}}\n// development challenge 04-20\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 59,
+        "end": 84,
+        "line": 1,
+        "column": 60
+      },
+      "hashes": {
+        "main.ts": "e16499abce91953cb823b0862507198e8381bfabfa8af4001d7ee13efb704d68"
+      }
+    },
+    {
+      "id": "04-21",
+      "subject": "generic call",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; function ident<T>(v:T){return v}; const d=ident(h); /*site*/d(\"sha512\")\n// development challenge 04-21\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 105,
+        "end": 116,
+        "line": 1,
+        "column": 106
+      },
+      "hashes": {
+        "main.ts": "f879795d15e833fed860a4587fd008fb156f4695aac03c0474aa524f3b2d02ce"
+      }
+    },
+    {
+      "id": "04-22",
+      "subject": "generic call",
+      "files": {
+        "main.ts": "function ident<T>(v:T){return v}; const d=ident((x:string)=>x); /*site*/d(\"sha512\")\n// development challenge 04-22\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 72,
+        "end": 83,
+        "line": 1,
+        "column": 73
+      },
+      "hashes": {
+        "main.ts": "415968a3d538aa4734cef9440c0cc709cfcc3ead4aece30b2179ad53864e7c14"
+      }
+    },
+    {
+      "id": "04-23",
+      "subject": "abstract class",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; abstract class Base{ run(){/*site*/h(\"sha512\")}}\n// development challenge 04-23\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 80,
+        "end": 91,
+        "line": 1,
+        "column": 81
+      },
+      "hashes": {
+        "main.ts": "ef7235f944b3aeab1d6ee33decdb23fbc18a31d9b5384f5492857230be66b0df"
+      }
+    },
+    {
+      "id": "04-24",
+      "subject": "abstract class",
+      "files": {
+        "main.ts": "abstract class Base{abstract createHash(v:string):void; run(){/*site*/this.createHash(\"sha512\")}}\n// development challenge 04-24\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 70,
+        "end": 95,
+        "line": 1,
+        "column": 71
+      },
+      "hashes": {
+        "main.ts": "6d64e76f0ab6a7a8bbd7c736897d184cc89e366a7ec793387b706ef84b7572c0"
+      }
+    },
+    {
+      "id": "05-01",
+      "subject": "as const",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const d={key:h} as const; /*site*/d.key(\"sha512\")\n// development challenge 05-01\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 79,
+        "end": 94,
+        "line": 1,
+        "column": 80
+      },
+      "hashes": {
+        "main.ts": "c52d6b77eb246ae05ee90536ef3460fee90c1b9650ec73e2d48defe5a0065b3d"
+      }
+    },
+    {
+      "id": "05-02",
+      "subject": "as const",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const d={key:other} as const; /*site*/d.key(\"sha512\")\n// development challenge 05-02\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 83,
+        "end": 98,
+        "line": 1,
+        "column": 84
+      },
+      "hashes": {
+        "main.ts": "a9fe17879054e0286e670d2c584a8b9ce98e535acf6373f505f0f913ae41d8c1"
+      }
+    },
+    {
+      "id": "05-03",
+      "subject": "satisfies",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const d={key:h} satisfies {key:unknown}; /*site*/d.key(\"sha512\")\n// development challenge 05-03\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 94,
+        "end": 109,
+        "line": 1,
+        "column": 95
+      },
+      "hashes": {
+        "main.ts": "3c2d347a941f76fe7968930b9051add681974edb393a3830aec4e4a3ee1bf0bf"
+      }
+    },
+    {
+      "id": "05-04",
+      "subject": "satisfies",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const d={key:other} satisfies {key:unknown}; /*site*/d.key(\"sha512\")\n// development challenge 05-04\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 98,
+        "end": 113,
+        "line": 1,
+        "column": 99
+      },
+      "hashes": {
+        "main.ts": "ceb489c1c930723ca75fff242162a71cbc3c86540900bc2cc4f83203a83a81da"
+      }
+    },
+    {
+      "id": "05-05",
+      "subject": "asserted type",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const d=h as typeof h; /*site*/d(\"sha512\")\n// development challenge 05-05\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 76,
+        "end": 87,
+        "line": 1,
+        "column": 77
+      },
+      "hashes": {
+        "main.ts": "db872b456828ddf3a3f3100733bb7b52209dc16ba5160f3fc30282510126c52b"
+      }
+    },
+    {
+      "id": "05-06",
+      "subject": "asserted type",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const d=other as typeof h; /*site*/d(\"sha512\")\n// development challenge 05-06\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 80,
+        "end": 91,
+        "line": 1,
+        "column": 81
+      },
+      "hashes": {
+        "main.ts": "3be88c33529b3f642a005a2664dcbfeb478e94af4fa5f28f688ed09c5ee734b8"
+      }
+    },
+    {
+      "id": "05-07",
+      "subject": "non-null operator",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const d=h!; /*site*/d(\"sha512\")\n// development challenge 05-07\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 65,
+        "end": 76,
+        "line": 1,
+        "column": 66
+      },
+      "hashes": {
+        "main.ts": "b6dfccd512749bd7596e8647160a232ffcde5e317f5a1ebaf5bb1892e2651bdd"
+      }
+    },
+    {
+      "id": "05-08",
+      "subject": "non-null operator",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const d=other!; /*site*/d(\"sha512\")\n// development challenge 05-08\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 69,
+        "end": 80,
+        "line": 1,
+        "column": 70
+      },
+      "hashes": {
+        "main.ts": "ac0c47f20a8e0856a393074ce3afc8e06aac15c0294bb54255505ac13c7439ec"
+      }
+    },
+    {
+      "id": "05-09",
+      "subject": "optional chaining",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const d={key:h}; /*site*/d?.key(\"sha512\")\n// development challenge 05-09\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 70,
+        "end": 86,
+        "line": 1,
+        "column": 71
+      },
+      "hashes": {
+        "main.ts": "255ed8dbb37cd1ec8a3cecb3958d0d2db0aef0e15d9546b437d3f6ebd3a3645b"
+      }
+    },
+    {
+      "id": "05-10",
+      "subject": "optional chaining",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const d=flag?{key:h}:null; /*site*/d?.key(\"sha512\")\n// development challenge 05-10\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 80,
+        "end": 96,
+        "line": 1,
+        "column": 81
+      },
+      "hashes": {
+        "main.ts": "2d6d8eb23a3f7cf9e3e1fe59bb29f845180c35e06a7f31dac88243078dd80e9c"
+      }
+    },
+    {
+      "id": "05-11",
+      "subject": "generic instantiation",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; function id<T>(v:T){return v}; const identity=id<typeof h>; const d=identity(h); /*site*/d(\"sha512\")\n// development challenge 05-11\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 134,
+        "end": 145,
+        "line": 1,
+        "column": 135
+      },
+      "hashes": {
+        "main.ts": "d0d442d7c271afbed0f7e2d98ba0db966d348b42c10af3bf08eaeca397e6eecb"
+      }
+    },
+    {
+      "id": "05-12",
+      "subject": "generic instantiation",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; function id<T>(v:T){return v}; const identity=id<any>; const d=identity(other); /*site*/d(\"sha512\")\n// development challenge 05-12\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 133,
+        "end": 144,
+        "line": 1,
+        "column": 134
+      },
+      "hashes": {
+        "main.ts": "a009f0238cc017a3b7dbc95f8d67b0ff83c320d1dd8207f50494678db5b96b7b"
+      }
+    },
+    {
+      "id": "05-13",
+      "subject": "computed symbol",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const key=\"key\";const d={key:h}; /*site*/d[key](\"sha512\")\n// development challenge 05-13\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 86,
+        "end": 102,
+        "line": 1,
+        "column": 87
+      },
+      "hashes": {
+        "main.ts": "21b1ccc8ca9db3fd3412faba956a708fc721a3b5e433caffd2490862fa6b05b2"
+      }
+    },
+    {
+      "id": "05-14",
+      "subject": "computed symbol",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const key=unknown; const d={key:h}; /*site*/d[key](\"sha512\")\n// development challenge 05-14\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 89,
+        "end": 105,
+        "line": 1,
+        "column": 90
+      },
+      "hashes": {
+        "main.ts": "cdff6a154639feaf08243798310023acea431d2b3f6c7e1b763266a8073e986a"
+      }
+    },
+    {
+      "id": "05-15",
+      "subject": "TSX expression",
+      "files": {
+        "main.tsx": "import {createHash as h} from \"node:crypto\"; const x=<span>{/*site*/h(\"sha512\")}</span>\n// development challenge 05-15\n"
+      },
+      "path": "main.tsx",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 68,
+        "end": 79,
+        "line": 1,
+        "column": 69
+      },
+      "hashes": {
+        "main.tsx": "d39851262c390cdc33621e079f1588f00522610c34ca6ec17810189374d405ea"
+      }
+    },
+    {
+      "id": "05-16",
+      "subject": "TSX expression",
+      "files": {
+        "main.tsx": "import {createHash as h} from \"node:crypto\"; const x=<span>{/*site*/other(\"sha512\")}</span>\n// development challenge 05-16\n"
+      },
+      "path": "main.tsx",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 68,
+        "end": 83,
+        "line": 1,
+        "column": 69
+      },
+      "hashes": {
+        "main.tsx": "0813b9cdc408ed0a0055cd1d405938d41905e6786ebe93451f87debd3333984a"
+      }
+    },
+    {
+      "id": "05-17",
+      "subject": "parenthesized receiver",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const d={key:h}; /*site*/(d).key(\"sha512\")\n// development challenge 05-17\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 70,
+        "end": 87,
+        "line": 1,
+        "column": 71
+      },
+      "hashes": {
+        "main.ts": "7a06b777646208bc99c32e8066a52511389a573544133a005e5e0cb5966942e5"
+      }
+    },
+    {
+      "id": "05-18",
+      "subject": "parenthesized receiver",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const d={key:other}; /*site*/(d).key(\"sha512\")\n// development challenge 05-18\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 74,
+        "end": 91,
+        "line": 1,
+        "column": 75
+      },
+      "hashes": {
+        "main.ts": "49d369aaff62870ecf0ad22d9865427af14e9d7bf9535eac1d9b6edd70fcaf5e"
+      }
+    },
+    {
+      "id": "05-19",
+      "subject": "import assignment",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; import c=require(\"node:crypto\"); /*site*/c.createHash(\"sha512\")\n// development challenge 05-19\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 86,
+        "end": 108,
+        "line": 1,
+        "column": 87
+      },
+      "hashes": {
+        "main.ts": "bf59d5d63d28e2a3c664582a6a1ef464f4b8fb3bde205bf104965d6869ec9f2a"
+      }
+    },
+    {
+      "id": "05-20",
+      "subject": "import assignment",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; import c=require(\"unknown\"); /*site*/c.createHash(\"sha512\")\n// development challenge 05-20\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 82,
+        "end": 104,
+        "line": 1,
+        "column": 83
+      },
+      "hashes": {
+        "main.ts": "4162e64b9a4ef3f35625bfb2f6b72fb1b9cf58ca0b3767251b926fcdbc9b7d99"
+      }
+    },
+    {
+      "id": "05-21",
+      "subject": "declaration file",
+      "files": {
+        "decl.js": "export {createHash as d} from \"node:crypto\";\n// development challenge 05-21\n",
+        "decl.d.ts": "export declare function d(v:string):unknown;\n// development challenge 05-21\n",
+        "main.ts": "import {createHash as h} from \"node:crypto\"; import {d} from \"./decl.js\"; /*site*/d(\"sha512\")\n// development challenge 05-21\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 82,
+        "end": 93,
+        "line": 1,
+        "column": 83
+      },
+      "hashes": {
+        "decl.js": "37264b502341614eee2d1b625fc4bdc7bd70642262a05404495ce708948fa21b",
+        "decl.d.ts": "abc0ef0c3ce1c4c644a7171c68b54d13687ca1d9f05e196a048227daaa60f5a9",
+        "main.ts": "1b460764843cf4a24cb42b2033fb340ff7e67e176a7a000bb5e70636bb8132e4"
+      }
+    },
+    {
+      "id": "05-22",
+      "subject": "declaration file",
+      "files": {
+        "decl.d.ts": "export declare function d(v:string):unknown;\n// development challenge 05-22\n",
+        "main.ts": "import {createHash as h} from \"node:crypto\"; import {d} from \"./decl.js\"; /*site*/d(\"sha512\")\n// development challenge 05-22\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 82,
+        "end": 93,
+        "line": 1,
+        "column": 83
+      },
+      "hashes": {
+        "decl.d.ts": "2202c401b42d086b99c10a1684935f568a6ccd8e4de2d2799226c26984bee852",
+        "main.ts": "cdfd4f4d0ae3f3e07a74f5e07bc4cfca8e7eee0fd0c551762712b29bf4b8850c"
+      }
+    },
+    {
+      "id": "05-23",
+      "subject": "inline type specifier",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; import {type Hash,createHash as d} from \"node:crypto\"; /*site*/d(\"sha512\")\n// development challenge 05-23\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 108,
+        "end": 119,
+        "line": 1,
+        "column": 109
+      },
+      "hashes": {
+        "main.ts": "f6c1648c90471cab7187792aadf22d16a14aa07ab276250e786b1b301b471d54"
+      }
+    },
+    {
+      "id": "05-24",
+      "subject": "inline type specifier",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; import {type createHash as d} from \"node:crypto\"; /*site*/d(\"sha512\")\n// development challenge 05-24\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 103,
+        "end": 114,
+        "line": 1,
+        "column": 104
+      },
+      "hashes": {
+        "main.ts": "88873973fa2dda0e07b2d7419b1cbafb6c266861029032cafbbb33f1274a72f6"
+      }
+    },
+    {
+      "id": "06-01",
+      "subject": "var hoist",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; var d=h; /*site*/d(\"sha512\");\n// development challenge 06-01\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 82,
+        "end": 93,
+        "line": 1,
+        "column": 83
+      },
+      "hashes": {
+        "main.ts": "f895f499de160d84c8a66dd9ca1a1cfce8bcc3b3a22729b7444154c1c24dd518"
+      }
+    },
+    {
+      "id": "06-02",
+      "subject": "var hoist",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; /*site*/d(\"sha512\"); var d=h;\n// development challenge 06-02\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 73,
+        "end": 84,
+        "line": 1,
+        "column": 74
+      },
+      "hashes": {
+        "main.ts": "b5f7c1465a1f2124d80f34b63b7448bab84780b7fa4a542139b6371b758a69f6"
+      }
+    },
+    {
+      "id": "06-03",
+      "subject": "let TDZ",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=h; /*site*/d(\"sha512\");\n// development challenge 06-03\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 82,
+        "end": 93,
+        "line": 1,
+        "column": 83
+      },
+      "hashes": {
+        "main.js": "0e1f90a5cd7c1bf1693f22d5657ec396be33a291b580fb9577e79dc6556bb708"
+      }
+    },
+    {
+      "id": "06-04",
+      "subject": "let TDZ",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; /*site*/d(\"sha512\"); let d=h;\n// development challenge 06-04\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 73,
+        "end": 84,
+        "line": 1,
+        "column": 74
+      },
+      "hashes": {
+        "main.js": "a5aaed7cb34266f51ae4f071c3d76650bd33bc18e53646222cb32957deb3c13e"
+      }
+    },
+    {
+      "id": "06-05",
+      "subject": "const closure",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const d=h; function inner(){/*site*/d(\"sha512\")}\n// development challenge 06-05\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 101,
+        "end": 112,
+        "line": 1,
+        "column": 102
+      },
+      "hashes": {
+        "main.js": "0645e8cda35cbbdaf8a9a1f3eaa97b34d8e610b9f07507f6419e750df2ce71b0"
+      }
+    },
+    {
+      "id": "06-06",
+      "subject": "const closure",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const d=h; function inner(d){/*site*/d(\"sha512\")}\n// development challenge 06-06\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 102,
+        "end": 113,
+        "line": 1,
+        "column": 103
+      },
+      "hashes": {
+        "main.js": "e4e5fba96a28267d34198b470d132ff1dc2f80d96652cbcf9e74f7b350024bf9"
+      }
+    },
+    {
+      "id": "06-07",
+      "subject": "destructured parameter",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function f({unused}){/*site*/h(\"sha512\")}\n// development challenge 06-07\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 94,
+        "end": 105,
+        "line": 1,
+        "column": 95
+      },
+      "hashes": {
+        "main.ts": "982067db14d50f8f27f3c3bdebecf6b64806bd3095677685bb0da90cda6c69f4"
+      }
+    },
+    {
+      "id": "06-08",
+      "subject": "destructured parameter",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function f({h}){/*site*/h(\"sha512\")}\n// development challenge 06-08\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 89,
+        "end": 100,
+        "line": 1,
+        "column": 90
+      },
+      "hashes": {
+        "main.ts": "0b1268828bc5780c0c149f9ce91946128e3ee682c8b9e58de30f83ecbf747506"
+      }
+    },
+    {
+      "id": "06-09",
+      "subject": "loop-local variable",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; for(const d of [h]){/*site*/d(\"sha512\")}\n// development challenge 06-09\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 93,
+        "end": 104,
+        "line": 1,
+        "column": 94
+      },
+      "hashes": {
+        "main.js": "8c58df8b7106b06add6f6c4451a348090db01857abc07c708bc3267dabb4fd00"
+      }
+    },
+    {
+      "id": "06-10",
+      "subject": "loop-local variable",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; for(const h of [other]){/*site*/h(\"sha512\")}\n// development challenge 06-10\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 97,
+        "end": 108,
+        "line": 1,
+        "column": 98
+      },
+      "hashes": {
+        "main.js": "082575a9abe6866d11cc83ee837bf5c4c3fcb7db8593608fad14704d51e8a064"
+      }
+    },
+    {
+      "id": "06-11",
+      "subject": "switch lexical block",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; switch(k){case 1:{const d=h;/*site*/d(\"sha512\");break}}\n// development challenge 06-11\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 101,
+        "end": 112,
+        "line": 1,
+        "column": 102
+      },
+      "hashes": {
+        "main.js": "bca1eae59037b3bfffc26d219c971e78742ef176fccf731cf426bd33a0c9586e"
+      }
+    },
+    {
+      "id": "06-12",
+      "subject": "switch lexical block",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; switch(k){case 1:{const h=other;/*site*/h(\"sha512\");break}}\n// development challenge 06-12\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 105,
+        "end": 116,
+        "line": 1,
+        "column": 106
+      },
+      "hashes": {
+        "main.js": "00609efb96b813090ba600c816593910250bf73fd7b57d74a4aeb5fd6677539e"
+      }
+    },
+    {
+      "id": "06-13",
+      "subject": "catch binding",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; try { } catch(e){/*site*/h(\"sha512\")}\n// development challenge 06-13\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 90,
+        "end": 101,
+        "line": 1,
+        "column": 91
+      },
+      "hashes": {
+        "main.ts": "2d536fe65d536a4bc112760cef8c309407e4b44729ef4fcce03338559d8a2e0f"
+      }
+    },
+    {
+      "id": "06-14",
+      "subject": "catch binding",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; try {} catch(h){/*site*/h(\"sha512\")}\n// development challenge 06-14\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 89,
+        "end": 100,
+        "line": 1,
+        "column": 90
+      },
+      "hashes": {
+        "main.ts": "ad78b0919f60c0c33380d53f062da01cf25418c935c1acd6f969ef8edc0d736a"
+      }
+    },
+    {
+      "id": "06-15",
+      "subject": "function hoist",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function f(){/*site*/h(\"sha512\")}\n// development challenge 06-15\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 86,
+        "end": 97,
+        "line": 1,
+        "column": 87
+      },
+      "hashes": {
+        "main.js": "1f8f02a2481a7caf761468872196f10bc9b1a5c5e9f88bf051510f84acf8c7d0"
+      }
+    },
+    {
+      "id": "06-16",
+      "subject": "function hoist",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function f(){/*site*/h(\"sha512\"); function h(x){return x}}\n// development challenge 06-16\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 86,
+        "end": 97,
+        "line": 1,
+        "column": 87
+      },
+      "hashes": {
+        "main.js": "c48fb5291c210b9c2715cbd6f6fc13c56984be44ecd75f31ef20b2fadc1267eb"
+      }
+    },
+    {
+      "id": "06-17",
+      "subject": "nested function",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function outer(){return function nested(){/*site*/h(\"sha512\")}}\n// development challenge 06-17\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 115,
+        "end": 126,
+        "line": 1,
+        "column": 116
+      },
+      "hashes": {
+        "main.js": "ee42b5b0c381e4ad27ec73ff5de5e2f946cde215539d87ef41889208fa0a640d"
+      }
+    },
+    {
+      "id": "06-18",
+      "subject": "nested function",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function outer(h){return function nested(){/*site*/h(\"sha512\")}}\n// development challenge 06-18\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 116,
+        "end": 127,
+        "line": 1,
+        "column": 117
+      },
+      "hashes": {
+        "main.js": "6787ffd35f8da2b06bd2ab0562f34d91712f61b38e7eff66bfc6f43cd89f4ecf"
+      }
+    },
+    {
+      "id": "06-19",
+      "subject": "default argument",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function f(d=h){/*site*/d(\"sha512\")}\n// development challenge 06-19\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 89,
+        "end": 100,
+        "line": 1,
+        "column": 90
+      },
+      "hashes": {
+        "main.ts": "008cc5fdf00163ad3709904e1c07937b22fb9c310a0e4b7b5e6d61283ecf9542"
+      }
+    },
+    {
+      "id": "06-20",
+      "subject": "default argument",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function f(d=other){/*site*/d(\"sha512\")}\n// development challenge 06-20\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 93,
+        "end": 104,
+        "line": 1,
+        "column": 94
+      },
+      "hashes": {
+        "main.ts": "9b8677fb9c35e20bf64ffb783d0be10eb5f9984cbffa3f81d9078819e9aaddcb"
+      }
+    },
+    {
+      "id": "06-21",
+      "subject": "named function expression",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const f=function inner(){/*site*/h(\"sha512\")}\n// development challenge 06-21\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 98,
+        "end": 109,
+        "line": 1,
+        "column": 99
+      },
+      "hashes": {
+        "main.js": "cd6f01deb712dc7433f8336ecae5f3532c4a69734259dd3ee1f0fb3b0fecef58"
+      }
+    },
+    {
+      "id": "06-22",
+      "subject": "named function expression",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const f=function h(){/*site*/h(\"sha512\")}\n// development challenge 06-22\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 94,
+        "end": 105,
+        "line": 1,
+        "column": 95
+      },
+      "hashes": {
+        "main.js": "dc42804df33dfdaee6bc22a2eda8d593085ab5430aeccb2420e24c4e96d9a9f2"
+      }
+    },
+    {
+      "id": "06-23",
+      "subject": "class static block",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; class C {static { /*site*/h(\"sha512\") }}\n// development challenge 06-23\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 91,
+        "end": 102,
+        "line": 1,
+        "column": 92
+      },
+      "hashes": {
+        "main.js": "e46051a36d5f225de6dfb575a6b713326b06ddbbf43b50d2cc8ef8d65459ec0a"
+      }
+    },
+    {
+      "id": "06-24",
+      "subject": "class static block",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; class C {static {const h=other; /*site*/h(\"sha512\") }}\n// development challenge 06-24\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 105,
+        "end": 116,
+        "line": 1,
+        "column": 106
+      },
+      "hashes": {
+        "main.js": "ba493508e7038ad9bb9f67f2650fe0176e0ddcfe7538fbab313a2aa7d4a1a203"
+      }
+    },
+    {
+      "id": "07-01",
+      "subject": "single-hop",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const a=h; /*site*/a(\"sha512\")\n// development challenge 07-01\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 84,
+        "end": 95,
+        "line": 1,
+        "column": 85
+      },
+      "hashes": {
+        "main.js": "9f9d8975b24d7749b9694881ed2659eed2d111c3704587155c1f8a59f393d98f"
+      }
+    },
+    {
+      "id": "07-02",
+      "subject": "single-hop",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const a=other; /*site*/a(\"sha512\")\n// development challenge 07-02\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 88,
+        "end": 99,
+        "line": 1,
+        "column": 89
+      },
+      "hashes": {
+        "main.js": "635ba57eb2c1455cebe5e4fb2636ac5e7845a8781d301c01b70ac6cc16b52c89"
+      }
+    },
+    {
+      "id": "07-03",
+      "subject": "multi-hop",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const a=h,b=a,c=b; /*site*/c(\"sha512\")\n// development challenge 07-03\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 92,
+        "end": 103,
+        "line": 1,
+        "column": 93
+      },
+      "hashes": {
+        "main.js": "442b0f6cce8304cb646abf96e7c4517d4a7c73abaa2f7717f00401e5abf94907"
+      }
+    },
+    {
+      "id": "07-04",
+      "subject": "multi-hop",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const a=h,b=other,c=b; /*site*/c(\"sha512\")\n// development challenge 07-04\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 96,
+        "end": 107,
+        "line": 1,
+        "column": 97
+      },
+      "hashes": {
+        "main.js": "1f89851a86353665d0e03e22b8533ae64098f45c80e7b4895ca8f22707026202"
+      }
+    },
+    {
+      "id": "07-05",
+      "subject": "chain assignment",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let a,b; a=b=h; /*site*/a(\"sha512\")\n// development challenge 07-05\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 89,
+        "end": 100,
+        "line": 1,
+        "column": 90
+      },
+      "hashes": {
+        "main.ts": "6aef417d790f3ccee16478ca7bd028f85c5b32fa3552c72394fc85dcb9591a2b"
+      }
+    },
+    {
+      "id": "07-06",
+      "subject": "chain assignment",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let a,b; a=b=h; a=other; /*site*/a(\"sha512\")\n// development challenge 07-06\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 98,
+        "end": 109,
+        "line": 1,
+        "column": 99
+      },
+      "hashes": {
+        "main.ts": "39c8097c147b4ff882971a256a935bf06f9f1e00fb266ac53c67194bc2342b41"
+      }
+    },
+    {
+      "id": "07-07",
+      "subject": "object alias",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const a={m:h},b=a; /*site*/b.m(\"sha512\")\n// development challenge 07-07\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 92,
+        "end": 105,
+        "line": 1,
+        "column": 93
+      },
+      "hashes": {
+        "main.js": "3850250ea02753b5057727b5ff763745c8d615225281b433e14b276d8999ebd2"
+      }
+    },
+    {
+      "id": "07-08",
+      "subject": "object alias",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const a={m:h},b={m:other}; /*site*/b.m(\"sha512\")\n// development challenge 07-08\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 100,
+        "end": 113,
+        "line": 1,
+        "column": 101
+      },
+      "hashes": {
+        "main.js": "0be0eee9b4dc0b0f581ef0f7f58aa7f1b943ca42ab06ba223709cc1a7ef8673e"
+      }
+    },
+    {
+      "id": "07-09",
+      "subject": "array index",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const a=[other,h]; /*site*/a[1](\"sha512\")\n// development challenge 07-09\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 92,
+        "end": 106,
+        "line": 1,
+        "column": 93
+      },
+      "hashes": {
+        "main.js": "4e5beeba1ff4b051bc506868cc19dae2571616b441ab60d9d235bf169a482a3c"
+      }
+    },
+    {
+      "id": "07-10",
+      "subject": "array index",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const a=[other,h]; /*site*/a[index](\"sha512\")\n// development challenge 07-10\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 92,
+        "end": 110,
+        "line": 1,
+        "column": 93
+      },
+      "hashes": {
+        "main.js": "6db2a449015eeb5b96ef57429e2174a0a6efcbc78a58478211ffadd3a51b2454"
+      }
+    },
+    {
+      "id": "07-11",
+      "subject": "destructured default",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const {m:h2=h}={}; /*site*/h2(\"sha512\")\n// development challenge 07-11\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 92,
+        "end": 104,
+        "line": 1,
+        "column": 93
+      },
+      "hashes": {
+        "main.ts": "ae6ad3ad875afe4abe533eb5a9d7e4ffc5942f299e574d8c219303e7df6d7a3b"
+      }
+    },
+    {
+      "id": "07-12",
+      "subject": "destructured default",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const {m:h2=h}={m:other}; /*site*/h2(\"sha512\")\n// development challenge 07-12\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 99,
+        "end": 111,
+        "line": 1,
+        "column": 100
+      },
+      "hashes": {
+        "main.ts": "02a4886a7fbf7dcb7e43383e8cc858f8b8b1d3b73413a35cebc87fe1e717deb4"
+      }
+    },
+    {
+      "id": "07-13",
+      "subject": "rest property",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const {x,...rest}={x:1,m:h}; /*site*/rest.m(\"sha512\")\n// development challenge 07-13\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 102,
+        "end": 118,
+        "line": 1,
+        "column": 103
+      },
+      "hashes": {
+        "main.js": "d918e75ff8da9bb3c4cf8ba9a088664c0f3a6c3d69f57e70b458a4feccdbf7de"
+      }
+    },
+    {
+      "id": "07-14",
+      "subject": "rest property",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const {m,...rest}={m:h}; /*site*/rest.m(\"sha512\")\n// development challenge 07-14\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 98,
+        "end": 114,
+        "line": 1,
+        "column": 99
+      },
+      "hashes": {
+        "main.js": "cad3d6b5466c8d3af97002d2e6620b7c7338784bc12424e70b1a09749d4006b5"
+      }
+    },
+    {
+      "id": "07-15",
+      "subject": "nested destructuring",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const {outer:{inner}}={outer:{inner:h}}; /*site*/inner(\"sha512\")\n// development challenge 07-15\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 114,
+        "end": 129,
+        "line": 1,
+        "column": 115
+      },
+      "hashes": {
+        "main.js": "f2cdbac5976ad4a3397c3435e7589b7dbffff64d0631a16aba265f01c729c624"
+      }
+    },
+    {
+      "id": "07-16",
+      "subject": "nested destructuring",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const {outer:{inner}}={outer:{inner:other}}; /*site*/inner(\"sha512\")\n// development challenge 07-16\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 118,
+        "end": 133,
+        "line": 1,
+        "column": 119
+      },
+      "hashes": {
+        "main.js": "192e3b778634d53e8adf62129c7713210a2d2c1cf3d982861d3bc3054cdd77d9"
+      }
+    },
+    {
+      "id": "07-17",
+      "subject": "computed constant key",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const key=\"m\";const o={m:h}; /*site*/o[key](\"sha512\")\n// development challenge 07-17\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 102,
+        "end": 118,
+        "line": 1,
+        "column": 103
+      },
+      "hashes": {
+        "main.ts": "896bf725f1feedbeb74ee266dcaa1a317b0efb0bffb8ce3969a0a4537a04fea3"
+      }
+    },
+    {
+      "id": "07-18",
+      "subject": "computed constant key",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const key=unknown;const o={m:h}; /*site*/o[key](\"sha512\")\n// development challenge 07-18\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 106,
+        "end": 122,
+        "line": 1,
+        "column": 107
+      },
+      "hashes": {
+        "main.ts": "70f992290d51337626cd6693ff8529a0533953418ddc0bbc32d6aa14b8170f72"
+      }
+    },
+    {
+      "id": "07-19",
+      "subject": "escaped binding",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={m:h}; /*site*/o.m(\"sha512\")\n// development challenge 07-19\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 88,
+        "end": 101,
+        "line": 1,
+        "column": 89
+      },
+      "hashes": {
+        "main.js": "26bc5ea9ce2068adb6a8e410fc779ce185270c6038592a0dd0514f24019ee6a2"
+      }
+    },
+    {
+      "id": "07-20",
+      "subject": "escaped binding",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={m:h}; unknown(o); /*site*/o.m(\"sha512\")\n// development challenge 07-20\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 100,
+        "end": 113,
+        "line": 1,
+        "column": 101
+      },
+      "hashes": {
+        "main.js": "46fa24d0ec983c1b865baccef5352d61d30422338b82232661b732934157056b"
+      }
+    },
+    {
+      "id": "07-21",
+      "subject": "late capture",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d;function f(){/*site*/d(\"sha512\")}d=h;f()\n// development challenge 07-21\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 92,
+        "end": 103,
+        "line": 1,
+        "column": 93
+      },
+      "hashes": {
+        "main.js": "fb8d3c0510ce6f20328c46e941038a6ebdd8894e17a55ccfbd6207c51ff03fa1"
+      }
+    },
+    {
+      "id": "07-22",
+      "subject": "late capture",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d;function f(){/*site*/d(\"sha512\")}d=other;f()\n// development challenge 07-22\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 92,
+        "end": 103,
+        "line": 1,
+        "column": 93
+      },
+      "hashes": {
+        "main.js": "3f97e5c2898342db167d23337befaed9eb00f6909ddfa4daf6b0fe9a9a56b9de"
+      }
+    },
+    {
+      "id": "07-23",
+      "subject": "invalidated alias",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=h; const e=d; /*site*/e(\"sha512\")\n// development challenge 07-23\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 93,
+        "end": 104,
+        "line": 1,
+        "column": 94
+      },
+      "hashes": {
+        "main.ts": "ce60a52bb700fa65651a53034fa7bc17a82e7c1c765c317c7791b1953b8e4964"
+      }
+    },
+    {
+      "id": "07-24",
+      "subject": "invalidated alias",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=h; d=other; const e=d; /*site*/e(\"sha512\")\n// development challenge 07-24\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 102,
+        "end": 113,
+        "line": 1,
+        "column": 103
+      },
+      "hashes": {
+        "main.ts": "fea3b9bd2e54b2cca433e42b8c3f7b99f3ace7647e99008626de38d5674d8af9"
+      }
+    },
+    {
+      "id": "08-01",
+      "subject": "direct reassignment",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=other; d=h; /*site*/d(\"sha512\")\n// development challenge 08-01\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 91,
+        "end": 102,
+        "line": 1,
+        "column": 92
+      },
+      "hashes": {
+        "main.js": "cf763fc6ebbb44967b26f237773ee3660a77e2a6a31f562282d8bc4b1d8c88eb"
+      }
+    },
+    {
+      "id": "08-02",
+      "subject": "direct reassignment",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=h; d=other; /*site*/d(\"sha512\")\n// development challenge 08-02\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 91,
+        "end": 102,
+        "line": 1,
+        "column": 92
+      },
+      "hashes": {
+        "main.js": "37d8159d62b739565dccd09687cfd476007d55ead3d33888ee0215df12fa1d93"
+      }
+    },
+    {
+      "id": "08-03",
+      "subject": "property overwrite",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={m:other};o.m=h;/*site*/o.m(\"sha512\")\n// development challenge 08-03\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 97,
+        "end": 110,
+        "line": 1,
+        "column": 98
+      },
+      "hashes": {
+        "main.ts": "eb3caf31e261c9b7fd6f87f7488b34800db8d425986465cc0ee1a969a5827004"
+      }
+    },
+    {
+      "id": "08-04",
+      "subject": "property overwrite",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={m:h};o.m=other;/*site*/o.m(\"sha512\")\n// development challenge 08-04\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 97,
+        "end": 110,
+        "line": 1,
+        "column": 98
+      },
+      "hashes": {
+        "main.ts": "48c60d96d7aa120ed95b63950bef1bd122705bffd90a151f93d38611387de1d2"
+      }
+    },
+    {
+      "id": "08-05",
+      "subject": "delete",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={m:h,x:2};delete o.x;/*site*/o.m(\"sha512\")\n// development challenge 08-05\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 102,
+        "end": 115,
+        "line": 1,
+        "column": 103
+      },
+      "hashes": {
+        "main.js": "88da3dcaa6e67cb9edfb4d8eca013309a2b31fe60c6a381d0a661db004bb8dd9"
+      }
+    },
+    {
+      "id": "08-06",
+      "subject": "delete",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={m:h};delete o.m;/*site*/o.m(\"sha512\")\n// development challenge 08-06\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 98,
+        "end": 111,
+        "line": 1,
+        "column": 99
+      },
+      "hashes": {
+        "main.js": "5ec4554a9cd24ef5f981871f278fcf6ee6be39cbe4b91ccc545e61ed1c8925c1"
+      }
+    },
+    {
+      "id": "08-07",
+      "subject": "Object.assign",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={m:other};Object.assign(o,{m:h});/*site*/o.m(\"sha512\")\n// development challenge 08-07\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 114,
+        "end": 127,
+        "line": 1,
+        "column": 115
+      },
+      "hashes": {
+        "main.js": "032bf70d2c4dd64bff624c47d47d8b5a894797aae756c717a0fa28e3adeffabd"
+      }
+    },
+    {
+      "id": "08-08",
+      "subject": "Object.assign",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={m:h};Object.assign(o,{m:other});/*site*/o.m(\"sha512\")\n// development challenge 08-08\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 114,
+        "end": 127,
+        "line": 1,
+        "column": 115
+      },
+      "hashes": {
+        "main.js": "510031a4180db2baa8b8108b632e3ed2cca32de6a21f94bd8f7602157b7cc7e5"
+      }
+    },
+    {
+      "id": "08-09",
+      "subject": "defineProperty",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={};Object.defineProperty(o,\"m\",{value:h});/*site*/o.m(\"sha512\")\n// development challenge 08-09\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 123,
+        "end": 136,
+        "line": 1,
+        "column": 124
+      },
+      "hashes": {
+        "main.ts": "9dc75f9561d9ff868040e78cd2bb3133bdbae69e6b186d70cc83be6900d0d4fe"
+      }
+    },
+    {
+      "id": "08-10",
+      "subject": "defineProperty",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={m:h};Object.defineProperty(o,\"m\",{value:other});/*site*/o.m(\"sha512\")\n// development challenge 08-10\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 130,
+        "end": 143,
+        "line": 1,
+        "column": 131
+      },
+      "hashes": {
+        "main.ts": "67a91ed07dead1a3a33dbdee5e344734d04069c8a445b41aeec707ece4812b6d"
+      }
+    },
+    {
+      "id": "08-11",
+      "subject": "reflective mutation",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={};Reflect.set(o,\"m\",h);/*site*/o.m(\"sha512\")\n// development challenge 08-11\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 105,
+        "end": 118,
+        "line": 1,
+        "column": 106
+      },
+      "hashes": {
+        "main.js": "fb7d33fd63cc6ad566b62aceff8a0a125b4ff7c62b5ae7f287a0ac727c7d5903"
+      }
+    },
+    {
+      "id": "08-12",
+      "subject": "reflective mutation",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={m:h};Reflect.set(o,key,other);/*site*/o.m(\"sha512\")\n// development challenge 08-12\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 112,
+        "end": 125,
+        "line": 1,
+        "column": 113
+      },
+      "hashes": {
+        "main.js": "f2bb5e570e7c85c2aecb2878514b6cf0f0821190155128108686ce0992606884"
+      }
+    },
+    {
+      "id": "08-13",
+      "subject": "object spread",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={...{m:other},m:h};/*site*/o.m(\"sha512\")\n// development challenge 08-13\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 100,
+        "end": 113,
+        "line": 1,
+        "column": 101
+      },
+      "hashes": {
+        "main.js": "50ae93db80b4e89cb560eaa669f708f1b3a6b003324088dd6a90ab02eacc0c90"
+      }
+    },
+    {
+      "id": "08-14",
+      "subject": "object spread",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={m:h,...unknown};/*site*/o.m(\"sha512\")\n// development challenge 08-14\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 98,
+        "end": 111,
+        "line": 1,
+        "column": 99
+      },
+      "hashes": {
+        "main.js": "41643714ec66765557bbdce7e6abddbe4e1ac9fb730db37837ee2229a731f80d"
+      }
+    },
+    {
+      "id": "08-15",
+      "subject": "prototype write",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o=Object.create({m:h});/*site*/o.m(\"sha512\")\n// development challenge 08-15\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 102,
+        "end": 115,
+        "line": 1,
+        "column": 103
+      },
+      "hashes": {
+        "main.ts": "d512bfddb009957a6822a2f055fed2568b4288aad83fa7996630db78f3fec551"
+      }
+    },
+    {
+      "id": "08-16",
+      "subject": "prototype write",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o=Object.create({m:h});Object.setPrototypeOf(o,unknown);/*site*/o.m(\"sha512\")\n// development challenge 08-16\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 135,
+        "end": 148,
+        "line": 1,
+        "column": 136
+      },
+      "hashes": {
+        "main.ts": "749dec3fc6451c7303d2bd2de8865586ac952ce3799867782fd4c1fb3f28e543"
+      }
+    },
+    {
+      "id": "08-17",
+      "subject": "unknown callee",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={m:h};const x=5;unknown(x);/*site*/o.m(\"sha512\")\n// development challenge 08-17\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 108,
+        "end": 121,
+        "line": 1,
+        "column": 109
+      },
+      "hashes": {
+        "main.js": "da4438893bcadd25a674e68a22bafa8ec041786bcd8f37f33930792ae1f3aa70"
+      }
+    },
+    {
+      "id": "08-18",
+      "subject": "unknown callee",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={m:h};unknown(o);/*site*/o.m(\"sha512\")\n// development challenge 08-18\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 98,
+        "end": 111,
+        "line": 1,
+        "column": 99
+      },
+      "hashes": {
+        "main.js": "2dc77826242ef7a90f90ca970afb053f2fff136a39152d3ea6faa2a1b4d1ccae"
+      }
+    },
+    {
+      "id": "08-19",
+      "subject": "closed-over writer",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=h; function observe(){return d}; /*site*/d(\"sha512\")\n// development challenge 08-19\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 112,
+        "end": 123,
+        "line": 1,
+        "column": 113
+      },
+      "hashes": {
+        "main.js": "b1fbd4bb660693d7175e5472fc138d37d146ea6adf02a0ba661c40bb99de54c1"
+      }
+    },
+    {
+      "id": "08-20",
+      "subject": "closed-over writer",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=h;function write(){d=other};unknown(write);/*site*/d(\"sha512\")\n// development challenge 08-20\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 122,
+        "end": 133,
+        "line": 1,
+        "column": 123
+      },
+      "hashes": {
+        "main.js": "53e1e3bb12e171778bbbf67847000b934d341ccc7201e575590ed06b87696f97"
+      }
+    },
+    {
+      "id": "08-21",
+      "subject": "nested mutable alias",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const a={inside:{m:h}},b=a.inside;/*site*/b.m(\"sha512\")\n// development challenge 08-21\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 107,
+        "end": 120,
+        "line": 1,
+        "column": 108
+      },
+      "hashes": {
+        "main.ts": "7bc8c67843f3cac80457e7155ba1ac1960d3458bf86f3937f2ae949b7b248e32"
+      }
+    },
+    {
+      "id": "08-22",
+      "subject": "nested mutable alias",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const a={inside:{m:h}},b=a.inside;b.m=other;/*site*/a.inside.m(\"sha512\")\n// development challenge 08-22\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 117,
+        "end": 137,
+        "line": 1,
+        "column": 118
+      },
+      "hashes": {
+        "main.ts": "f1b601ff1b436fd805d23f2a3eaeec76e265197771bf03392fac4bf0949637d2"
+      }
+    },
+    {
+      "id": "08-23",
+      "subject": "exported mutable map",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; export const map=Object.freeze({m:h}); /*site*/map.m(\"sha512\")\n// development challenge 08-23\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 112,
+        "end": 127,
+        "line": 1,
+        "column": 113
+      },
+      "hashes": {
+        "main.js": "548d9362fcf483586298e63f5214d3d129c5d5b8c3b9e33c118e9dcafa5cb673"
+      }
+    },
+    {
+      "id": "08-24",
+      "subject": "exported mutable map",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; export const map={m:h}; unknown(map); /*site*/map.m(\"sha512\")\n// development challenge 08-24\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 111,
+        "end": 126,
+        "line": 1,
+        "column": 112
+      },
+      "hashes": {
+        "main.js": "28f709603b123d90974bb06682d282be9ce183b99cec1bbbfb67bf7b78692d12"
+      }
+    },
+    {
+      "id": "09-01",
+      "subject": "if agreement",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d;if(flag){d=h}else{d=h};/*site*/d(\"sha512\")\n// development challenge 09-01\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 102,
+        "end": 113,
+        "line": 1,
+        "column": 103
+      },
+      "hashes": {
+        "main.ts": "d39d7c04555411bce1490418a2abbd794d84ca9d309e01ec201cc54950d26592"
+      }
+    },
+    {
+      "id": "09-02",
+      "subject": "if agreement",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d;if(flag){d=h}else{d=other};/*site*/d(\"sha512\")\n// development challenge 09-02\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 106,
+        "end": 117,
+        "line": 1,
+        "column": 107
+      },
+      "hashes": {
+        "main.ts": "f24dedb365b760bdd26e3faafbb159c112994d73924d9dffaaad27308754e2e9"
+      }
+    },
+    {
+      "id": "09-03",
+      "subject": "if conflict",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=other;if(flag){d=other}else{d=h};d=h;/*site*/d(\"sha512\")\n// development challenge 09-03\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 116,
+        "end": 127,
+        "line": 1,
+        "column": 117
+      },
+      "hashes": {
+        "main.js": "5662f951b4aa12b75f9816fe65b65bbb51e61c5f0f6b38d6b1146c69d9636082"
+      }
+    },
+    {
+      "id": "09-04",
+      "subject": "if conflict",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=h;if(flag){d=other};/*site*/d(\"sha512\")\n// development challenge 09-04\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 99,
+        "end": 110,
+        "line": 1,
+        "column": 100
+      },
+      "hashes": {
+        "main.js": "d6c00414ae51d74b2e19529c6bdc656feab4f07be1f293dca7196ca11f5a3104"
+      }
+    },
+    {
+      "id": "09-05",
+      "subject": "ternary",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const d=flag?h:h;/*site*/d(\"sha512\")\n// development challenge 09-05\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 90,
+        "end": 101,
+        "line": 1,
+        "column": 91
+      },
+      "hashes": {
+        "main.js": "be4527dd90d160b1cb0978f603cc5598d139fcaf23eb7a62722488df9831cbda"
+      }
+    },
+    {
+      "id": "09-06",
+      "subject": "ternary",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const d=flag?h:other;/*site*/d(\"sha512\")\n// development challenge 09-06\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 94,
+        "end": 105,
+        "line": 1,
+        "column": 95
+      },
+      "hashes": {
+        "main.js": "6b3c794160ebe5014e784b62ed39813f6d2e5f3a7f1c32d472f4dad45729211a"
+      }
+    },
+    {
+      "id": "09-07",
+      "subject": "early return",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function f(flag){if(flag)return;const d=h;/*site*/d(\"sha512\")}\n// development challenge 09-07\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 115,
+        "end": 126,
+        "line": 1,
+        "column": 116
+      },
+      "hashes": {
+        "main.ts": "5fc95f4b9428e9fd1c2778d0c94bbe9fc609b5f47a6f2a44c468728c5fe9f638"
+      }
+    },
+    {
+      "id": "09-08",
+      "subject": "early return",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function f(flag){let d=h;if(flag)d=other;/*site*/d(\"sha512\")}\n// development challenge 09-08\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 114,
+        "end": 125,
+        "line": 1,
+        "column": 115
+      },
+      "hashes": {
+        "main.ts": "1c6ea7e8e86478bbdfece43b57e9ffe908d89ac35d6145dd62ae8ed64ac14fd7"
+      }
+    },
+    {
+      "id": "09-09",
+      "subject": "switch fallthrough",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=h;switch(k){case 1:d=h;default:d=h};/*site*/d(\"sha512\")\n// development challenge 09-09\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 115,
+        "end": 126,
+        "line": 1,
+        "column": 116
+      },
+      "hashes": {
+        "main.js": "d4b565c89a58f843ec3d79396265e2cfd6391580f29d11c23a2e3d27343048a4"
+      }
+    },
+    {
+      "id": "09-10",
+      "subject": "switch fallthrough",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=h;switch(k){case 1:d=other;break;default:d=h};/*site*/d(\"sha512\")\n// development challenge 09-10\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 125,
+        "end": 136,
+        "line": 1,
+        "column": 126
+      },
+      "hashes": {
+        "main.js": "3d67cd383f5479c24ed82a9b4e8f9366c800efc6cbdc953cbf77f70bac95be89"
+      }
+    },
+    {
+      "id": "09-11",
+      "subject": "loop zero path",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=h;while(flag){d=h};/*site*/d(\"sha512\")\n// development challenge 09-11\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 98,
+        "end": 109,
+        "line": 1,
+        "column": 99
+      },
+      "hashes": {
+        "main.js": "6ae3393bfb518e6bb22a41c4c1c6589c034057600ce11d418a6ea7b3295197f7"
+      }
+    },
+    {
+      "id": "09-12",
+      "subject": "loop zero path",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=other;while(flag){d=h};/*site*/d(\"sha512\")\n// development challenge 09-12\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 102,
+        "end": 113,
+        "line": 1,
+        "column": 103
+      },
+      "hashes": {
+        "main.js": "1bc90224200a47c2496f00e8cb1bda932a2f9c965e01d0ada906caf8b1d0e3e0"
+      }
+    },
+    {
+      "id": "09-13",
+      "subject": "loop update",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=h;for(let i=0;i<3;i++){d=h};/*site*/d(\"sha512\")\n// development challenge 09-13\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 107,
+        "end": 118,
+        "line": 1,
+        "column": 108
+      },
+      "hashes": {
+        "main.ts": "0196f045bda3a787ca7ae228c84555f7095a534a40fd90737a92c23c572abc18"
+      }
+    },
+    {
+      "id": "09-14",
+      "subject": "loop update",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=h;for(let i=0;i<3;i++){d=other};/*site*/d(\"sha512\")\n// development challenge 09-14\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 111,
+        "end": 122,
+        "line": 1,
+        "column": 112
+      },
+      "hashes": {
+        "main.ts": "849817aef0ed7596f2ba6c06920b1d662da9f4a49bc913c6cec1cdafce2fe41c"
+      }
+    },
+    {
+      "id": "09-15",
+      "subject": "break join",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=h;while(flag){d=h;break};/*site*/d(\"sha512\")\n// development challenge 09-15\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 104,
+        "end": 115,
+        "line": 1,
+        "column": 105
+      },
+      "hashes": {
+        "main.js": "4928870b1e12baa86f16f8996fd4d1dd9d59f36e9b32842b4b47e7a148aa1d26"
+      }
+    },
+    {
+      "id": "09-16",
+      "subject": "break join",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=h;while(flag){d=other;break};/*site*/d(\"sha512\")\n// development challenge 09-16\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 108,
+        "end": 119,
+        "line": 1,
+        "column": 109
+      },
+      "hashes": {
+        "main.js": "a4aa38007e3ad21677a54f5bb3a7bc60d1fe1b60ca4c5ab8d045e819269d49e8"
+      }
+    },
+    {
+      "id": "09-17",
+      "subject": "try catch",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=h;try{d=h}catch(e){d=h};/*site*/d(\"sha512\")\n// development challenge 09-17\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 103,
+        "end": 114,
+        "line": 1,
+        "column": 104
+      },
+      "hashes": {
+        "main.js": "5d6f7780f104279c3df4e5d8f84408b6f2a4e763c442e4ad3af2aebe5198f46f"
+      }
+    },
+    {
+      "id": "09-18",
+      "subject": "try catch",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=h;try{d=h}catch(e){d=other};/*site*/d(\"sha512\")\n// development challenge 09-18\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 107,
+        "end": 118,
+        "line": 1,
+        "column": 108
+      },
+      "hashes": {
+        "main.js": "91445d4c53781ac618897ce7f742a458748681b91b3977c169c88b0303055c21"
+      }
+    },
+    {
+      "id": "09-19",
+      "subject": "finally override",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=other;try{d=other}finally{d=h};/*site*/d(\"sha512\")\n// development challenge 09-19\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 110,
+        "end": 121,
+        "line": 1,
+        "column": 111
+      },
+      "hashes": {
+        "main.ts": "b11da0ddd97ead27b2b5b7bb4356a0af8f82c4dafca74150713d39c63b80aa01"
+      }
+    },
+    {
+      "id": "09-20",
+      "subject": "finally override",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; let d=h;try{d=h}finally{d=other};/*site*/d(\"sha512\")\n// development challenge 09-20\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 106,
+        "end": 117,
+        "line": 1,
+        "column": 107
+      },
+      "hashes": {
+        "main.ts": "1003d10337699c4a17a716934fbf744b3d9e27f87221e1a587954c4837417eea"
+      }
+    },
+    {
+      "id": "09-21",
+      "subject": "nullish coalescing",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const d=null??h;/*site*/d(\"sha512\")\n// development challenge 09-21\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 89,
+        "end": 100,
+        "line": 1,
+        "column": 90
+      },
+      "hashes": {
+        "main.js": "8e284a7b43a62e9245308ab129f28bc20a700c0a588d4f7de20f103d43833067"
+      }
+    },
+    {
+      "id": "09-22",
+      "subject": "nullish coalescing",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const d=unknown??h;/*site*/d(\"sha512\")\n// development challenge 09-22\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 92,
+        "end": 103,
+        "line": 1,
+        "column": 93
+      },
+      "hashes": {
+        "main.js": "62f98770db7268075fcf0623c3ad089911e7289c8c5d82afdab5417a06b2c70c"
+      }
+    },
+    {
+      "id": "09-23",
+      "subject": "logical short circuit",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const d=false||h;/*site*/d(\"sha512\")\n// development challenge 09-23\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 90,
+        "end": 101,
+        "line": 1,
+        "column": 91
+      },
+      "hashes": {
+        "main.js": "77a3a310a51fd05a8a95cd74dd2ff466189c0797f9c68841e189356ab993fda9"
+      }
+    },
+    {
+      "id": "09-24",
+      "subject": "logical short circuit",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const d=flag&&h;/*site*/d(\"sha512\")\n// development challenge 09-24\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 89,
+        "end": 100,
+        "line": 1,
+        "column": 90
+      },
+      "hashes": {
+        "main.js": "b159aad33b1474e5025407d198fec615a8eb9b3a5f7585e4943ae27c7b7ea248"
+      }
+    },
+    {
+      "id": "10-01",
+      "subject": "direct wrapper",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function give(){return h};const d=give();/*site*/d(\"sha512\")\n// development challenge 10-01\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 114,
+        "end": 125,
+        "line": 1,
+        "column": 115
+      },
+      "hashes": {
+        "main.js": "05da9ebe83e1b9f66f780c934c4397c66c3439b7c72844b820e960eed5582374"
+      }
+    },
+    {
+      "id": "10-02",
+      "subject": "direct wrapper",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function give(){return other};const d=give();/*site*/d(\"sha512\")\n// development challenge 10-02\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 118,
+        "end": 129,
+        "line": 1,
+        "column": 119
+      },
+      "hashes": {
+        "main.js": "c4d8067546f711baf94fb1e1f638cd1cc2b54fc2ad6a7aad2fd6399527a22324"
+      }
+    },
+    {
+      "id": "10-03",
+      "subject": "arrow return",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const give=()=>h;const d=give();/*site*/d(\"sha512\")\n// development challenge 10-03\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 105,
+        "end": 116,
+        "line": 1,
+        "column": 106
+      },
+      "hashes": {
+        "main.js": "55fa40161c5606d0e8aafd9e0b564ce57db7ef26fad44fd3f92b68460943862c"
+      }
+    },
+    {
+      "id": "10-04",
+      "subject": "arrow return",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const give=()=>other;const d=give();/*site*/d(\"sha512\")\n// development challenge 10-04\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 109,
+        "end": 120,
+        "line": 1,
+        "column": 110
+      },
+      "hashes": {
+        "main.js": "ac63c0307a0b843d6d0ba54fd0c21d3ab50f8af104b1828fdbe1ded4f55ff936"
+      }
+    },
+    {
+      "id": "10-05",
+      "subject": "factory closure",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function make(value){return ()=>value};const d=make(h)();/*site*/d(\"sha512\")\n// development challenge 10-05\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 130,
+        "end": 141,
+        "line": 1,
+        "column": 131
+      },
+      "hashes": {
+        "main.ts": "09a4437ef788479c7beca15491e1186f281f49b52d24386146de83687af096f8"
+      }
+    },
+    {
+      "id": "10-06",
+      "subject": "factory closure",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function make(value){return ()=>value};const d=make(other)();/*site*/d(\"sha512\")\n// development challenge 10-06\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 134,
+        "end": 145,
+        "line": 1,
+        "column": 135
+      },
+      "hashes": {
+        "main.ts": "14bf83b80f3803bb20856f9dd4aa8024e2d2eae91c3247a11e5860024f50d7cb"
+      }
+    },
+    {
+      "id": "10-07",
+      "subject": "generic wrapper",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v:string)=>v; function give<T>(v:T){return v};const d=give(h);/*site*/d(\"sha512\")\n// development challenge 10-07\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 128,
+        "end": 139,
+        "line": 1,
+        "column": 129
+      },
+      "hashes": {
+        "main.ts": "966ff32891c855286b40c7ec078a081a1478b1770f33c6f9c3a6f3793d742eed"
+      }
+    },
+    {
+      "id": "10-08",
+      "subject": "generic wrapper",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v:string)=>v; function give<T>(v:T){return v};const d=give(other);/*site*/d(\"sha512\")\n// development challenge 10-08\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 132,
+        "end": 143,
+        "line": 1,
+        "column": 133
+      },
+      "hashes": {
+        "main.ts": "7a80622328ec75b43ba64aa1378589282f21554abcbf520a8047fe0ad4f994c8"
+      }
+    },
+    {
+      "id": "10-09",
+      "subject": "return alias",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function give(){const v=h;return v};const d=give();/*site*/d(\"sha512\")\n// development challenge 10-09\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 124,
+        "end": 135,
+        "line": 1,
+        "column": 125
+      },
+      "hashes": {
+        "main.js": "5ea81e29111ff5d0abce63889de0e9e71b1f85e95f469d7bcf18ec6c3103107d"
+      }
+    },
+    {
+      "id": "10-10",
+      "subject": "return alias",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function give(){let v=h;v=other;return v};const d=give();/*site*/d(\"sha512\")\n// development challenge 10-10\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 130,
+        "end": 141,
+        "line": 1,
+        "column": 131
+      },
+      "hashes": {
+        "main.js": "3e14befca370de38e3410aab5bb2f14cc697d25a8e6792a0b68122ddaa80ba86"
+      }
+    },
+    {
+      "id": "10-11",
+      "subject": "parameter default",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function give(v=h){return v};const d=give();/*site*/d(\"sha512\")\n// development challenge 10-11\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 117,
+        "end": 128,
+        "line": 1,
+        "column": 118
+      },
+      "hashes": {
+        "main.ts": "1930511b6cbe0bffd03a0bf2658ebf650d53d9f79ae1a505da0b2a696d2f220d"
+      }
+    },
+    {
+      "id": "10-12",
+      "subject": "parameter default",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function give(v=h){return v};const d=give(other);/*site*/d(\"sha512\")\n// development challenge 10-12\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 122,
+        "end": 133,
+        "line": 1,
+        "column": 123
+      },
+      "hashes": {
+        "main.ts": "0682d0800f1fef07a2d10f579d602f3aea47d164ae343c4ee75f8ea0e59be3ee"
+      }
+    },
+    {
+      "id": "10-13",
+      "subject": "rest parameter",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function give(...args){return args[0]};const d=give(h);/*site*/d(\"sha512\")\n// development challenge 10-13\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 128,
+        "end": 139,
+        "line": 1,
+        "column": 129
+      },
+      "hashes": {
+        "main.js": "6703dd8d26a09f65301fd59d934f80a1f8b0606f57c9db6306d7eb6bbc2174b8"
+      }
+    },
+    {
+      "id": "10-14",
+      "subject": "rest parameter",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function give(...args){return args[0]};const d=give(other,h);/*site*/d(\"sha512\")\n// development challenge 10-14\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 134,
+        "end": 145,
+        "line": 1,
+        "column": 135
+      },
+      "hashes": {
+        "main.js": "23491f2c30e15c39ce838d273594cf4d240ce869731662d17884147c806d3383"
+      }
+    },
+    {
+      "id": "10-15",
+      "subject": "spread arguments",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function give(v){return v};const d=give(...[h]);/*site*/d(\"sha512\")\n// development challenge 10-15\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 121,
+        "end": 132,
+        "line": 1,
+        "column": 122
+      },
+      "hashes": {
+        "main.js": "0efd192ce5b6c00c282efb947359a7f56954de6b7000233a8ad56cbc8c17be63"
+      }
+    },
+    {
+      "id": "10-16",
+      "subject": "spread arguments",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function give(v){return v};const d=give(...unknown);/*site*/d(\"sha512\")\n// development challenge 10-16\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 125,
+        "end": 136,
+        "line": 1,
+        "column": 126
+      },
+      "hashes": {
+        "main.js": "9b27e981e87a05c545717e08d58a12053fac71ab66577294646118eab8b410d2"
+      }
+    },
+    {
+      "id": "10-17",
+      "subject": "recursive helper",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function give(n){return n===0?h:give(n-1)};const d=give(1);/*site*/d(\"sha512\")\n// development challenge 10-17\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 132,
+        "end": 143,
+        "line": 1,
+        "column": 133
+      },
+      "hashes": {
+        "main.ts": "6f7cefd2d854d93f2c28358270e48104fa1f040f81c5a4a12c3d72be471c63cc"
+      }
+    },
+    {
+      "id": "10-18",
+      "subject": "recursive helper",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function give(n){return n===0?other:give(n-1)};const d=give(1);/*site*/d(\"sha512\")\n// development challenge 10-18\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 136,
+        "end": 147,
+        "line": 1,
+        "column": 137
+      },
+      "hashes": {
+        "main.ts": "3355c19086605991781c99f8761399ac8d4ad84f6f237b26041ac08b0d54f8c4"
+      }
+    },
+    {
+      "id": "10-19",
+      "subject": "mutual recursion",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function a(n){return n?b(n-1):h};function b(n){return a(n)};const d=a(1);/*site*/d(\"sha512\")\n// development challenge 10-19\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 146,
+        "end": 157,
+        "line": 1,
+        "column": 147
+      },
+      "hashes": {
+        "main.js": "6b869c62cd17746ca22ae698d22fbf6e3175b4e2b351215f9013171e9c22476e"
+      }
+    },
+    {
+      "id": "10-20",
+      "subject": "mutual recursion",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function a(n){return n?b(n-1):other};function b(n){return a(n)};const d=a(1);/*site*/d(\"sha512\")\n// development challenge 10-20\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 150,
+        "end": 161,
+        "line": 1,
+        "column": 151
+      },
+      "hashes": {
+        "main.js": "9743a97a4a6882355888c4b8ea54f5d60f0c4738901f0fec005b9bd151bbd0f2"
+      }
+    },
+    {
+      "id": "10-21",
+      "subject": "callback binding",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function invoke(cb){return cb(h)};const d=invoke(v=>v);/*site*/d(\"sha512\")\n// development challenge 10-21\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 128,
+        "end": 139,
+        "line": 1,
+        "column": 129
+      },
+      "hashes": {
+        "main.js": "e4925906806c2ddfd13a0f1ef2fa36fcbf7fb62b15017ccd8e15e995ad4c7d45"
+      }
+    },
+    {
+      "id": "10-22",
+      "subject": "callback binding",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; function invoke(cb){return cb(other)};const d=invoke(v=>v);/*site*/d(\"sha512\")\n// development challenge 10-22\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 132,
+        "end": 143,
+        "line": 1,
+        "column": 133
+      },
+      "hashes": {
+        "main.js": "acb9b3df6004c21c30a69c346bcea870ed8e0f3292507dcaed8bdd322a44ee47"
+      }
+    },
+    {
+      "id": "10-23",
+      "subject": "function returned by factory",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const factory=()=>function(){return h};const d=factory()();/*site*/d(\"sha512\")\n// development challenge 10-23\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 132,
+        "end": 143,
+        "line": 1,
+        "column": 133
+      },
+      "hashes": {
+        "main.ts": "b2ccddb32e48d9778aa420f32f15b7385f708e1d4f48b0226d14c2152167b724"
+      }
+    },
+    {
+      "id": "10-24",
+      "subject": "function returned by factory",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const factory=()=>function(){return other};const d=factory()();/*site*/d(\"sha512\")\n// development challenge 10-24\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 136,
+        "end": 147,
+        "line": 1,
+        "column": 137
+      },
+      "hashes": {
+        "main.ts": "2c4524ab125e148ace825dd4c7d5a3b3f3874592513483dc17f7095f8ff8f73f"
+      }
+    },
+    {
+      "id": "11-01",
+      "subject": "awaited wrapper",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; async function give(){return h};async function run(){const d=await give();/*site*/d(\"sha512\")}\n// development challenge 11-01\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 147,
+        "end": 158,
+        "line": 1,
+        "column": 148
+      },
+      "hashes": {
+        "main.js": "2c3fa6a150487f9cfd29b0294d56d3c781d5463a8820775b0b8c8eb1e33ad333"
+      }
+    },
+    {
+      "id": "11-02",
+      "subject": "awaited wrapper",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; async function give(){return other};async function run(){const d=await give();/*site*/d(\"sha512\")}\n// development challenge 11-02\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 151,
+        "end": 162,
+        "line": 1,
+        "column": 152
+      },
+      "hashes": {
+        "main.js": "4b74d69060f2b4bef0ed56e81d3117bab0773d527a08ec8051bc2e07d0f3c6c8"
+      }
+    },
+    {
+      "id": "11-03",
+      "subject": "promise continuation",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; Promise.resolve(h).then(d=>{/*site*/d(\"sha512\")})\n// development challenge 11-03\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 101,
+        "end": 112,
+        "line": 1,
+        "column": 102
+      },
+      "hashes": {
+        "main.ts": "5943e9f70a631f9b5b6716e940918d951c80cae690f067d1f8763b89f4367026"
+      }
+    },
+    {
+      "id": "11-04",
+      "subject": "promise continuation",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; Promise.resolve(other).then(d=>{/*site*/d(\"sha512\")})\n// development challenge 11-04\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 105,
+        "end": 116,
+        "line": 1,
+        "column": 106
+      },
+      "hashes": {
+        "main.ts": "d36c377e278e8853edda4479459381352017b9bdaf32851d6999e7643007b303"
+      }
+    },
+    {
+      "id": "11-05",
+      "subject": "promisify",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; import {promisify} from \"node:util\";const d=promisify(h);/*site*/d(\"sha512\")\n// development challenge 11-05\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 130,
+        "end": 141,
+        "line": 1,
+        "column": 131
+      },
+      "hashes": {
+        "main.js": "855bd5020af23a928ceda4e07a5899766f931d9d28c17e429cea9c22d4824911"
+      }
+    },
+    {
+      "id": "11-06",
+      "subject": "promisify",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const promisify=x=>other;const d=promisify(h);/*site*/d(\"sha512\")\n// development challenge 11-06\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 119,
+        "end": 130,
+        "line": 1,
+        "column": 120
+      },
+      "hashes": {
+        "main.js": "4935c1d43f6d6fd14d2eaa79fcc39cb8754d5a4dd60add73d091b1b26bbef5e5"
+      }
+    },
+    {
+      "id": "11-07",
+      "subject": "bound method",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const d=h.bind(null);/*site*/d(\"sha512\")\n// development challenge 11-07\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 94,
+        "end": 105,
+        "line": 1,
+        "column": 95
+      },
+      "hashes": {
+        "main.js": "245de0f796b28b6c0c734f34f58dc48bbc9f10b06af4a523c455e040998adf11"
+      }
+    },
+    {
+      "id": "11-08",
+      "subject": "bound method",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const d=other.bind(null);/*site*/d(\"sha512\")\n// development challenge 11-08\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 98,
+        "end": 109,
+        "line": 1,
+        "column": 99
+      },
+      "hashes": {
+        "main.js": "e7f90d5d13a47b02eacc0ef3e08226d0f59105e47f0663420119b522db195582"
+      }
+    },
+    {
+      "id": "11-09",
+      "subject": "static method",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; class Box{static get(){return h}};const d=Box.get();/*site*/d(\"sha512\")\n// development challenge 11-09\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 125,
+        "end": 136,
+        "line": 1,
+        "column": 126
+      },
+      "hashes": {
+        "main.ts": "741b2b01cae0c91e0d29fd1729106003dc398171456c8740f47b16845e755bf4"
+      }
+    },
+    {
+      "id": "11-10",
+      "subject": "static method",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; class Box{static get(){return other}};const d=Box.get();/*site*/d(\"sha512\")\n// development challenge 11-10\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 129,
+        "end": 140,
+        "line": 1,
+        "column": 130
+      },
+      "hashes": {
+        "main.ts": "3a6704c68da252c24b1afe5cdd9900829be1039ac003dbf42ad42427451e7c23"
+      }
+    },
+    {
+      "id": "11-11",
+      "subject": "instance method",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; class Box{get(){return h}};const d=new Box().get();/*site*/d(\"sha512\")\n// development challenge 11-11\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 124,
+        "end": 135,
+        "line": 1,
+        "column": 125
+      },
+      "hashes": {
+        "main.js": "57f57c5fc927933028d25b81a936463e2cdc0e89013bb822f6cb5bbf92a7d98c"
+      }
+    },
+    {
+      "id": "11-12",
+      "subject": "instance method",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; class Box{get(){return other}};const d=new Box().get();/*site*/d(\"sha512\")\n// development challenge 11-12\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 128,
+        "end": 139,
+        "line": 1,
+        "column": 129
+      },
+      "hashes": {
+        "main.js": "ea1a152d6dc760faf8a21d368aedbc295af98d0c3ef64541432ca062b12789b8"
+      }
+    },
+    {
+      "id": "11-13",
+      "subject": "receiver alias",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; class Box{get(){return h}};const b=new Box(),a=b;const d=a.get();/*site*/d(\"sha512\")\n// development challenge 11-13\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 138,
+        "end": 149,
+        "line": 1,
+        "column": 139
+      },
+      "hashes": {
+        "main.js": "2ecb12953fbd3cf73e41725d3cbb0fd6a41c0c752be6f8edbc6388c236d1b689"
+      }
+    },
+    {
+      "id": "11-14",
+      "subject": "receiver alias",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; class Box{get(){return h}};const b=new Box(),a=unknown;const d=a.get();/*site*/d(\"sha512\")\n// development challenge 11-14\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 144,
+        "end": 155,
+        "line": 1,
+        "column": 145
+      },
+      "hashes": {
+        "main.js": "83e4a963102f4dc5cf6e96b3a86e2808780f234c6f602be9f44a703eda4a83c0"
+      }
+    },
+    {
+      "id": "11-15",
+      "subject": "inherited method",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; class A{get(){return h}};class B extends A{};const d=new B().get();/*site*/d(\"sha512\")\n// development challenge 11-15\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 140,
+        "end": 151,
+        "line": 1,
+        "column": 141
+      },
+      "hashes": {
+        "main.ts": "c75de1a4e75f93d752ff7bb3b706b2d9231c9b9f176e08a8d3755f5a88966765"
+      }
+    },
+    {
+      "id": "11-16",
+      "subject": "inherited method",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; class A{get(){return other}};class B extends A{};const d=new B().get();/*site*/d(\"sha512\")\n// development challenge 11-16\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 144,
+        "end": 155,
+        "line": 1,
+        "column": 145
+      },
+      "hashes": {
+        "main.ts": "9d17d9e6b5ff7c1abdb33e8597041eb2b0ba9c27f3174b7d024ba30a87b943a8"
+      }
+    },
+    {
+      "id": "11-17",
+      "subject": "super dispatch",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; class A{get(){return h}};class B extends A{get(){return super.get()}};const d=new B().get();/*site*/d(\"sha512\")\n// development challenge 11-17\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 165,
+        "end": 176,
+        "line": 1,
+        "column": 166
+      },
+      "hashes": {
+        "main.js": "61685146c326b989764bd111603ebea4fcbdac26410c6fc0ccd96a264f91391c"
+      }
+    },
+    {
+      "id": "11-18",
+      "subject": "super dispatch",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; class A{get(){return other}};class B extends A{get(){return super.get()}};const d=new B().get();/*site*/d(\"sha512\")\n// development challenge 11-18\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 169,
+        "end": 180,
+        "line": 1,
+        "column": 170
+      },
+      "hashes": {
+        "main.js": "03860b0d1e99b5149e1efe9083d58551e2d4fc46fbda6d166dd80a2157ab13ae"
+      }
+    },
+    {
+      "id": "11-19",
+      "subject": "override",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; class A{get(){return other}};class B extends A{get(){return h}};const d=new B().get();/*site*/d(\"sha512\")\n// development challenge 11-19\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 159,
+        "end": 170,
+        "line": 1,
+        "column": 160
+      },
+      "hashes": {
+        "main.js": "88811d047c1ce73a57220875f08e467f56a1e4a7f45989043f4a46cde5f06b5d"
+      }
+    },
+    {
+      "id": "11-20",
+      "subject": "override",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; class A{get(){return h}};class B extends A{get(){return other}};const d=new B().get();/*site*/d(\"sha512\")\n// development challenge 11-20\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 159,
+        "end": 170,
+        "line": 1,
+        "column": 160
+      },
+      "hashes": {
+        "main.js": "0e9918b36f10f34b8a875b1c66918febc245a4edb3acdad05f8268d6fa7733a4"
+      }
+    },
+    {
+      "id": "11-21",
+      "subject": "class field",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; class Box{m=h};const b=new Box();/*site*/b.m(\"sha512\")\n// development challenge 11-21\n"
+      },
+      "path": "main.ts",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 106,
+        "end": 119,
+        "line": 1,
+        "column": 107
+      },
+      "hashes": {
+        "main.ts": "6c9b96fe875501681b53186efcea98db39b823e517db3b2445b47c425d560f53"
+      }
+    },
+    {
+      "id": "11-22",
+      "subject": "class field",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; class Box{m=other};const b=new Box();/*site*/b.m(\"sha512\")\n// development challenge 11-22\n"
+      },
+      "path": "main.ts",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 110,
+        "end": 123,
+        "line": 1,
+        "column": 111
+      },
+      "hashes": {
+        "main.ts": "8cd3a3aa425d446a2a14e5e893a7e3802be948db37e3d0688fe82ede4be8ee33"
+      }
+    },
+    {
+      "id": "11-23",
+      "subject": "getter uncertainty",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={get m(){return h}};/*site*/o.m(\"sha512\")\n// development challenge 11-23\n"
+      },
+      "path": "main.js",
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 101,
+        "end": 114,
+        "line": 1,
+        "column": 102
+      },
+      "hashes": {
+        "main.js": "06b5673f5efa150bed74bfa1621a8f0364b04176549a729fda5a842748d225aa"
+      }
+    },
+    {
+      "id": "11-24",
+      "subject": "getter uncertainty",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const other=(v)=>v; const o={get m(){return flag?h:other}};/*site*/o.m(\"sha512\")\n// development challenge 11-24\n"
+      },
+      "path": "main.js",
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "start": 112,
+        "end": 125,
+        "line": 1,
+        "column": 113
+      },
+      "hashes": {
+        "main.js": "25540edabc58af63042b4fd5187a723d666898f54aa05f133e6aa94f1b143d19"
+      }
+    }
+  ]
+}

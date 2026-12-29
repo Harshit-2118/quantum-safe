@@ -1,0 +1,4740 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "12-01",
+      "subject": "createHash",
+      "source": "import * as c from 'node:crypto';\nconst accumulator = c.createHash('sha3-384');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createHash('sha3-384')",
+        "anchor": "createHash",
+        "family": "SHA3-384",
+        "operation": "digest",
+        "role": "digest-configuration",
+        "origin": "configuration",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "12-02",
+      "subject": "createHash",
+      "source": "import * as c from 'fictional-crypto';\nconst accumulator = c.createHash('sha3-384');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "12-03",
+      "subject": "hash convenience",
+      "source": "import * as c from 'node:crypto';\nconst checksum = c.hash('sha384', packet, 'hex');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha384', packet, 'hex')",
+        "anchor": "hash",
+        "family": "SHA-384",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "12-04",
+      "subject": "hash convenience",
+      "source": "import * as c from 'fictional-crypto';\nconst checksum = c.hash('sha384', packet, 'hex');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "12-05",
+      "subject": "createHmac",
+      "source": "import * as c from 'node:crypto';\nconst signer = c.createHmac('sha512', shared);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createHmac('sha512', shared)",
+        "anchor": "createHmac",
+        "family": "HMAC-SHA512",
+        "operation": "mac",
+        "role": "mac-configuration",
+        "origin": "configuration",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "12-06",
+      "subject": "createHmac",
+      "source": "import * as c from 'fictional-crypto';\nconst signer = c.createHmac('sha512', shared);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "12-07",
+      "subject": "update chain",
+      "source": "import * as c from 'node:crypto';\nconst state = c.createHash('sha224').update(chunk);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createHash('sha224').update(chunk)",
+        "anchor": "update",
+        "family": "SHA-224",
+        "operation": "digest",
+        "role": "update",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "12-08",
+      "subject": "update chain",
+      "source": "import * as c from 'fictional-crypto';\nconst state = c.createHash('sha224').update(chunk);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "12-09",
+      "subject": "digest terminator",
+      "source": "import * as c from 'node:crypto';\nconst d = c.createHash('sha512'); const sum = d.digest('base64');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "d.digest('base64')",
+        "anchor": "digest",
+        "family": "SHA-512",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "12-10",
+      "subject": "digest terminator",
+      "source": "import * as c from 'fictional-crypto';\nconst d = c.createHash('sha512'); const sum = d.digest('base64');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "12-11",
+      "subject": "algorithm alias",
+      "source": "import * as c from 'node:crypto';\nconst tag = 'sha-384'; c.createHash(tag);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createHash(tag)",
+        "anchor": "createHash",
+        "family": "SHA-384",
+        "operation": "digest",
+        "role": "digest-configuration",
+        "origin": "configuration",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "12-12",
+      "subject": "algorithm alias",
+      "source": "import * as c from 'node:crypto';\nlet tag='sha-384'; tag=choice; c.createHash(tag);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "forbidFamily": "SHA-384",
+        "call": "c.createHash(tag)"
+      }
+    },
+    {
+      "id": "12-13",
+      "subject": "nonliteral digest",
+      "source": "import * as c from 'node:crypto';\nc.createHash(runtimeDigest());",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createHash(runtimeDigest())",
+        "anchor": "createHash",
+        "family": "Digest API",
+        "operation": "digest",
+        "role": "digest-configuration",
+        "origin": "configuration",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "12-14",
+      "subject": "nonliteral digest",
+      "source": "import * as c from 'node:crypto';\nc.createHash('aes-gcm');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "forbidFamily": "AES-GCM",
+        "call": "c.createHash('aes-gcm')"
+      }
+    },
+    {
+      "id": "12-15",
+      "subject": "receiver mutation",
+      "source": "import * as c from 'node:crypto';\nconst mac=c.createHmac('sha384',k); mac.update(payload);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "mac.update(payload)",
+        "anchor": "update",
+        "family": "HMAC-SHA384",
+        "operation": "mac",
+        "role": "update",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "12-16",
+      "subject": "receiver mutation",
+      "source": "import * as c from 'node:crypto';\nconst mac=c.createHmac('sha384',k); mac.update=alien; mac.update(payload);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "mac.update(payload)"
+      }
+    },
+    {
+      "id": "12-17",
+      "subject": "hash copy",
+      "source": "import * as c from 'node:crypto';\nconst d=c.createHash('sha256'); const other=d.copy(); other.digest();",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "other.digest()",
+        "anchor": "digest",
+        "family": "SHA-256",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "hash.copy receiver propagation may be unsupported"
+    },
+    {
+      "id": "12-18",
+      "subject": "hash copy",
+      "source": "import * as c from 'fictional-crypto';\nconst d=c.createHash('sha256'); const other=d.copy(); other.digest();",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "12-19",
+      "subject": "multiple updates",
+      "source": "import * as c from 'node:crypto';\nconst d=c.createHash('sha1'); d.update(left); d.update(right);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "d.update(right)",
+        "anchor": "update",
+        "family": "SHA-1",
+        "operation": "digest",
+        "role": "update",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "12-20",
+      "subject": "multiple updates",
+      "source": "import * as c from 'fictional-crypto';\nconst d=c.createHash('sha1'); d.update(left); d.update(right);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "12-21",
+      "subject": "HMAC factory",
+      "source": "import * as c from 'node:crypto';\nconst make=()=>c.createHmac('sha256',secret); make().digest();",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "make().digest()",
+        "anchor": "digest",
+        "family": "HMAC-SHA256",
+        "operation": "mac",
+        "role": "mac",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "12-22",
+      "subject": "HMAC factory",
+      "source": "import * as c from 'fictional-crypto';\nconst make=()=>c.createHmac('sha256',secret); make().digest();",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "12-23",
+      "subject": "internalBinding boundary",
+      "source": "const {Hash}=internalBinding('crypto'); new Hash(runtime);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null,
+      "limitation": "privileged runtime binding not verified; boundary only"
+    },
+    {
+      "id": "12-24",
+      "subject": "internalBinding boundary",
+      "source": "const internalBinding=()=>({Hash:class {}}); const {Hash}=internalBinding('crypto'); new Hash(runtime);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "13-01",
+      "subject": "createPublicKey",
+      "source": "import * as c from 'node:crypto';\nconst key=c.createPublicKey(pemPublic);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createPublicKey(pemPublic)",
+        "anchor": "createPublicKey",
+        "family": "Key API",
+        "operation": "key-import",
+        "role": "public-key-import",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "13-02",
+      "subject": "createPublicKey",
+      "source": "import * as c from 'fictional-crypto';\nconst key=c.createPublicKey(pemPublic);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "13-03",
+      "subject": "createPrivateKey",
+      "source": "import * as c from 'node:crypto';\nconst key=c.createPrivateKey(pemPrivate);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createPrivateKey(pemPrivate)",
+        "anchor": "createPrivateKey",
+        "family": "Key API",
+        "operation": "key-import",
+        "role": "private-key-import",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "13-04",
+      "subject": "createPrivateKey",
+      "source": "import * as c from 'fictional-crypto';\nconst key=c.createPrivateKey(pemPrivate);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "13-05",
+      "subject": "createSecretKey",
+      "source": "import * as c from 'node:crypto';\nconst key=c.createSecretKey(rawSecret);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createSecretKey(rawSecret)",
+        "anchor": "createSecretKey",
+        "family": "Key API",
+        "operation": "key-import",
+        "role": "secret-key-import",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "13-06",
+      "subject": "createSecretKey",
+      "source": "import * as c from 'fictional-crypto';\nconst key=c.createSecretKey(rawSecret);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "13-07",
+      "subject": "key export",
+      "source": "import * as c from 'node:crypto';\nconst secret=c.createSecretKey(material); const raw=secret.export();",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "secret.export()",
+        "anchor": "export",
+        "family": "Key API",
+        "operation": "key-export",
+        "role": "key-export",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "13-08",
+      "subject": "key export",
+      "source": "import * as c from 'fictional-crypto';\nconst secret=c.createSecretKey(material); const raw=secret.export();",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "13-09",
+      "subject": "generateKey",
+      "source": "import * as c from 'node:crypto';\nc.generateKey('hmac',{length:384},done);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.generateKey('hmac',{length:384},done)",
+        "anchor": "generateKey",
+        "family": "Key API",
+        "operation": "key-generation",
+        "role": "key-generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "13-10",
+      "subject": "generateKey",
+      "source": "import * as c from 'fictional-crypto';\nc.generateKey('hmac',{length:384},done);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "13-11",
+      "subject": "generateKeyPair",
+      "source": "import * as c from 'node:crypto';\nc.generateKeyPair('ec',{namedCurve:'P-384'},done);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.generateKeyPair('ec',{namedCurve:'P-384'},done)",
+        "anchor": "generateKeyPair",
+        "family": "Key API",
+        "operation": "key-generation",
+        "role": "key-generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "13-12",
+      "subject": "generateKeyPair",
+      "source": "import * as c from 'fictional-crypto';\nc.generateKeyPair('ec',{namedCurve:'P-384'},done);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "13-13",
+      "subject": "generateKeyPairSync",
+      "source": "import * as c from 'node:crypto';\nc.generateKeyPairSync('ed448');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.generateKeyPairSync('ed448')",
+        "anchor": "generateKeyPairSync",
+        "family": "Key API",
+        "operation": "key-generation",
+        "role": "key-generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "13-14",
+      "subject": "generateKeyPairSync",
+      "source": "import * as c from 'fictional-crypto';\nc.generateKeyPairSync('ed448');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "13-15",
+      "subject": "diffieHellman",
+      "source": "import * as c from 'node:crypto';\nc.diffieHellman({privateKey:local,publicKey:peer});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.diffieHellman({privateKey:local,publicKey:peer})",
+        "anchor": "diffieHellman",
+        "family": "Key API",
+        "operation": "kdf",
+        "role": "key-derivation",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "generic diffieHellman not necessarily recognized"
+    },
+    {
+      "id": "13-16",
+      "subject": "diffieHellman",
+      "source": "import * as c from 'fictional-crypto';\nc.diffieHellman({privateKey:local,publicKey:peer});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "13-17",
+      "subject": "encapsulate",
+      "source": "import * as c from 'node:crypto';\nconst pair=c.generateKeyPairSync('ml-kem-512'); c.encapsulate(pair.publicKey);",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": {
+        "call": "c.encapsulate(pair.publicKey)",
+        "parameter": "ML-KEM-512",
+        "operation": "encapsulation"
+      }
+    },
+    {
+      "id": "13-18",
+      "subject": "encapsulate",
+      "source": "import * as c from 'node:crypto';\nconst pair=c.generateKeyPairSync('ml-kem-512'); c.encapsulate(pair.privateKey);",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": null
+    },
+    {
+      "id": "13-19",
+      "subject": "decapsulate",
+      "source": "import * as c from 'node:crypto';\nconst pair=c.generateKeyPairSync('ml-kem-1024'); c.decapsulate(pair.privateKey,blob);",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": {
+        "call": "c.decapsulate(pair.privateKey,blob)",
+        "parameter": "ML-KEM-1024",
+        "operation": "decapsulation"
+      }
+    },
+    {
+      "id": "13-20",
+      "subject": "decapsulate",
+      "source": "import * as c from 'node:crypto';\nconst pair=c.generateKeyPairSync('ml-kem-1024'); c.decapsulate(pair.publicKey,blob);",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": null
+    },
+    {
+      "id": "13-21",
+      "subject": "key object role",
+      "source": "import * as c from 'node:crypto';\nconst ok=publicCandidate instanceof c.KeyObject;",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "publicCandidate instanceof c.KeyObject",
+        "anchor": "KeyObject",
+        "family": "Key API",
+        "operation": "configuration",
+        "role": "key-type-check",
+        "origin": "configuration",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "13-22",
+      "subject": "key object role",
+      "source": "import * as c from 'fictional-crypto';\nconst ok=publicCandidate instanceof c.KeyObject;",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "13-23",
+      "subject": "callback options",
+      "source": "import * as c from 'node:crypto';\nc.generateKeyPair('rsa',{modulusLength:3072},callback);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.generateKeyPair('rsa',{modulusLength:3072},callback)",
+        "category": "key-length",
+        "config": "modulusLength",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "13-24",
+      "subject": "callback options",
+      "source": "import * as c from 'fictional-crypto';\nc.generateKeyPair('rsa',{modulusLength:3072},callback);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "14-01",
+      "subject": "createSign",
+      "source": "import * as c from 'node:crypto';\nconst st=c.createSign('sha384');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createSign('sha384')",
+        "anchor": "createSign",
+        "family": "Signature API",
+        "operation": "signing",
+        "role": "signature-configuration",
+        "origin": "configuration",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "14-02",
+      "subject": "createSign",
+      "source": "import * as c from 'fictional-crypto';\nconst st=c.createSign('sha384');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "14-03",
+      "subject": "createVerify",
+      "source": "import * as c from 'node:crypto';\nconst vf=c.createVerify('sha512');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createVerify('sha512')",
+        "anchor": "createVerify",
+        "family": "Signature API",
+        "operation": "verification",
+        "role": "verification-configuration",
+        "origin": "configuration",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "14-04",
+      "subject": "createVerify",
+      "source": "import * as c from 'fictional-crypto';\nconst vf=c.createVerify('sha512');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "14-05",
+      "subject": "one-shot sign",
+      "source": "import * as c from 'node:crypto';\nconst s=c.sign('sha256',payload,privateKey);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.sign('sha256',payload,privateKey)",
+        "anchor": "sign",
+        "family": "Signature API",
+        "operation": "signing",
+        "role": "signing",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "14-06",
+      "subject": "one-shot sign",
+      "source": "import * as c from 'fictional-crypto';\nconst s=c.sign('sha256',payload,privateKey);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "14-07",
+      "subject": "one-shot verify",
+      "source": "import * as c from 'node:crypto';\nconst v=c.verify('sha384',payload,publicKey,sig);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.verify('sha384',payload,publicKey,sig)",
+        "anchor": "verify",
+        "family": "Signature API",
+        "operation": "verification",
+        "role": "verification",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "14-08",
+      "subject": "one-shot verify",
+      "source": "import * as c from 'fictional-crypto';\nconst v=c.verify('sha384',payload,publicKey,sig);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "14-09",
+      "subject": "signature factory",
+      "source": "import * as c from 'node:crypto';\nconst factory=()=>c.createSign('sha512'); factory().sign(key);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "factory().sign(key)",
+        "anchor": "sign",
+        "family": "Signature API",
+        "operation": "signing",
+        "role": "signing",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "14-10",
+      "subject": "signature factory",
+      "source": "import * as c from 'fictional-crypto';\nconst factory=()=>c.createSign('sha512'); factory().sign(key);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "14-11",
+      "subject": "verify receiver",
+      "source": "import * as c from 'node:crypto';\nconst verifier=c.createVerify('sha256'); verifier.update(data); verifier.verify(pub,sig);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "verifier.verify(pub,sig)",
+        "anchor": "verify",
+        "family": "Signature API",
+        "operation": "verification",
+        "role": "verification",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "14-12",
+      "subject": "verify receiver",
+      "source": "import * as c from 'node:crypto';\nconst verifier=c.createVerify('sha256'); verifier.verify=local; verifier.verify(pub,sig);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "verifier.verify(pub,sig)"
+      }
+    },
+    {
+      "id": "14-13",
+      "subject": "padding selection",
+      "source": "import * as c from 'node:crypto';\nc.sign('sha256',data,{key:privateKey,padding:6});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.sign('sha256',data,{key:privateKey,padding:6})",
+        "category": "padding",
+        "config": "padding",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "14-14",
+      "subject": "padding selection",
+      "source": "import * as c from 'fictional-crypto';\nc.sign('sha256',data,{key:privateKey,padding:6});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "14-15",
+      "subject": "key option spread",
+      "source": "import * as c from 'node:crypto';\nconst base={saltLength:32}; c.sign('sha256',payload,{key,...base});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.sign('sha256',payload,{key,...base})",
+        "category": "salt-length",
+        "config": "saltLength",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "14-16",
+      "subject": "key option spread",
+      "source": "import * as c from 'node:crypto';\nconst base={saltLength:32}; c.sign('sha256',payload,{key,...base,...runtime});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "category": "salt-length",
+        "forbidCompleteness": "explicit"
+      }
+    },
+    {
+      "id": "14-17",
+      "subject": "algorithm null",
+      "source": "import * as c from 'node:crypto';\nc.sign(null,packet,untypedKey);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.sign(null,packet,untypedKey)",
+        "anchor": "sign",
+        "family": "Signature API",
+        "operation": "signing",
+        "role": "signing",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "14-18",
+      "subject": "algorithm null",
+      "source": "import * as c from 'node:crypto';\nc.verify(null,packet,untypedKey,sig);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.verify(null,packet,untypedKey,sig)",
+        "forbidFamily": "Ed25519"
+      }
+    },
+    {
+      "id": "14-19",
+      "subject": "stream finish",
+      "source": "import * as c from 'node:crypto';\nconst stream=c.createSign('sha256'); stream.end(packet); stream.sign(k);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "stream.sign(k)",
+        "anchor": "sign",
+        "family": "Signature API",
+        "operation": "signing",
+        "role": "signing",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "14-20",
+      "subject": "stream finish",
+      "source": "import * as c from 'fictional-crypto';\nconst stream=c.createSign('sha256'); stream.end(packet); stream.sign(k);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "14-21",
+      "subject": "signature encoding",
+      "source": "import * as c from 'node:crypto';\nc.verify('sha256',p,{key:k,dsaEncoding:'ieee-p1363'},s);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.verify('sha256',p,{key:k,dsaEncoding:'ieee-p1363'},s)",
+        "category": "signature-encoding",
+        "config": "dsaEncoding",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "14-22",
+      "subject": "signature encoding",
+      "source": "import * as c from 'fictional-crypto';\nc.verify('sha256',p,{key:k,dsaEncoding:'ieee-p1363'},s);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "14-23",
+      "subject": "provider reassignment",
+      "source": "let owner=require('node:crypto'); owner.sign('sha512',p,k);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "owner.sign('sha512',p,k)",
+        "anchor": "sign",
+        "family": "Signature API",
+        "operation": "signing",
+        "role": "signing",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "14-24",
+      "subject": "provider reassignment",
+      "source": "let owner=require('node:crypto'); owner=local; owner.sign('sha512',p,k);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "15-01",
+      "subject": "createCipheriv",
+      "source": "import * as c from 'node:crypto';\nconst out=c.createCipheriv('aes-192-gcm',k,iv);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createCipheriv('aes-192-gcm',k,iv)",
+        "anchor": "createCipheriv",
+        "family": "AES-GCM",
+        "operation": "encryption",
+        "role": "cipher-configuration",
+        "origin": "configuration",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "15-02",
+      "subject": "createCipheriv",
+      "source": "import * as c from 'fictional-crypto';\nconst out=c.createCipheriv('aes-192-gcm',k,iv);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "15-03",
+      "subject": "createDecipheriv",
+      "source": "import * as c from 'node:crypto';\nconst plain=c.createDecipheriv('aes-256-cbc',k,iv);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createDecipheriv('aes-256-cbc',k,iv)",
+        "anchor": "createDecipheriv",
+        "family": "AES-CBC",
+        "operation": "decryption",
+        "role": "cipher-configuration",
+        "origin": "configuration",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "15-04",
+      "subject": "createDecipheriv",
+      "source": "import * as c from 'fictional-crypto';\nconst plain=c.createDecipheriv('aes-256-cbc',k,iv);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "15-05",
+      "subject": "algorithm mode",
+      "source": "import * as c from 'node:crypto';\nconst mode='aes-128-ctr'; c.createCipheriv(mode,k,counter);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createCipheriv(mode,k,counter)",
+        "anchor": "createCipheriv",
+        "family": "AES-CTR",
+        "operation": "encryption",
+        "role": "cipher-configuration",
+        "origin": "configuration",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "15-06",
+      "subject": "algorithm mode",
+      "source": "import * as c from 'node:crypto';\nconst mode=runtime(); c.createCipheriv(mode,k,counter);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createCipheriv(mode,k,counter)",
+        "forbidFamily": "AES-CTR"
+      }
+    },
+    {
+      "id": "15-07",
+      "subject": "receiver update",
+      "source": "import * as c from 'node:crypto';\nconst cipher=c.createCipheriv('aes-256-gcm',k,n);cipher.update(message);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "cipher.update(message)",
+        "anchor": "update",
+        "family": "AES-GCM",
+        "operation": "encryption",
+        "role": "update",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "15-08",
+      "subject": "receiver update",
+      "source": "import * as c from 'fictional-crypto';\nconst cipher=c.createCipheriv('aes-256-gcm',k,n);cipher.update(message);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "15-09",
+      "subject": "final operation",
+      "source": "import * as c from 'node:crypto';\nconst decipher=c.createDecipheriv('aes-128-cbc',k,i); decipher.final();",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "decipher.final()",
+        "anchor": "final",
+        "family": "AES-CBC",
+        "operation": "decryption",
+        "role": "finalization",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "15-10",
+      "subject": "final operation",
+      "source": "import * as c from 'fictional-crypto';\nconst decipher=c.createDecipheriv('aes-128-cbc',k,i); decipher.final();",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "15-11",
+      "subject": "setAAD",
+      "source": "import * as c from 'node:crypto';\nconst cipher=c.createCipheriv('aes-128-gcm',k,i); cipher.setAAD(header);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "cipher.setAAD(header)",
+        "anchor": "setAAD",
+        "family": "AES-GCM",
+        "operation": "encryption",
+        "role": "update",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "AAD receiver operation may not be represented by optional inventory"
+    },
+    {
+      "id": "15-12",
+      "subject": "setAAD",
+      "source": "import * as c from 'fictional-crypto';\nconst cipher=c.createCipheriv('aes-128-gcm',k,i); cipher.setAAD(header);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "15-13",
+      "subject": "auth tag assignment",
+      "source": "import * as c from 'node:crypto';\nconst cipher=c.createDecipheriv('aes-192-gcm',k,i); cipher.setAuthTag(auth);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "cipher.setAuthTag(auth)",
+        "anchor": "setAuthTag",
+        "family": "AES-GCM",
+        "operation": "decryption",
+        "role": "configuration",
+        "origin": "configuration",
+        "provider": "node:crypto"
+      },
+      "limitation": "tag assignment may not be represented by optional inventory"
+    },
+    {
+      "id": "15-14",
+      "subject": "auth tag assignment",
+      "source": "import * as c from 'fictional-crypto';\nconst cipher=c.createDecipheriv('aes-192-gcm',k,i); cipher.setAuthTag(auth);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "15-15",
+      "subject": "auth tag retrieval",
+      "source": "import * as c from 'node:crypto';\nconst cipher=c.createCipheriv('aes-192-gcm',k,i); cipher.getAuthTag();",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "cipher.getAuthTag()",
+        "anchor": "getAuthTag",
+        "family": "AES-GCM",
+        "operation": "encryption",
+        "role": "configuration",
+        "origin": "configuration",
+        "provider": "node:crypto"
+      },
+      "limitation": "tag retrieval may not be represented by optional inventory"
+    },
+    {
+      "id": "15-16",
+      "subject": "auth tag retrieval",
+      "source": "import * as c from 'fictional-crypto';\nconst cipher=c.createCipheriv('aes-192-gcm',k,i); cipher.getAuthTag();",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "15-17",
+      "subject": "random nonce source",
+      "source": "import * as c from 'node:crypto';\nconst n=c.randomBytes(16);c.createCipheriv('aes-128-cbc',key,n);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.createCipheriv('aes-128-cbc',key,n)",
+        "category": "iv",
+        "config": "n",
+        "completeness": "uncertain"
+      }
+    },
+    {
+      "id": "15-18",
+      "subject": "random nonce source",
+      "source": "import * as c from 'fictional-crypto';\nconst n=c.randomBytes(16);c.createCipheriv('aes-128-cbc',key,n);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "15-19",
+      "subject": "constant nonce source",
+      "source": "import * as c from 'node:crypto';\nc.createCipheriv('aes-128-gcm',key,'fixed-nonce');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.createCipheriv('aes-128-gcm',key,'fixed-nonce')",
+        "category": "iv",
+        "config": "'fixed-nonce'",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "15-20",
+      "subject": "constant nonce source",
+      "source": "import * as c from 'fictional-crypto';\nc.createCipheriv('aes-128-gcm',key,'fixed-nonce');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "15-21",
+      "subject": "key provenance",
+      "source": "import * as c from 'node:crypto';\nc.createCipheriv('aes-256-ctr',key,counter);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.createCipheriv('aes-256-ctr',key,counter)",
+        "category": "algorithm-selector",
+        "config": "'aes-256-ctr'",
+        "completeness": "explicit"
+      },
+      "limitation": "algorithm configuration is not proof of key provenance"
+    },
+    {
+      "id": "15-22",
+      "subject": "key provenance",
+      "source": "import * as c from 'fictional-crypto';\nc.createCipheriv('aes-256-ctr',key,counter);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "15-23",
+      "subject": "receiver reuse",
+      "source": "import * as c from 'node:crypto';\nconst d=c.createDecipheriv('aes-192-ctr',key,count); d.update(a); d.update(b);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "d.update(b)",
+        "anchor": "update",
+        "family": "AES-CTR",
+        "operation": "decryption",
+        "role": "update",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "15-24",
+      "subject": "receiver reuse",
+      "source": "import * as c from 'node:crypto';\nlet d=c.createDecipheriv('aes-192-ctr',key,count); d=alien; d.update(b);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "d.update(b)"
+      }
+    },
+    {
+      "id": "16-01",
+      "subject": "pbkdf2",
+      "source": "import * as c from 'node:crypto';\nc.pbkdf2(p,s,4600,32,'sha512',done);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.pbkdf2(p,s,4600,32,'sha512',done)",
+        "anchor": "pbkdf2",
+        "family": "PBKDF2",
+        "operation": "kdf",
+        "role": "key-derivation",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "16-02",
+      "subject": "pbkdf2",
+      "source": "import * as c from 'fictional-crypto';\nc.pbkdf2(p,s,4600,32,'sha512',done);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "16-03",
+      "subject": "pbkdf2Sync",
+      "source": "import * as c from 'node:crypto';\nc.pbkdf2Sync(p,s,3700,24,'sha384');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.pbkdf2Sync(p,s,3700,24,'sha384')",
+        "anchor": "pbkdf2Sync",
+        "family": "PBKDF2",
+        "operation": "kdf",
+        "role": "key-derivation",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "16-04",
+      "subject": "pbkdf2Sync",
+      "source": "import * as c from 'fictional-crypto';\nc.pbkdf2Sync(p,s,3700,24,'sha384');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "16-05",
+      "subject": "hkdf",
+      "source": "import * as c from 'node:crypto';\nc.hkdf('sha256',seed,s,info,32,done);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hkdf('sha256',seed,s,info,32,done)",
+        "anchor": "hkdf",
+        "family": "HKDF",
+        "operation": "kdf",
+        "role": "key-derivation",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "16-06",
+      "subject": "hkdf",
+      "source": "import * as c from 'fictional-crypto';\nc.hkdf('sha256',seed,s,info,32,done);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "16-07",
+      "subject": "hkdfSync",
+      "source": "import * as c from 'node:crypto';\nc.hkdfSync('sha512',seed,s,context,64);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hkdfSync('sha512',seed,s,context,64)",
+        "anchor": "hkdfSync",
+        "family": "HKDF",
+        "operation": "kdf",
+        "role": "key-derivation",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "16-08",
+      "subject": "hkdfSync",
+      "source": "import * as c from 'fictional-crypto';\nc.hkdfSync('sha512',seed,s,context,64);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "16-09",
+      "subject": "scrypt",
+      "source": "import * as c from 'node:crypto';\nc.scrypt(password,s,48,done);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.scrypt(password,s,48,done)",
+        "anchor": "scrypt",
+        "family": "scrypt",
+        "operation": "kdf",
+        "role": "key-derivation",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "16-10",
+      "subject": "scrypt",
+      "source": "import * as c from 'fictional-crypto';\nc.scrypt(password,s,48,done);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "16-11",
+      "subject": "scryptSync",
+      "source": "import * as c from 'node:crypto';\nc.scryptSync(passphrase,s,24);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.scryptSync(passphrase,s,24)",
+        "anchor": "scryptSync",
+        "family": "scrypt",
+        "operation": "kdf",
+        "role": "key-derivation",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "16-12",
+      "subject": "scryptSync",
+      "source": "import * as c from 'fictional-crypto';\nc.scryptSync(passphrase,s,24);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "16-13",
+      "subject": "salt origin",
+      "source": "import * as c from 'node:crypto';\nconst salt=c.randomBytes(24); c.pbkdf2Sync(p,salt,3500,32,'sha256');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.pbkdf2Sync(p,salt,3500,32,'sha256')",
+        "category": "salt",
+        "config": "salt",
+        "completeness": "uncertain"
+      },
+      "limitation": "salt selector is not proof of salt provenance"
+    },
+    {
+      "id": "16-14",
+      "subject": "salt origin",
+      "source": "import * as c from 'fictional-crypto';\nconst salt=c.randomBytes(24); c.pbkdf2Sync(p,salt,3500,32,'sha256');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "16-15",
+      "subject": "iteration alias",
+      "source": "import * as c from 'node:crypto';\nconst rounds=17000; c.pbkdf2Sync(p,s,rounds,32,'sha256');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.pbkdf2Sync(p,s,rounds,32,'sha256')",
+        "category": "iterations",
+        "config": "rounds",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "16-16",
+      "subject": "iteration alias",
+      "source": "import * as c from 'fictional-crypto';\nconst rounds=17000; c.pbkdf2Sync(p,s,rounds,32,'sha256');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "16-17",
+      "subject": "memory cost",
+      "source": "import * as c from 'node:crypto';\nc.scryptSync(p,s,32,{maxmem:67108864});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.scryptSync(p,s,32,{maxmem:67108864})",
+        "category": "memory-cost",
+        "config": "maxmem",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "16-18",
+      "subject": "memory cost",
+      "source": "import * as c from 'fictional-crypto';\nc.scryptSync(p,s,32,{maxmem:67108864});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "16-19",
+      "subject": "parallelism",
+      "source": "import * as c from 'node:crypto';\nc.scryptSync(p,s,48,{p:3});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.scryptSync(p,s,48,{p:3})",
+        "category": "parallelism",
+        "config": "p",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "16-20",
+      "subject": "parallelism",
+      "source": "import * as c from 'fictional-crypto';\nc.scryptSync(p,s,48,{p:3});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "16-21",
+      "subject": "password purpose",
+      "source": "import * as c from 'node:crypto';\nconst passwordVerifier=c.scryptSync(password,salt,48);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.scryptSync(password,salt,48)",
+        "anchor": "scryptSync",
+        "family": "scrypt",
+        "operation": "kdf",
+        "role": "key-derivation",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "static KDF operation is not password-storage proof"
+    },
+    {
+      "id": "16-22",
+      "subject": "password purpose",
+      "source": "import * as c from 'fictional-crypto';\nconst passwordVerifier=c.scryptSync(password,salt,48);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "16-23",
+      "subject": "generic derivation",
+      "source": "import * as c from 'node:crypto';\nconst sessionKey=c.hkdfSync('sha256',seed,salt,info,24);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hkdfSync('sha256',seed,salt,info,24)",
+        "anchor": "hkdfSync",
+        "family": "HKDF",
+        "operation": "kdf",
+        "role": "key-derivation",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "16-24",
+      "subject": "generic derivation",
+      "source": "import * as c from 'fictional-crypto';\nconst sessionKey=c.hkdfSync('sha256',seed,salt,info,24);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "17-01",
+      "subject": "global crypto",
+      "source": "crypto.subtle.digest('SHA-384',payload);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "crypto.subtle.digest('SHA-384',payload)",
+        "anchor": "digest",
+        "family": "SHA-384",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "webcrypto"
+      },
+      "limitation": "browser-global origin may be unsupported; no runtime authority"
+    },
+    {
+      "id": "17-02",
+      "subject": "global crypto",
+      "source": "function stub(crypto){return crypto.subtle.digest('SHA-384',payload)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "crypto.subtle.digest('SHA-384',payload)"
+      }
+    },
+    {
+      "id": "17-03",
+      "subject": "globalThis.crypto",
+      "source": "globalThis.crypto.subtle.digest('SHA-384',payload);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "globalThis.crypto.subtle.digest('SHA-384',payload)",
+        "anchor": "digest",
+        "family": "SHA-384",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "webcrypto"
+      },
+      "limitation": "browser-global origin may be unsupported; no runtime authority"
+    },
+    {
+      "id": "17-04",
+      "subject": "globalThis.crypto",
+      "source": "function stub(globalThis){return globalThis.crypto.subtle.digest('SHA-384',payload)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "globalThis.crypto.subtle.digest('SHA-384',payload)"
+      }
+    },
+    {
+      "id": "17-05",
+      "subject": "window.crypto",
+      "source": "window.crypto.subtle.digest('SHA-384',payload);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "window.crypto.subtle.digest('SHA-384',payload)",
+        "anchor": "digest",
+        "family": "SHA-384",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "webcrypto"
+      },
+      "limitation": "browser-global origin may be unsupported; no runtime authority"
+    },
+    {
+      "id": "17-06",
+      "subject": "window.crypto",
+      "source": "function stub(window){return window.crypto.subtle.digest('SHA-384',payload)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "window.crypto.subtle.digest('SHA-384',payload)"
+      }
+    },
+    {
+      "id": "17-07",
+      "subject": "self.crypto",
+      "source": "self.crypto.subtle.digest('SHA-384',payload);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "self.crypto.subtle.digest('SHA-384',payload)",
+        "anchor": "digest",
+        "family": "SHA-384",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "webcrypto"
+      },
+      "limitation": "browser-global origin may be unsupported; no runtime authority"
+    },
+    {
+      "id": "17-08",
+      "subject": "self.crypto",
+      "source": "function stub(self){return self.crypto.subtle.digest('SHA-384',payload)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "self.crypto.subtle.digest('SHA-384',payload)"
+      }
+    },
+    {
+      "id": "17-09",
+      "subject": "node webcrypto",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.digest('SHA-512',body);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "w.subtle.digest('SHA-512',body)",
+        "anchor": "digest",
+        "family": "SHA-512",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "webcrypto"
+      }
+    },
+    {
+      "id": "17-10",
+      "subject": "node webcrypto",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.digest('SHA-512',body);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "17-11",
+      "subject": "namespace subtle",
+      "source": "import * as c from 'node:crypto';\nc.subtle.digest('SHA-1',piece);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.subtle.digest('SHA-1',piece)",
+        "anchor": "digest",
+        "family": "SHA-1",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "webcrypto"
+      }
+    },
+    {
+      "id": "17-12",
+      "subject": "namespace subtle",
+      "source": "import * as c from 'fictional-crypto';\nc.subtle.digest('SHA-1',piece);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "17-13",
+      "subject": "destructured subtle",
+      "source": "import {webcrypto as w} from 'node:crypto';\nconst {subtle:s}=w; s.digest('SHA-256',document);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "s.digest('SHA-256',document)",
+        "anchor": "digest",
+        "family": "SHA-256",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "webcrypto"
+      }
+    },
+    {
+      "id": "17-14",
+      "subject": "destructured subtle",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nconst {subtle:s}=w; s.digest('SHA-256',document);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "17-15",
+      "subject": "shadowed global",
+      "source": "function run(crypto){return crypto.subtle.digest('SHA-256',d)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null,
+      "limitation": "shadowed browser name deliberately not a provider"
+    },
+    {
+      "id": "17-16",
+      "subject": "shadowed global",
+      "source": "const crypto={subtle:foreign};crypto.subtle.digest('SHA-256',d);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "17-17",
+      "subject": "injected object",
+      "source": "const service=globalThis.injectedCrypto;service.subtle.digest('SHA-512',d);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null,
+      "limitation": "injected origin unverified"
+    },
+    {
+      "id": "17-18",
+      "subject": "injected object",
+      "source": "function inject(service){service.subtle.digest('SHA-512',d)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "17-19",
+      "subject": "DOM type annotation",
+      "source": "declare const provider: Crypto; provider.subtle.digest('SHA-512',p);",
+      "language": "typescript",
+      "lane": "recovery",
+      "expected": null,
+      "limitation": "DOM annotation is not runtime provenance"
+    },
+    {
+      "id": "17-20",
+      "subject": "DOM type annotation",
+      "source": "const provider={} as Crypto;provider.subtle.digest('SHA-512',p);",
+      "language": "typescript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "17-21",
+      "subject": "local polyfill",
+      "source": "const crypto={subtle:{digest:fake}};crypto.subtle.digest('SHA-384',d);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null,
+      "limitation": "local polyfill not trusted provider"
+    },
+    {
+      "id": "17-22",
+      "subject": "local polyfill",
+      "source": "import {crypto} from './polyfill';crypto.subtle.digest('SHA-384',d);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "17-23",
+      "subject": "method extraction",
+      "source": "import {webcrypto as w} from 'node:crypto';\nconst method=w.subtle.digest; method('SHA-384',d);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "method('SHA-384',d)"
+      },
+      "limitation": "unbound WebCrypto method lacks receiver authority"
+    },
+    {
+      "id": "17-24",
+      "subject": "method extraction",
+      "source": "import {webcrypto as w} from 'node:crypto';\nconst method=w.subtle.digest; sink(method);method('SHA-384',d);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "method('SHA-384',d)"
+      }
+    },
+    {
+      "id": "18-01",
+      "subject": "digest",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.digest('SHA-384',bytes);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "w.subtle.digest('SHA-384',bytes)",
+        "anchor": "digest",
+        "family": "SHA-384",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "webcrypto"
+      }
+    },
+    {
+      "id": "18-02",
+      "subject": "digest",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.digest('SHA-384',bytes);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "18-03",
+      "subject": "encrypt",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.encrypt({name:'AES-CTR',counter:n,length:64},k,bytes);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "w.subtle.encrypt({name:'AES-CTR',counter:n,length:64},k,bytes)",
+        "anchor": "encrypt",
+        "family": "AES-CTR",
+        "operation": "encryption",
+        "role": "encryption",
+        "origin": "call",
+        "provider": "webcrypto"
+      }
+    },
+    {
+      "id": "18-04",
+      "subject": "encrypt",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.encrypt({name:'AES-CTR',counter:n,length:64},k,bytes);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "18-05",
+      "subject": "decrypt",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.decrypt({name:'AES-GCM',iv:n},k,bytes);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "w.subtle.decrypt({name:'AES-GCM',iv:n},k,bytes)",
+        "anchor": "decrypt",
+        "family": "AES-GCM",
+        "operation": "decryption",
+        "role": "decryption",
+        "origin": "call",
+        "provider": "webcrypto"
+      }
+    },
+    {
+      "id": "18-06",
+      "subject": "decrypt",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.decrypt({name:'AES-GCM',iv:n},k,bytes);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "18-07",
+      "subject": "sign",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.sign({name:'HMAC'},k,data);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "w.subtle.sign({name:'HMAC'},k,data)",
+        "anchor": "sign",
+        "family": "HMAC",
+        "operation": "mac",
+        "role": "mac-signing",
+        "origin": "call",
+        "provider": "webcrypto"
+      }
+    },
+    {
+      "id": "18-08",
+      "subject": "sign",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.sign({name:'HMAC'},k,data);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "18-09",
+      "subject": "verify",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.verify({name:'RSA-PSS',saltLength:48},k,sig,data);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "w.subtle.verify({name:'RSA-PSS',saltLength:48},k,sig,data)",
+        "anchor": "verify",
+        "family": "RSA-PSS",
+        "operation": "verification",
+        "role": "verification",
+        "origin": "call",
+        "provider": "webcrypto"
+      }
+    },
+    {
+      "id": "18-10",
+      "subject": "verify",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.verify({name:'RSA-PSS',saltLength:48},k,sig,data);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "18-11",
+      "subject": "generateKey",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.generateKey({name:'AES-GCM',length:192},false,['encrypt']);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "w.subtle.generateKey({name:'AES-GCM',length:192},false,['encrypt'])",
+        "anchor": "generateKey",
+        "family": "AES-GCM",
+        "operation": "key-generation",
+        "role": "key-generation",
+        "origin": "call",
+        "provider": "webcrypto"
+      }
+    },
+    {
+      "id": "18-12",
+      "subject": "generateKey",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.generateKey({name:'AES-GCM',length:192},false,['encrypt']);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "18-13",
+      "subject": "deriveKey",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.deriveKey({name:'HKDF',hash:'SHA-384',salt:s,info:i},k,{name:'AES-GCM',length:192},false,['encrypt']);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "w.subtle.deriveKey({name:'HKDF',hash:'SHA-384',salt:s,info:i},k,{name:'AES-GCM',length:192},false,['encrypt'])",
+        "anchor": "deriveKey",
+        "family": "HKDF",
+        "operation": "kdf",
+        "role": "key-derivation",
+        "origin": "call",
+        "provider": "webcrypto"
+      }
+    },
+    {
+      "id": "18-14",
+      "subject": "deriveKey",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.deriveKey({name:'HKDF',hash:'SHA-384',salt:s,info:i},k,{name:'AES-GCM',length:192},false,['encrypt']);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "18-15",
+      "subject": "deriveBits",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.deriveBits({name:'PBKDF2',hash:'SHA-512',salt:s,iterations:3100},k,192);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "w.subtle.deriveBits({name:'PBKDF2',hash:'SHA-512',salt:s,iterations:3100},k,192)",
+        "anchor": "deriveBits",
+        "family": "PBKDF2",
+        "operation": "kdf",
+        "role": "key-derivation",
+        "origin": "call",
+        "provider": "webcrypto"
+      }
+    },
+    {
+      "id": "18-16",
+      "subject": "deriveBits",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.deriveBits({name:'PBKDF2',hash:'SHA-512',salt:s,iterations:3100},k,192);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "18-17",
+      "subject": "importKey",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.importKey('raw',raw,{name:'AES-CBC'},false,['decrypt']);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "w.subtle.importKey('raw',raw,{name:'AES-CBC'},false,['decrypt'])",
+        "anchor": "importKey",
+        "family": "AES-CBC",
+        "operation": "key-import",
+        "role": "key-import",
+        "origin": "call",
+        "provider": "webcrypto"
+      }
+    },
+    {
+      "id": "18-18",
+      "subject": "importKey",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.importKey('raw',raw,{name:'AES-CBC'},false,['decrypt']);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "18-19",
+      "subject": "exportKey",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.exportKey('raw',key);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "w.subtle.exportKey('raw',key)",
+        "anchor": "exportKey",
+        "family": "Key API",
+        "operation": "key-export",
+        "role": "key-export",
+        "origin": "call",
+        "provider": "webcrypto"
+      }
+    },
+    {
+      "id": "18-20",
+      "subject": "exportKey",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.exportKey('raw',key);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "18-21",
+      "subject": "wrapKey",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.wrapKey('raw',key,kek,'AES-KW');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "w.subtle.wrapKey('raw',key,kek,'AES-KW')",
+        "anchor": "wrapKey",
+        "family": "AES-KW",
+        "operation": "key-wrap",
+        "role": "key-wrap",
+        "origin": "call",
+        "provider": "webcrypto"
+      }
+    },
+    {
+      "id": "18-22",
+      "subject": "wrapKey",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.wrapKey('raw',key,kek,'AES-KW');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "18-23",
+      "subject": "unwrapKey",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.unwrapKey('raw',wrapped,kek,'AES-KW',{name:'AES-GCM'},false,['decrypt']);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "w.subtle.unwrapKey('raw',wrapped,kek,'AES-KW',{name:'AES-GCM'},false,['decrypt'])",
+        "anchor": "unwrapKey",
+        "family": "AES-KW",
+        "operation": "key-unwrap",
+        "role": "key-unwrap",
+        "origin": "call",
+        "provider": "webcrypto"
+      }
+    },
+    {
+      "id": "18-24",
+      "subject": "unwrapKey",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.unwrapKey('raw',wrapped,kek,'AES-KW',{name:'AES-GCM'},false,['decrypt']);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "19-01",
+      "subject": "name literal",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.digest({name:'SHA-512'},d);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "w.subtle.digest({name:'SHA-512'},d)",
+        "category": "algorithm-selector",
+        "config": "name",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "19-02",
+      "subject": "name literal",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.digest({name:'SHA-512'},d);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "19-03",
+      "subject": "hash property",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.generateKey({name:'HMAC',hash:'SHA-384'},false,['sign']);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "w.subtle.generateKey({name:'HMAC',hash:'SHA-384'},false,['sign'])",
+        "category": "hash-selector",
+        "config": "hash",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "19-04",
+      "subject": "hash property",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.generateKey({name:'HMAC',hash:'SHA-384'},false,['sign']);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "19-05",
+      "subject": "curve name",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.generateKey({name:'ECDH',namedCurve:'P-384'},false,['deriveBits']);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "w.subtle.generateKey({name:'ECDH',namedCurve:'P-384'},false,['deriveBits'])",
+        "category": "curve",
+        "config": "namedCurve",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "19-06",
+      "subject": "curve name",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.generateKey({name:'ECDH',namedCurve:'P-384'},false,['deriveBits']);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "19-07",
+      "subject": "nonce origin",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.encrypt({name:'AES-GCM',iv:n},k,d);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "w.subtle.encrypt({name:'AES-GCM',iv:n},k,d)",
+        "category": "iv",
+        "config": "iv",
+        "completeness": "uncertain"
+      }
+    },
+    {
+      "id": "19-08",
+      "subject": "nonce origin",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.encrypt({name:'AES-GCM',iv:n},k,d);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "19-09",
+      "subject": "additional data",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.encrypt({name:'AES-GCM',iv:n,additionalData:ad},k,d);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "w.subtle.encrypt({name:'AES-GCM',iv:n,additionalData:ad},k,d)",
+        "category": "additional-data",
+        "config": "additionalData",
+        "completeness": "uncertain"
+      }
+    },
+    {
+      "id": "19-10",
+      "subject": "additional data",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.encrypt({name:'AES-GCM',iv:n,additionalData:ad},k,d);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "19-11",
+      "subject": "tag length",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.encrypt({name:'AES-GCM',iv:n,tagLength:120},k,d);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "w.subtle.encrypt({name:'AES-GCM',iv:n,tagLength:120},k,d)",
+        "category": "tag-length",
+        "config": "tagLength",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "19-12",
+      "subject": "tag length",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.encrypt({name:'AES-GCM',iv:n,tagLength:120},k,d);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "19-13",
+      "subject": "key usages",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.importKey('raw',raw,'AES-CTR',false,['encrypt','decrypt']);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "w.subtle.importKey('raw',raw,'AES-CTR',false,['encrypt','decrypt'])",
+        "category": "key-usage",
+        "config": "['encrypt','decrypt']",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "19-14",
+      "subject": "key usages",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.importKey('raw',raw,'AES-CTR',false,['encrypt','decrypt']);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "19-15",
+      "subject": "extractability",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.generateKey({name:'AES-CTR',length:192},true,['encrypt']);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "w.subtle.generateKey({name:'AES-CTR',length:192},true,['encrypt'])",
+        "category": "extractability",
+        "config": "true",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "19-16",
+      "subject": "extractability",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.generateKey({name:'AES-CTR',length:192},true,['encrypt']);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "19-17",
+      "subject": "nested spread",
+      "source": "import {webcrypto as w} from 'node:crypto';\nconst shape={name:'AES-GCM',tagLength:112};w.subtle.encrypt({...shape,iv:n},k,d);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "w.subtle.encrypt({...shape,iv:n},k,d)",
+        "category": "tag-length",
+        "config": "tagLength",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "19-18",
+      "subject": "nested spread",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nconst shape={name:'AES-GCM',tagLength:112};w.subtle.encrypt({...shape,iv:n},k,d);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "19-19",
+      "subject": "late override",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.encrypt({name:'AES-GCM',...options,tagLength:96},k,d);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "w.subtle.encrypt({name:'AES-GCM',...options,tagLength:96},k,d)",
+        "category": "tag-length",
+        "config": "tagLength",
+        "completeness": "explicit"
+      },
+      "limitation": "unknown spread also affects algorithm selection"
+    },
+    {
+      "id": "19-20",
+      "subject": "late override",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.encrypt({name:'AES-GCM',...options,tagLength:96},k,d);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "19-21",
+      "subject": "unknown spread",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.encrypt({name:'AES-GCM',tagLength:104,...runtime},k,d);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "category": "tag-length",
+        "forbidCompleteness": "explicit"
+      },
+      "limitation": "unknown spread deliberately withholds definite configuration"
+    },
+    {
+      "id": "19-22",
+      "subject": "unknown spread",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.encrypt({name:'AES-GCM',...runtime},k,d);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "category": "tag-length",
+        "forbidCompleteness": "explicit"
+      }
+    },
+    {
+      "id": "19-23",
+      "subject": "external config",
+      "source": "import {webcrypto as w} from 'node:crypto';\nw.subtle.encrypt(settings,k,d);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "w.subtle.encrypt(settings,k,d)",
+        "category": "algorithm-selector",
+        "config": "settings",
+        "completeness": "uncertain"
+      },
+      "limitation": "external dictionary values unavailable"
+    },
+    {
+      "id": "19-24",
+      "subject": "external config",
+      "source": "import {webcrypto as w} from 'fictional-crypto';\nw.subtle.encrypt(settings,k,d);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "20-01",
+      "subject": "SignJWT",
+      "source": "import * as j from 'jose';\nnew j.SignJWT(claims);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "new j.SignJWT(claims)",
+        "anchor": "SignJWT",
+        "family": "Signature API",
+        "operation": "signing",
+        "role": "signature-configuration",
+        "origin": "call",
+        "provider": "jose"
+      },
+      "limitation": "class builder support may be incomplete"
+    },
+    {
+      "id": "20-02",
+      "subject": "SignJWT",
+      "source": "import * as j from 'fictional-jose';\nnew j.SignJWT(claims);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "20-03",
+      "subject": "jwtVerify",
+      "source": "import * as j from 'jose';\nj.jwtVerify(compact,key);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "j.jwtVerify(compact,key)",
+        "anchor": "jwtVerify",
+        "family": "Signature API",
+        "operation": "verification",
+        "role": "verification",
+        "origin": "call",
+        "provider": "jose"
+      }
+    },
+    {
+      "id": "20-04",
+      "subject": "jwtVerify",
+      "source": "import * as j from 'fictional-jose';\nj.jwtVerify(compact,key);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "20-05",
+      "subject": "CompactSign",
+      "source": "import * as j from 'jose';\nnew j.CompactSign(bytes);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "new j.CompactSign(bytes)",
+        "anchor": "CompactSign",
+        "family": "Signature API",
+        "operation": "signing",
+        "role": "signature-configuration",
+        "origin": "call",
+        "provider": "jose"
+      },
+      "limitation": "class builder support may be incomplete"
+    },
+    {
+      "id": "20-06",
+      "subject": "CompactSign",
+      "source": "import * as j from 'fictional-jose';\nnew j.CompactSign(bytes);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "20-07",
+      "subject": "compactVerify",
+      "source": "import * as j from 'jose';\nj.compactVerify(detached,key);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "j.compactVerify(detached,key)",
+        "anchor": "compactVerify",
+        "family": "Signature API",
+        "operation": "verification",
+        "role": "verification",
+        "origin": "call",
+        "provider": "jose"
+      }
+    },
+    {
+      "id": "20-08",
+      "subject": "compactVerify",
+      "source": "import * as j from 'fictional-jose';\nj.compactVerify(detached,key);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "20-09",
+      "subject": "decodeJwt",
+      "source": "import * as j from 'jose';\nj.decodeJwt(compact);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "j.decodeJwt(compact)",
+        "anchor": "decodeJwt",
+        "family": "Signature API",
+        "operation": "token-decoding",
+        "role": "token-decoding",
+        "origin": "call",
+        "provider": "jose"
+      },
+      "limitation": "decoding distinct from validation"
+    },
+    {
+      "id": "20-10",
+      "subject": "decodeJwt",
+      "source": "import * as j from 'fictional-jose';\nj.decodeJwt(compact);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "20-11",
+      "subject": "protected header",
+      "source": "import * as j from 'jose';\nnew j.SignJWT(claims).setProtectedHeader({alg:'PS256'});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "new j.SignJWT(claims).setProtectedHeader({alg:'PS256'})",
+        "anchor": "setProtectedHeader",
+        "family": "RSA-PSS",
+        "operation": "configuration",
+        "role": "signature-configuration",
+        "origin": "call",
+        "provider": "jose"
+      },
+      "limitation": "header selection may not be traced"
+    },
+    {
+      "id": "20-12",
+      "subject": "protected header",
+      "source": "import * as j from 'fictional-jose';\nnew j.SignJWT(claims).setProtectedHeader({alg:'PS256'});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "20-13",
+      "subject": "JWK import",
+      "source": "import * as j from 'jose';\nj.importJWK(jwk,'ES384');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "j.importJWK(jwk,'ES384')",
+        "anchor": "importJWK",
+        "family": "Key API",
+        "operation": "key-import",
+        "role": "key-import",
+        "origin": "call",
+        "provider": "jose"
+      }
+    },
+    {
+      "id": "20-14",
+      "subject": "JWK import",
+      "source": "import * as j from 'fictional-jose';\nj.importJWK(jwk,'ES384');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "20-15",
+      "subject": "PKCS8 import",
+      "source": "import * as j from 'jose';\nj.importPKCS8(pem,'RS384');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "j.importPKCS8(pem,'RS384')",
+        "anchor": "importPKCS8",
+        "family": "Key API",
+        "operation": "key-import",
+        "role": "key-import",
+        "origin": "call",
+        "provider": "jose"
+      }
+    },
+    {
+      "id": "20-16",
+      "subject": "PKCS8 import",
+      "source": "import * as j from 'fictional-jose';\nj.importPKCS8(pem,'RS384');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "20-17",
+      "subject": "SPKI import",
+      "source": "import * as j from 'jose';\nj.importSPKI(pem,'PS384');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "j.importSPKI(pem,'PS384')",
+        "anchor": "importSPKI",
+        "family": "Key API",
+        "operation": "key-import",
+        "role": "key-import",
+        "origin": "call",
+        "provider": "jose"
+      }
+    },
+    {
+      "id": "20-18",
+      "subject": "SPKI import",
+      "source": "import * as j from 'fictional-jose';\nj.importSPKI(pem,'PS384');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "20-19",
+      "subject": "key pair generation",
+      "source": "import * as j from 'jose';\nj.generateKeyPair('ES512');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "j.generateKeyPair('ES512')",
+        "anchor": "generateKeyPair",
+        "family": "Key API",
+        "operation": "key-generation",
+        "role": "key-generation",
+        "origin": "call",
+        "provider": "jose"
+      }
+    },
+    {
+      "id": "20-20",
+      "subject": "key pair generation",
+      "source": "import * as j from 'fictional-jose';\nj.generateKeyPair('ES512');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "20-21",
+      "subject": "algorithm list",
+      "source": "import * as j from 'jose';\nj.jwtVerify(token,key,{algorithms:['PS384']});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "j.jwtVerify(token,key,{algorithms:['PS384']})",
+        "anchor": "jwtVerify",
+        "family": "Signature API",
+        "operation": "verification",
+        "role": "verification",
+        "origin": "call",
+        "provider": "jose"
+      },
+      "limitation": "verification operation does not prove allowlist propagation"
+    },
+    {
+      "id": "20-22",
+      "subject": "algorithm list",
+      "source": "import * as j from 'fictional-jose';\nj.jwtVerify(token,key,{algorithms:['PS384']});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "20-23",
+      "subject": "key resolver",
+      "source": "import * as j from 'jose';\nj.jwtVerify(token,resolveKey);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "j.jwtVerify(token,resolveKey)",
+        "anchor": "jwtVerify",
+        "family": "Signature API",
+        "operation": "verification",
+        "role": "verification",
+        "origin": "call",
+        "provider": "jose"
+      },
+      "limitation": "callback provider is unknown"
+    },
+    {
+      "id": "20-24",
+      "subject": "key resolver",
+      "source": "import * as j from 'fictional-jose';\nj.jwtVerify(token,resolveKey);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "21-01",
+      "subject": "sign",
+      "source": "import jwt from 'jsonwebtoken';\njwt.sign(claims,key,{algorithm:'HS384'});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "jwt.sign(claims,key,{algorithm:'HS384'})",
+        "anchor": "sign",
+        "family": "HMAC-SHA384",
+        "operation": "signing",
+        "role": "signing",
+        "origin": "call",
+        "provider": "jsonwebtoken"
+      }
+    },
+    {
+      "id": "21-02",
+      "subject": "sign",
+      "source": "import jwt from 'fictional-token';\njwt.sign(claims,key,{algorithm:'HS384'});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "21-03",
+      "subject": "verify",
+      "source": "import jwt from 'jsonwebtoken';\njwt.verify(token,key,{complete:true});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "jwt.verify(token,key,{complete:true})",
+        "anchor": "verify",
+        "family": "Signature API",
+        "operation": "verification",
+        "role": "verification",
+        "origin": "call",
+        "provider": "jsonwebtoken"
+      }
+    },
+    {
+      "id": "21-04",
+      "subject": "verify",
+      "source": "import jwt from 'fictional-token';\njwt.verify(token,key,{complete:true});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "21-05",
+      "subject": "decode",
+      "source": "import jwt from 'jsonwebtoken';\njwt.decode(token,{json:true});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "jwt.decode(token,{json:true})",
+        "anchor": "decode",
+        "family": "Signature API",
+        "operation": "token-decoding",
+        "role": "token-decoding",
+        "origin": "call",
+        "provider": "jsonwebtoken"
+      },
+      "limitation": "decode not equivalent to verification"
+    },
+    {
+      "id": "21-06",
+      "subject": "decode",
+      "source": "import jwt from 'fictional-token';\njwt.decode(token,{json:true});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "21-07",
+      "subject": "algorithm selection",
+      "source": "import jwt from 'jsonwebtoken';\njwt.sign(claims,key,{algorithm:'RS384'});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "jwt.sign(claims,key,{algorithm:'RS384'})",
+        "category": "jwt-algorithm-selector",
+        "config": "algorithm",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "21-08",
+      "subject": "algorithm selection",
+      "source": "import jwt from 'fictional-token';\njwt.sign(claims,key,{algorithm:'RS384'});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "21-09",
+      "subject": "algorithm allowlist",
+      "source": "import jwt from 'jsonwebtoken';\njwt.verify(token,key,{algorithms:['ES384','ES512']});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "jwt.verify(token,key,{algorithms:['ES384','ES512']})",
+        "category": "jwt-algorithm-allowlist",
+        "config": "algorithms",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "21-10",
+      "subject": "algorithm allowlist",
+      "source": "import jwt from 'fictional-token';\njwt.verify(token,key,{algorithms:['ES384','ES512']});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "21-11",
+      "subject": "claim validation",
+      "source": "import jwt from 'jsonwebtoken';\njwt.verify(token,key,{subject:'expected'});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "jwt.verify(token,key,{subject:'expected'})",
+        "category": "jwt-validation-option",
+        "config": "subject",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "21-12",
+      "subject": "claim validation",
+      "source": "import jwt from 'fictional-token';\njwt.verify(token,key,{subject:'expected'});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "21-13",
+      "subject": "clock tolerance",
+      "source": "import jwt from 'jsonwebtoken';\njwt.verify(token,key,{clockTolerance:4});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "jwt.verify(token,key,{clockTolerance:4})",
+        "category": "jwt-validation-option",
+        "config": "clockTolerance",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "21-14",
+      "subject": "clock tolerance",
+      "source": "import jwt from 'fictional-token';\njwt.verify(token,key,{clockTolerance:4});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "21-15",
+      "subject": "ignore expiration",
+      "source": "import jwt from 'jsonwebtoken';\njwt.verify(token,key,{ignoreExpiration:true});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "jwt.verify(token,key,{ignoreExpiration:true})",
+        "category": "jwt-validation-option",
+        "config": "ignoreExpiration",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "21-16",
+      "subject": "ignore expiration",
+      "source": "import jwt from 'fictional-token';\njwt.verify(token,key,{ignoreExpiration:true});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "21-17",
+      "subject": "key callback",
+      "source": "import jwt from 'jsonwebtoken';\njwt.verify(token,lookup,{algorithms:['RS512']},done);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "jwt.verify(token,lookup,{algorithms:['RS512']},done)",
+        "anchor": "verify",
+        "family": "Signature API",
+        "operation": "verification",
+        "role": "verification",
+        "origin": "call",
+        "provider": "jsonwebtoken"
+      },
+      "limitation": "callback key identity is not asserted"
+    },
+    {
+      "id": "21-18",
+      "subject": "key callback",
+      "source": "import jwt from 'fictional-token';\njwt.verify(token,lookup,{algorithms:['RS512']},done);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "21-19",
+      "subject": "middleware wrapper",
+      "source": "import jwt from 'jsonwebtoken';\nfunction guard(req){return jwt.verify(req.token,key)};",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "jwt.verify(req.token,key)",
+        "anchor": "verify",
+        "family": "Signature API",
+        "operation": "verification",
+        "role": "verification",
+        "origin": "call",
+        "provider": "jsonwebtoken"
+      },
+      "limitation": "middleware execution unverified"
+    },
+    {
+      "id": "21-20",
+      "subject": "middleware wrapper",
+      "source": "import jwt from 'fictional-token';\nfunction guard(req){return jwt.verify(req.token,key)};",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "21-21",
+      "subject": "issuer option",
+      "source": "import jwt from 'jsonwebtoken';\njwt.verify(token,key,{issuer:'issuer-test'});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "jwt.verify(token,key,{issuer:'issuer-test'})",
+        "category": "jwt-validation-option",
+        "config": "issuer",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "21-22",
+      "subject": "issuer option",
+      "source": "import jwt from 'fictional-token';\njwt.verify(token,key,{issuer:'issuer-test'});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "21-23",
+      "subject": "audience option",
+      "source": "import jwt from 'jsonwebtoken';\njwt.verify(token,key,{audience:'consumer-test'});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "jwt.verify(token,key,{audience:'consumer-test'})",
+        "category": "jwt-validation-option",
+        "config": "audience",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "21-24",
+      "subject": "audience option",
+      "source": "import jwt from 'fictional-token';\njwt.verify(token,key,{audience:'consumer-test'});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "22-01",
+      "subject": "HTTPS agent",
+      "source": "import h from 'node:https';\nconst a=new h.Agent({rejectUnauthorized:true});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": {
+        "call": "new h.Agent({rejectUnauthorized:true})",
+        "consumer": "node.https.agent",
+        "setting": "trust-chain",
+        "value": "enabled",
+        "role": "configuration-only"
+      }
+    },
+    {
+      "id": "22-02",
+      "subject": "HTTPS agent",
+      "source": "import h from 'fictional-https';\nconst a=new h.Agent({rejectUnauthorized:true});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": null
+    },
+    {
+      "id": "22-03",
+      "subject": "tls.connect",
+      "source": "import * as t from 'node:tls';\nt.connect({rejectUnauthorized:false,host:'example.invalid'});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": {
+        "call": "t.connect({rejectUnauthorized:false,host:'example.invalid'})",
+        "consumer": "node.tls.connect",
+        "setting": "trust-chain",
+        "value": "disabled",
+        "role": "client"
+      }
+    },
+    {
+      "id": "22-04",
+      "subject": "tls.connect",
+      "source": "import * as t from 'fictional-tls';\nt.connect({rejectUnauthorized:false,host:'example.invalid'});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": null
+    },
+    {
+      "id": "22-05",
+      "subject": "server options",
+      "source": "import * as t from 'node:tls';\nt.createServer({requestCert:true},handler);",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": {
+        "call": "t.createServer({requestCert:true},handler)",
+        "consumer": "node.tls.server",
+        "setting": "trust-chain",
+        "value": "default",
+        "role": "server"
+      },
+      "limitation": "server policy taxonomy is not client trust"
+    },
+    {
+      "id": "22-06",
+      "subject": "server options",
+      "source": "import * as t from 'fictional-tls';\nt.createServer({requestCert:true},handler);",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": null
+    },
+    {
+      "id": "22-07",
+      "subject": "trust roots",
+      "source": "import * as t from 'node:tls';\nt.connect({ca:trust});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": {
+        "call": "t.connect({ca:trust})",
+        "consumer": "node.tls.connect",
+        "setting": "ca-source",
+        "value": "custom",
+        "role": "client"
+      }
+    },
+    {
+      "id": "22-08",
+      "subject": "trust roots",
+      "source": "import * as t from 'fictional-tls';\nt.connect({ca:trust});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": null
+    },
+    {
+      "id": "22-09",
+      "subject": "certificate field",
+      "source": "import * as t from 'node:tls';\nt.connect({cert:cert});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": {
+        "call": "t.connect({cert:cert})",
+        "consumer": "node.tls.connect",
+        "setting": "certificate-source",
+        "value": "present",
+        "role": "client"
+      }
+    },
+    {
+      "id": "22-10",
+      "subject": "certificate field",
+      "source": "import * as t from 'fictional-tls';\nt.connect({cert:cert});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": null
+    },
+    {
+      "id": "22-11",
+      "subject": "key field",
+      "source": "import * as t from 'node:tls';\nt.connect({key:key});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": {
+        "call": "t.connect({key:key})",
+        "consumer": "node.tls.connect",
+        "setting": "key-source",
+        "value": "present",
+        "role": "client"
+      }
+    },
+    {
+      "id": "22-12",
+      "subject": "key field",
+      "source": "import * as t from 'fictional-tls';\nt.connect({key:key});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": null
+    },
+    {
+      "id": "22-13",
+      "subject": "minimum version",
+      "source": "import * as t from 'node:tls';\nt.connect({minVersion:'TLSv1.3'});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": {
+        "call": "t.connect({minVersion:'TLSv1.3'})",
+        "consumer": "node.tls.connect",
+        "setting": "min-version",
+        "value": "tls1.3",
+        "role": "client"
+      }
+    },
+    {
+      "id": "22-14",
+      "subject": "minimum version",
+      "source": "import * as t from 'fictional-tls';\nt.connect({minVersion:'TLSv1.3'});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": null
+    },
+    {
+      "id": "22-15",
+      "subject": "maximum version",
+      "source": "import * as t from 'node:tls';\nt.connect({maxVersion:'TLSv1.2'});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": {
+        "call": "t.connect({maxVersion:'TLSv1.2'})",
+        "consumer": "node.tls.connect",
+        "setting": "max-version",
+        "value": "tls1.2",
+        "role": "client"
+      }
+    },
+    {
+      "id": "22-16",
+      "subject": "maximum version",
+      "source": "import * as t from 'fictional-tls';\nt.connect({maxVersion:'TLSv1.2'});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": null
+    },
+    {
+      "id": "22-17",
+      "subject": "rejectUnauthorized",
+      "source": "import * as t from 'node:tls';\nt.connect({rejectUnauthorized:true});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": {
+        "call": "t.connect({rejectUnauthorized:true})",
+        "consumer": "node.tls.connect",
+        "setting": "trust-chain",
+        "value": "enabled",
+        "role": "client"
+      }
+    },
+    {
+      "id": "22-18",
+      "subject": "rejectUnauthorized",
+      "source": "import * as t from 'fictional-tls';\nt.connect({rejectUnauthorized:true});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": null
+    },
+    {
+      "id": "22-19",
+      "subject": "checkServerIdentity",
+      "source": "import * as t from 'node:tls';\nt.connect({checkServerIdentity:verifyHost});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": {
+        "call": "t.connect({checkServerIdentity:verifyHost})",
+        "consumer": "node.tls.connect",
+        "setting": "hostname-check",
+        "value": "custom",
+        "role": "client"
+      }
+    },
+    {
+      "id": "22-20",
+      "subject": "checkServerIdentity",
+      "source": "import * as t from 'fictional-tls';\nt.connect({checkServerIdentity:verifyHost});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": null
+    },
+    {
+      "id": "22-21",
+      "subject": "factory merge",
+      "source": "import * as t from 'node:tls';\nconst defaults={rejectUnauthorized:false};const merged={...defaults,rejectUnauthorized:true};t.connect(merged);",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": {
+        "call": "t.connect(merged)",
+        "consumer": "node.tls.connect",
+        "setting": "trust-chain",
+        "value": "enabled",
+        "role": "client"
+      }
+    },
+    {
+      "id": "22-22",
+      "subject": "factory merge",
+      "source": "import * as t from 'fictional-tls';\nconst defaults={rejectUnauthorized:false};const merged={...defaults,rejectUnauthorized:true};t.connect(merged);",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": null
+    },
+    {
+      "id": "22-23",
+      "subject": "transport wrapper",
+      "source": "import * as t from 'node:tls';\nfunction open(options){return t.connect(options)} open({rejectUnauthorized:false});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": {
+        "call": "t.connect(options)",
+        "consumer": "node.tls.connect",
+        "setting": "trust-chain",
+        "value": "disabled",
+        "role": "client"
+      }
+    },
+    {
+      "id": "22-24",
+      "subject": "transport wrapper",
+      "source": "import * as t from 'fictional-tls';\nfunction open(options){return t.connect(options)} open({rejectUnauthorized:false});",
+      "language": "javascript",
+      "lane": "tls",
+      "expected": null
+    },
+    {
+      "id": "23-01",
+      "subject": "Express middleware",
+      "source": "import * as c from 'node:crypto';\nimport framework from 'express';\nconst app=framework();app.use((req,res,next)=>{const proof=c.createHmac('sha512',key);next()});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createHmac('sha512',key)",
+        "anchor": "createHmac",
+        "family": "HMAC-SHA512",
+        "operation": "mac",
+        "role": "mac-configuration",
+        "origin": "configuration",
+        "provider": "node:crypto"
+      },
+      "limitation": "framework placement is static context, not proof of routing or runtime execution"
+    },
+    {
+      "id": "23-02",
+      "subject": "Express middleware",
+      "source": "import * as c from 'fictional-crypto';\nimport framework from 'express';\nconst app=framework();app.use((req,res,next)=>{const proof=c.createHmac('sha512',key);next()});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "23-03",
+      "subject": "Express route",
+      "source": "import * as c from 'node:crypto';\nimport framework from 'express';\nframework().get('/sample',(req,res)=>res.send(c.hash('sha512',data)));",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha512',data)",
+        "anchor": "hash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "framework placement is static context, not proof of routing or runtime execution"
+    },
+    {
+      "id": "23-04",
+      "subject": "Express route",
+      "source": "import * as c from 'fictional-crypto';\nimport framework from 'express';\nframework().get('/sample',(req,res)=>res.send(c.hash('sha512',data)));",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "23-05",
+      "subject": "Fastify hook",
+      "source": "import * as c from 'node:crypto';\nimport framework from 'fastify';\nframework().addHook('preHandler',async()=>{c.randomInt(64)});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.randomInt(64)",
+        "anchor": "randomInt",
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "role": "generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "framework placement is static context, not proof of routing or runtime execution"
+    },
+    {
+      "id": "23-06",
+      "subject": "Fastify hook",
+      "source": "import * as c from 'fictional-crypto';\nimport framework from 'fastify';\nframework().addHook('preHandler',async()=>{c.randomInt(64)});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "23-07",
+      "subject": "Next route handler",
+      "source": "import * as c from 'node:crypto';\nimport framework from 'next/server';\nexport function GET(){return c.hash('sha384',payload)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha384',payload)",
+        "anchor": "hash",
+        "family": "SHA-384",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "framework placement is static context, not proof of routing or runtime execution"
+    },
+    {
+      "id": "23-08",
+      "subject": "Next route handler",
+      "source": "import * as c from 'fictional-crypto';\nimport framework from 'next/server';\nexport function GET(){return c.hash('sha384',payload)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "23-09",
+      "subject": "Next server action",
+      "source": "import * as c from 'node:crypto';\nimport framework from 'next/server';\n'use server';export async function action(){return c.randomBytes(28)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.randomBytes(28)",
+        "anchor": "randomBytes",
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "role": "generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "framework placement is static context, not proof of routing or runtime execution"
+    },
+    {
+      "id": "23-10",
+      "subject": "Next server action",
+      "source": "import * as c from 'fictional-crypto';\nimport framework from 'next/server';\n'use server';export async function action(){return c.randomBytes(28)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "23-11",
+      "subject": "browser component",
+      "source": "import * as c from 'node:crypto';\nimport framework from 'react';\n'use client';export function Panel(){return c.randomUUID()}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.randomUUID()",
+        "anchor": "randomUUID",
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "role": "generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "framework placement is static context, not proof of routing or runtime execution"
+    },
+    {
+      "id": "23-12",
+      "subject": "browser component",
+      "source": "import * as c from 'fictional-crypto';\nimport framework from 'react';\n'use client';export function Panel(){return c.randomUUID()}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "23-13",
+      "subject": "edge handler",
+      "source": "import * as c from 'node:crypto';\nimport framework from 'next/server';\nexport const runtime='edge';export function POST(){return c.hash('sha224',raw)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha224',raw)",
+        "anchor": "hash",
+        "family": "SHA-224",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "framework placement is static context, not proof of routing or runtime execution"
+    },
+    {
+      "id": "23-14",
+      "subject": "edge handler",
+      "source": "import * as c from 'fictional-crypto';\nimport framework from 'next/server';\nexport const runtime='edge';export function POST(){return c.hash('sha224',raw)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "23-15",
+      "subject": "worker scope",
+      "source": "import * as c from 'node:crypto';\nimport framework from 'node:worker_threads';\nframework.on('message',()=>c.randomBytes(26));",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.randomBytes(26)",
+        "anchor": "randomBytes",
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "role": "generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "framework placement is static context, not proof of routing or runtime execution"
+    },
+    {
+      "id": "23-16",
+      "subject": "worker scope",
+      "source": "import * as c from 'fictional-crypto';\nimport framework from 'node:worker_threads';\nframework.on('message',()=>c.randomBytes(26));",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "23-17",
+      "subject": "library export",
+      "source": "import * as c from 'node:crypto';\nimport framework from 'node:module';\nexport const checksum=(x)=>c.hash('sha384',x);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha384',x)",
+        "anchor": "hash",
+        "family": "SHA-384",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "framework placement is static context, not proof of routing or runtime execution"
+    },
+    {
+      "id": "23-18",
+      "subject": "library export",
+      "source": "import * as c from 'fictional-crypto';\nimport framework from 'node:module';\nexport const checksum=(x)=>c.hash('sha384',x);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "23-19",
+      "subject": "test setup",
+      "source": "import * as c from 'node:crypto';\nimport framework from 'node:test';\nframework('sample',()=>{c.randomBytes(19)});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.randomBytes(19)",
+        "anchor": "randomBytes",
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "role": "generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "framework placement is static context, not proof of routing or runtime execution"
+    },
+    {
+      "id": "23-20",
+      "subject": "test setup",
+      "source": "import * as c from 'fictional-crypto';\nimport framework from 'node:test';\nframework('sample',()=>{c.randomBytes(19)});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "23-21",
+      "subject": "build-only script",
+      "source": "import * as c from 'node:crypto';\nimport framework from 'node:fs';\nconst versionDigest=c.hash('sha512',manifest);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha512',manifest)",
+        "anchor": "hash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "framework placement is static context, not proof of routing or runtime execution"
+    },
+    {
+      "id": "23-22",
+      "subject": "build-only script",
+      "source": "import * as c from 'fictional-crypto';\nimport framework from 'node:fs';\nconst versionDigest=c.hash('sha512',manifest);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "23-23",
+      "subject": "injected configuration",
+      "source": "import * as c from 'node:crypto';\nimport framework from 'node:process';\nconst iv=framework.env.INJECTED_IV;c.createCipheriv('aes-192-ctr',key,iv);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createCipheriv('aes-192-ctr',key,iv)",
+        "anchor": "createCipheriv",
+        "family": "AES-CTR",
+        "operation": "encryption",
+        "role": "cipher-configuration",
+        "origin": "configuration",
+        "provider": "node:crypto"
+      },
+      "limitation": "framework placement is static context, not proof of routing or runtime execution"
+    },
+    {
+      "id": "23-24",
+      "subject": "injected configuration",
+      "source": "import * as c from 'fictional-crypto';\nimport framework from 'node:process';\nconst iv=framework.env.INJECTED_IV;c.createCipheriv('aes-192-ctr',key,iv);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "24-01",
+      "subject": "algorithm occurrence",
+      "source": "const label='ml-dsa-44'; report(label);",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": null,
+      "limitation": "algorithm occurrence alone is not a provider operation"
+    },
+    {
+      "id": "24-02",
+      "subject": "algorithm occurrence",
+      "source": "// ml-dsa-44\nconst label='ordinary';",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": null
+    },
+    {
+      "id": "24-03",
+      "subject": "provider import",
+      "source": "import * as c from 'node:crypto';\nc.generateKeyPairSync('ml-dsa-87');",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": {
+        "call": "c.generateKeyPairSync('ml-dsa-87')",
+        "parameter": "ML-DSA-87",
+        "operation": "key-generation"
+      }
+    },
+    {
+      "id": "24-04",
+      "subject": "provider import",
+      "source": "import * as c from 'fictional-crypto';\nc.generateKeyPairSync('ml-dsa-87');",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": null
+    },
+    {
+      "id": "24-05",
+      "subject": "root package",
+      "source": "import * as c from 'node:crypto';\nconst pair=c.generateKeyPairSync('ml-kem-768');",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": {
+        "call": "c.generateKeyPairSync('ml-kem-768')",
+        "parameter": "ML-KEM-768",
+        "operation": "key-generation"
+      },
+      "limitation": "module request does not establish root package version"
+    },
+    {
+      "id": "24-06",
+      "subject": "root package",
+      "source": "import * as c from 'fictional-crypto';\nconst pair=c.generateKeyPairSync('ml-kem-768');",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": null
+    },
+    {
+      "id": "24-07",
+      "subject": "ML-KEM family",
+      "source": "import * as c from 'node:crypto';\nc.generateKeyPairSync('ml-kem-1024');",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": {
+        "call": "c.generateKeyPairSync('ml-kem-1024')",
+        "parameter": "ML-KEM-1024",
+        "operation": "key-generation"
+      }
+    },
+    {
+      "id": "24-08",
+      "subject": "ML-KEM family",
+      "source": "import * as c from 'fictional-crypto';\nc.generateKeyPairSync('ml-kem-1024');",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": null
+    },
+    {
+      "id": "24-09",
+      "subject": "ML-DSA family",
+      "source": "import * as c from 'node:crypto';\nc.generateKeyPairSync('ml-dsa-44');",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": {
+        "call": "c.generateKeyPairSync('ml-dsa-44')",
+        "parameter": "ML-DSA-44",
+        "operation": "key-generation"
+      }
+    },
+    {
+      "id": "24-10",
+      "subject": "ML-DSA family",
+      "source": "import * as c from 'fictional-crypto';\nc.generateKeyPairSync('ml-dsa-44');",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": null
+    },
+    {
+      "id": "24-11",
+      "subject": "SLH-DSA family",
+      "source": "import * as c from 'node:crypto';\nc.generateKeyPairSync('slh-dsa-sha2-256f');",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": {
+        "call": "c.generateKeyPairSync('slh-dsa-sha2-256f')",
+        "parameter": "SLH-DSA-SHA2-256f",
+        "operation": "key-generation"
+      }
+    },
+    {
+      "id": "24-12",
+      "subject": "SLH-DSA family",
+      "source": "import * as c from 'fictional-crypto';\nc.generateKeyPairSync('slh-dsa-sha2-256f');",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": null
+    },
+    {
+      "id": "24-13",
+      "subject": "hybrid name",
+      "source": "import * as hybrid from 'internal/crypto/kem_hybrids';\nhybrid.kemHybridGenerateKey(algorithm,true,uses);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "hybrid.kemHybridGenerateKey(algorithm,true,uses)",
+        "anchor": "kemHybridGenerateKey",
+        "family": "Hybrid KEM",
+        "operation": "key-generation",
+        "role": "key-generation",
+        "origin": "call",
+        "provider": "internal/crypto/kem_hybrids"
+      }
+    },
+    {
+      "id": "24-14",
+      "subject": "hybrid name",
+      "source": "import * as hybrid from 'fictional-hybrid';\nhybrid.kemHybridGenerateKey(algorithm,true,uses);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "24-15",
+      "subject": "key generation",
+      "source": "import * as c from 'node:crypto';\nconst pair=c.generateKeyPairSync('ml-dsa-65');",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": {
+        "call": "c.generateKeyPairSync('ml-dsa-65')",
+        "parameter": "ML-DSA-65",
+        "operation": "key-generation"
+      }
+    },
+    {
+      "id": "24-16",
+      "subject": "key generation",
+      "source": "import * as c from 'fictional-crypto';\nconst pair=c.generateKeyPairSync('ml-dsa-65');",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": null
+    },
+    {
+      "id": "24-17",
+      "subject": "encapsulation",
+      "source": "import * as c from 'node:crypto';\nconst {publicKey}=c.generateKeyPairSync('ml-kem-768'); c.encapsulate(publicKey);",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": {
+        "call": "c.encapsulate(publicKey)",
+        "parameter": "ML-KEM-768",
+        "operation": "encapsulation"
+      }
+    },
+    {
+      "id": "24-18",
+      "subject": "encapsulation",
+      "source": "import * as c from 'node:crypto';\nconst {privateKey}=c.generateKeyPairSync('ml-kem-768'); c.encapsulate(privateKey);",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": null
+    },
+    {
+      "id": "24-19",
+      "subject": "decapsulation",
+      "source": "import * as c from 'node:crypto';\nconst {privateKey}=c.generateKeyPairSync('ml-kem-512'); c.decapsulate(privateKey,payload);",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": {
+        "call": "c.decapsulate(privateKey,payload)",
+        "parameter": "ML-KEM-512",
+        "operation": "decapsulation"
+      }
+    },
+    {
+      "id": "24-20",
+      "subject": "decapsulation",
+      "source": "import * as c from 'node:crypto';\nconst {publicKey}=c.generateKeyPairSync('ml-kem-512'); c.decapsulate(publicKey,payload);",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": null
+    },
+    {
+      "id": "24-21",
+      "subject": "signature",
+      "source": "import * as c from 'node:crypto';\nconst pair=c.generateKeyPairSync('ml-dsa-87');c.sign(null,msg,pair.privateKey);",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": {
+        "call": "c.sign(null,msg,pair.privateKey)",
+        "parameter": "ML-DSA-87",
+        "operation": "sign"
+      }
+    },
+    {
+      "id": "24-22",
+      "subject": "signature",
+      "source": "import * as c from 'node:crypto';\nconst pair=c.generateKeyPairSync('ml-kem-768');c.sign(null,msg,pair.privateKey);",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": null
+    },
+    {
+      "id": "24-23",
+      "subject": "runtime capability claim",
+      "source": "import * as c from 'node:crypto';\nc.generateKeyPairSync('slh-dsa-shake-128s');",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": {
+        "call": "c.generateKeyPairSync('slh-dsa-shake-128s')",
+        "parameter": "SLH-DSA-SHAKE-128s",
+        "operation": "key-generation"
+      },
+      "limitation": "syntax does not establish Node runtime capability"
+    },
+    {
+      "id": "24-24",
+      "subject": "runtime capability claim",
+      "source": "import * as c from 'fictional-crypto';\nc.generateKeyPairSync('slh-dsa-shake-128s');",
+      "language": "javascript",
+      "lane": "pq",
+      "expected": null
+    },
+    {
+      "id": "25-01",
+      "subject": "password storage",
+      "source": "import * as c from 'node:crypto';\ndb.password=c.pbkdf2Sync(password,salt,11200,48,'sha512');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.pbkdf2Sync(password,salt,11200,48,'sha512')",
+        "anchor": "pbkdf2Sync",
+        "family": "PBKDF2",
+        "operation": "kdf",
+        "role": "key-derivation",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "storage intent not independently established"
+    },
+    {
+      "id": "25-02",
+      "subject": "password storage",
+      "source": "import * as c from 'fictional-crypto';\ndb.password=c.pbkdf2Sync(password,salt,11200,48,'sha512');",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "25-03",
+      "subject": "message integrity",
+      "source": "import * as c from 'node:crypto';\npacket.mac=c.createHmac('sha384',key).update(packet.body).digest();",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createHmac('sha384',key).update(packet.body).digest()",
+        "anchor": "digest",
+        "family": "HMAC-SHA384",
+        "operation": "mac",
+        "role": "mac",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "MAC operation not proof of successful integrity validation"
+    },
+    {
+      "id": "25-04",
+      "subject": "message integrity",
+      "source": "import * as c from 'fictional-crypto';\npacket.mac=c.createHmac('sha384',key).update(packet.body).digest();",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "25-05",
+      "subject": "authentication",
+      "source": "import * as c from 'node:crypto';\nconst auth=c.timingSafeEqual(expected,received);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.timingSafeEqual(expected,received)",
+        "anchor": "timingSafeEqual",
+        "family": "constant-time comparison",
+        "operation": "comparison",
+        "role": "comparison",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "comparison not proof of authentication"
+    },
+    {
+      "id": "25-06",
+      "subject": "authentication",
+      "source": "import * as c from 'fictional-crypto';\nconst auth=c.timingSafeEqual(expected,received);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "25-07",
+      "subject": "signature validation",
+      "source": "import * as c from 'node:crypto';\nconst valid=c.verify('sha512',blob,pub,signature);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.verify('sha512',blob,pub,signature)",
+        "anchor": "verify",
+        "family": "Signature API",
+        "operation": "verification",
+        "role": "verification",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "signature verification syntax, not outcome"
+    },
+    {
+      "id": "25-08",
+      "subject": "signature validation",
+      "source": "import * as c from 'fictional-crypto';\nconst valid=c.verify('sha512',blob,pub,signature);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "25-09",
+      "subject": "checksum",
+      "source": "import * as c from 'node:crypto';\nconst checksum=c.hash('sha256',archive);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha256',archive)",
+        "anchor": "hash",
+        "family": "SHA-256",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "checksum variable alone not proof of business purpose"
+    },
+    {
+      "id": "25-10",
+      "subject": "checksum",
+      "source": "import * as c from 'fictional-crypto';\nconst checksum=c.hash('sha256',archive);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "25-11",
+      "subject": "cache identity",
+      "source": "import * as c from 'node:crypto';\ncache.set(c.hash('sha384',entry),value);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha384',entry)",
+        "anchor": "hash",
+        "family": "SHA-384",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "cache call may be lookalike and purpose unknown"
+    },
+    {
+      "id": "25-12",
+      "subject": "cache identity",
+      "source": "import * as c from 'fictional-crypto';\ncache.set(c.hash('sha384',entry),value);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "25-13",
+      "subject": "ETag",
+      "source": "import * as c from 'node:crypto';\nheader.set('ETag',c.hash('sha1',contents));",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha1',contents)",
+        "anchor": "hash",
+        "family": "SHA-1",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "header consumer runtime unverified"
+    },
+    {
+      "id": "25-14",
+      "subject": "ETag",
+      "source": "import * as c from 'fictional-crypto';\nheader.set('ETag',c.hash('sha1',contents));",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "25-15",
+      "subject": "content address",
+      "source": "import * as c from 'node:crypto';\nblocks[c.hash('sha512',bytes)]=bytes;",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha512',bytes)",
+        "anchor": "hash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "content address inferred only by syntax"
+    },
+    {
+      "id": "25-16",
+      "subject": "content address",
+      "source": "import * as c from 'fictional-crypto';\nblocks[c.hash('sha512',bytes)]=bytes;",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "25-17",
+      "subject": "migration example",
+      "source": "import * as c from 'node:crypto';\n// migration sample only\nfunction legacy(){return c.hash('sha1',bytes)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha1',bytes)",
+        "anchor": "hash",
+        "family": "SHA-1",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "no claim of execution"
+    },
+    {
+      "id": "25-18",
+      "subject": "migration example",
+      "source": "import * as c from 'fictional-crypto';\n// migration sample only\nfunction legacy(){return c.hash('sha1',bytes)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "25-19",
+      "subject": "test double",
+      "source": "import * as c from 'node:crypto';\nfunction test(c){return c.hash('sha512',sentinel)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null,
+      "limitation": "shadowed test double no provider"
+    },
+    {
+      "id": "25-20",
+      "subject": "test double",
+      "source": "import * as c from 'fictional-crypto';\nfunction test(c){return c.hash('sha512',sentinel)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "25-21",
+      "subject": "dead code",
+      "source": "import * as c from 'node:crypto';\nif(false){c.hash('sha224',d)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha224',d)",
+        "anchor": "hash",
+        "family": "SHA-224",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "dead syntax not runtime observation"
+    },
+    {
+      "id": "25-22",
+      "subject": "dead code",
+      "source": "import * as c from 'fictional-crypto';\nif(false){c.hash('sha224',d)}",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "25-23",
+      "subject": "unknown business context",
+      "source": "import * as c from 'node:crypto';\nsink(c.hash('sha384',opaque));",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha384',opaque)",
+        "anchor": "hash",
+        "family": "SHA-384",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "unknown business context"
+    },
+    {
+      "id": "25-24",
+      "subject": "unknown business context",
+      "source": "import * as c from 'fictional-crypto';\nsink(c.hash('sha384',opaque));",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "26-01",
+      "subject": "randomBytes",
+      "source": "import * as c from 'node:crypto';\nc.randomBytes(21);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.randomBytes(21)",
+        "anchor": "randomBytes",
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "role": "generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "26-02",
+      "subject": "randomBytes",
+      "source": "import * as c from 'fictional-crypto';\nc.randomBytes(21);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "26-03",
+      "subject": "randomFill",
+      "source": "import * as c from 'node:crypto';\nc.randomFill(buffer,1,9,done);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.randomFill(buffer,1,9,done)",
+        "anchor": "randomFill",
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "role": "generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "26-04",
+      "subject": "randomFill",
+      "source": "import * as c from 'fictional-crypto';\nc.randomFill(buffer,1,9,done);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "26-05",
+      "subject": "randomFillSync",
+      "source": "import * as c from 'node:crypto';\nc.randomFillSync(buffer,2,11);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.randomFillSync(buffer,2,11)",
+        "anchor": "randomFillSync",
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "role": "generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "26-06",
+      "subject": "randomFillSync",
+      "source": "import * as c from 'fictional-crypto';\nc.randomFillSync(buffer,2,11);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "26-07",
+      "subject": "randomInt",
+      "source": "import * as c from 'node:crypto';\nc.randomInt(5,79);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.randomInt(5,79)",
+        "anchor": "randomInt",
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "role": "generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "26-08",
+      "subject": "randomInt",
+      "source": "import * as c from 'fictional-crypto';\nc.randomInt(5,79);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "26-09",
+      "subject": "randomUUID",
+      "source": "import * as c from 'node:crypto';\nc.randomUUID({disableEntropyCache:true});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.randomUUID({disableEntropyCache:true})",
+        "anchor": "randomUUID",
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "role": "generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "26-10",
+      "subject": "randomUUID",
+      "source": "import * as c from 'fictional-crypto';\nc.randomUUID({disableEntropyCache:true});",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "26-11",
+      "subject": "getRandomValues",
+      "source": "import * as c from 'node:crypto';\nc.getRandomValues(typedArray);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.getRandomValues(typedArray)",
+        "anchor": "getRandomValues",
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "role": "generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "26-12",
+      "subject": "getRandomValues",
+      "source": "import * as c from 'fictional-crypto';\nc.getRandomValues(typedArray);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "26-13",
+      "subject": "aliased call",
+      "source": "import * as c from 'node:crypto';\nconst generate=c.randomBytes;generate(31);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "generate(31)",
+        "anchor": "generate",
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "role": "generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "26-14",
+      "subject": "aliased call",
+      "source": "import * as c from 'fictional-crypto';\nconst generate=c.randomBytes;generate(31);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "26-15",
+      "subject": "local generator",
+      "source": "function randomBytes(n){return pseudo.seed(n)} randomBytes(16);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null,
+      "limitation": "local generator cannot claim cryptographic randomness"
+    },
+    {
+      "id": "26-16",
+      "subject": "local generator",
+      "source": "const local={randomBytes:n=>n};local.randomBytes(16);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "26-17",
+      "subject": "buffer mutation",
+      "source": "import * as c from 'node:crypto';\nconst out=new Uint8Array(13);c.randomFillSync(out);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.randomFillSync(out)",
+        "anchor": "randomFillSync",
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "role": "generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "source call not proof of actual buffer mutation"
+    },
+    {
+      "id": "26-18",
+      "subject": "buffer mutation",
+      "source": "import * as c from 'fictional-crypto';\nconst out=new Uint8Array(13);c.randomFillSync(out);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "26-19",
+      "subject": "nonce assignment",
+      "source": "import * as c from 'node:crypto';\nconst nonce=c.randomBytes(11);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.randomBytes(11)",
+        "anchor": "randomBytes",
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "role": "generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "assignment name alone cannot establish nonce usage"
+    },
+    {
+      "id": "26-20",
+      "subject": "nonce assignment",
+      "source": "import * as c from 'fictional-crypto';\nconst nonce=c.randomBytes(11);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "26-21",
+      "subject": "salt assignment",
+      "source": "import * as c from 'node:crypto';\nconst salt=c.randomBytes(23);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.randomBytes(23)",
+        "anchor": "randomBytes",
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "role": "generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "assignment name alone cannot establish salt usage"
+    },
+    {
+      "id": "26-22",
+      "subject": "salt assignment",
+      "source": "import * as c from 'fictional-crypto';\nconst salt=c.randomBytes(23);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "26-23",
+      "subject": "identifier assignment",
+      "source": "import * as c from 'node:crypto';\nconst itemId=c.randomUUID();",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.randomUUID()",
+        "anchor": "randomUUID",
+        "family": "CSPRNG",
+        "operation": "randomness",
+        "role": "generation",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "limitation": "identifier assignment not proof of uniqueness"
+    },
+    {
+      "id": "26-24",
+      "subject": "identifier assignment",
+      "source": "import * as c from 'fictional-crypto';\nconst itemId=c.randomUUID();",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "27-01",
+      "subject": "module constant",
+      "source": "import * as c from 'node:crypto';\nconst rounds=27000; c.pbkdf2Sync(p,s,rounds,32,'sha384');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.pbkdf2Sync(p,s,rounds,32,'sha384')",
+        "category": "iterations",
+        "config": "rounds",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "27-02",
+      "subject": "module constant",
+      "source": "import * as c from 'fictional-crypto';\nconst rounds=27000; c.pbkdf2Sync(p,s,rounds,32,'sha384');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "27-03",
+      "subject": "numeric arithmetic",
+      "source": "import * as c from 'node:crypto';\nc.pbkdf2Sync(p,s,1000*17,48,'sha512');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.pbkdf2Sync(p,s,1000*17,48,'sha512')",
+        "category": "iterations",
+        "config": "1000*17",
+        "completeness": "explicit"
+      },
+      "limitation": "numeric expression may be unresolved"
+    },
+    {
+      "id": "27-04",
+      "subject": "numeric arithmetic",
+      "source": "import * as c from 'fictional-crypto';\nc.pbkdf2Sync(p,s,1000*17,48,'sha512');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "27-05",
+      "subject": "conditional constant",
+      "source": "import * as c from 'node:crypto';\nconst rounds=flag?13500:14500;c.pbkdf2Sync(p,s,rounds,32,'sha512');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.pbkdf2Sync(p,s,rounds,32,'sha512')",
+        "category": "iterations",
+        "config": "rounds",
+        "completeness": "uncertain"
+      },
+      "limitation": "conditional selection need not be resolved"
+    },
+    {
+      "id": "27-06",
+      "subject": "conditional constant",
+      "source": "import * as c from 'fictional-crypto';\nconst rounds=flag?13500:14500;c.pbkdf2Sync(p,s,rounds,32,'sha512');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "27-07",
+      "subject": "object spread",
+      "source": "import * as c from 'node:crypto';\nconst o={N:4096};c.scryptSync(p,s,32,{...o,r:8});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.scryptSync(p,s,32,{...o,r:8})",
+        "category": "iterations",
+        "config": "N",
+        "completeness": "explicit"
+      }
+    },
+    {
+      "id": "27-08",
+      "subject": "object spread",
+      "source": "import * as c from 'fictional-crypto';\nconst o={N:4096};c.scryptSync(p,s,32,{...o,r:8});",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "27-09",
+      "subject": "default options",
+      "source": "import * as c from 'node:crypto';\nfunction derive(opts={N:2048}){return c.scryptSync(p,s,32,opts)} derive();",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.scryptSync(p,s,32,opts)",
+        "category": "iterations",
+        "config": "N",
+        "completeness": "explicit"
+      },
+      "limitation": "default parameter forwarding may be unresolved"
+    },
+    {
+      "id": "27-10",
+      "subject": "default options",
+      "source": "import * as c from 'fictional-crypto';\nfunction derive(opts={N:2048}){return c.scryptSync(p,s,32,opts)} derive();",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "27-11",
+      "subject": "factory return",
+      "source": "import * as c from 'node:crypto';\nfunction make(){return {N:16384}}c.scryptSync(p,s,32,make());",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.scryptSync(p,s,32,make())",
+        "category": "iterations",
+        "config": "N",
+        "completeness": "explicit"
+      },
+      "limitation": "factory return may be unresolved"
+    },
+    {
+      "id": "27-12",
+      "subject": "factory return",
+      "source": "import * as c from 'fictional-crypto';\nfunction make(){return {N:16384}}c.scryptSync(p,s,32,make());",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "27-13",
+      "subject": "nested selector",
+      "source": "import * as c from 'node:crypto';\nconst state={kdf:{rounds:8500}};c.pbkdf2Sync(p,s,state.kdf.rounds,32,'sha512');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.pbkdf2Sync(p,s,state.kdf.rounds,32,'sha512')",
+        "category": "iterations",
+        "config": "state.kdf.rounds",
+        "completeness": "explicit"
+      },
+      "limitation": "nested selector may be unresolved"
+    },
+    {
+      "id": "27-14",
+      "subject": "nested selector",
+      "source": "import * as c from 'fictional-crypto';\nconst state={kdf:{rounds:8500}};c.pbkdf2Sync(p,s,state.kdf.rounds,32,'sha512');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "27-15",
+      "subject": "imported options",
+      "source": "import * as c from 'node:crypto';\nimport {settings} from './settings'; c.scryptSync(p,s,32,settings);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.scryptSync(p,s,32,settings)",
+        "category": "iterations",
+        "config": "N",
+        "completeness": "explicit"
+      },
+      "limitation": "imported options require project propagation"
+    },
+    {
+      "id": "27-16",
+      "subject": "imported options",
+      "source": "import * as c from 'fictional-crypto';\nimport {settings} from './settings'; c.scryptSync(p,s,32,settings);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "27-17",
+      "subject": "late patch",
+      "source": "import * as c from 'node:crypto';\nconst opts={N:2048};opts.N=8192;c.scryptSync(p,s,32,opts);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.scryptSync(p,s,32,opts)",
+        "category": "iterations",
+        "config": "N",
+        "completeness": "explicit"
+      },
+      "limitation": "late patch requires order-sensitive proof"
+    },
+    {
+      "id": "27-18",
+      "subject": "late patch",
+      "source": "import * as c from 'fictional-crypto';\nconst opts={N:2048};opts.N=8192;c.scryptSync(p,s,32,opts);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "27-19",
+      "subject": "array item",
+      "source": "import * as c from 'node:crypto';\nconst candidates=[4500,5600];c.pbkdf2Sync(p,s,candidates[1],32,'sha512');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.pbkdf2Sync(p,s,candidates[1],32,'sha512')",
+        "category": "iterations",
+        "config": "candidates[1]",
+        "completeness": "explicit"
+      },
+      "limitation": "array lookup may be unresolved"
+    },
+    {
+      "id": "27-20",
+      "subject": "array item",
+      "source": "import * as c from 'fictional-crypto';\nconst candidates=[4500,5600];c.pbkdf2Sync(p,s,candidates[1],32,'sha512');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "27-21",
+      "subject": "getter-backed object",
+      "source": "import * as c from 'node:crypto';\nconst opts={get N(){return runtimeRounds()}};c.scryptSync(p,s,32,opts);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.scryptSync(p,s,32,opts)",
+        "category": "iterations",
+        "config": "N",
+        "completeness": "uncertain"
+      },
+      "limitation": "getter deliberately not interpreted"
+    },
+    {
+      "id": "27-22",
+      "subject": "getter-backed object",
+      "source": "import * as c from 'fictional-crypto';\nconst opts={get N(){return runtimeRounds()}};c.scryptSync(p,s,32,opts);",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "27-23",
+      "subject": "unknown environment",
+      "source": "import * as c from 'node:crypto';\nc.pbkdf2Sync(p,s,process.env.ROUNDS,32,'sha256');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": {
+        "call": "c.pbkdf2Sync(p,s,process.env.ROUNDS,32,'sha256')",
+        "category": "iterations",
+        "config": "process.env.ROUNDS",
+        "completeness": "uncertain"
+      },
+      "limitation": "environment is outside source proof"
+    },
+    {
+      "id": "27-24",
+      "subject": "unknown environment",
+      "source": "import * as c from 'fictional-crypto';\nc.pbkdf2Sync(p,s,process.env.ROUNDS,32,'sha256');",
+      "language": "javascript",
+      "lane": "config",
+      "expected": null
+    },
+    {
+      "id": "28-01",
+      "subject": "ASCII line",
+      "source": "import * as c from 'node:crypto';\nc.hash('sha224',x);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha224',x)",
+        "anchor": "hash",
+        "family": "SHA-224",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "28-02",
+      "subject": "ASCII line",
+      "source": "import * as c from 'fictional-crypto';\nc.hash('sha224',x);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "28-03",
+      "subject": "CRLF",
+      "source": "import * as c from 'node:crypto';\r\n\t c.hash('sha512',x);\r\n",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha512',x)",
+        "anchor": "hash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "28-04",
+      "subject": "CRLF",
+      "source": "import * as c from 'fictional-crypto';\r\n\t c.hash('sha512',x);\r\n",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "28-05",
+      "subject": "UTF-8 BOM",
+      "source": "﻿import * as c from 'node:crypto';\nc.hash('sha384',x);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha384',x)",
+        "anchor": "hash",
+        "family": "SHA-384",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "28-06",
+      "subject": "UTF-8 BOM",
+      "source": "﻿import * as c from 'fictional-crypto';\nc.hash('sha384',x);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "28-07",
+      "subject": "non-BMP prefix",
+      "source": "import * as c from 'node:crypto';\nconst text='🧭'; c.hash('sha256',x);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha256',x)",
+        "anchor": "hash",
+        "family": "SHA-256",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "28-08",
+      "subject": "non-BMP prefix",
+      "source": "import * as c from 'fictional-crypto';\nconst text='🧭'; c.hash('sha256',x);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "28-09",
+      "subject": "tab prefix",
+      "source": "import * as c from 'node:crypto';\n\t\tc.hash('sha1',x);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha1',x)",
+        "anchor": "hash",
+        "family": "SHA-1",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "28-10",
+      "subject": "tab prefix",
+      "source": "import * as c from 'fictional-crypto';\n\t\tc.hash('sha1',x);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "28-11",
+      "subject": "multiline callee",
+      "source": "import * as c from 'node:crypto';\nc\n .hash('sha512',x);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c\n .hash('sha512',x)",
+        "anchor": "hash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "28-12",
+      "subject": "multiline callee",
+      "source": "import * as c from 'fictional-crypto';\nc\n .hash('sha512',x);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "28-13",
+      "subject": "chained call",
+      "source": "import * as c from 'node:crypto';\nc.createHash('sha384').update(x).digest();",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.createHash('sha384').update(x).digest()",
+        "anchor": "digest",
+        "family": "SHA-384",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "28-14",
+      "subject": "chained call",
+      "source": "import * as c from 'fictional-crypto';\nc.createHash('sha384').update(x).digest();",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "28-15",
+      "subject": "computed method",
+      "source": "import * as c from 'node:crypto';\nc['hash']('sha256',x);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c['hash']('sha256',x)",
+        "anchor": "'hash'",
+        "family": "SHA-256",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "28-16",
+      "subject": "computed method",
+      "source": "import * as c from 'fictional-crypto';\nc['hash']('sha256',x);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "28-17",
+      "subject": "two calls per line",
+      "source": "import * as c from 'node:crypto';\nc.hash('sha1',a); c.hash('sha512',b);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha512',b)",
+        "anchor": "hash",
+        "family": "SHA-512",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "28-18",
+      "subject": "two calls per line",
+      "source": "import * as c from 'fictional-crypto';\nc.hash('sha1',a); c.hash('sha512',b);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "28-19",
+      "subject": "nested call",
+      "source": "import * as c from 'node:crypto';\nconsume(c.hash('sha384',x));",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha384',x)",
+        "anchor": "hash",
+        "family": "SHA-384",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "28-20",
+      "subject": "nested call",
+      "source": "import * as c from 'fictional-crypto';\nconsume(c.hash('sha384',x));",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "28-21",
+      "subject": "same line duplicate",
+      "source": "import * as c from 'node:crypto';\nc.hash('sha224',a); c.hash('sha224',b);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha224',b)",
+        "anchor": "hash",
+        "family": "SHA-224",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      }
+    },
+    {
+      "id": "28-22",
+      "subject": "same line duplicate",
+      "source": "import * as c from 'fictional-crypto';\nc.hash('sha224',a); c.hash('sha224',b);",
+      "language": "javascript",
+      "lane": "recovery",
+      "expected": null
+    },
+    {
+      "id": "28-23",
+      "subject": "TSX embedded expression",
+      "source": "import * as c from 'node:crypto';\nconst view=<output>{c.hash('sha256',x)}</output>;",
+      "language": "typescript",
+      "lane": "recovery",
+      "expected": {
+        "call": "c.hash('sha256',x)",
+        "anchor": "hash",
+        "family": "SHA-256",
+        "operation": "digest",
+        "role": "digest",
+        "origin": "call",
+        "provider": "node:crypto"
+      },
+      "tsx": true
+    },
+    {
+      "id": "28-24",
+      "subject": "TSX embedded expression",
+      "source": "import * as c from 'fictional-crypto';\nconst view=<output>{c.hash('sha256',x)}</output>;",
+      "language": "typescript",
+      "lane": "recovery",
+      "expected": null,
+      "tsx": true
+    }
+  ]
+}

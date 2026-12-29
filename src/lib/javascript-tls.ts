@@ -1,5 +1,6 @@
 // Copyright (c) 2026 QuantumSafe Scanner Contributors
 // SPDX-License-Identifier: MIT
+import { invalidSyntax } from "./javascript-syntax.mjs";
 import ts from 'typescript';
 import { canonicalTlsPath, type TlsProjectGraph } from './tls-project-graph';
 
@@ -1126,7 +1127,7 @@ export function analyzeJavaScriptTls(files:readonly Input[], options:OptionsInpu
     try {
       const sf=ts.createSourceFile('/virtual/tls-'+i+suffix,source,ts.ScriptTarget.ESNext,true);
       if(options.project)parsed.add(path);
-      if((sf as ts.SourceFile&{parseDiagnostics?:readonly ts.Diagnostic[]}).parseDiagnostics?.length){
+      if(invalidSyntax(ts,sf)){
         limited=true;if(options.project)reasons.add('parse-failure');report(raw,false,false,'unavailable',true);continue;
       }
       wasParsed=true;

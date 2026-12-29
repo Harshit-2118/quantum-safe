@@ -32,9 +32,12 @@ const isReviewedNodeCallback = (callee:string) => isNodeAdaptableCallback(callee
 const HASHES: Record<string, string> = { md5: "MD5", sha1: "SHA-1", "sha-1": "SHA-1", sha224: "SHA-224", "sha-224": "SHA-224",
   sha256: "SHA-256", "sha-256": "SHA-256", sha384:"SHA-384","sha-384":"SHA-384", sha512: "SHA-512", "sha-512": "SHA-512", "sha3-224": "SHA3-224",
   ripemd160: "RIPEMD-160", "ripemd-160": "RIPEMD-160" };
+const typeScriptInstantiation = (node:ts.Node): node is ts.ExpressionWithTypeArguments =>
+  ts.isExpressionWithTypeArguments(node)&&/\.(?:[cm]?ts|tsx)$/i.test(node.getSourceFile().fileName);
 const unwrap = (node: ts.Expression): ts.Expression => {
   while (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) ||
-    ts.isNonNullExpression(node) || ts.isSatisfiesExpression(node)) node = node.expression;
+    ts.isNonNullExpression(node) || ts.isSatisfiesExpression(node) ||
+    typeScriptInstantiation(node)) node = node.expression;
   return node;
 };
 
@@ -62,6 +65,17 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     allowJs: true, target: ts.ScriptTarget.Latest }, host).getTypeChecker();
   const symbol = (node: ts.Node) => ts.isIdentifier(node) && ts.isShorthandPropertyAssignment(node.parent)
     ? checker.getShorthandAssignmentValueSymbol(node.parent) : checker.getSymbolAtLocation(node);
+  // Direct or comma-selected unbound eval can mutate global/provider state.
+  // Do not mistake an ordinary lexical binding named eval for the builtin.
+  const callsUnboundEval=(expression:ts.Expression):boolean=>{
+    let node=unwrap(expression);
+    for(let depth=0;depth<20;depth++){
+      if(ts.isBinaryExpression(node)&&node.operatorToken.kind===ts.SyntaxKind.CommaToken)node=unwrap(node.right);
+      else if(ts.isCommaListExpression(node)&&node.elements.length)node=unwrap(node.elements[node.elements.length-1]);
+      else return ts.isIdentifier(node)&&node.text==="eval"&&!symbol(node)?.declarations?.length;
+    }
+    return false;
+  };
   const nodes: ts.Node[] = [], pending: ts.Node[] = project ? [...project.sources] : [source];
   while (pending.length) {
     const node = pending.pop()!;
@@ -161,12 +175,13 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
   // escape, merging, ambient declarations, overlapping type/value identity,
   // dynamic keys and getters/spreads stay unknown. Never inspect checker
   // constant values or infer runtime properties from a type annotation.
-  type LiteralContainer = {declaration:ts.Declaration; members:Map<string,{text:string;node:ts.Node}>; conditional:boolean};
+  type LiteralMember = {kind:"literal";text:string;node:ts.Expression}|{kind:"callee";node:ts.Expression};
+  type LiteralContainer = {declaration:ts.Declaration; members:Map<string,LiteralMember>; conditional:boolean};
   const literalContainers=new Map<ts.Symbol,LiteralContainer|null>();
   const dynamicScopeFiles=new Set<string>();
   for(const node of nodes){
     const callee=ts.isCallExpression(node)?unwrap(node.expression):undefined;
-    if(ts.isWithStatement(node)||callee&&ts.isIdentifier(callee)&&callee.text==="eval"&&!symbol(callee)?.declarations?.length)
+    if(ts.isWithStatement(node)||callee&&callsUnboundEval(callee))
       dynamicScopeFiles.add(node.getSourceFile().fileName);
   }
   // Ordinary TS enum emission assigns into an object. If the source touches
@@ -189,7 +204,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     ts.isIdentifier(name)||ts.isStringLiteral(name)?name.text:undefined;
   const harmlessWrapper=(parent:ts.Node,child:ts.Node):boolean=>
     (ts.isParenthesizedExpression(parent)||ts.isAsExpression(parent)||ts.isTypeAssertionExpression(parent)||
-     ts.isNonNullExpression(parent)||ts.isSatisfiesExpression(parent))&&parent.expression===child;
+     ts.isNonNullExpression(parent)||ts.isSatisfiesExpression(parent)||typeScriptInstantiation(parent))&&parent.expression===child;
   const literalAccessKey=(access:ts.Node,base:ts.Node):string|undefined=>{
     if(ts.isPropertyAccessExpression(access)&&access.expression===base&&!access.questionDotToken)return access.name.text;
     if(ts.isElementAccessExpression(access)&&access.expression===base&&!access.questionDotToken&&access.argumentExpression){
@@ -205,7 +220,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if(file.isDeclarationFile||!ts.isExternalModule(file)||dynamicScopeFiles.has(file.fileName)||!/\.[cm]?[jt]sx?$/i.test(file.fileName))return;
     let pairs:{name:ts.PropertyName|string;value:ts.Expression|undefined}[]|undefined;
     let name:ts.Identifier;
-    let conditional=false;
+    let conditional=false, callableObject=false;
     if(ts.isEnumDeclaration(declaration)){
       if(!ts.isSourceFile(declaration.parent)||prototypeTouchedFiles.has(file.fileName)||declaration.modifiers?.some(m=>[ts.SyntaxKind.ExportKeyword,ts.SyntaxKind.DefaultKeyword,ts.SyntaxKind.DeclareKeyword].includes(m.kind)))return;
       name=declaration.name;
@@ -215,11 +230,13 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       ts.isVariableStatement(declaration.parent.parent)&&ts.isSourceFile(declaration.parent.parent.parent)&&
       !declaration.parent.parent.modifiers?.some(m=>[ts.SyntaxKind.ExportKeyword,ts.SyntaxKind.DefaultKeyword,ts.SyntaxKind.DeclareKeyword].includes(m.kind))){
       name=declaration.name;
-      let expr:ts.Expression=declaration.initializer,asserted=false;
+      let expr:ts.Expression=declaration.initializer,asserted=false,typedWrapper=false;
+      const tsFile=/\.(?:[cm]?ts|tsx)$/i.test(file.fileName);
       for(let depth=0;depth<20;depth++){
         if((ts.isAsExpression(expr)||ts.isTypeAssertionExpression(expr))&&ts.isTypeReferenceNode(expr.type)&&
            ts.isIdentifier(expr.type.typeName)&&expr.type.typeName.text==="const"&&!expr.type.typeArguments?.length)asserted=true;
-        if(ts.isParenthesizedExpression(expr)||ts.isAsExpression(expr)||ts.isTypeAssertionExpression(expr)||ts.isNonNullExpression(expr)||ts.isSatisfiesExpression(expr))expr=expr.expression;
+        if(ts.isParenthesizedExpression(expr))expr=expr.expression;
+        else if(ts.isAsExpression(expr)||ts.isTypeAssertionExpression(expr)||ts.isNonNullExpression(expr)||ts.isSatisfiesExpression(expr)){typedWrapper=true;expr=expr.expression;}
         else break;
       }
       // Only explicit own fields following the last spread can survive
@@ -235,7 +252,22 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       }else if(ts.isObjectLiteralExpression(expr)){
         let last=-1;
         expr.properties.forEach((field,i)=>{if(ts.isSpreadAssignment(field))last=i;});
-        if(!asserted && last<0)return;
+        // A fresh own-data object of lexical value aliases can also carry
+        // a bound callable, without inferring anything from its TS type.
+        // Unlike the literal tail lane, this proof refuses every spread,
+        // getter, computed key, initializer call and prototype touch.
+        const directProviderAlias=(field:ts.ObjectLiteralElementLike):boolean=>{
+          if(!ts.isPropertyAssignment(field)||!ts.isIdentifier(field.initializer))return false;
+          const binding=symbol(field.initializer);
+          if(!binding||writes.has(binding))return false;
+          const declarations=runtimeDeclarations(binding);
+          if(declarations.length!==1||!ts.isImportSpecifier(declarations[0]))return false;
+          const spec=declarations[0],clause=spec.parent.parent;
+          return !spec.isTypeOnly&&!clause.isTypeOnly&&moduleName(clause.parent)&&APIS.has((spec.propertyName||spec.name).text);
+        };
+        callableObject=last<0&&(!typedWrapper||tsFile)&&!prototypeTouchedFiles.has(file.fileName)&&
+          expr.properties.length>0&&expr.properties.length<=64&&expr.properties.every(directProviderAlias);
+        if(!asserted && last<0&&!callableObject)return;
         fields=expr.properties.slice(last+1);
       }else if(ts.isCallExpression(expr)&&objectAssign(expr)&&!objectAssignUnsafe&&
                expr.arguments.length>=2&&expr.arguments.length<=16&&
@@ -294,11 +326,13 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     }else return;
     if(!pairs||literalContainers.size>=128*scale||pairs.length===0||pairs.length>64)return;
     literalContainers.set(binding,null); // negative cache until the full lexical audit passes
-    const members=new Map<string,{text:string;node:ts.Node}>();
+    const members=new Map<string,LiteralMember>();
     for(const pair of pairs){
       const key=typeof pair.name==="string"?pair.name:literalMemberName(pair.name),v=pair.value;
-      if(key===undefined||["__proto__","prototype","constructor"].includes(key)||members.has(key)||!v||!ts.isStringLiteralLike(v)||v.text.length>256)return;
-      members.set(key,{text:v.text,node:v});
+      if(key===undefined||["__proto__","prototype","constructor"].includes(key)||members.has(key)||!v)return;
+      if(ts.isStringLiteralLike(v)&&v.text.length<=256)members.set(key,{kind:"literal",text:v.text,node:v});
+      else if(callableObject&&ts.isIdentifier(unwrap(v)))members.set(key,{kind:"callee",node:v});
+      else return;
     }
     if(literalMutatedBindings.has(binding))return;
     for(const ref of nodes){
@@ -311,11 +345,22 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       for(let p=ref.parent;p&&!ts.isSourceFile(p);p=p.parent)
         if(ts.isFunctionLike(p)||ts.isClassDeclaration(p)||ts.isClassExpression(p)||ts.isModuleDeclaration(p))return;
       let use:ts.Node=ref;
-      while(use.parent&&harmlessWrapper(use.parent,use))use=use.parent;
+      while(use.parent&&harmlessWrapper(use.parent,use)){
+        if(callableObject&&!/\.(?:[cm]?ts|tsx)$/i.test(file.fileName)&&!ts.isParenthesizedExpression(use.parent))return;
+        use=use.parent;
+      }
       const access=use.parent,key=access&&literalAccessKey(access,use);
       if(key===undefined||!members.has(key)||ref.getSourceFile()!==file||ref.getStart()<=declaration.getEnd())return;
       // Defense in depth: the whole-tree mutation scan above recognizes
       // ordinary assignment/deletion/increment/destructuring targets.
+      if(callableObject){
+        let callee:ts.Node=access;
+        while(callee.parent&&harmlessWrapper(callee.parent,callee)){
+          if(!/\.(?:[cm]?ts|tsx)$/i.test(file.fileName)&&!ts.isParenthesizedExpression(callee.parent))return;
+          callee=callee.parent;
+        }
+        if(!ts.isCallExpression(callee.parent)||callee.parent.expression!==callee||callee.parent.questionDotToken)return;
+      }
       const parent=access.parent;
       if((ts.isBinaryExpression(parent)&&parent.left===access&&parent.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&parent.operatorToken.kind<=ts.SyntaxKind.LastAssignment)||
          (ts.isPrefixUnaryExpression(parent)||ts.isPostfixUnaryExpression(parent))&&[ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(parent.operator)||
@@ -323,12 +368,18 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     }
     const value={declaration,members,conditional};literalContainers.set(binding,value);return value;
   };
-  const resolveLiteralMember=(node:ts.PropertyAccessExpression|ts.ElementAccessExpression):Value|undefined=>{
+  const resolveLiteralMember=(node:ts.PropertyAccessExpression|ts.ElementAccessExpression,depth:number,frame?:Frame):Value|undefined=>{
     const base=unwrap(node.expression);if(!ts.isIdentifier(base))return;
     const binding=symbol(base);if(!binding)return;
     const key=literalAccessKey(node,node.expression);if(key===undefined)return;
     const container=literalContainer(binding),member=container?.members.get(key);
     if(!container||!member||container.declaration.getSourceFile()!==node.getSourceFile()||container.declaration.getEnd()>=node.getStart())return;
+    if(member.kind==="callee"){
+      const value=resolve(member.node,depth+1,frame);
+      if(value?.kind!=="callee")return;
+      return {...value,evidence:[...value.evidence,trace(container.declaration,"binding"),trace(node,"closed-callable-member")].slice(-12),
+        conditional:Boolean(value.conditional||container.conditional)};
+    }
     return {kind:"literal",text:member.text,evidence:[trace(member.node,"literal"),trace(container.declaration,"binding"),trace(node,"member")],conditional:container.conditional};
   };
   // Direct destructuring of a fresh, closed literal does not require
@@ -923,7 +974,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       return flowEnabled ? evaluateCall(node, frame) : undefined;
     }
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
-      const literalMember=resolveLiteralMember(node);if(literalMember)return literalMember;
+      const literalMember=resolveLiteralMember(node,depth,frame);if(literalMember)return literalMember;
       const base = resolve(node.expression, depth + 1, frame);
       const key = ts.isElementAccessExpression(node) && node.argumentExpression ? resolve(node.argumentExpression, depth + 1, frame) : undefined;
       const property = ts.isPropertyAccessExpression(node) ? node.name.text :
@@ -961,13 +1012,18 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         ts.isObjectBindingPattern(declaration.parent) && ts.isVariableDeclaration(declaration.parent.parent)) {
         const variable = declaration.parent.parent;
         const base = variable.initializer && resolve(variable.initializer, depth + 1, frame);
-        const key = declaration.propertyName || declaration.name;
-        if (base?.kind === "util-namespace" && (ts.isIdentifier(key)||ts.isStringLiteral(key)) && key.text==="promisify")
+        const name = declaration.propertyName || declaration.name;
+        // A literal computed property name is the same own-member selection
+        // as an ordinary string key; do not evaluate arbitrary key expressions.
+        const key = ts.isIdentifier(name)||ts.isStringLiteral(name) ? name.text :
+          ts.isComputedPropertyName(name)&&ts.isStringLiteralLike(unwrap(name.expression)) ?
+            (unwrap(name.expression) as ts.StringLiteralLike).text : undefined;
+        if (base?.kind === "util-namespace" && key==="promisify")
           value={kind:"promisifier",text:"node:util.promisify",evidence:base.evidence};
-        if (base?.kind === "namespace" && (ts.isIdentifier(key) || ts.isStringLiteral(key)) && APIS.has(key.text))
-          value = { kind: "callee", text: key.text, evidence: base.evidence, chains: base.chains, conditional: base.conditional };
-        if(base?.kind === "module" && (ts.isIdentifier(key)||ts.isStringLiteral(key)) && project)
-          value=resolveTarget(project.exported(base.text,key.text));
+        if (base?.kind === "namespace" && key!==undefined && APIS.has(key))
+          value = { kind: "callee", text: key, evidence: base.evidence, chains: base.chains, conditional: base.conditional };
+        if(base?.kind === "module" && key!==undefined && project)
+          value=resolveTarget(project.exported(base.text,key));
       }
       if (value) return { ...value, evidence: [...value.evidence, trace(declaration, "binding")].slice(-12) };
     }
@@ -987,6 +1043,8 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if (++resolutions > 100000 * scale || depth > 20) { summary.limitReached = true; return false; }
     const node = unwrap(expression);
     if (ts.isIdentifier(node)) return namespaceBinding(symbol(node), seen, depth,kind);
+    // Await may deliver the same provider object, including through an alias.
+    if(ts.isAwaitExpression(node)&&mayNamespace(node.expression,seen,depth+1,kind))return true;
     if (ts.isConditionalExpression(node)) return mayNamespace(node.whenTrue, seen, depth + 1,kind) || mayNamespace(node.whenFalse, seen, depth + 1,kind);
     if (ts.isBinaryExpression(node) && [ts.SyntaxKind.BarBarToken, ts.SyntaxKind.AmpersandAmpersandToken,
       ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.CommaToken].includes(node.operatorToken.kind))
@@ -999,13 +1057,30 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if(mayNamespace(node,new Set(),0,"util-namespace")) promisifyUnsafe=true;
     if(project && mayNamespace(node,new Set(),0,"module")) moduleObjectsUnsafe=true;
   };
-  if (nodes.some(node => ts.isWithStatement(node) || (ts.isCallExpression(node) && ts.isIdentifier(node.expression) &&
-    node.expression.text === "eval" && !symbol(node.expression)?.declarations?.length))) providerTainted = true;
-  for (const receiver of mutations) markEscape(receiver);
+  if (nodes.some(node => ts.isWithStatement(node) || ts.isCallExpression(node)&&callsUnboundEval(node.expression))) providerTainted = true;
+  for (const receiver of mutations) {
+    markEscape(receiver);
+    // An opaque dynamic member can itself be a native provider alias (e.g.
+    // crypto[unknown].createHash). Inspect only unresolved computed receivers;
+    // ordinary static method property writes keep their existing policy.
+    let part=unwrap(receiver);
+    for(let depth=0;depth<20;depth++){
+      if(ts.isElementAccessExpression(part)){
+        const key=part.argumentExpression&&resolve(part.argumentExpression);
+        if(key?.kind!=="literal")markEscape(part.expression);
+        part=unwrap(part.expression);
+      }else if(ts.isPropertyAccessExpression(part))part=unwrap(part.expression);
+      else break;
+    }
+  }
   for (const node of nodes) {
-    if (ts.isCallExpression(node)) for (const arg of node.arguments) {
+    if (ts.isCallExpression(node)||ts.isNewExpression(node)) for (const arg of node.arguments||[]) {
       markEscape(arg);
     }
+    if(ts.isTaggedTemplateExpression(node)&&ts.isTemplateExpression(node.template))
+      for(const span of node.template.templateSpans)markEscape(span.expression);
+    if(ts.isYieldExpression(node)&&node.expression)markEscape(node.expression);
+    if(ts.isThrowStatement(node))markEscape(node.expression);
     if ((ts.isReturnStatement(node) && node.expression) || ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) {
       const value = ts.isReturnStatement(node) ? node.expression! : ts.isPropertyAssignment(node) ? node.initializer : node.name;
       markEscape(value);
@@ -1051,6 +1126,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         return false;
       })||(possible.get(binding)||[]).some(candidate=>mayAdaptationPart(candidate,next,depth+1));
     }
+    if(ts.isAwaitExpression(node))return mayAdaptationPart(node.expression,seen,depth+1);
     if(ts.isConditionalExpression(node))return mayAdaptationPart(node.whenTrue,seen,depth+1)||mayAdaptationPart(node.whenFalse,seen,depth+1);
     if(ts.isBinaryExpression(node)&&[ts.SyntaxKind.BarBarToken,ts.SyntaxKind.AmpersandAmpersandToken,
        ts.SyntaxKind.QuestionQuestionToken,ts.SyntaxKind.CommaToken].includes(node.operatorToken.kind))
@@ -1066,6 +1142,12 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         value?.kind==="callee"&&isReviewedNodeCallback(value.text)&&!value.adaptedCallback;
       if(!exact&&mayAdaptationPart(arg))promisifyUnsafe=true;
     }
+    if(ts.isNewExpression(part))for(const arg of part.arguments||[])
+      if(mayAdaptationPart(arg))promisifyUnsafe=true;
+    if(ts.isTaggedTemplateExpression(part)&&ts.isTemplateExpression(part.template))
+      for(const span of part.template.templateSpans)if(mayAdaptationPart(span.expression))promisifyUnsafe=true;
+    if(ts.isYieldExpression(part)&&part.expression&&mayAdaptationPart(part.expression))promisifyUnsafe=true;
+    if(ts.isThrowStatement(part)&&mayAdaptationPart(part.expression))promisifyUnsafe=true;
     if((ts.isReturnStatement(part)&&part.expression)||ts.isPropertyAssignment(part)||ts.isShorthandPropertyAssignment(part)){
       const value=ts.isReturnStatement(part)?part.expression!:ts.isPropertyAssignment(part)?part.initializer:part.name;
       if(mayAdaptationPart(value))promisifyUnsafe=true;

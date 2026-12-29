@@ -18,11 +18,15 @@ const extension = (file:string) => file.endsWith(".mts") ? ts.Extension.Mts : fi
 
 /** Resolve only source text supplied by the caller. No filesystem/module loading. */
 export type JavaScriptGraphOptions = {experimentalAwaitedLiteralImport?: boolean; rootTsconfig?: string; reviewedPackageMetadata?: string};
-export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, options:JavaScriptGraphOptions={}): JavaScriptGraph {
+export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, options:JavaScriptGraphOptions={}, admittedPaths?: readonly string[]): JavaScriptGraph {
   const files = new Map(sources.map(source => [source.fileName, source]));
   const issues: ModuleIssue[] = [];
   const links = new Map<string, string>();
-  const resolver = new JavaScriptProjectResolver([...files.keys()]);
+  // A rejected sibling still occupies its path. Otherwise a malformed
+  // emitted file can redirect an import to an unrelated source counterpart.
+  // Only parsed files in the map above may supply bindings.
+  const paths = admittedPaths ? [...admittedPaths] : [...files.keys()];
+  const resolver = new JavaScriptProjectResolver(paths);
   const edges = new Map<string, Set<string>>();
   const blocked = new Set<string>();
   const commonJsModules = new Map<string,Map<string,ts.Node>>();
@@ -91,7 +95,7 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
         ts.forEachChild(node,check);
       };
       check(ast);
-      if(!duplicate&&Array.isArray(value))packages=new VirtualPackageAuthority([...files.keys()],value,true);
+      if(!duplicate&&Array.isArray(value))packages=new VirtualPackageAuthority(paths,value,true);
     }catch{/* invalid metadata remains unsupported */}
     if(!packages)issue("<project>","<metadata>","unsupported-package-metadata");
   }
@@ -216,16 +220,32 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
       if(ts.isExpressionStatement(statement)&&ts.isStringLiteral(statement.expression))continue;
       if(ts.isVariableStatement(statement)&&!statement.modifiers?.length&&(statement.declarationList.flags&ts.NodeFlags.Const)){
         for(const d of statement.declarationList.declarations){
-          if(!ts.isIdentifier(d.name)||!safeName(d.name.text)||!d.initializer){valid=false;break;}
-          names.add(d.name.text);
+          if(!d.initializer){valid=false;break;}
           const n=d.initializer;
-          if(ts.isCallExpression(n)&&ts.isIdentifier(n.expression)&&n.expression.text==="require"&&
-            n.arguments.length===1&&ts.isStringLiteral(n.arguments[0])&&["crypto","node:crypto"].includes(n.arguments[0].text)){
+          const builtinRequire=ts.isCallExpression(n)&&!n.questionDotToken&&ts.isIdentifier(n.expression)&&
+            n.expression.text==="require"&&n.arguments.length===1&&ts.isStringLiteral(n.arguments[0])&&
+            ["crypto","node:crypto"].includes(n.arguments[0].text);
+          if(ts.isIdentifier(d.name)){
+            if(!safeName(d.name.text)){valid=false;break;}
+            names.add(d.name.text);
+          }else if(builtinRequire&&ts.isObjectBindingPattern(d.name)&&d.name.elements.length){
+            // A closed named binding at a literal builtin require admits the
+            // existing binder's own-member semantics, not arbitrary CJS objects.
+            for(const part of d.name.elements){
+              const key=part.propertyName||part.name;
+              if(!ts.isIdentifier(part.name)||!safeName(part.name.text)||part.dotDotDotToken||part.initializer||
+                 !(ts.isIdentifier(key)||ts.isStringLiteral(key))||
+                 ["__proto__","prototype","constructor"].includes(key.text)){valid=false;break;}
+              names.add(part.name.text);
+            }
+            if(!valid)break;
+          }else{valid=false;break;}
+          if(builtinRequire){
             allowedSpecial.add(n.expression);
             continue;
           }
           // Explicit static alias/function or literal only; no arbitrary top-level calls.
-          if(ts.isIdentifier(n)||ts.isPropertyAccessExpression(n)&&ts.isIdentifier(n.expression)||
+          if(ts.isIdentifier(n)||ts.isPropertyAccessExpression(n)&&!n.questionDotToken&&ts.isIdentifier(n.expression)||
              ts.isFunctionExpression(n)||ts.isArrowFunction(n)||ts.isStringLiteralLike(n)||ts.isNumericLiteral(n))continue;
           valid=false;break;
         }
@@ -236,12 +256,23 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
       }
       if(ts.isExpressionStatement(statement)&&ts.isBinaryExpression(statement.expression)&&statement.expression.operatorToken.kind===ts.SyntaxKind.EqualsToken){
         const {left,right}=statement.expression;
-        if(ts.isPropertyAccessExpression(left)&&ts.isPropertyAccessExpression(left.expression)&&
-           ts.isIdentifier(left.expression.expression)&&left.expression.expression.text==="module"&&left.expression.name.text==="exports"&&
+        if(ts.isPropertyAccessExpression(left)&&!left.questionDotToken&&
            !["__proto__","prototype","constructor"].includes(left.name.text)&&!exported.has(left.name.text)&&
-           (ts.isArrowFunction(right)||ts.isFunctionExpression(right)||ts.isIdentifier(right))){
-          allowedSpecial.add(left.expression.expression);allowedSpecial.add(left.expression.name);
-          exported.set(left.name.text,right);continue;
+           (ts.isArrowFunction(right)||ts.isFunctionExpression(right)||ts.isIdentifier(right)||
+             ts.isPropertyAccessExpression(right)&&!right.questionDotToken&&ts.isIdentifier(right.expression))){
+          const receiver=left.expression;
+          if(ts.isPropertyAccessExpression(receiver)&&!receiver.questionDotToken&&
+             ts.isIdentifier(receiver.expression)&&receiver.expression.text==="module"&&receiver.name.text==="exports"){
+            allowedSpecial.add(receiver.expression);allowedSpecial.add(receiver.name);
+            exported.set(left.name.text,right);continue;
+          }
+          // In explicit .cjs/.cts files, a never-rebound exports wrapper
+          // refers to module.exports. The full-tree special-name check
+          // below still rejects every other reference, alias or assignment.
+          if(ts.isIdentifier(receiver)&&receiver.text==="exports"){
+            allowedSpecial.add(receiver);
+            exported.set(left.name.text,right);continue;
+          }
         }
       }
       valid=false;break;

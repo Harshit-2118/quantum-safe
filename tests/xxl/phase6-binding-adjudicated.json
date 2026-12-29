@@ -1,0 +1,307 @@
+{
+  "seed": "phase6-binding-20261229-adjudicated-v1",
+  "cases": [
+    {
+      "id": "03-07",
+      "case": "ADJ-03-07",
+      "reason": "Original lacked explicit root mapping and TS context.",
+      "files": {
+        "sources/derived.ts": "export {createHash as digest} from \"node:crypto\";",
+        "false/derived.ts": "export const digest=(x:string)=>x",
+        "main.ts": "import {digest} from \"@survey/derived\";\n/*site*/digest(\"sha512\")"
+      },
+      "path": "main.ts",
+      "options": {
+        "rootTsconfig": "{\"compilerOptions\": {\"baseUrl\": \".\", \"paths\": {\"@survey/*\": [\"sources/*\"]}}}"
+      },
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "start": 48,
+        "end": 64,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "sources/derived.ts": "1302bbcfc66433ee2ccc36b2206ddd3c963b9fded731de8637857c0a40247607",
+        "false/derived.ts": "f71235d35086de64f1b35bdd827516632cf9173714574f9d7b274dff55971865",
+        "main.ts": "564bae2e56b031ab2a48756bebe49b0a4ad498b9f4031a448ee2510c74ae0ad9"
+      }
+    },
+    {
+      "id": "03-08",
+      "case": "ADJ-03-08",
+      "reason": "Explicit wrong alias mapping, not a missing unrelated directory.",
+      "files": {
+        "sources/derived.ts": "export {createHash as digest} from \"node:crypto\";",
+        "false/derived.ts": "export const digest=(x:string)=>x",
+        "main.ts": "import {digest as bogus} from \"@survey/derived\";\n/*site*/bogus(\"sha512\")"
+      },
+      "path": "main.ts",
+      "options": {
+        "rootTsconfig": "{\"compilerOptions\": {\"baseUrl\": \".\", \"paths\": {\"@survey/*\": [\"false/*\"]}}}"
+      },
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "start": 57,
+        "end": 72,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "sources/derived.ts": "1302bbcfc66433ee2ccc36b2206ddd3c963b9fded731de8637857c0a40247607",
+        "false/derived.ts": "f71235d35086de64f1b35bdd827516632cf9173714574f9d7b274dff55971865",
+        "main.ts": "8c72bf889b43da838eb6f006e6568ea1891a1a16100917af8969c1e414d38fec"
+      }
+    },
+    {
+      "id": "03-09",
+      "case": "ADJ-03-09",
+      "reason": "Establish reviewed package authority rather than built-in lookalike.",
+      "files": {
+        "lab/one/dep/entry.mts": "export {createHash as digest} from \"node:crypto\";",
+        "lab/one/dupe/entry.mts": "export const digest=(v:string)=>v;",
+        "lab/one/main.mts": "import {digest} from \"@probe/digests\";\n/*site*/digest(\"sha512\")"
+      },
+      "path": "lab/one/main.mts",
+      "options": {
+        "reviewedPackageMetadata": "[{\"scope\": \"lab/one\", \"root\": \"lab/one/dep\", \"name\": \"@probe/digests\", \"exports\": {\".\": \"./entry.mts\"}}]"
+      },
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "start": 47,
+        "end": 63,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "lab/one/dep/entry.mts": "1302bbcfc66433ee2ccc36b2206ddd3c963b9fded731de8637857c0a40247607",
+        "lab/one/dupe/entry.mts": "553e8eb835de78f5c7850ad020f4ac834eb1b2e958e8ad828e4f37f66a1f8f9b",
+        "lab/one/main.mts": "b864c44f4127a2afb78c09c2a737fe7e5795dee055ac977b0d2c29d070aa02cb"
+      }
+    },
+    {
+      "id": "03-10",
+      "case": "ADJ-03-10",
+      "reason": "Conflicting same-name reviewed packages in one scope.",
+      "files": {
+        "lab/one/dep/entry.mts": "export {createHash as digest} from \"node:crypto\";",
+        "lab/one/dupe/entry.mts": "export const digest=(v:string)=>v;",
+        "lab/one/second.mts": "import {digest as collision} from \"@probe/digests\";\n/*site*/collision(\"sha512\")"
+      },
+      "path": "lab/one/second.mts",
+      "options": {
+        "reviewedPackageMetadata": "[{\"scope\": \"lab/one\", \"root\": \"lab/one/dep\", \"name\": \"@probe/digests\", \"exports\": {\".\": \"./entry.mts\"}}, {\"scope\": \"lab/one\", \"root\": \"lab/one/dupe\", \"name\": \"@probe/digests\", \"exports\": {\".\": \"./entry.mts\"}}]"
+      },
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "start": 60,
+        "end": 79,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "lab/one/dep/entry.mts": "1302bbcfc66433ee2ccc36b2206ddd3c963b9fded731de8637857c0a40247607",
+        "lab/one/dupe/entry.mts": "553e8eb835de78f5c7850ad020f4ac834eb1b2e958e8ad828e4f37f66a1f8f9b",
+        "lab/one/second.mts": "faba362facdb3a043790e3d28b9bb0a313f1f8ad21f7ef70810dbe7360e52bd4"
+      }
+    },
+    {
+      "id": "03-11",
+      "case": "ADJ-03-11",
+      "reason": "Two independently scoped reviewed package roots.",
+      "files": {
+        "first/lib/entry.mts": "export {createHash as digest} from \"node:crypto\";",
+        "second/lib/entry.mts": "export const digest=(v:string)=>v;",
+        "first/consumer.mts": "import {digest as local} from \"@probe/scoped\";\n/*site*/local(\"sha512\")"
+      },
+      "path": "first/consumer.mts",
+      "options": {
+        "reviewedPackageMetadata": "[{\"scope\": \"first\", \"root\": \"first/lib\", \"name\": \"@probe/scoped\", \"exports\": {\".\": \"./entry.mts\"}}, {\"scope\": \"second\", \"root\": \"second/lib\", \"name\": \"@probe/scoped\", \"exports\": {\".\": \"./entry.mts\"}}]"
+      },
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "start": 55,
+        "end": 70,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "first/lib/entry.mts": "1302bbcfc66433ee2ccc36b2206ddd3c963b9fded731de8637857c0a40247607",
+        "second/lib/entry.mts": "553e8eb835de78f5c7850ad020f4ac834eb1b2e958e8ad828e4f37f66a1f8f9b",
+        "first/consumer.mts": "a2674e7915e655344813bfbaab048ad2e66a25fba8011817e967642dec470b74"
+      }
+    },
+    {
+      "id": "03-12",
+      "case": "ADJ-03-12",
+      "reason": "The sibling scope must not inherit authority from first.",
+      "files": {
+        "first/lib/entry.mts": "export {createHash as digest} from \"node:crypto\";",
+        "second/lib/entry.mts": "export const digest=(v:string)=>v;",
+        "second/consumer.mts": "import {digest as local} from \"@probe/scoped\";\n/*site*/local(\"sha512\")"
+      },
+      "path": "second/consumer.mts",
+      "options": {
+        "reviewedPackageMetadata": "[{\"scope\": \"first\", \"root\": \"first/lib\", \"name\": \"@probe/scoped\", \"exports\": {\".\": \"./entry.mts\"}}, {\"scope\": \"second\", \"root\": \"second/lib\", \"name\": \"@probe/scoped\", \"exports\": {\".\": \"./entry.mts\"}}]"
+      },
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "start": 55,
+        "end": 70,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "first/lib/entry.mts": "1302bbcfc66433ee2ccc36b2206ddd3c963b9fded731de8637857c0a40247607",
+        "second/lib/entry.mts": "553e8eb835de78f5c7850ad020f4ac834eb1b2e958e8ad828e4f37f66a1f8f9b",
+        "second/consumer.mts": "a2674e7915e655344813bfbaab048ad2e66a25fba8011817e967642dec470b74"
+      }
+    },
+    {
+      "id": "04-09",
+      "case": "ADJ-04-09",
+      "reason": "Repeated namespace declarations create a genuine declaration merge.",
+      "files": {
+        "main.ts": "import {createHash as actual} from \"node:crypto\"; namespace Merged {export type T=number;} namespace Merged {export function calculate(){/*site*/actual(\"sha512\")}}"
+      },
+      "path": "main.ts",
+      "options": {},
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "start": 145,
+        "end": 161,
+        "line": 1,
+        "column": 146
+      },
+      "hashes": {
+        "main.ts": "152c20ba173b69566f5ed9abba55f1956acef006a689772e402580611e0d343e"
+      }
+    },
+    {
+      "id": "04-10",
+      "case": "ADJ-04-10",
+      "reason": "Merged namespace local function shadows the imported provider.",
+      "files": {
+        "main.ts": "import {createHash as h} from \"node:crypto\"; namespace Merged {export type T=number;} namespace Merged {function h(v:string){return v}; export function calculate(){/*site*/h(\"sha512\")}}"
+      },
+      "path": "main.ts",
+      "options": {},
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "start": 172,
+        "end": 183,
+        "line": 1,
+        "column": 173
+      },
+      "hashes": {
+        "main.ts": "a5bc46a570905e4289559acb707b2417a6f4f22084b4d371befb4566e2db9034"
+      }
+    },
+    {
+      "id": "02-22",
+      "case": "ADJ-02-22",
+      "reason": "Original modified cache after capturing node-prefixed module; this targets non-prefixed future require.",
+      "files": {
+        "main.js": "require.cache[\"crypto\"] = {exports:{createHash: x=>x}}; const fresh = require(\"crypto\");\n/*site*/fresh.createHash(\"sha512\")"
+      },
+      "path": "main.js",
+      "options": {},
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "start": 97,
+        "end": 123,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "5ddeb1f483d829ac88e551767279b84a196f5c03bb4a331680a2447f08a24539"
+      }
+    },
+    {
+      "id": "08-18",
+      "case": "ADJ-08-18",
+      "reason": "Independent nested object escape, replacing whitespace-equivalent 07-20/08-18 first-look duplicate.",
+      "files": {
+        "main.js": "import {createHash as h} from \"node:crypto\"; const map={layer:{digest:h}}; unknown(map.layer); /*site*/map.layer.digest(\"sha512\")"
+      },
+      "path": "main.js",
+      "options": {},
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.createHash",
+        "family": "SHA-512",
+        "start": 103,
+        "end": 129,
+        "line": 1,
+        "column": 104
+      },
+      "hashes": {
+        "main.js": "50d4ccf8b191e1de484aabadb7b29232f452b3dc81d272313b05e54ff937d94c"
+      }
+    },
+    {
+      "id": "11-05",
+      "case": "ADJ-11-05",
+      "reason": "Callback-based KDF rather than invalid promisified createHash.",
+      "files": {
+        "main.js": "import {promisify as asyncify} from \"node:util\"; import {pbkdf2 as derive} from \"node:crypto\"; const work=asyncify(derive);\n/*site*/work(password,salt,40000,64,\"sha512\")"
+      },
+      "path": "main.js",
+      "options": {},
+      "positive": true,
+      "expected": {
+        "origin": "node:crypto.pbkdf2",
+        "family": "PBKDF2 API",
+        "start": 132,
+        "end": 169,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "main.js": "e80bbc1a7d85e599d08e44f2d6ff6762c27e5d5f1ea0222d7ec4fc763b12fe64"
+      }
+    },
+    {
+      "id": "11-06",
+      "case": "ADJ-11-06",
+      "reason": "Local promisify lookalike must not establish provider derivation.",
+      "files": {
+        "local.js": "export const promisify=()=>()=>null;",
+        "main.js": "import {promisify as asyncify} from \"./local.js\"; import {pbkdf2 as derive} from \"node:crypto\"; const work=asyncify(derive);\n/*site*/work(password,salt,40000,64,\"sha512\")"
+      },
+      "path": "main.js",
+      "options": {},
+      "positive": false,
+      "expected": {
+        "origin": "node:crypto.pbkdf2",
+        "family": "PBKDF2 API",
+        "start": 133,
+        "end": 170,
+        "line": 2,
+        "column": 9
+      },
+      "hashes": {
+        "local.js": "5e9e7320e51153c7b5a0b0366f42ba176ebce9fb58b711b9f31412d97d026220",
+        "main.js": "ed32cdedb44d1aaba60cfaafab3fa2e201b986cf268eed609afb69948a96fdbf"
+      }
+    }
+  ]
+}

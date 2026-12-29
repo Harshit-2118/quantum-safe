@@ -1,3 +1,4 @@
+import {invalidSyntax} from "./javascript-syntax.mjs";
 // Opt-in syntax inventory. No project module resolution or execution.
 // Explicit import provenance means a syntactic request, not proof of installed
 // or deployed provider. Never recognize Node's privileged internalBinding().
@@ -74,6 +75,10 @@ const NODE={
   createVerify:api('Signature API','verification','verification-configuration','configuration'),
   sign:api('Signature API','signing','signing'),
   verify:api('Signature API','verification','verification'),
+  publicEncrypt:api('RSA','encryption','encryption'),
+  privateEncrypt:api('RSA','encryption','encryption'),
+  publicDecrypt:api('RSA','decryption','decryption'),
+  privateDecrypt:api('RSA','decryption','decryption'),
   timingSafeEqual:api('constant-time comparison','comparison','comparison'),
   createPrivateKey:api('Key API','key-import','private-key-import'),
   createPublicKey:api('Key API','key-import','public-key-import'),
@@ -117,8 +122,8 @@ const INTERNAL={
  'internal/crypto/chacha20_poly1305':{c20pGenerateKey:keygen('ChaCha20-Poly1305'),c20pImportKey:keyimport('ChaCha20-Poly1305'),c20pCipher:cipher('ChaCha20-Poly1305')},
  'internal/crypto/ml_dsa':{mlDsaGenerateKey:keygen('ML-DSA'),mlDsaImportKey:keyimport('ML-DSA'),mlDsaExportKey:keyexport('ML-DSA'),mlDsaSignVerify:signature('ML-DSA')},
  'internal/crypto/ml_kem':{mlKemGenerateKey:keygen('ML-KEM'),mlKemImportKey:keyimport('ML-KEM'),mlKemExportKey:keyexport('ML-KEM'),mlKemEncapsulate:encapsulation('ML-KEM'),mlKemDecapsulate:decapsulation('ML-KEM')},
- 'internal/crypto/kem_hybrids':{kemHybridGenerateKey:keygen('Hybrid KEM'),kemHybridImportKey:keyimport('Hybrid KEM'),kemHybridExportKey:keyexport('Hybrid KEM'),kemHybridGetPublicKey:keyimport('Hybrid KEM'),kemHybridEncaps:encapsulation('Hybrid KEM'),kemHybridDecaps:decapsulation('Hybrid KEM')},
- 'internal/crypto/diffiehellman':{ecdhDeriveBits:api('ECDH','kdf','key-derivation')},
+ 'internal/crypto/kem_hybrids':{kemHybridGenerateKey:keygen('Hybrid KEM'),kemHybridImportKey:keyimport('Hybrid KEM'),kemHybridExportKey:keyexport('Hybrid KEM'),kemHybridEncaps:encapsulation('Hybrid KEM'),kemHybridDecaps:decapsulation('Hybrid KEM')},
+ 'internal/crypto/diffiehellman':{ecdhDeriveBits:api('KDF API','kdf','key-derivation')},
  'internal/crypto/hkdf':{hkdfDeriveBits:api('HKDF','kdf','key-derivation'),validateHkdfDeriveBitsLength:api('HKDF','configuration','key-length-validation','configuration')},
  'internal/crypto/pbkdf2':{pbkdf2DeriveBits:api('PBKDF2','kdf','key-derivation'),validatePbkdf2DeriveBits:api('PBKDF2','configuration','key-length-validation','configuration')},
  'internal/crypto/argon2':{argon2DeriveBits:api('Argon2','kdf','key-derivation'),validateArgon2DeriveBitsLength:api('Argon2','configuration','key-length-validation','configuration')},
@@ -147,6 +152,13 @@ const cipherFamily=s=>{
   if(typeof s==='string'&&s.toLowerCase()==='chacha20-poly1305')return 'ChaCha20-Poly1305';
   return null;
 };
+// Exact public key-generation selectors only. An API argument denotes a
+// requested algorithm, not the generated key, provider availability or runtime.
+const nodePairFamilies=new Map([
+  ['rsa','RSA'],['rsa-pss','RSA-PSS'],['ec','EC'],['ed25519','Ed25519'],
+  ['ed448','Ed448'],['x25519','X25519'],['x448','X448']]);
+const nodeSecretFamilies=new Map([['hmac','HMAC'],['aes','AES']]);
+const rsaByteMethods=new Set(['publicEncrypt','privateEncrypt','publicDecrypt','privateDecrypt']);
 const keyFactories=new Set(['createPrivateKey','createPublicKey','createSecretKey','generateKeySync']);
 const receiverFactories=new Set(['createHash','createHmac','createSign','createVerify','createCipheriv','createDecipheriv',...keyFactories]);
 const callbackAPIs=new Set(['sign','verify','pbkdf2','scrypt','hkdf','randomBytes','randomFill','randomInt','generateKey','generateKeyPair']);
@@ -170,7 +182,7 @@ function scan(source, language, options={}){
   if(options.declaration===true||options.role==='declaration')return empty('parsed',null);
   const name=language==='typescript'?'source.ts':'source.js';
   const sf=ts.createSourceFile(name,source,ts.ScriptTarget.Latest,true,language==='typescript'?ts.ScriptKind.TS:ts.ScriptKind.JS);
-  if(sf.parseDiagnostics.length)return empty('partial','syntax-error');
+  if(invalidSyntax(ts,sf))return empty('partial','syntax-error');
   const compilerOptions={allowJs:true,noLib:true,noResolve:true,target:ts.ScriptTarget.Latest};
   const host={...ts.createCompilerHost(compilerOptions),getSourceFile:n=>n===name?sf:undefined,
     fileExists:n=>n===name,readFile:n=>n===name?source:undefined,getDefaultLibFileName:()=>'',writeFile:()=>{}};
@@ -431,7 +443,7 @@ function scan(source, language, options={}){
     if(typeof raw==='string'&&Buffer.byteLength(raw,'utf8')<=MAX_BYTES&&!/\.d\.[cm]?ts$/.test(from)){
       profile.reexportParses++;
       const parsed=ts.createSourceFile(from,raw,ts.ScriptTarget.Latest,true,/\.[cm]?ts$/.test(from)?ts.ScriptKind.TS:ts.ScriptKind.JS);
-      if(!parsed.parseDiagnostics.length&&parsed.statements.length<=MAX_NODES)file=parsed;
+      if(!invalidSyntax(ts,parsed)&&parsed.statements.length<=MAX_NODES)file=parsed;
     }
     moduleAst.set(from,file);return file;
   }
@@ -803,6 +815,18 @@ function scan(source, language, options={}){
   if(escapeCap)return empty('partial','provider-escape-cap');
   // A conditional comparison on a statically bound namespace is source evidence
   // only. Do not propagate optional receivers into factories or later calls.
+  // SubtleCrypto and nested WebCrypto methods are receiver-sensitive.
+  // A saved method reference (including a wrapper-returned bare method)
+  // does not establish a call on its original admitted receiver.
+  function exactWebReceiver(expression,path,method){
+    while(expression&&transparent(expression))expression=expression.expression;
+    let selected=member(expression);
+    if(selected===null&&expression&&ts.isElementAccessExpression(expression)&&!ts.isOptionalChain(expression))
+      selected=staticString(expression.argumentExpression);
+    if(selected!==method||!expression?.expression)return false;
+    const owner=resolve(expression.expression);
+    return owner?.p==='node:crypto'&&!owner.receiver&&owner.prop.join('.')===path;
+  }
   function optionalComparison(call,access){
     if(!ts.isCallExpression(call)||call.arguments.length!==2||
        !ts.isPropertyAccessExpression(access)||!access.questionDotToken||
@@ -835,6 +859,17 @@ function scan(source, language, options={}){
         const alg=digestAt(n.arguments[0]);
         if(alg&&[...HASH.values()].includes(alg))spec={...spec,family:method==='createHmac'?'HMAC-'+alg.replace('SHA-','SHA'):alg};
       }
+      // RSA byte operations do not establish signing, verification, padding
+      // selection or successful encryption/decryption.
+      if(spec&&rsaByteMethods.has(method)&&n.arguments.length<2)spec=null;
+      if(spec&&['generateKeyPair','generateKeyPairSync','generateKey','generateKeySync'].includes(method)){
+        const pair=method==='generateKeyPair'||method==='generateKeyPairSync';
+        const min=pair?(method==='generateKeyPairSync'?1:2):(method==='generateKeySync'?2:3);
+        if(n.arguments.length>=min){
+          const selected=(pair?nodePairFamilies:nodeSecretFamilies).get(staticString(n.arguments[0]));
+          if(selected)spec={...spec,family:selected};
+        }
+      }
       if(spec&&['createCipheriv','createDecipheriv'].includes(method)){
         if(n.arguments.length<3)spec=null;
         else{const family=cipherFamily(staticString(n.arguments[0]));if(family)spec={...spec,family};}
@@ -851,6 +886,9 @@ function scan(source, language, options={}){
       if(keyFactories.has(create)&&method==='export')spec=keyexport('Key API');
     }else if(b.p==='node:crypto'&&['webcrypto.subtle','subtle'].includes(b.prop.slice(0,-1).join('.'))){
       owner='webcrypto';spec=Object.hasOwn(WEB,method)?WEB[method]:null;if(spec){
+        if(!exactWebReceiver(expression,b.prop.slice(0,-1).join('.'),method)){
+          reasons.add('unbound-webcrypto-method');continue;
+        }
         const idx=method==='importKey'?2:method==='unwrapKey'||method==='wrapKey'?3:0;
         const alg=algorithmAt(n.arguments[idx],method);
         if(validWebFamily(method,alg)){
@@ -858,7 +896,10 @@ function scan(source, language, options={}){
           if(alg.startsWith('HMAC')&&['sign','verify'].includes(method))spec={...spec,operation:'mac',role:method==='sign'?'mac-signing':'mac-verification'};
         }
       }
-    }else if(b.p==='node:crypto'&&['webcrypto.getRandomValues','webcrypto.randomUUID'].includes(path))spec=api('CSPRNG','randomness','generation');
+    }else if(b.p==='node:crypto'&&['webcrypto.getRandomValues','webcrypto.randomUUID'].includes(path)){
+      if(!exactWebReceiver(expression,'webcrypto',method)){reasons.add('unbound-webcrypto-method');continue;}
+      spec=api('CSPRNG','randomness','generation');
+    }
     else if(b.receiver&&b.prop.length===2&&['export','exportJwk'].includes(method)&&(method!=='exportJwk'||n.arguments.length>=1)&&
       (b.p==='internal/crypto/keys'&&b.prop[0]==='getCryptoKeyHandle'||b.p==='internal/crypto/webcrypto_util'&&['importSecretKey','importJwkSecretKey'].includes(b.prop[0])))
       spec=keyexport('Key API');
@@ -886,8 +927,20 @@ function scan(source, language, options={}){
         facts.push({...api('Signature API','configuration','algorithm-allowlist','configuration'),start,end,anchorStart:start,anchorEnd:end,provider:b.p,
           evidenceTier:'source-only',uncertainty:'provider-runtime-unverified',explanation:'Explicit allowlist syntax; no effective algorithm selection or verification claim.'});
       }
+    }else if(!b.receiver&&b.p==='internal/crypto/kem_hybrids'&&path==='kemHybridGetPublicKey'){
+      // Deriving a public key from an existing private key is not key import.
+      // The current closed vocabulary cannot represent that operation exactly.
+      reasons.add('unsupported-operation-taxonomy');
     }else if(!b.receiver&&b.prop.length===1&&Object.hasOwn(INTERNAL,b.p)&&Object.hasOwn(INTERNAL[b.p],method)){
       spec=INTERNAL[b.p][method];
+      if(b.p==='internal/crypto/diffiehellman'&&method==='ecdhDeriveBits'){
+        // This dispatch is shared by ECDH and XDH. Never narrow by helper name
+        // alone (including mixed switch clauses). Only a closed algorithm
+        // dictionary with an exact name establishes the requested family.
+        let arg=n.arguments[0];while(arg&&transparent(arg))arg=arg.expression;
+        const selected=staticString(closedProperty(arg,'name'));
+        if(['ECDH','X25519','X448'].includes(selected))spec={...spec,family:selected};
+      }
       if(spec.operation==='encapsulate'&&n.arguments.length!==1||spec.operation==='decapsulate'&&n.arguments.length!==2)spec=null;
     }else if(!b.receiver&&b.p==='internal/crypto/util'&&path==='normalizeAlgorithm'&&n.arguments.length===2&&normalizedMethods.has(staticString(n.arguments[1]))){
       // Operation-specific algorithm normalization is a configuration site,

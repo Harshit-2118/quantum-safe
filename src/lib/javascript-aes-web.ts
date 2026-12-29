@@ -75,12 +75,36 @@ export function analyzeWebCryptoAes(nodes: readonly ts.Node[], checker: ts.TypeC
   const refs = new Map<ts.Symbol, ts.Identifier[]>();
   const escapes: ts.Expression[] = [];
   const propertyWrites: ts.Expression[] = [];
+  const opaqueReceiverReads: ts.Expression[] = [];
   const potential: ts.CallExpression[] = [];
   const exported = new Set<ts.Symbol>();
   let requireWritten = false;
   const poisoned = new Set<Binding>();
   const mutatedBuiltins = new Set<string>();
   const fixedGlobals = new Set(["crypto", "window", "self", "globalThis"]);
+  const scriptGlobalThis = new Set<ts.SourceFile>();
+  const dynamicScopeFiles = new Set<ts.SourceFile>();
+  // The no-lib TypeScript checker can return its synthetic globalThis symbol
+  // (without declarations) for a script-scope value declaration of the same
+  // name. Treat such a source's unbound globalThis references as unknown.
+  // The effect is local to the admitted source, not unrelated project files.
+  const hasScriptGlobalThisDeclaration = (node: ts.Identifier) => {
+    if(node.text !== "globalThis" || ts.isExternalModule(node.getSourceFile())) return false;
+    const binding = symbol(node);
+    if(!binding || !(binding.flags & ts.SymbolFlags.Value)) return false;
+    const d = binding.declarations?.find(d => (d as ts.NamedDeclaration).name === node);
+    if(!d) return false;
+    let owner: ts.Node = d;
+    while(ts.isBindingElement(owner)) owner = owner.parent.parent;
+    const blockScoped = ts.isVariableDeclaration(owner) && ts.isVariableDeclarationList(owner.parent) &&
+      Boolean(owner.parent.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const));
+    for(let p = owner.parent; p && !ts.isSourceFile(p); p = p.parent) {
+      if(ts.isFunctionLike(p) || ts.isClassLike(p) || ts.isModuleBlock(p)) return false;
+      if(blockScoped && (ts.isBlock(p) || ts.isCaseBlock(p) || ts.isForStatement(p) ||
+        ts.isForInStatement(p) || ts.isForOfStatement(p))) return false;
+    }
+    return true;
+  };
   const collectWrite = (node: ts.Node) => {
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
       propertyWrites.push(node.expression);
@@ -104,6 +128,13 @@ export function analyzeWebCryptoAes(nodes: readonly ts.Node[], checker: ts.TypeC
   for (const node of nodes) {
     if (ts.isIdentifier(node)) {
       const binding = symbol(node);
+      if(hasScriptGlobalThisDeclaration(node)) scriptGlobalThis.add(node.getSourceFile());
+      // Even an extracted/indirect unshadowed eval can mutate provider globals.
+      // A same-named local variable and a non-value property name are not eval.
+      if(node.text === "eval" && !binding?.declarations?.length &&
+        !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) &&
+        !(ts.isPropertyAssignment(node.parent) && node.parent.name === node))
+        dynamicScopeFiles.add(node.getSourceFile());
       if ((node.text === "Buffer" || node.text === "Uint8Array") && !binding?.declarations?.length) {
         const owner = wrappedUse(node).parent;
         if (!(node.text === "Buffer" && ts.isPropertyAccessExpression(owner) && owner.name.text === "from" &&
@@ -125,8 +156,22 @@ export function analyzeWebCryptoAes(nodes: readonly ts.Node[], checker: ts.TypeC
         (node.operator === ts.SyntaxKind.PlusPlusToken || node.operator === ts.SyntaxKind.MinusMinusToken)) collectWrite(node.operand);
     if (ts.isDeleteExpression(node)) collectWrite(node.expression);
     if ((ts.isForOfStatement(node) || ts.isForInStatement(node)) && !ts.isVariableDeclarationList(node.initializer)) collectWrite(node.initializer);
+    if (ts.isWithStatement(node)) dynamicScopeFiles.add(node.getSourceFile());
     if (ts.isReturnStatement(node) && node.expression || ts.isArrowFunction(node) && !ts.isBlock(node.body))
       escapes.push(ts.isReturnStatement(node) ? node.expression! : node.body as ts.Expression);
+    if (ts.isYieldExpression(node) && node.expression) escapes.push(node.expression);
+    // A thrown or awaited provider value can be aliased outside the modeled
+    // lexical path (handler/thenable resolution); do not forward its authority.
+    if (ts.isThrowStatement(node)) escapes.push(node.expression);
+    if (ts.isAwaitExpression(node)) escapes.push(node.expression);
+    if(ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)){
+      const access=member(node);
+      if(!access || access.member === "__proto__" || access.member === "constructor" || access.member === "prototype")
+        opaqueReceiverReads.push(node.expression);
+    }
+    if (ts.isNewExpression(node)) for(const arg of node.arguments ?? []) escapes.push(ts.isSpreadElement(arg)?arg.expression:arg);
+    if (ts.isTaggedTemplateExpression(node) && ts.isTemplateExpression(node.template))
+      for(const span of node.template.templateSpans) escapes.push(span.expression);
     if (ts.isPropertyAssignment(node)) escapes.push(node.initializer);
     if (ts.isShorthandPropertyAssignment(node)) escapes.push(node.name);
     if (ts.isArrayLiteralExpression(node)) for (const element of node.elements) escapes.push(ts.isSpreadElement(element) ? element.expression : element);
@@ -190,6 +235,9 @@ export function analyzeWebCryptoAes(nodes: readonly ts.Node[], checker: ts.TypeC
   function fromProvider(base: Binding | undefined, name: string): Binding | undefined {
     if (base === "external-global" && name === "crypto") return "browser";
     if (base === "node-namespace" && name === "webcrypto") return "node";
+    // Node exposes crypto.subtle as a public alias for crypto.webcrypto.subtle.
+    // Use the same origin and mutation/escape category as the existing path.
+    if (base === "node-namespace" && name === "subtle") return "node-subtle";
     if (base === "browser" && name === "subtle") return "browser-subtle";
     if (base === "node" && name === "subtle") return "node-subtle";
   }
@@ -210,16 +258,23 @@ export function analyzeWebCryptoAes(nodes: readonly ts.Node[], checker: ts.TypeC
     const node = unwrap(expression);
     const access = member(node);
     if (access) return fromProvider(provider(access.base, depth + 1), access.member);
-    if (ts.isCallExpression(node) && clear(node, 1) && !requireWritten && moduleName(node.arguments[0])) {
+    if (ts.isCallExpression(node) && clear(node, 1) && !requireWritten && !/\.m[jt]s$/i.test(node.getSourceFile().fileName) && moduleName(node.arguments[0])) {
       const target = unwrap(node.expression);
       if (ts.isIdentifier(target) && target.text === "require" && !symbol(target)?.declarations?.length) return "node-namespace";
     }
     if (!ts.isIdentifier(node)) return;
-    if (!symbol(node)?.declarations?.length && fixedGlobals.has(node.text)) return node.text === "crypto" ? "browser" : "external-global";
+    if (!symbol(node)?.declarations?.length && fixedGlobals.has(node.text)) {
+      if(node.text === "globalThis" && scriptGlobalThis.has(node.getSourceFile())) return;
+      return node.text === "crypto" ? "browser" : "external-global";
+    }
     const d = declaration(node);
     if (!d) return;
     if (ts.isImportSpecifier(d) && !d.isTypeOnly && !d.parent.parent.isTypeOnly &&
-        moduleName(d.parent.parent.parent.moduleSpecifier) && (d.propertyName ?? d.name).text === "webcrypto") return "node";
+        moduleName(d.parent.parent.parent.moduleSpecifier)){
+      const imported=(d.propertyName ?? d.name).text;
+      if(imported === "webcrypto") return "node";
+      if(imported === "subtle") return "node-subtle";
+    }
     if (ts.isNamespaceImport(d) || ts.isImportClause(d)) {
       const clause = ts.isNamespaceImport(d) ? d.parent : d;
       if (!clause.isTypeOnly && moduleName(clause.parent.moduleSpecifier)) return "node-namespace";
@@ -232,14 +287,29 @@ export function analyzeWebCryptoAes(nodes: readonly ts.Node[], checker: ts.TypeC
     if (!step(depth)) return;
     const node = unwrap(receiver);
     if (ts.isConditionalExpression(node)) { poison(node.whenTrue, depth + 1); poison(node.whenFalse, depth + 1); return; }
+    if(ts.isBinaryExpression(node)){
+      const op=node.operatorToken.kind;
+      if(op===ts.SyntaxKind.CommaToken){poison(node.right,depth+1);return;}
+      if(op===ts.SyntaxKind.AmpersandAmpersandToken || op===ts.SyntaxKind.BarBarToken || op===ts.SyntaxKind.QuestionQuestionToken){
+        poison(node.left,depth+1);poison(node.right,depth+1);return;
+      }
+    }
+    if(ts.isCommaListExpression(node) && node.elements.length){poison(node.elements[node.elements.length-1],depth+1);return;}
     const binding = provider(node);
     if (binding === "external-global" || binding === "browser" || binding === "browser-subtle") poisoned.add("browser");
     if (binding === "node-namespace" || binding === "node" || binding === "node-subtle") poisoned.add("node");
   }
   for (const receiver of propertyWrites) poison(receiver);
   for (const receiver of escapes) poison(receiver);
+  // A dynamic member or prototype/constructor path on an admitted subtle
+  // receiver may expose a mutable object outside the closed lexical model.
+  // Do not resolve or evaluate that member. Ordinary known methods remain safe.
+  for(const receiver of opaqueReceiverReads){
+    const binding=provider(receiver);
+    if(binding === "node-subtle" || binding === "browser-subtle") poison(receiver);
+  }
   function method(node: ts.CallExpression): Method | undefined {
-    if (node.questionDotToken) return;
+    if (node.questionDotToken || dynamicScopeFiles.has(node.getSourceFile())) return;
     const access = member(unwrap(node.expression));
     if (!access || !methods.has(access.member)) return;
     const binding = provider(access.base);

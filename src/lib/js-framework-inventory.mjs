@@ -1,3 +1,4 @@
+import {invalidSyntax} from "./javascript-syntax.mjs";
 /** Opt-in, bounded, non-executing framework declaration inventory.
  * Parsed source describes declarations, not loaded packages, live routing,
  * injection activation, crypto execution or deployed protection.
@@ -28,8 +29,8 @@ export function analyzeJavaScriptFrameworks(request){
   const sf=ts.createSourceFile(file.path,file.source,ts.ScriptTarget.Latest,true);sf.externalModuleIndicator ||= true;
   const lex=[];const walk=n=>{if(++nodes>LIMITS.nodes)return;lex.push(n);ts.forEachChild(n,walk);};walk(sf);
   if(nodes>LIMITS.nodes)return reject('node-budget');
-  const row={ordinal:i+1,sha256:createHash('sha256').update(file.source).digest('hex'),status:sf.parseDiagnostics.length?'partial':'parsed'};
-  if(sf.parseDiagnostics.length)reasons.add('syntax-diagnostics');files.push(row);units.set(file.path,{sf,row,lex});
+  const row={ordinal:i+1,sha256:createHash('sha256').update(file.source).digest('hex'),status:invalidSyntax(ts,sf)?'partial':'parsed'};
+  if(invalidSyntax(ts,sf))reasons.add('syntax-diagnostics');files.push(row);units.set(file.path,{sf,row,lex});
  }
  // Compiler sees only supplied text; no project plugins, resolver or target execution.
  const host={getSourceFile:n=>units.get(n)?.sf,getDefaultLibFileName:()=>'',getCurrentDirectory:()=>'',getDirectories:()=>[],fileExists:n=>units.has(n),readFile:n=>units.get(n)?.sf.text,getCanonicalFileName:n=>n,useCaseSensitiveFileNames:()=>true,getNewLine:()=>'\n',writeFile(){throw Error('emit-forbidden');},resolveModuleNames:names=>names.map(()=>undefined)};

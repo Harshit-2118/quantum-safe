@@ -32,7 +32,19 @@ if(!parser){
      const result=annotateJavaScriptProject(Object.entries(c.files).map(([path,source])=>({path,source,findings:scanText(source,path)})));
      facts=result.files.flatMap(file=>file.findings.flatMap((f,i)=>f.dataFlow?[{path:f.file,line:f.line,column:f.column??1,rule:f.rule.name,callee:f.dataFlow.resolvedCallee,operation:f.dataFlow.operation??null,algorithmStatus:f.dataFlow.algorithmStatus??null,conditional:f.dataFlow.conditional,method:f.dataFlow.method,chains:f.dataFlow.callChains??[],callerCoordinates:(file.boundCallerSites?.find(s=>s.ordinal===i+1)?.callers??[]).map(t=>[t.line,t.column]),anchor:file.boundSourceSites?.find(s=>s.ordinal===i+1)??null}]:[]));
      issues=result.issues.map(i=>i.reason);
-     assert(!result.files.some(f=>f.status!=='parsed'),'parser status');
+     if(c.id==='CLOSURE-XW-CJS-CONFLICT'){
+       // The historical .cjs sibling contains a TypeScript annotation.
+       // Check the original rejection and also require ambiguity on valid JS.
+       assert.deepEqual(result.files.filter(f=>f.status!=='parsed').map(f=>[f.path,f.status]),
+         [['helper.cjs','parse-error']]);
+       const twin=annotateJavaScriptProject(Object.entries(c.files).map(([path,raw])=>{
+         const source=path==='helper.cjs'?raw.replace('(a:string)','(a)'):raw;
+         return {path,source,findings:scanText(source,path)};
+       }));
+       assert(twin.files.every(f=>f.status==='parsed'));
+       assert(twin.issues.some(i=>i.reason==='ambiguous-local-module'));
+       assert(!twin.files.some(f=>f.findings.some(x=>x.dataFlow)));
+     }else assert(result.files.every(f=>f.status==='parsed'),'parser status');
      assert.deepEqual(facts.map(f=>f.rule).sort(),[...c.expect.rules].sort(),'rule multiset');
      if(c.expect.conditional)assert(facts.every(f=>f.conditional),'conditional evidence');
      if(c.expect.chains)assert(facts.every(f=>f.chains.length),'caller chain');

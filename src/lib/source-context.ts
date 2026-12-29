@@ -1,3 +1,4 @@
+import { invalidSyntax } from "./javascript-syntax.mjs";
 import ts from "typescript";
 import type { Finding } from "./crypto-rules";
 import { analyzeJavaScript } from "./javascript-flow";
@@ -26,8 +27,7 @@ export function annotateSource(content: string, file: string, findings: Finding[
   if (Buffer.byteLength(content, "utf8") > 1024 * 1024) return { status: "size-limit", findings };
   try {
     const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest, true);
-    const diagnostics = (source as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] }).parseDiagnostics;
-    if (diagnostics.length) return { status: "parse-error", findings };
+    if (invalidSyntax(ts, source)) return { status: "parse-error", findings };
 
     const comments = new Map<number, Span>();
     const imports: Span[] = [];
