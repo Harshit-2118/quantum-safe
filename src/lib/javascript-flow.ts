@@ -175,8 +175,8 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
   // escape, merging, ambient declarations, overlapping type/value identity,
   // dynamic keys and getters/spreads stay unknown. Never inspect checker
   // constant values or infer runtime properties from a type annotation.
-  type LiteralMember = {kind:"literal";text:string;node:ts.Expression}|{kind:"callee";node:ts.Expression};
-  type LiteralContainer = {declaration:ts.Declaration; members:Map<string,LiteralMember>; conditional:boolean};
+  type LiteralMember = {kind:"literal";text:string;node:ts.Expression}|{kind:"callee";node:ts.Expression}|{kind:"unknown";node:ts.Expression};
+  type LiteralContainer = {declaration:ts.Declaration; members:Map<string,LiteralMember>; aliases:Set<ts.Symbol>; conditional:boolean};
   const literalContainers=new Map<ts.Symbol,LiteralContainer|null>();
   const dynamicScopeFiles=new Set<string>();
   for(const node of nodes){
@@ -205,14 +205,91 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
   const harmlessWrapper=(parent:ts.Node,child:ts.Node):boolean=>
     (ts.isParenthesizedExpression(parent)||ts.isAsExpression(parent)||ts.isTypeAssertionExpression(parent)||
      ts.isNonNullExpression(parent)||ts.isSatisfiesExpression(parent)||typeScriptInstantiation(parent))&&parent.expression===child;
-  const literalAccessKey=(access:ts.Node,base:ts.Node):string|undefined=>{
-    if(ts.isPropertyAccessExpression(access)&&access.expression===base&&!access.questionDotToken)return access.name.text;
-    if(ts.isElementAccessExpression(access)&&access.expression===base&&!access.questionDotToken&&access.argumentExpression){
-      const key=unwrap(access.argumentExpression);if(ts.isStringLiteralLike(key))return key.text;
-      // Canonical own literal index only; never evaluate a computed key.
-      if(ts.isNumericLiteral(key)&&Number.isSafeInteger(Number(key.text))&&Number(key.text)>=0&&Number(key.text)<64)return String(Number(key.text));
+  // A computed string/index may come from a single ordered, immutable
+  // top-level primitive declaration. No checker type-value conversion or
+  // arbitrary (possibly effectful) computed expression is evaluated.
+  const ownComputedKey=(expression:ts.Expression,allowNumber=false):string|undefined=>{
+    let key=unwrap(expression);
+    if(ts.isIdentifier(key)){
+      const binding=symbol(key),d=binding&&runtimeDeclarations(binding);
+      if(!binding||writes.has(binding)||!d||d.length!==1||dynamicScopeFiles.has(key.getSourceFile().fileName))return;
+      const decl=d[0];
+      if(!ts.isVariableDeclaration(decl)||!decl.initializer||!ts.isIdentifier(decl.name)||
+         !ts.isVariableDeclarationList(decl.parent)||!(decl.parent.flags&ts.NodeFlags.Const)||
+         !ts.isVariableStatement(decl.parent.parent)||!ts.isSourceFile(decl.parent.parent.parent)||
+         decl.getSourceFile()!==key.getSourceFile()||decl.getEnd()>=key.getStart())return;
+      // Textual order must not create proof through a hoisted function/class.
+      for(let p=key.parent;p&&!ts.isSourceFile(p);p=p.parent)
+        if(ts.isFunctionLike(p)||ts.isClassLike(p)||ts.isModuleDeclaration(p))return;
+      key=unwrap(decl.initializer);
+    }
+    if(ts.isStringLiteralLike(key)&&key.text.length<=256)return key.text;
+    if(allowNumber&&ts.isNumericLiteral(key)&&Number.isSafeInteger(Number(key.text))&&Number(key.text)>=0&&Number(key.text)<64)return String(Number(key.text));
+  };
+  const literalAccessKey=(access:ts.Node,base:ts.Node,allowOptional=false):string|undefined=>{
+    if(ts.isPropertyAccessExpression(access)&&access.expression===base&&(allowOptional||!access.questionDotToken))return access.name.text;
+    if(ts.isElementAccessExpression(access)&&access.expression===base&&(allowOptional||!access.questionDotToken)&&access.argumentExpression){
+      return ownComputedKey(access.argumentExpression,true);
+
     }
   };
+  // Narrow immutable lexical field identity. All other own fields in a
+  // callable container must be inert to construct; they never grant a
+  // callable claim, and using an unknown callable field rejects the proof.
+  const directProviderAlias=(expression:ts.Expression):boolean=>{
+    const node=unwrap(expression);
+    // Direct member selection of a lexical Node namespace is equivalent to
+    // a direct named import for these reviewed callable APIs. The existing
+    // file-wide namespace mutation/escape audit still governs all callers.
+    if(ts.isPropertyAccessExpression(node)&&!node.questionDotToken&&APIS.has(node.name.text)&&ts.isIdentifier(node.expression)){
+      const b=symbol(node.expression),decls=b&&runtimeDeclarations(b);
+      if(!b||writes.has(b)||!decls||decls.length!==1)return false;
+      const decl=decls[0];
+      if(ts.isNamespaceImport(decl))return !decl.parent.isTypeOnly&&moduleName(decl.parent.parent);
+      if(ts.isImportClause(decl))return !decl.isTypeOnly&&moduleName(decl.parent);
+      return false;
+    }
+    if(!ts.isIdentifier(node))return false;
+    const binding=symbol(node);
+    if(!binding||writes.has(binding))return false;
+    const declarations=runtimeDeclarations(binding);
+    if(declarations.length!==1||!ts.isImportSpecifier(declarations[0]))return false;
+    const spec=declarations[0],clause=spec.parent.parent;
+    return !spec.isTypeOnly&&!clause.isTypeOnly&&moduleName(clause.parent)&&APIS.has((spec.propertyName||spec.name).text);
+  };
+  const ownDataField=(field:ts.ObjectLiteralElementLike):{name:ts.PropertyName;value:ts.Expression}|undefined=>
+    ts.isPropertyAssignment(field)?{name:field.name,value:field.initializer}:
+    ts.isShorthandPropertyAssignment(field)&&!field.objectAssignmentInitializer?{name:field.name,value:field.name}:undefined;
+  const identicalDirectProvider=(x:ts.Expression,y:ts.Expression):boolean=>{
+    if(!directProviderAlias(x)||!directProviderAlias(y))return false;
+    const a=unwrap(x),b=unwrap(y);
+    return ts.isIdentifier(a)&&ts.isIdentifier(b)&&symbol(a)===symbol(b)||
+      ts.isPropertyAccessExpression(a)&&ts.isPropertyAccessExpression(b)&&
+      a.name.text===b.name.text&&ts.isIdentifier(a.expression)&&ts.isIdentifier(b.expression)&&
+      symbol(a.expression)===symbol(b.expression);
+  };
+  const inertOwnValue=(expression:ts.Expression):boolean=>{
+    const n=unwrap(expression);
+    if(directProviderAlias(n)||ts.isStringLiteralLike(n)||ts.isNumericLiteral(n)||
+       [ts.SyntaxKind.TrueKeyword,ts.SyntaxKind.FalseKeyword,ts.SyntaxKind.NullKeyword].includes(n.kind)||
+       ts.isArrowFunction(n)||ts.isFunctionExpression(n))return true;
+    if(ts.isIdentifier(n)){
+      const b=symbol(n),d=b&&runtimeDeclarations(b);
+      if(!b||writes.has(b)||!d||d.length!==1)return false;
+      const decl=d[0];
+      return ts.isVariableDeclaration(decl)&&Boolean(decl.initializer)&&
+        ts.isVariableDeclarationList(decl.parent)&&Boolean(decl.parent.flags&ts.NodeFlags.Const)&&
+        ts.isVariableStatement(decl.parent.parent)&&ts.isSourceFile(decl.parent.parent.parent)&&
+        decl.getSourceFile()===n.getSourceFile()&&decl.getEnd()<n.getStart()&&
+        (ts.isArrowFunction(unwrap(decl.initializer!))||ts.isFunctionExpression(unwrap(decl.initializer!)));
+    }
+    return false;
+  };
+  const topConstAlias=(declaration:ts.Declaration):declaration is ts.VariableDeclaration & {name:ts.Identifier;initializer:ts.Expression}=>
+    ts.isVariableDeclaration(declaration)&&ts.isIdentifier(declaration.name)&&Boolean(declaration.initializer)&&
+    ts.isVariableDeclarationList(declaration.parent)&&Boolean(declaration.parent.flags&ts.NodeFlags.Const)&&
+    ts.isVariableStatement(declaration.parent.parent)&&ts.isSourceFile(declaration.parent.parent.parent)&&
+    !declaration.parent.parent.modifiers?.length;
   const literalContainer=(binding:ts.Symbol):LiteralContainer|undefined=>{
     if(literalContainers.has(binding))return literalContainers.get(binding)||undefined;
     if(writes.has(binding)||binding.declarations?.length!==1)return;
@@ -247,7 +324,10 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         // iteration or type-only assertions. Keep only dense string elements;
         // the common reference audit below excludes all writes/aliases,
         // methods, dynamic indices, out-of-range reads and escapes.
-        if(expr.elements.length===0||expr.elements.length>64||!expr.elements.every(ts.isStringLiteralLike))return;
+        if(expr.elements.length===0||expr.elements.length>64)return;
+        callableObject=(!typedWrapper||tsFile)&&!prototypeTouchedFiles.has(file.fileName)&&!arrayIteratorUncertain&&
+          expr.elements.some(directProviderAlias)&&expr.elements.every(inertOwnValue);
+        if(!callableObject&&!expr.elements.every(ts.isStringLiteralLike))return;
         pairs=expr.elements.map((value,index)=>({name:String(index),value}));
       }else if(ts.isObjectLiteralExpression(expr)){
         let last=-1;
@@ -256,17 +336,10 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         // a bound callable, without inferring anything from its TS type.
         // Unlike the literal tail lane, this proof refuses every spread,
         // getter, computed key, initializer call and prototype touch.
-        const directProviderAlias=(field:ts.ObjectLiteralElementLike):boolean=>{
-          if(!ts.isPropertyAssignment(field)||!ts.isIdentifier(field.initializer))return false;
-          const binding=symbol(field.initializer);
-          if(!binding||writes.has(binding))return false;
-          const declarations=runtimeDeclarations(binding);
-          if(declarations.length!==1||!ts.isImportSpecifier(declarations[0]))return false;
-          const spec=declarations[0],clause=spec.parent.parent;
-          return !spec.isTypeOnly&&!clause.isTypeOnly&&moduleName(clause.parent)&&APIS.has((spec.propertyName||spec.name).text);
-        };
+        const dataFields=expr.properties.map(ownDataField);
         callableObject=last<0&&(!typedWrapper||tsFile)&&!prototypeTouchedFiles.has(file.fileName)&&
-          expr.properties.length>0&&expr.properties.length<=64&&expr.properties.every(directProviderAlias);
+          expr.properties.length>0&&expr.properties.length<=64&&dataFields.every(prop=>prop&&inertOwnValue(prop.value))&&
+          dataFields.some(prop=>prop&&directProviderAlias(prop.value));
         if(!asserted && last<0&&!callableObject)return;
         fields=expr.properties.slice(last+1);
       }else if(ts.isCallExpression(expr)&&objectAssign(expr)&&!objectAssignUnsafe&&
@@ -297,8 +370,14 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         fields=tail.properties;
       }else return;
       if(fields){
-        if(!fields.every(ts.isPropertyAssignment))return;
-        pairs=fields.map(prop=>({name:(prop as ts.PropertyAssignment).name,value:(prop as ts.PropertyAssignment).initializer}));
+        if(callableObject){
+          const data=fields.map(ownDataField);
+          if(!data.every((v):v is {name:ts.PropertyName;value:ts.Expression}=>Boolean(v)))return;
+          pairs=data;
+        }else{
+          if(!fields.every(ts.isPropertyAssignment))return;
+          pairs=fields.map(prop=>({name:(prop as ts.PropertyAssignment).name,value:(prop as ts.PropertyAssignment).initializer}));
+        }
       }
     }else if(ts.isBindingElement(declaration)&&declaration.dotDotDotToken&&ts.isIdentifier(declaration.name)&&
       !declaration.initializer&&ts.isObjectBindingPattern(declaration.parent)){
@@ -310,8 +389,11 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       const obj=unwrap(variable.initializer);
       if(!ts.isObjectLiteralExpression(obj)||obj.properties.length>64)return;
       const own=new Map<string,ts.PropertyAssignment>();
+      callableObject=!prototypeTouchedFiles.has(file.fileName)&&obj.properties.some(prop=>
+        ts.isPropertyAssignment(prop)&&directProviderAlias(prop.initializer))&&obj.properties.every(prop=>
+        ts.isPropertyAssignment(prop)&&inertOwnValue(prop.initializer));
       for(const prop of obj.properties){
-        if(!ts.isPropertyAssignment(prop)||!ts.isStringLiteralLike(prop.initializer))return;
+        if(!ts.isPropertyAssignment(prop)||(!callableObject&&!ts.isStringLiteralLike(prop.initializer)))return;
         const k=literalMemberName(prop.name);
         if(k===undefined||["__proto__","prototype","constructor"].includes(k)||own.has(k))return;
         own.set(k,prop);
@@ -331,49 +413,80 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       const key=typeof pair.name==="string"?pair.name:literalMemberName(pair.name),v=pair.value;
       if(key===undefined||["__proto__","prototype","constructor"].includes(key)||members.has(key)||!v)return;
       if(ts.isStringLiteralLike(v)&&v.text.length<=256)members.set(key,{kind:"literal",text:v.text,node:v});
-      else if(callableObject&&ts.isIdentifier(unwrap(v)))members.set(key,{kind:"callee",node:v});
+      else if(callableObject&&directProviderAlias(v))members.set(key,{kind:"callee",node:v});
+      else if(callableObject&&inertOwnValue(v))members.set(key,{kind:"unknown",node:v});
       else return;
     }
-    if(literalMutatedBindings.has(binding))return;
-    for(const ref of nodes){
-      if(++resolutions>100000*scale){summary.limitReached=true;return;}
-      if(ts.isExportSpecifier(ref)&&checker.getExportSpecifierLocalTargetSymbol(ref)===binding)return;
-      if(!ts.isIdentifier(ref)||symbol(ref)!==binding||ref===name)continue;
-      // Textual declaration order is not execution order across hoisted
-      // functions, closures, classes, or namespace bodies. Do not carry this
-      // local proof into those bodies (a caller may precede initialization).
-      for(let p=ref.parent;p&&!ts.isSourceFile(p);p=p.parent)
-        if(ts.isFunctionLike(p)||ts.isClassDeclaration(p)||ts.isClassExpression(p)||ts.isModuleDeclaration(p))return;
-      let use:ts.Node=ref;
-      while(use.parent&&harmlessWrapper(use.parent,use)){
-        if(callableObject&&!/\.(?:[cm]?ts|tsx)$/i.test(file.fileName)&&!ts.isParenthesizedExpression(use.parent))return;
-        use=use.parent;
-      }
-      const access=use.parent,key=access&&literalAccessKey(access,use);
-      if(key===undefined||!members.has(key)||ref.getSourceFile()!==file||ref.getStart()<=declaration.getEnd())return;
-      // Defense in depth: the whole-tree mutation scan above recognizes
-      // ordinary assignment/deletion/increment/destructuring targets.
-      if(callableObject){
-        let callee:ts.Node=access;
-        while(callee.parent&&harmlessWrapper(callee.parent,callee)){
-          if(!/\.(?:[cm]?ts|tsx)$/i.test(file.fileName)&&!ts.isParenthesizedExpression(callee.parent))return;
-          callee=callee.parent;
+    const aliases=new Set<ts.Symbol>();
+    const audit=(binding:ts.Symbol,decl:ts.Declaration,declName:ts.Identifier,depth=0):boolean=>{
+      if(depth>8||aliases.has(binding)||aliases.size>=16||writes.has(binding)||literalMutatedBindings.has(binding))return false;
+      aliases.add(binding);
+      for(const ref of nodes){
+        if(++resolutions>100000*scale){summary.limitReached=true;return false;}
+        if(ts.isExportSpecifier(ref)&&checker.getExportSpecifierLocalTargetSymbol(ref)===binding)return false;
+        if(!ts.isIdentifier(ref)||symbol(ref)!==binding||ref===declName)continue;
+        // A hoisted/captured alias is not a local ordered proof.
+        for(let p=ref.parent;p&&!ts.isSourceFile(p);p=p.parent)
+          if(ts.isFunctionLike(p)||ts.isClassDeclaration(p)||ts.isClassExpression(p)||ts.isModuleDeclaration(p))return false;
+        if(ref.getSourceFile()!==file||ref.getStart()<=decl.getEnd())return false;
+        let use:ts.Node=ref;
+        while(use.parent&&harmlessWrapper(use.parent,use)){
+          if(callableObject&&!/\.(?:[cm]?ts|tsx)$/i.test(file.fileName)&&!ts.isParenthesizedExpression(use.parent))return false;
+          use=use.parent;
         }
-        if(!ts.isCallExpression(callee.parent)||callee.parent.expression!==callee||callee.parent.questionDotToken)return;
+        if(callableObject&&ts.isVariableDeclaration(use.parent)&&topConstAlias(use.parent)&&use.parent.initializer===use){
+          const alias=symbol(use.parent.name);
+          if(!alias||alias.declarations?.length!==1||!audit(alias,use.parent,use.parent.name,depth+1))return false;
+          continue;
+        }
+        const access=use.parent,key=access&&literalAccessKey(access,use,true),member=key===undefined?undefined:members.get(key);
+        if(!member)return false;
+        if(callableObject){
+          if(member.kind!=="callee")return false;
+          // A standalone imported Node function stored as an own data field
+          // needs no receiver. Only allow a direct immutable local copy of
+          // that binding. This excludes methods such as SubtleCrypto.digest.
+          if(ts.isIdentifier(member.node)&&directProviderAlias(member.node)&&
+             ts.isVariableDeclaration(access.parent)&&topConstAlias(access.parent)&&access.parent.initializer===access){
+            const copy=symbol(access.parent.name);
+            if(!copy||writes.has(copy)||copy.declarations?.length!==1)return false;
+            continue;
+          }
+          let callee:ts.Node=access;
+          while(callee.parent&&harmlessWrapper(callee.parent,callee)){
+            if(!/\.(?:[cm]?ts|tsx)$/i.test(file.fileName)&&!ts.isParenthesizedExpression(callee.parent))return false;
+            callee=callee.parent;
+          }
+          if(!ts.isCallExpression(callee.parent)||callee.parent.expression!==callee||callee.parent.questionDotToken)return false;
+        }
+        const parent=access.parent;
+        if((ts.isBinaryExpression(parent)&&parent.left===access&&parent.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&parent.operatorToken.kind<=ts.SyntaxKind.LastAssignment)||
+           (ts.isPrefixUnaryExpression(parent)||ts.isPostfixUnaryExpression(parent))&&[ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(parent.operator)||
+           ts.isDeleteExpression(parent))return false;
       }
-      const parent=access.parent;
-      if((ts.isBinaryExpression(parent)&&parent.left===access&&parent.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&parent.operatorToken.kind<=ts.SyntaxKind.LastAssignment)||
-         (ts.isPrefixUnaryExpression(parent)||ts.isPostfixUnaryExpression(parent))&&[ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(parent.operator)||
-         ts.isDeleteExpression(parent))return;
-    }
-    const value={declaration,members,conditional};literalContainers.set(binding,value);return value;
+      return true;
+    };
+    if(!audit(binding,declaration,name))return;
+    const value={declaration,members,conditional,aliases};literalContainers.set(binding,value);return value;
   };
   const resolveLiteralMember=(node:ts.PropertyAccessExpression|ts.ElementAccessExpression,depth:number,frame?:Frame):Value|undefined=>{
     const base=unwrap(node.expression);if(!ts.isIdentifier(base))return;
     const binding=symbol(base);if(!binding)return;
-    const key=literalAccessKey(node,node.expression);if(key===undefined)return;
-    const container=literalContainer(binding),member=container?.members.get(key);
-    if(!container||!member||container.declaration.getSourceFile()!==node.getSourceFile()||container.declaration.getEnd()>=node.getStart())return;
+    const key=literalAccessKey(node,node.expression,true);if(key===undefined)return;
+    let container=literalContainer(binding),current=binding;
+    // Look only through an immutable top-level alias chain. The root audit
+    // must independently have visited this alias and all of its uses.
+    for(let i=0;!container&&i<8;i++){
+      const d=current.declarations;
+      if(!d||d.length!==1||!topConstAlias(d[0])||writes.has(current))break;
+      const init=unwrap(d[0].initializer);
+      if(!ts.isIdentifier(init))break;
+      const next=symbol(init);if(!next||next===current)break;
+      current=next;const candidate=literalContainer(current);
+      if(candidate?.aliases.has(binding))container=candidate;
+    }
+    const member=container?.members.get(key);
+    if(!container||!member||member.kind==="unknown"||container.declaration.getSourceFile()!==node.getSourceFile()||container.declaration.getEnd()>=node.getStart())return;
     if(member.kind==="callee"){
       const value=resolve(member.node,depth+1,frame);
       if(value?.kind!=="callee")return;
@@ -431,6 +544,67 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       }
     }
     return selected&&selected.text.length<=256?{kind:"literal",text:selected.text,evidence:[trace(selected,"literal"),trace(part,"binding")]}:undefined;
+  };
+  // Bind a selected value in a fresh nested data-only literal. Every
+  // pattern member must have an own field, so missing-property defaults and
+  // inherited accessors cannot manufacture provenance. No spread/iterator
+  // behavior except the separately guarded dense-array lane.
+  const resolveFreshCallableDestructure=(part:ts.BindingElement,depth:number,frame?:Frame):Value|undefined=>{
+    if(part.dotDotDotToken||part.initializer||!ts.isIdentifier(part.name))return;
+    let pattern:ts.BindingPattern=part.parent;
+    while(ts.isBindingElement(pattern.parent)){
+      const outer=pattern.parent;
+      if(outer.dotDotDotToken||outer.initializer)return;
+      pattern=outer.parent;
+    }
+    const declaration=pattern.parent;
+    if(!ts.isVariableDeclaration(declaration)||!declaration.initializer||
+       !ts.isVariableDeclarationList(declaration.parent)||!(declaration.parent.flags&ts.NodeFlags.Const)||
+       !ts.isVariableStatement(declaration.parent.parent)||!ts.isSourceFile(declaration.parent.parent.parent)||
+       declaration.parent.parent.modifiers?.length||dynamicScopeFiles.has(declaration.getSourceFile().fileName))return;
+    let selected:ts.Expression|undefined,budget=0;
+    const own=(node:ts.Expression,dep=0):boolean=>{
+      if(++budget>256||dep>8)return false;
+      const n=unwrap(node);
+      if(ts.isObjectLiteralExpression(n)){
+        const keys=new Set<string>();
+        return n.properties.length<=64&&n.properties.every(prop=>{
+          if(!ts.isPropertyAssignment(prop))return false;
+          const key=literalMemberName(prop.name);
+          if(key===undefined||["__proto__","prototype","constructor"].includes(key)||keys.has(key))return false;
+          keys.add(key);return own(prop.initializer,dep+1);
+        });
+      }
+      if(ts.isArrayLiteralExpression(n))return !arrayIteratorUncertain&&!dynamicScopeFiles.size&&
+        n.elements.length<=64&&n.elements.every(v=>own(v,dep+1));
+      return inertOwnValue(n);
+    };
+    if(!own(declaration.initializer))return;
+    const visit=(pattern:ts.BindingPattern,value:ts.Expression,dep=0):boolean=>{
+      if(++budget>256||dep>8||pattern.elements.length>64)return false;
+      const n=unwrap(value);
+      if(ts.isObjectBindingPattern(pattern)&&!ts.isObjectLiteralExpression(n)||
+         ts.isArrayBindingPattern(pattern)&&(!ts.isArrayLiteralExpression(n)||arrayIteratorUncertain))return false;
+      for(let i=0;i<pattern.elements.length;i++){
+        const el=pattern.elements[i];
+        if(ts.isOmittedExpression(el))continue;
+        if(el.dotDotDotToken||el.initializer)return false;
+        let actual:ts.Expression|undefined;
+        if(ts.isObjectLiteralExpression(n)){
+          const key=literalMemberName(el.propertyName||el.name);
+          if(key===undefined)return false;
+          const field=n.properties.find(prop=>ts.isPropertyAssignment(prop)&&literalMemberName(prop.name)===key);
+          if(field&&ts.isPropertyAssignment(field))actual=field.initializer;
+        }else if(ts.isArrayLiteralExpression(n))actual=n.elements[i];
+        if(!actual)return false;
+        if(el===part)selected=actual;
+        if(!ts.isIdentifier(el.name)&&!visit(el.name,actual,dep+1))return false;
+      }
+      return true;
+    };
+    if(!visit(pattern,declaration.initializer)||!selected||!directProviderAlias(selected))return;
+    const v=resolve(selected,depth+1,frame);
+    return v?.kind==="callee"?{...v,evidence:[...v.evidence,trace(part,"closed-callable-destructure")].slice(-12)}:undefined;
   };
   // KDF-only object resolution: never model arbitrary mutable JavaScript objects.
   const kdfCanonical=(binding:ts.Symbol|undefined):ts.Symbol|undefined=>{
@@ -841,6 +1015,157 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       return {kind:"function",text:"module-function",fn:target.node,evidence:[trace(target.node,"module-export")]};
     if(target.node && ts.isExpression(target.node)) return resolve(target.node,depth+1);
   };
+  // Finite statement-order transfer for a local mutable lexical callable.
+  // This is intentionally not a general SSA/control-flow interpreter: audit
+  // all references for capture/escape first, restrict writes to simple
+  // expression-statement assignment chains, and join a branch only if both
+  // values are the same directly sourced Node callable. Unknown or unsupported
+  // writes invalidate the value; loops retain it only when every write agrees
+  // with the incoming value (including the zero-iteration path).
+  let orderedRefs: Map<ts.Symbol,ts.Identifier[]>|undefined;
+  const orderedAudits=new Map<ts.Symbol,{declaration:ts.VariableDeclaration;assignments:Map<ts.ExpressionStatement,ts.Expression>}|null>();
+  const orderedCallable=(node:ts.Identifier,binding:ts.Symbol,depth:number):Value|undefined=>{
+    if(depth>12||dynamicScopeFiles.size||!writes.has(binding))return;
+    const lift=(item:ts.Node):ts.Node=>{
+      let result=item;
+      while(result.parent&&harmlessWrapper(result.parent,result))result=result.parent;
+      return result;
+    };
+    const use=lift(node);
+    if(!ts.isCallExpression(use.parent)||use.parent.expression!==use||use.parent.questionDotToken)return;
+    for(let p=node.parent;p&&!ts.isSourceFile(p);p=p.parent)
+      if(ts.isFunctionLike(p)||ts.isClassLike(p)||ts.isModuleDeclaration(p))return;
+    const file=node.getSourceFile();
+    let audit=orderedAudits.get(binding);
+    if(audit===undefined){
+      if(orderedAudits.size>=128*scale)return;
+      orderedAudits.set(binding,null);
+      const declarations=runtimeDeclarations(binding),decl=declarations[0];
+      if(declarations.length!==1||!ts.isVariableDeclaration(decl)||!ts.isIdentifier(decl.name)||
+         !ts.isVariableDeclarationList(decl.parent)||!(decl.parent.flags&ts.NodeFlags.Let)||
+         !ts.isVariableStatement(decl.parent.parent)||!ts.isSourceFile(decl.parent.parent.parent)||
+         decl.getSourceFile()!==file||decl.parent.parent.modifiers?.length)return;
+      if(!orderedRefs){
+        orderedRefs=new Map();
+        for(const n of nodes)if(ts.isIdentifier(n)){
+          if(++resolutions>100000*scale){summary.limitReached=true;return;}
+          const b=ts.isExportSpecifier(n.parent)?
+            checker.getExportSpecifierLocalTargetSymbol(n.parent):symbol(n);
+          if(b){let refs=orderedRefs.get(b);if(!refs)orderedRefs.set(b,refs=[]);refs.push(n);}
+        }
+      }
+      const refs=orderedRefs.get(binding)||[];
+      if(refs.length>128)return;
+      const assignments=new Map<ts.ExpressionStatement,ts.Expression>();
+      for(const ref of refs){
+        if(++resolutions>100000*scale){summary.limitReached=true;return;}
+        if(ref===decl.name)continue;
+        if(ref.getSourceFile()!==file||ref.getStart()<=decl.getEnd())return;
+        for(let p=ref.parent;p&&!ts.isSourceFile(p);p=p.parent)
+          if(ts.isFunctionLike(p)||ts.isClassLike(p)||ts.isModuleDeclaration(p))return;
+        const item=lift(ref);
+        if(ts.isCallExpression(item.parent)&&item.parent.expression===item&&!item.parent.questionDotToken)continue;
+        if(!ts.isBinaryExpression(item.parent)||item.parent.left!==item||
+           item.parent.operatorToken.kind!==ts.SyntaxKind.EqualsToken)return;
+        let root:ts.Node=item.parent;
+        while(root.parent&&ts.isBinaryExpression(root.parent)&&root.parent.right===root&&
+              root.parent.operatorToken.kind===ts.SyntaxKind.EqualsToken)root=root.parent;
+        if(!ts.isExpressionStatement(root.parent)||root.parent.expression!==root||!ts.isBinaryExpression(root))return;
+        let expr:ts.Expression=root;
+        while(ts.isBinaryExpression(expr)&&expr.operatorToken.kind===ts.SyntaxKind.EqualsToken){
+          if(!ts.isIdentifier(expr.left))return;
+          expr=expr.right;
+        }
+        assignments.set(root.parent,expr);
+      }
+      if(!assignments.size)return;
+      audit={declaration:decl,assignments};orderedAudits.set(binding,audit);
+    }
+    if(!audit||audit.declaration.getSourceFile()!==file)return;
+    // Mutable value proof may only originate from an unchanged direct import,
+    // immutable lexical alias, or exact literal builtin require member.
+    const stable=(expression:ts.Expression|undefined,dep=0):Value|undefined=>{
+      if(!expression||dep>8||++resolutions>100000*scale){if(resolutions>100000*scale)summary.limitReached=true;return;}
+      const expr=unwrap(expression);
+      if(ts.isIdentifier(expr)){
+        const b=symbol(expr),d=b&&runtimeDeclarations(b);
+        if(!b||writes.has(b)||!d||d.length!==1)return;
+        const origin=d[0];
+        if(ts.isImportSpecifier(origin)&&moduleName(origin.parent.parent.parent)){
+          const v=importValue(origin);
+          return v?.kind==="callee"&&!v.adaptedCallback?v:undefined;
+        }
+        if(ts.isVariableDeclaration(origin)&&origin.initializer&&ts.isVariableDeclarationList(origin.parent)&&
+           (origin.parent.flags&ts.NodeFlags.Const)&&ts.isVariableStatement(origin.parent.parent)&&
+           ts.isSourceFile(origin.parent.parent.parent)&&origin.getSourceFile()===file&&origin.getEnd()<expr.getStart())
+          return stable(origin.initializer,dep+1);
+      }
+      if(ts.isPropertyAccessExpression(expr)&&!expr.questionDotToken&&APIS.has(expr.name.text)){
+        const base=unwrap(expr.expression);
+        // Apply the same immutable import proof used for direct calls to
+        // ordered assignments. The outer provider-escape audit still applies.
+        if(ts.isIdentifier(base)&&directProviderAlias(expr)){
+          const v=resolve(expr,depth+dep+1);
+          return v?.kind==="callee"&&!v.adaptedCallback?v:undefined;
+        }
+        if(ts.isCallExpression(base)&&ts.isIdentifier(base.expression)&&base.expression.text==="require"&&
+           !base.questionDotToken&&base.arguments.length===1&&ts.isStringLiteral(base.arguments[0])&&
+           ["node:crypto","crypto"].includes(base.arguments[0].text)&&!requireWritten&&!requireShadowFiles.has(file.fileName)&&
+           !/\.(?:mjs|mts)$/i.test(file.fileName)&&!symbol(base.expression)?.declarations?.length)
+          {
+            const v=resolve(expr,depth+dep+1);
+            return v?.kind==="callee"&&!v.adaptedCallback?v:undefined;
+          }
+      }
+    };
+    const same=(a:Value|undefined,b:Value|undefined):Value|undefined=>a&&b&&a.kind==="callee"&&b.kind==="callee"&&
+      a.text===b.text&&!a.adaptedCallback&&!b.adaptedCallback?
+      {...a,evidence:[...a.evidence,...b.evidence].slice(-12)}:undefined;
+    const assigned=audit.assignments;
+    let work=0;
+    const within=(statement:ts.Node)=>[...assigned].filter(([n])=>n.getStart()>=statement.getStart()&&n.getEnd()<=statement.getEnd());
+    const transfer=(statement:ts.Statement,incoming:Value|undefined,dep=0):Value|undefined=>{
+      if(++work>128||dep>8)return;
+      const relevant=within(statement);
+      if(!relevant.length)return incoming;
+      if(ts.isExpressionStatement(statement)&&assigned.has(statement))return stable(assigned.get(statement));
+      if(ts.isBlock(statement)){
+        let value=incoming;
+        for(const child of statement.statements)value=transfer(child,value,dep+1);
+        return value;
+      }
+      if(ts.isIfStatement(statement)){
+        const a=transfer(statement.thenStatement,incoming,dep+1);
+        const b=statement.elseStatement?transfer(statement.elseStatement,incoming,dep+1):incoming;
+        return same(a,b);
+      }
+      if(ts.isIterationStatement(statement,false)||ts.isSwitchStatement(statement)||ts.isTryStatement(statement)){
+        // Any potentially abrupt path can preserve only a value already
+        // known on entry and identical at every syntactic assignment.
+        let value=incoming;
+        for(const [,rhs] of relevant)value=same(value,stable(rhs));
+        if(ts.isTryStatement(statement)&&statement.finallyBlock){
+          // A single unconditional finally assignment is guaranteed on paths
+          // reaching the next statement; more complex abrupt paths abstain.
+          const body=statement.finallyBlock.statements;
+          if(body.length===1&&ts.isExpressionStatement(body[0])&&assigned.has(body[0]))return stable(assigned.get(body[0]));
+        }
+        return value;
+      }
+      return undefined;
+    };
+    let statement:ts.Node=node;
+    while(statement.parent&&!ts.isSourceFile(statement.parent))statement=statement.parent;
+    if(!ts.isStatement(statement)||statement.getStart()<=audit.declaration.getEnd()||within(statement).length)return;
+    let current=stable(audit.declaration.initializer);
+    for(const s of file.statements){
+      if(s===statement)break;
+      if(s.getStart()<audit.declaration.getEnd())continue;
+      current=transfer(s,current);
+      if(work>128)return;
+    }
+    return current?{...current,evidence:[...current.evidence,trace(audit.declaration,"lexical-binding"),trace(node,"ordered-callable-transfer")].slice(-12)}:undefined;
+  };
   const resolve = (expression: ts.Expression, depth = 0, frame?: Frame): Value | undefined => {
     if (++resolutions > 100000 * scale || depth > 20) { summary.limitReached = true; return; }
     const node = unwrap(expression);
@@ -885,6 +1210,14 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         const a=resolve(node.whenTrue,depth+1,frame),b=resolve(node.whenFalse,depth+1,frame);
         if(a&&b&&["literal","integer"].includes(a.kind)&&a.kind===b.kind&&a.text===b.text)
           return {...a,evidence:[...a.evidence,...b.evidence,trace(node,"identical-conditional-values")].slice(-16),conditional:Boolean(a.conditional||b.conditional)};
+        const x=unwrap(node.whenTrue),y=unwrap(node.whenFalse);
+        if(a&&b&&a.kind==="callee"&&b.kind==="callee"&&a.text===b.text&&!a.adaptedCallback&&!b.adaptedCallback&&
+           identicalDirectProvider(x,y))
+          return selected(a,"identical-lexical-callable");
+        const directRequire=(n:ts.Expression)=>ts.isCallExpression(n)&&!n.questionDotToken&&
+          ts.isIdentifier(n.expression)&&n.expression.text==="require"&&n.arguments.length===1&&
+          ts.isStringLiteral(n.arguments[0])&&["crypto","node:crypto"].includes(n.arguments[0].text);
+        if(a?.kind==="namespace"&&b?.kind==="namespace"&&directRequire(x)&&directRequire(y))return selected(a,"identical-builtin-namespace");
       }
       return;
     }
@@ -990,7 +1323,8 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     }
     if (!ts.isIdentifier(node)) return;
     const binding = symbol(node);
-    if (!binding || writes.has(binding)) return;
+    if (!binding) return;
+    if(writes.has(binding))return frame?undefined:orderedCallable(node,binding,depth);
     for (let context = frame; context; context = context.parent)
       if (context.env.has(binding)) return context.env.get(binding);
     const declarations = runtimeDeclarations(binding);
@@ -1000,14 +1334,40 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       if (imported) return imported;
       if (ts.isFunctionDeclaration(declaration) && declaration.body && !conditionalDeclaration(declaration))
         return { kind: "function", text: "local-function", fn: declaration, closure: frame, evidence: [trace(declaration, "function")] };
-      if (conditionalDeclaration(declaration) || (declaration.getSourceFile() === node.getSourceFile() && declaration.getStart() >= node.getStart())) continue;
+      if (declaration.getSourceFile()===node.getSourceFile()&&declaration.getStart()>=node.getStart())continue;
+      if(conditionalDeclaration(declaration)){
+        // A direct immutable callable alias inside the same lexical statement
+        // list remains valid on paths reaching the later use. Do not transfer
+        // across a closure, another control-flow list or function/class body.
+        if(ts.isVariableDeclaration(declaration)&&declaration.initializer&&directProviderAlias(declaration.initializer)&&
+           ts.isVariableDeclarationList(declaration.parent)&&(declaration.parent.flags&ts.NodeFlags.Const)&&
+           ts.isVariableStatement(declaration.parent.parent)&&ts.isBlock(declaration.parent.parent.parent)&&
+           declaration.getSourceFile()===node.getSourceFile()&&!dynamicScopeFiles.has(node.getSourceFile().fileName)){
+          let local:ts.Node=node;
+          while(local.parent&&local.parent!==declaration.parent.parent.parent&&!ts.isStatement(local)&&
+                !ts.isFunctionLike(local)&&!ts.isClassLike(local))local=local.parent;
+          if(local.parent===declaration.parent.parent.parent&&local.getStart()>declaration.getEnd()){
+            const v=resolve(declaration.initializer,depth+1,frame);
+            if(v?.kind==="callee")return {...v,conditional:true,evidence:[...v.evidence,trace(declaration,"block-local-callable")].slice(-12)};
+          }
+        }
+        continue;
+      }
       let value: Value | undefined;
       if (ts.isVariableDeclaration(declaration) && declaration.initializer){
         if(resolvingInitializers.has(declaration)){skip("cyclic-initializer");continue;}
         resolvingInitializers.add(declaration);
         try{value=resolve(declaration.initializer,depth+1,frame);}finally{resolvingInitializers.delete(declaration);}
       }
-      if(ts.isBindingElement(declaration))value=resolveClosedDestructure(declaration);
+      if(ts.isBindingElement(declaration)){
+        value=resolveClosedDestructure(declaration);
+        if(!value){
+          let ordered=true;
+          for(let p=node.parent;p&&!ts.isSourceFile(p);p=p.parent)
+            if(ts.isFunctionLike(p)||ts.isClassLike(p)||ts.isModuleDeclaration(p)){ordered=false;break;}
+          if(ordered&&!frame)value=resolveFreshCallableDestructure(declaration,depth,frame);
+        }
+      }
       if (!value && ts.isBindingElement(declaration) && !declaration.initializer && !declaration.dotDotDotToken &&
         ts.isObjectBindingPattern(declaration.parent) && ts.isVariableDeclaration(declaration.parent.parent)) {
         const variable = declaration.parent.parent;
@@ -1016,8 +1376,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         // A literal computed property name is the same own-member selection
         // as an ordinary string key; do not evaluate arbitrary key expressions.
         const key = ts.isIdentifier(name)||ts.isStringLiteral(name) ? name.text :
-          ts.isComputedPropertyName(name)&&ts.isStringLiteralLike(unwrap(name.expression)) ?
-            (unwrap(name.expression) as ts.StringLiteralLike).text : undefined;
+          ts.isComputedPropertyName(name) ? ownComputedKey(name.expression) : undefined;
         if (base?.kind === "util-namespace" && key==="promisify")
           value={kind:"promisifier",text:"node:util.promisify",evidence:base.evidence};
         if (base?.kind === "namespace" && key!==undefined && APIS.has(key))
@@ -1214,7 +1573,12 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if (active.length >= 8 || ++expansions > 512 * scale) { summary.limitReached = true; skip('helper-limit'); return; }
     if (ts.isBlock(fn.body) && fn.body.statements.some(statement =>
       !ts.isVariableStatement(statement) && !ts.isExpressionStatement(statement) && !ts.isReturnStatement(statement) &&
-      !ts.isFunctionDeclaration(statement) && !ts.isEmptyStatement(statement))) { skip('unsupported-helper-control-flow'); return; }
+      !ts.isFunctionDeclaration(statement) && !ts.isEmptyStatement(statement) &&
+      // Only a literal-false guard with a bare return is a proven no-op.
+      // An else arm or return expression could introduce calls or writes.
+      !(ts.isIfStatement(statement) && statement.expression.kind === ts.SyntaxKind.FalseKeyword &&
+        !statement.elseStatement && ts.isReturnStatement(statement.thenStatement) &&
+        !statement.thenStatement.expression))) { skip('unsupported-helper-control-flow'); return; }
     const own: ts.CallExpression[] = [];
     let unsafe = false;
     const walk = (part: ts.Node) => {
@@ -1773,7 +2137,15 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
           if(callee.text==="createHmac"&&(rule===HMAC_SHA256_API_RULE||rule===HMAC_SHA512_API_RULE)&&finding.rule.name===digest){
             absorbedMacSelectors.add(finding);
             const selectorPos=operationSource.getLineAndCharacterOfPosition(literal.getStart());
-            dataFlow.evidence=[...dataFlow.evidence.slice(-30),{...trace(literal,"hmac-digest-selector"),column:selectorPos.character+1}];
+            // The selector's exact column is native/private evidence. The
+            // frozen ordinary report trace schema has no column field for
+            // this non-AES role, and serializing it rejected the whole
+            // protected report. Keep the native property available without
+            // accidentally exporting private selector geometry or changing
+            // the public evidence vocabulary.
+            const selectorTrace=trace(literal,"hmac-digest-selector");
+            Object.defineProperty(selectorTrace,"column",{value:selectorPos.character+1,enumerable:false});
+            dataFlow.evidence=[...dataFlow.evidence.slice(-30),selectorTrace];
           }
         }
       }

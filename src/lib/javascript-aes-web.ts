@@ -17,7 +17,7 @@ export type WebCryptoAesObservation = {
   conditional?: boolean;
 };
 export type WebCryptoDigestObservation = {
-  node: ts.CallExpression; callee: string; digest: "SHA-256" | "SHA-384" | "SHA-512";
+  node: ts.CallExpression; callee: string; digest: "SHA-1" | "SHA-256" | "SHA-384" | "SHA-512";
   operation?: CryptoOperation; hmac: boolean; keyNode?: ts.CallExpression; conditional?: boolean;
 };
 const methods = new Set<string>(["encrypt", "decrypt", "importKey", "generateKey", "digest", "sign", "verify"]);
@@ -463,12 +463,12 @@ export function analyzeWebCryptoAes(nodes: readonly ts.Node[], checker: ts.TypeC
     }
     return unknown;
   }
-  const knownDigest = (expression: ts.Expression | undefined): "SHA-256" | "SHA-384" | "SHA-512" | undefined => {
+  const knownDigest = (expression: ts.Expression | undefined): "SHA-1" | "SHA-256" | "SHA-384" | "SHA-512" | undefined => {
     if(!expression)return;
     const opts=dictionary(expression), value=primitive(opts?.get("name")??expression);
     if(typeof value!=="string")return;
     const upper=value.toUpperCase();
-    return upper==="SHA-256"||upper==="SHA-384"||upper==="SHA-512"?upper:undefined;
+    return upper==="SHA-1"||upper==="SHA-256"||upper==="SHA-384"||upper==="SHA-512"?upper:undefined;
   };
   const hmacDigest = (expression:ts.Expression): "SHA-256" | "SHA-512" | undefined => {
     const opts=dictionary(expression);

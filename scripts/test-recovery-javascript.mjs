@@ -7,7 +7,8 @@ const cases=[
  ['chain',"import * as crypto from 'node:crypto'; crypto.createHmac('sha384', k).update(d).digest();",3,['HMAC-SHA384']],
  ['const-alias',"import c from 'node:crypto'; const cc=c; cc.timingSafeEqual(a,b);",1,['constant-time comparison']],
  ['promisify',"import * as c from 'node:crypto'; import {promisify as p} from 'node:util'; const f=p(c.sign); f(a,b,c);",1,['Signature API']],
- ['webcrypto',"import {webcrypto as w} from 'node:crypto'; w.subtle.sign({name:'HMAC',hash:'SHA-256'},k,d);",1,['HMAC-SHA256']],
+ // WebCrypto uses the key digest for sign/verify. See test-phase7-hmac-key.mjs.
+ ['webcrypto',"import {webcrypto as w} from 'node:crypto'; w.subtle.sign({name:'HMAC',hash:'SHA-256'},k,d);",1,['HMAC']],
  ['webcrypto-spread',"import {webcrypto as w} from 'crypto'; w.subtle.digest({name:'SHA-256',...unknown},d);",1,['Digest API']],
  ['webcrypto-repeat',"import {subtle} from 'node:crypto'; subtle.digest('SHA-256', d); subtle.digest('SHA-512', d);",2,['SHA-256','SHA-512']],
  ['webcrypto-wrong-family',"import {subtle} from 'node:crypto'; subtle.encrypt('SHA-256',k,d);",1,['Cipher API']],
@@ -48,7 +49,7 @@ const cases=[
  ['webcrypto-impossible-derive',"import {subtle} from 'crypto'; subtle.deriveBits('AES-GCM',k,256);",1,['KDF API']],
  ['webcrypto-valid-derive',"import {subtle} from 'crypto'; subtle.deriveBits('HKDF',k,256);",1,['HKDF']],
  ['webcrypto-impossible-verify',"import {subtle} from 'crypto'; subtle.verify('RSA-OAEP',k,s,d);",1,['Signature API']],
- ['webcrypto-valid-mac-verify',"import {subtle} from 'crypto'; subtle.verify({name:'HMAC',hash:'SHA-384'},k,s,d);",1,['HMAC-SHA384']],
+ ['webcrypto-valid-mac-verify',"import {subtle} from 'crypto'; subtle.verify({name:'HMAC',hash:'SHA-384'},k,s,d);",1,['HMAC']],
  ['declaration-control',"import c from 'node:crypto'; c.createHash('sha256');",0,[],'typescript',{declaration:true}],
 ];
 const receipt={tests:[],assertions:0};

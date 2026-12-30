@@ -13,6 +13,7 @@ const prefix = 'import * as c from "node:crypto";\n';
 const positives: [string, string, string][] = [
   ["import alias and constant chain", 'import {createHash as hash} from "node:crypto";\nconst a="m";\nconst b=a+"d5";\nconst make=hash;\nmake(b);', "MD5"],
   ["default import", 'import c from "crypto"; c.createHash("sha1");', "SHA-1"],
+  ["call before reassignment", prefix + 'let f=c.createHash; f("md5"); f=custom;', "MD5"],
   ["namespace import", prefix + 'c.createHash("md5");', "MD5"],
   ["require namespace", 'const c=require("node:crypto"); c.createHash("md5");', "MD5"],
   ["require destructuring", 'const {createHash: hash}=require("crypto"); hash("md5");', "MD5"],
@@ -29,7 +30,7 @@ const positives: [string, string, string][] = [
   ["local require", 'function run(){const c=require("crypto");return c.createHash("md5")}', "MD5"],
   ["literal template", prefix + 'c.createHash(`md5`);', "MD5"],
   ["conditional call", prefix + 'if(flag) c.createHash("md5");', "MD5"],
-  ["unicode CRLF", prefix.replace(/\n/g,"\r\n") + 'const marker="🙂"; c.createHash("md5");', "MD5"],
+  ["unicode CRLF", prefix.replace(/\n/g,"\r\n") + 'const marker="ðŸ™‚"; c.createHash("md5");', "MD5"],
 ];
 const negatives: [string, string][] = [
   ["shadowed namespace", prefix + 'function run(c){return c.createHash("md5") }'],
@@ -44,7 +45,7 @@ const negatives: [string, string][] = [
   ["type import", 'import type {createHash} from "crypto"; createHash("md5");'],
   ["type specifier", 'import {type createHash as f} from "crypto"; f("md5");'],
   ["type namespace", 'import type * as c from "crypto"; c.createHash("md5");'],
-  ["reassigned alias", prefix + 'let f=c.createHash; f("md5"); f=custom;'],
+  ["call after reassignment", prefix + 'let f=c.createHash; f=custom; f("md5");'],
   ["reassigned algorithm", prefix + 'let name="md5"; name="sha1"; c.createHash(name);'],
   ["conditional assignment", prefix + 'let name="md5"; if(flag) name="sha1"; c.createHash(name);'],
   ["dynamic algorithm", prefix + 'c.createHash(chooseAlgorithm());'],

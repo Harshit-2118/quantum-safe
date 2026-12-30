@@ -90,7 +90,8 @@ const tests=[
  A('EJS77-constant-selector',cr+"const method='createHash'; c[method]('sha256');",[site('method',...C)]),
  A('EJS78-mutable-selector',cr+"let method='createHash'; method=unknown; c[method]('sha256');",[]),
  A('EJS79-computed-shadow',cr+"const method='createHash'; function f(method){c[method]('sha256')}",[]),
- A('EJS80-hmac-typed-hash',sw+"const hash='SHA-256'; subtle.sign({name:'HMAC',hash:hash},k,b);",[site('sign','webcrypto','HMAC-SHA256','mac')]),
+ // WebCrypto uses the key digest for sign/verify. See test-phase7-hmac-key.mjs.
+ A('EJS80-hmac-typed-hash',sw+"const hash='SHA-256'; subtle.sign({name:'HMAC',hash:hash},k,b);",[site('sign','webcrypto','HMAC','mac')]),
  A('EJS81-node-digest-invalid-object',cr+"c.createHash({name:'SHA-256'});",[site('createHash','node:crypto','Digest API','digest')]),
  A('EJS82-cipher-update-returns-data',cr+"c.createCipheriv('aes-256-gcm',k,iv).update(d).final();",[site('update','node:crypto','AES-GCM','encryption'),site('createCipheriv','node:crypto','AES-GCM','encryption')]),
  A('EJS83-receiver-not-callable',cr+"const h=c.createHash('sha256'); h('sha256');",[site('createHash',...C)]),

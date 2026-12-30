@@ -5,7 +5,7 @@ import { VirtualPackageAuthority } from "./virtual-package-authority";
 import { JavaScriptProjectResolver } from "./javascript-project-resolver";
 
 export type ModuleIssue = { path: string; module: string; reason: string };
-export type ExportTarget = { node?: ts.Node; binding?: ts.Symbol; module?: string; provider?: "node:crypto" | "node:util"; providerName?: string };
+export type ExportTarget = { node?: ts.Node; binding?: ts.Symbol; module?: string; provider?: "node:crypto" | "node:util"; providerName?: string; unresolved?: true };
 export type JavaScriptGraph = { sources: ts.SourceFile[]; checker: ts.TypeChecker; issues: ModuleIssue[];
   resolve: (from: string, specifier: string) => string | undefined;
   exported: (file: string, name: string) => ExportTarget | undefined; awaitedImport:(node:ts.AwaitExpression)=>string|undefined; experimentalAwaitedLiteralImport:boolean; commonJs: (file:string)=>boolean; hash: string };
@@ -216,6 +216,20 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
     const allowedSpecial=new Set<ts.Node>(), names=new Set<string>(), exported=new Map<string,ts.Node>();
     let valid=true;
     const safeName=(name:string)=>!["module","exports","require"].includes(name)&&!names.has(name);
+    // Named builtin member selection from an exact literal require is a
+    // closed RHS, just like a prior const namespace's named member. Admit
+    // only the require identifier itself in the full-tree special-name audit.
+    const closedExportValue=(value:ts.Expression):boolean=>{
+      if(ts.isArrowFunction(value)||ts.isFunctionExpression(value)||ts.isIdentifier(value))return true;
+      if(!ts.isPropertyAccessExpression(value)||value.questionDotToken||
+         ["__proto__","prototype","constructor"].includes(value.name.text))return false;
+      if(ts.isIdentifier(value.expression))return true;
+      const rhs=value.expression;
+      if(!ts.isCallExpression(rhs)||rhs.questionDotToken||!ts.isIdentifier(rhs.expression)||rhs.expression.text!=="require"||
+         rhs.arguments.length!==1||!ts.isStringLiteral(rhs.arguments[0])||
+         !["crypto","node:crypto"].includes(rhs.arguments[0].text))return false;
+      allowedSpecial.add(rhs.expression);return true;
+    };
     for(const statement of source.statements){
       if(ts.isExpressionStatement(statement)&&ts.isStringLiteral(statement.expression))continue;
       if(ts.isVariableStatement(statement)&&!statement.modifiers?.length&&(statement.declarationList.flags&ts.NodeFlags.Const)){
@@ -256,10 +270,40 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
       }
       if(ts.isExpressionStatement(statement)&&ts.isBinaryExpression(statement.expression)&&statement.expression.operatorToken.kind===ts.SyntaxKind.EqualsToken){
         const {left,right}=statement.expression;
+        // One complete, closed replacement in explicit CJS file forms.
+        // Reject mixed/late replacement, computed keys, accessors, spreads,
+        // duplicate/prototype keys and any initializer with arbitrary effects.
+        // The full-tree special-name audit still rejects wrapper escapes.
+        if(ts.isPropertyAccessExpression(left)&&!left.questionDotToken&&
+           ts.isIdentifier(left.expression)&&left.expression.text==="module"&&left.name.text==="exports"&&
+           ts.isObjectLiteralExpression(right)&&exported.size===0&&right.properties.length>0&&right.properties.length<=64){
+          const fields=new Map<string,ts.Node>();
+          for(const prop of right.properties){
+            if(ts.isShorthandPropertyAssignment(prop)&&!prop.objectAssignmentInitializer&&
+               !["__proto__","prototype","constructor"].includes(prop.name.text)&&!fields.has(prop.name.text)){
+              fields.set(prop.name.text,prop.name);continue;
+            }
+            if(!ts.isPropertyAssignment(prop)||!(ts.isIdentifier(prop.name)||ts.isStringLiteral(prop.name))||
+               ["__proto__","prototype","constructor"].includes(prop.name.text)||fields.has(prop.name.text)){
+              valid=false;break;
+            }
+            const v=prop.initializer;
+            if(!closedExportValue(v)){
+              valid=false;break;
+            }
+            fields.set(prop.name.text,v);
+          }
+          if(!valid)break;
+          // The replacement must be the last executable top-level statement,
+          // so a subsequent export write cannot stale the closed snapshot.
+          if(source.statements[source.statements.length-1]!==statement){valid=false;break;}
+          allowedSpecial.add(left.expression);allowedSpecial.add(left.name);
+          for(const [name,value] of fields)exported.set(name,value);
+          continue;
+        }
         if(ts.isPropertyAccessExpression(left)&&!left.questionDotToken&&
            !["__proto__","prototype","constructor"].includes(left.name.text)&&!exported.has(left.name.text)&&
-           (ts.isArrowFunction(right)||ts.isFunctionExpression(right)||ts.isIdentifier(right)||
-             ts.isPropertyAccessExpression(right)&&!right.questionDotToken&&ts.isIdentifier(right.expression))){
+           closedExportValue(right)){
           const receiver=left.expression;
           if(ts.isPropertyAccessExpression(receiver)&&!receiver.questionDotToken&&
              ts.isIdentifier(receiver.expression)&&receiver.expression.text==="module"&&receiver.name.text==="exports"){
@@ -288,7 +332,11 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
     issue(request.from,request.specifier,"unsupported-commonjs-module");
   const checker = ts.createProgram([...files.keys()],{ noLib:true,allowJs:true,target:ts.ScriptTarget.Latest,module:ts.ModuleKind.ESNext },host).getTypeChecker();
   const explicit = new Map<string,Map<string,ExportTarget>>();
-  const stars = new Map<string,string[]>();
+  // Repeating the same star declaration adds no export candidate. Use
+  // an insertion-ordered set to prevent quadratic list copying during graph
+  // construction on repeated admitted specifiers.
+  const stars = new Map<string,Set<string>>();
+  const unresolvedStars = new Set<string>();
   for (const source of sources) {
     const exports = new Map<string,ExportTarget>(); explicit.set(source.fileName,exports);
     const add = (name:string,target:ExportTarget) => {
@@ -301,12 +349,25 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
       else if (ts.isExportDeclaration(statement) && !typeOnly(statement)) {
         const target = statement.moduleSpecifier && ts.isStringLiteral(statement.moduleSpecifier) ? resolve(source.fileName,statement.moduleSpecifier.text) : undefined;
         const provider = statement.moduleSpecifier && ts.isStringLiteral(statement.moduleSpecifier) ? nodeProvider(statement.moduleSpecifier.text) : undefined;
-        if (!statement.exportClause) { if(target) stars.set(source.fileName,[...(stars.get(source.fileName)||[]),target]); }
-        else if (ts.isNamespaceExport(statement.exportClause)) { if(target) add(statement.exportClause.name.text,{module:target}); }
+        // A named export of unknown external origin still occupies that
+        // export name. Likewise an unresolved star may contribute a
+        // competing name. Do not lose these candidates before testing
+        // collisions with a known provider.
+        if (!statement.exportClause) {
+          if(target){
+            let links=stars.get(source.fileName);
+            if(!links)stars.set(source.fileName,links=new Set());
+            links.add(target);
+          }else unresolvedStars.add(source.fileName);
+        }
+        else if (ts.isNamespaceExport(statement.exportClause)) {
+          add(statement.exportClause.name.text,target?{module:target}:{unresolved:true,node:statement.exportClause});
+        }
         else for (const member of statement.exportClause.elements) if (!member.isTypeOnly) {
           if (target) add(member.name.text,{module:target,node:member});
           else if (provider) add(member.name.text,{provider,providerName:(member.propertyName||member.name).text,node:member});
           else if (!statement.moduleSpecifier) add(member.name.text,{binding:checker.getExportSpecifierLocalTargetSymbol(member)});
+          else add(member.name.text,{unresolved:true,node:member});
         }
       } else if (ts.canHaveModifiers(statement) && ts.getModifiers(statement)?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)) {
         const isDefault = ts.getModifiers(statement)?.some(m=>m.kind===ts.SyntaxKind.DefaultKeyword);
@@ -316,23 +377,70 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
       }
     }
   }
-  const findExport = (file:string,name:string,seen=new Set<string>()): ExportTarget | undefined => {
+  // A star DAG can have exponentially many paths even with a small
+  // admitted file count. Deduplicate successful acyclic sub-lookups within
+  // this request and bound every expansion attempt (including cache hits).
+  // A cached dependency set must not intersect the new path's ancestors;
+  // unresolved/cycle/limited results are never cached as closed authority.
+  type ExportLookup = {target?:ExportTarget;dependencies:Set<string>;height:number};
+  type LookupBudget = {work:number;limited:boolean;memo:Map<string,ExportLookup>};
+  const EXPORT_EXPANSION_LIMIT=512;
+  const findExport = (file:string,name:string,seen:Set<string>,budget:LookupBudget): ExportLookup => {
     const key=file+"\0"+name;
-    if(blocked.has(file)||seen.has(key)) return;
+    const dependencies=new Set([key]);
+    let height=1;
+    const unresolved=():ExportLookup=>({target:{unresolved:true},dependencies,height});
+    if(budget.limited||++budget.work>EXPORT_EXPANSION_LIMIT||seen.size>=16||name.length>256){
+      budget.limited=true;return unresolved();
+    }
+    if(blocked.has(file)||seen.has(key))return unresolved();
+    const cached=budget.memo.get(key);
+    if(cached&&seen.size+cached.height<=16&&![...seen].some(parent=>cached.dependencies.has(parent)))return cached;
     const next=new Set(seen).add(key);
+    const take=(lookup:ExportLookup)=>{
+      for(const dependency of lookup.dependencies)dependencies.add(dependency);
+      height=Math.max(height,lookup.height+1);
+      return lookup.target;
+    };
+    const complete=(target?:ExportTarget):ExportLookup=>{
+      const result={target,dependencies,height};
+      if(!target?.unresolved&&!budget.limited&&budget.memo.size<EXPORT_EXPANSION_LIMIT)budget.memo.set(key,result);
+      return result;
+    };
     const own=explicit.get(file)?.get(name);
-    if(own?.module && own.node && ts.isExportSpecifier(own.node)) return findExport(own.module,(own.node.propertyName||own.node.name).text,next);
-    if(own) return own;
-    if(name==="default") return;
-    const matches=(stars.get(file)||[]).map(target=>findExport(target,name,next)).filter((target):target is ExportTarget=>Boolean(target));
-    const unique=[...new Set(matches.map(target=>target.provider ? target.provider+":"+target.providerName : target.binding||target.node||target.module))];
-    if(unique.length>1) {issue(file,name,"ambiguous-star-export");return;}
-    return matches[0];
+    if(own?.module&&own.node&&ts.isExportSpecifier(own.node)){
+      const target=take(findExport(own.module,(own.node.propertyName||own.node.name).text,next,budget));
+      return complete(target||{unresolved:true,node:own.node});
+    }
+    if(own)return complete(own);
+    if(name==="default")return complete();
+    const matches:ExportTarget[]=[];
+    let unknown=unresolvedStars.has(file);
+    for(const target of stars.get(file)||[]){
+      if(budget.limited)return unresolved();
+      // Count an unsupported CJS star edge as an expansion as well.
+      if(/\.(?:cjs|cts)$/.test(target)&&!commonJsModules.has(target)){
+        if(++budget.work>EXPORT_EXPANSION_LIMIT){budget.limited=true;return unresolved();}
+        unknown=true;continue;
+      }
+      const candidate=take(findExport(target,name,next,budget));
+      if(candidate?.unresolved)unknown=true;
+      else if(candidate)matches.push(candidate);
+    }
+    if(budget.limited)return unresolved();
+    const unique=[...new Set(matches.map(target=>target.provider?target.provider+":"+target.providerName:target.binding||target.node||target.module))];
+    if(unique.length>1||unknown&&unique.length>0){
+      issue(file,name,"ambiguous-star-export");return unresolved();
+    }
+    if(unknown)return unresolved();
+    return complete(matches[0]);
   };
   const exported=(file:string,name:string)=>{
-    const target=findExport(file,name);
-    if(!target&&!blocked.has(file)) issue(file,name,"missing-or-unsupported-export");
-    return target;
+    const budget:LookupBudget={work:0,limited:false,memo:new Map()};
+    const target=findExport(file,name,new Set(),budget).target;
+    if(budget.limited){issue(file,name,"module-export-expansion-limit");return;}
+    if((!target||target.unresolved)&&!blocked.has(file))issue(file,name,"missing-or-unsupported-export");
+    return target?.unresolved?undefined:target;
   };
   return {sources,checker,issues,hash,resolve:(from,specifier)=>{
     const target=resolve(from,specifier);return target&&!blocked.has(target)&&!blocked.has(from)?target:undefined;

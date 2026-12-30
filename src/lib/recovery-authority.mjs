@@ -1,4 +1,3 @@
-import {invalidSyntax} from "./javascript-syntax.mjs";
 // Optional, independent lexical provenance of actual source-only facts.
 // Never authenticate a package, installed runtime, caller, or execution.
 // Inputs are admitted bytes only; no filesystem/TS module resolution.
@@ -48,15 +47,17 @@ async function proveEntry(e,f){
  let ts;try{const m=await import('typescript');ts=m.default??m;}catch{return unresolved('parser-unavailable');}
  const name=f.language==='typescript'?'source.ts':'source.js';
  const sf=ts.createSourceFile(name,e.source,ts.ScriptTarget.Latest,true,f.language==='typescript'?ts.ScriptKind.TS:ts.ScriptKind.JS);
- if(invalidSyntax(ts,sf))return unresolved('syntax-error');
+ if(sf.parseDiagnostics.length)return unresolved('syntax-error');
+ const nodes=[],queue=[[sf,0]];while(queue.length){const [n,depth]=queue.pop();if(nodes.length>=50000||depth>128)return unresolved('budget');nodes.push(n);const children=[];ts.forEachChild(n,x=>{children.push(x);});for(let i=children.length-1;i>=0;i--)queue.push([children[i],depth+1]);}
  const opts={allowJs:true,noLib:true,noResolve:true,target:ts.ScriptTarget.Latest};
  const host={...ts.createCompilerHost(opts),getSourceFile:n=>n===name?sf:undefined,fileExists:n=>n===name,readFile:n=>n===name?e.source:undefined,getDefaultLibFileName:()=>'',writeFile:()=>{}};
- let checker;try{checker=ts.createProgram([name],opts,host).getTypeChecker();}catch{return unresolved('parser-unavailable');}
- const nodes=[],queue=[sf],calls=new Map(),refs=new Map(),cp=indexPoints(e.source),nativePublicSpans=new Set(f.facts.filter(x=>x.provider==='node:crypto').map(x=>x.start+':'+x.end));
+ let checker;try{const program=ts.createProgram([name],opts,host);if(program.getSyntacticDiagnostics(sf).length)return unresolved('syntax-error');checker=program.getTypeChecker();}catch{return unresolved('parser-unavailable');}
+ const calls=new Map(),refs=new Map(),cp=indexPoints(e.source),nativePublicSpans=new Set(f.facts.filter(x=>x.provider==='node:crypto').map(x=>x.start+':'+x.end));
  const loc=n=>({start:cp[n.getStart(sf)],end:cp[n.end]});
  const symbol=n=>checker.getSymbolAtLocation(n);
  const transparent=n=>ts.isParenthesizedExpression(n)||ts.isAsExpression(n)||ts.isNonNullExpression(n)||ts.isSatisfiesExpression(n)||ts.isTypeAssertionExpression(n);
- const unwrap=n=>{while(n&&transparent(n))n=n.expression;return n};
+ const unwrap=n=>{let d=0;while(n&&transparent(n)&&d++<12)n=n.expression;return n&&transparent(n)?null:n;};
+ const around=n=>{let d=0;while(n?.parent&&transparent(n.parent)&&n.parent.expression===n&&d++<12)n=n.parent;return n;};
  const member=n=>ts.isPropertyAccessExpression(n)&&!ts.isOptionalChain(n)?n.name.text:ts.isElementAccessExpression(n)&&!ts.isOptionalChain(n)&&ts.isStringLiteral(n.argumentExpression)?n.argumentExpression.text:null;
  function isWrite(n){
   // Follow only assignment-target shapes. This catches a destructured
@@ -70,13 +71,28 @@ async function proveEntry(e,f){
   return false;
  }
  function unit(n){for(let p=n;p;p=p.parent)if(ts.isFunctionLike(p)||ts.isSourceFile(p))return p;return sf;}
- for(let n=queue.pop();n;n=queue.pop()){if(nodes.length>=50000)return unresolved('budget');nodes.push(n);const children=[];ts.forEachChild(n,x=>{children.push(x);});queue.push(...children.reverse());if(ts.isIdentifier(n)){const k=ts.isShorthandPropertyAssignment(n.parent)&&n.parent.name===n?checker.getShorthandAssignmentValueSymbol(n.parent):symbol(n);if(k){if(!refs.has(k))refs.set(k,[]);refs.get(k).push(n);}}
+ for(const n of nodes){if(ts.isIdentifier(n)){const k=ts.isShorthandPropertyAssignment(n.parent)&&n.parent.name===n?checker.getShorthandAssignmentValueSymbol(n.parent):symbol(n);if(k){if(!refs.has(k))refs.set(k,[]);refs.get(k).push(n);}}
   if(ts.isCallExpression(n)&&!ts.isOptionalChain(n)){const k=n.getStart(sf)+':'+n.end;if(calls.has(k))calls.set(k,null);else calls.set(k,n);}
  }
  // Reject all global dynamic scope or global require mutation. Scope-wide
  // barriers withdraw provenance only, never establish it.
- const requireUnsafe=nodes.some(n=>ts.isWithStatement(n)||ts.isCallExpression(n)&&ts.isIdentifier(n.expression)&&n.expression.text==='eval'&&!symbol(n.expression)?.declarations?.length||ts.isIdentifier(n)&&n.text==='require'&&!symbol(n)?.declarations?.length&&isWrite(n));
+ const globalId=(n,key)=>n&&ts.isIdentifier(n)&&n.text===key&&!symbol(n)?.declarations?.length;
+ const dynamicMember=n=>{if(!n)return null;if(ts.isPropertyAccessExpression(n))return {base:unwrap(n.expression),name:n.name.text};if(ts.isElementAccessExpression(n)&&ts.isStringLiteral(n.argumentExpression))return {base:unwrap(n.expression),name:n.argumentExpression.text};return null;};
+ const unsafeGlobal=n=>{const m=dynamicMember(n);if(m&&globalId(m.base,'globalThis')&&m.name==='eval')return true;const mockGlobals=['jest','vi'],mockMembers=['mock','doMock','unstable_mockModule'];if(m&&mockGlobals.some(g=>globalId(m.base,g))&&mockMembers.includes(m.name)){const x=around(n),p=x.parent;if(!p||!ts.isCallExpression(p)||p.expression!==x||ts.isOptionalChain(p))return true;const arg=p.arguments[0];if(!arg||!ts.isStringLiteral(arg)||publicSpec(arg.text))return true;}if(ts.isIdentifier(n)&&mockGlobals.some(g=>globalId(n,g))){const p=around(n).parent,q=dynamicMember(p);return !(q&&q.base===n)&&!(p&&ts.isPropertyAccessExpression(p)&&p.name===n);}return false;};
+ const requireUnsafe=nodes.some(n=>unsafeGlobal(n)||ts.isWithStatement(n)||ts.isIdentifier(n)&&n.text==='eval'&&!symbol(n)?.declarations?.length&&(!ts.isPropertyAccessExpression(n.parent)||n.parent.expression===n||ts.isIdentifier(n.parent.expression)&&n.parent.expression.text==='globalThis'&&!symbol(n.parent.expression)?.declarations?.length)||ts.isIdentifier(n)&&n.text==='require'&&!symbol(n)?.declarations?.length&&isWrite(n));
  const constDecl=d=>d&&ts.isVariableDeclaration(d)&&ts.isVariableDeclarationList(d.parent)&&(d.parent.flags&ts.NodeFlags.Const)!==0;
+ const safeConst=d=>constDecl(d)&&ts.isIdentifier(d.name)&&d.initializer&&!d.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword);
+ const directCallUse=x=>{x=around(x);const p=x?.parent;return p&&ts.isCallExpression(p)&&p.expression===x&&!ts.isOptionalChain(p)&&!p.arguments.some(ts.isSpreadElement);};
+ const memo=new Map();
+ function closedCallable(k,depth=0,active=new Set()){
+  if(!k||depth>8||active.has(k))return false;const ds=k.declarations,all=refs.get(k)??[];if(ds?.length!==1||all.length>256)return false;
+  if(memo.has(k))return memo.get(k);const d=ds[0],next=new Set(active);next.add(k);
+  let safe=true;for(const ref of all){if(ref===d.name)continue;if(isWrite(ref)){safe=false;break;}const n=around(ref),p=n?.parent;
+   if(directCallUse(n))continue;
+   if(p&&safeConst(p)&&p.initializer===n&&closedCallable(symbol(p.name),depth+1,next))continue;
+   safe=false;break;
+  }memo.set(k,safe);return safe;
+ };
  const requireOf=n=>{n=unwrap(n);return !requireUnsafe&&n&&ts.isCallExpression(n)&&!ts.isOptionalChain(n)&&ts.isIdentifier(n.expression)&&n.expression.text==='require'&&!symbol(n.expression)?.declarations?.length&&n.arguments.length===1&&ts.isStringLiteral(n.arguments[0])&&publicSpec(n.arguments[0].text);};
  function binding(n){
   n=unwrap(n);if(!n||!ts.isIdentifier(n)||!isToken(n.text))return null;
@@ -87,21 +103,30 @@ async function proveEntry(e,f){
   else if(constDecl(x)&&requireOf(x.initializer)&&x.getStart(sf)<n.getStart(sf)){origin='commonjs-namespace';namespace=true;}
   else if(ts.isBindingElement(x)&&ts.isObjectBindingPattern(x.parent)&&constDecl(x.parent.parent)&&!x.dotDotDotToken&&!x.initializer&&requireOf(x.parent.parent.initializer)&&x.getStart(sf)<n.getStart(sf)){const pn=x.propertyName??x.name;if(!(ts.isIdentifier(pn)||ts.isStringLiteral(pn)))return null;origin='commonjs-named';method=pn.text;node=x.parent.parent;}
   else return null;
-  const all=refs.get(k)??[],declName=x.name; if(all.length>256)return {unsafe:true,reason:'budget'};
-  for(const ref of all){
+  const all=refs.get(k)??[],declName=x.name;if(all.length>256)return {unsafe:true,reason:'budget'};
+  if(!namespace&&!closedCallable(k))return {unsafe:true,reason:'provider-write-or-escape'};
+  if(namespace)for(const ref of all){
    if(ref===declName)continue;
    if(isWrite(ref))return {unsafe:true,reason:'provider-write-or-escape'};
-   if(namespace){let expr=ref;while(expr.parent&&transparent(expr.parent)&&expr.parent.expression===expr)expr=expr.parent;const p=expr.parent;if(!p||p.expression!==expr||member(p)===null||isWrite(p)||['__proto__','prototype','constructor'].includes(member(p)))return {unsafe:true,reason:'provider-write-or-escape'};
-    // Untrusted manipulation of a nested provider property is also a
-    // barrier; a simple imported member snapshot alone is not a write.
-    if(p.parent&&((ts.isPropertyAccessExpression(p.parent)||ts.isElementAccessExpression(p.parent))&&p.parent.expression===p))return {unsafe:true,reason:'provider-write-or-escape'};
-   }else{let expr=ref;while(expr.parent&&transparent(expr.parent)&&expr.parent.expression===expr)expr=expr.parent;if(!ts.isCallExpression(expr.parent)||expr.parent.expression!==expr)return {unsafe:true,reason:'provider-write-or-escape'};}
+   const expr=around(ref),p=expr?.parent,m=p&&p.expression===expr?member(p):null;
+   if(m===null||isWrite(p)||['__proto__','prototype','constructor'].includes(m))return {unsafe:true,reason:'provider-write-or-escape'};
+   if(directCallUse(p))continue;
+   const q=around(p),def=q.parent;
+   if(def&&safeConst(def)&&def.initializer===q&&publicMethods.has(m)&&closedCallable(symbol(def.name)))continue;
+   return {unsafe:true,reason:'provider-write-or-escape'};
   }
   return {origin,method,namespace,lexicalBinding:n.text,definition:loc(node),key:k};
  }
- function direct(expr){
-  expr=unwrap(expr);if(!expr||ts.isOptionalChain(expr))return null;
-  if(ts.isIdentifier(expr)){const b=binding(expr);return b?.unsafe?b:b&&!b.namespace&&publicMethods.has(b.method)?{...b,api:b.method}:null;}
+ function direct(expr,depth=0,active=new Set()){
+  expr=unwrap(expr);if(depth>8||!expr||ts.isOptionalChain(expr))return null;
+  if(ts.isIdentifier(expr)){
+   const b=binding(expr);if(b?.unsafe)return b;if(b&&!b.namespace&&publicMethods.has(b.method))return {...b,api:b.method};
+   const k=symbol(expr),ds=k?.declarations,d=ds?.length===1?ds[0]:null;
+   if(!b&&safeConst(d)&&d.end<expr.getStart(sf)&&!active.has(k)&&closedCallable(k)){
+    const next=new Set(active);next.add(k);return direct(d.initializer,depth+1,next);
+   }
+   return null;
+  }
   const m=member(expr);if(m===null||!publicMethods.has(m))return null;
   const b=binding(expr.expression);return b?.unsafe?b:b?.namespace?{...b,api:m}:null;
  }
@@ -116,7 +141,7 @@ async function proveEntry(e,f){
   const start=cp[ctor.getStart(sf)],end=cp[ctor.end];
   if(!nativePublicSpans.has(start+':'+end))return null;
   const all=refs.get(k)??[];if(all.length>256)return {unsafe:true,reason:'budget'};
-  for(const ref of all){if(ref===d.name)continue;const p=ref.parent,method=member(p);if(isWrite(ref)||!p||p.expression!==ref||method===null||!receiverMethods[b.api].has(method)||isWrite(p)||!ts.isCallExpression(p.parent)||p.parent.expression!==p||unit(p)!==unit(call))return {unsafe:true,reason:'receiver-write-or-escape'};}
+  for(const ref of all){if(ref===d.name)continue;const q=around(ref),p=q.parent,method=member(p);if(isWrite(ref)||!p||p.expression!==q||method===null||!receiverMethods[b.api].has(method)||isWrite(p)||!directCallUse(p)||unit(p)!==unit(call))return {unsafe:true,reason:'receiver-write-or-escape'};}
   return {...b,api:m,receiver:{lexicalBinding:owner.text,constructorApi:b.api,definition:loc(ctor)}};
  }
  return f.facts.map(x=>{

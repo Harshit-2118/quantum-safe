@@ -1,4 +1,3 @@
-import {invalidSyntax} from "./javascript-syntax.mjs";
 /** Opt-in, bounded, non-executing framework declaration inventory.
  * Parsed source describes declarations, not loaded packages, live routing,
  * injection activation, crypto execution or deployed protection.
@@ -13,7 +12,7 @@ const exported=n=>mod(n,ts.SyntaxKind.ExportKeyword);
 const str=n=>n&&ts.isStringLiteralLike(n)?n.text:null;
 const id=n=>n&&ts.isIdentifier(n)?n.text:null;
 const bool=n=>n?.kind===ts.SyntaxKind.TrueKeyword?true:n?.kind===ts.SyntaxKind.FalseKeyword?false:null;
-const unwrap=n=>{for(let d=0;n&&d<12;d++){if(ts.isParenthesizedExpression(n)||ts.isAsExpression(n)||ts.isSatisfiesExpression(n)||ts.isNonNullExpression(n))n=n.expression;else break;}return n;};
+const unwrap=n=>{for(let d=0;n&&d<12;d++){if(ts.isParenthesizedExpression(n)||ts.isAsExpression(n)||ts.isTypeAssertionExpression(n)||ts.isSatisfiesExpression(n)||ts.isNonNullExpression(n))n=n.expression;else break;}return n;};
 const fn=n=>n&&(ts.isFunctionExpression(n)||ts.isArrowFunction(n)||ts.isFunctionDeclaration(n));
 const props=n=>{n=unwrap(n);if(!n||!ts.isObjectLiteralExpression(n)||n.properties.length>LIMITS.objectFields)return;const fields=new Map();for(const p of n.properties){if(!ts.isPropertyAssignment(p)||!ts.isIdentifier(p.name)&&!ts.isStringLiteral(p.name)||['__proto__','prototype','constructor'].includes(p.name.text)||fields.has(p.name.text))return;fields.set(p.name.text,p.initializer);}return fields;};
 const publicStatus=(status,reasons,files=[],facts=[],version=1)=>({version,status,parserVersion:ts.version,reasonCodes:[...reasons].sort(),files,facts,deploymentEvidence:'not-collected',readiness:null,score:null});
@@ -24,23 +23,28 @@ export function analyzeJavaScriptFrameworks(request){
  if(!own(request,['version','files'])||![1,2].includes(request.version)||!Array.isArray(request.files)||request.files.length<1||request.files.length>LIMITS.files)return reject('invalid-envelope');
  for(let i=0;i<request.files.length;i++){
   const file=request.files[i];
-  if(!own(file,['path','source'])||!safePath(file.path)||typeof file.source!=='string'||file.source.includes('\0')||folded.has(file.path.toLowerCase()))return reject('invalid-source');
+  if(!own(file,['path','source'])||!safePath(file.path)||typeof file.source!=='string'||file.source.includes('\0')||Buffer.from(file.source,'utf8').toString('utf8')!==file.source||folded.has(file.path.toLowerCase()))return reject('invalid-source');
   const size=Buffer.byteLength(file.source);bytes+=size;if(size>LIMITS.fileBytes||bytes>LIMITS.totalBytes)return reject('source-budget');folded.add(file.path.toLowerCase());
-  const sf=ts.createSourceFile(file.path,file.source,ts.ScriptTarget.Latest,true);sf.externalModuleIndicator ||= true;
-  const lex=[];const walk=n=>{if(++nodes>LIMITS.nodes)return;lex.push(n);ts.forEachChild(n,walk);};walk(sf);
-  if(nodes>LIMITS.nodes)return reject('node-budget');
-  const row={ordinal:i+1,sha256:createHash('sha256').update(file.source).digest('hex'),status:invalidSyntax(ts,sf)?'partial':'parsed'};
-  if(invalidSyntax(ts,sf))reasons.add('syntax-diagnostics');files.push(row);units.set(file.path,{sf,row,lex});
+  let sf;try{sf=ts.createSourceFile(file.path,file.source,ts.ScriptTarget.Latest,true);}catch{return reject('safe-parser-error');}sf.externalModuleIndicator ||= true;
+  const lex=[],todo=[[sf,0]];while(todo.length){const [n,depth]=todo.pop();if(++nodes>LIMITS.nodes||depth>128)return reject('node-budget');lex.push(n);const children=[];ts.forEachChild(n,x=>{children.push(x);});for(let j=children.length-1;j>=0;j--)todo.push([children[j],depth+1]);}
+  const row={ordinal:i+1,sha256:createHash('sha256').update(file.source).digest('hex'),status:sf.parseDiagnostics.length?'partial':'parsed'};
+  if(sf.parseDiagnostics.length)reasons.add('syntax-diagnostics');files.push(row);units.set(file.path,{sf,row,lex});
  }
  // Compiler sees only supplied text; no project plugins, resolver or target execution.
  const host={getSourceFile:n=>units.get(n)?.sf,getDefaultLibFileName:()=>'',getCurrentDirectory:()=>'',getDirectories:()=>[],fileExists:n=>units.has(n),readFile:n=>units.get(n)?.sf.text,getCanonicalFileName:n=>n,useCaseSensitiveFileNames:()=>true,getNewLine:()=>'\n',writeFile(){throw Error('emit-forbidden');},resolveModuleNames:names=>names.map(()=>undefined)};
- let checker;try{checker=ts.createProgram([...units.keys()],{noLib:true,noEmit:true,allowJs:true,target:ts.ScriptTarget.Latest,module:ts.ModuleKind.ESNext,experimentalDecorators:true},host).getTypeChecker();}catch{return publicStatus('partial',['checker-unavailable'],files,[],version);}
- const sym=n=>n&&checker.getSymbolAtLocation(n),mods=new Map(),invalid=new Set();
- const imported=n=>{const s=sym(unwrap(n));return s&&!invalid.has(s)?mods.get(s):undefined;};
- const member=n=>{n=unwrap(n);return n&&ts.isPropertyAccessExpression(n)&&!n.questionDotToken?{base:unwrap(n.expression),name:n.name.text}:undefined;};
- const exact=(n,pkg,name)=>{const direct=imported(n);if(direct?.pkg===pkg&&direct.name===name)return true;const m=member(n);const owner=m&&imported(m.base);return owner?.pkg===pkg&&owner.name==='*'&&m.name===name;};
+ let checker;try{const program=ts.createProgram([...units.keys()],{noLib:true,noEmit:true,noResolve:true,types:[],allowJs:true,target:ts.ScriptTarget.Latest,module:ts.ModuleKind.ESNext,experimentalDecorators:true},host);for(const u of units.values())if(program.getSyntacticDiagnostics(u.sf).length){u.row.status='partial';reasons.add('syntax-diagnostics');}checker=program.getTypeChecker();}catch{return publicStatus('partial',['checker-unavailable'],files,[],version);}
+ const sym=n=>n&&ts.isIdentifier(n)&&ts.isShorthandPropertyAssignment(n.parent)&&n.parent.name===n?checker.getShorthandAssignmentValueSymbol(n.parent):n&&checker.getSymbolAtLocation(n),mods=new Map(),invalid=new Set();
+ const references=new Map();for(const u of units.values())for(const n of u.lex)if(ts.isIdentifier(n)){const s=sym(n);if(s){let a=references.get(s);if(!a)references.set(s,a=[]);if(a.length<=256)a.push(n);}}
+ const outer=n=>{for(let d=0;d<12&&n?.parent&&(ts.isParenthesizedExpression(n.parent)||ts.isAsExpression(n.parent)||ts.isTypeAssertionExpression(n.parent)||ts.isNonNullExpression(n.parent)||ts.isSatisfiesExpression(n.parent))&&n.parent.expression===n;d++)n=n.parent;return n;};
+ const declaredConst=d=>d&&ts.isVariableDeclaration(d)&&ts.isIdentifier(d.name)&&d.initializer&&ts.isVariableDeclarationList(d.parent)&&(d.parent.flags&ts.NodeFlags.Const)!==0;
+ const topConst=d=>declaredConst(d)&&ts.isVariableStatement(d.parent.parent)&&ts.isSourceFile(d.parent.parent.parent);
+ const rawMember=n=>{n=unwrap(n);if(!n||ts.isOptionalChain(n))return;return ts.isPropertyAccessExpression(n)?{base:unwrap(n.expression),name:n.name.text}:ts.isElementAccessExpression(n)&&ts.isStringLiteral(n.argumentExpression)?{base:unwrap(n.expression),name:n.argumentExpression.text}:undefined;};
+ const imported=n=>{n=unwrap(n);const s=sym(n),d=s?.declarations?.[0];return s&&!invalid.has(s)&&(!d||!ts.isVariableDeclaration(d)||d.end<n.getStart())?mods.get(s):undefined;};
+ const member=rawMember;
+ const exact=(n,pkg,name)=>{const direct=imported(n);if(direct?.pkg===pkg&&direct.name===name)return true;const m=member(n);const owner=m&&imported(m.base);return owner?.pkg===pkg&&(owner.name==='*'||owner.name==='default'&&['crypto','node:crypto','https','node:https'].includes(pkg))&&m.name===name;};
  const importedCall=(n,pkg,name)=>{n=unwrap(n);return n&&ts.isCallExpression(n)&&!n.questionDotToken&&!n.arguments.some(ts.isSpreadElement)&&exact(n.expression,pkg,name)?n:undefined;};
  const apps=new Map(),routeMethods=new Set(['get','post','put','delete','patch','all','head','options']);
+ const providerNames=new Set(['hash','createHash','createHmac','createSign','createVerify','sign','verify','generateKey','generateKeySync','generateKeyPair','generateKeyPairSync','createCipheriv','createDecipheriv','createPublicKey','createPrivateKey','createSecretKey','randomBytes','randomFill','randomFillSync','randomInt','randomUUID','pbkdf2','pbkdf2Sync','scrypt','scryptSync','hkdf','hkdfSync','timingSafeEqual','encapsulate','decapsulate']);
  const selected=(s,pkg,n)=>s?.pkg===pkg&&s.name===n;
  const emit=(u,n,role,detail={})=>{if(facts.length>=LIMITS.facts){reasons.add('fact-budget');return;}const at=u.sf.getLineAndCharacterOfPosition(n.getStart(u.sf));facts.push({file:u.row.ordinal,line:at.line+1,column:at.character+1,role,certainty:'source-declaration',activation:'unknown',detail});};
  for(const u of units.values()){
@@ -62,19 +66,70 @@ export function analyzeJavaScriptFrameworks(request){
   if(ts.isBinaryExpression(n)&&n.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&n.operatorToken.kind<=ts.SyntaxKind.LastAssignment)target=n.left;
   else if((ts.isPrefixUnaryExpression(n)||ts.isPostfixUnaryExpression(n))&&[ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(n.operator))target=n.operand;
   else if(ts.isDeleteExpression(n))target=n.expression;
+  else if((ts.isForInStatement(n)||ts.isForOfStatement(n))&&!ts.isVariableDeclarationList(n.initializer))target=n.initializer;
   if(target){const erase=x=>{x=unwrap(x);if(ts.isPropertyAccessExpression(x)||ts.isElementAccessExpression(x))erase(x.expression);else if(ts.isIdentifier(x)){const s=sym(x);if(s)invalid.add(s);}else ts.forEachChild(x,erase);};erase(target);}
  }
+ // Imported objects and callable aliases must not escape into an unknown
+ // holder before a claimed member call. An ordinary direct member call,
+ // constructor, or const function snapshot is closed; arbitrary passing,
+ // reflective writes, nested property mutation and constructor alias races
+ // are not proved. Scope-specific invalidation preserves unrelated imports.
+ const importAliases=new Map(),bindingDepth=8;
+ const closeImport=(symbol,depth=0,chain=new Set())=>{
+  if(!symbol||invalid.has(symbol)||depth>bindingDepth||chain.has(symbol))return false;
+  const d=symbol.declarations?.length===1?symbol.declarations[0]:null,refs=references.get(symbol)??[];
+  if(!d||refs.length>256)return false;
+  const imp=mods.get(symbol)??importAliases.get(symbol);if(!imp)return false;
+  const next=new Set(chain);next.add(symbol);
+  const acceptsImportUse=(expr,methodHint)=>{
+   expr=outer(expr);const p=expr?.parent;
+   if(p&&(ts.isCallExpression(p)||ts.isNewExpression(p))&&p.expression===expr&&!ts.isOptionalChain(p)&&!p.arguments?.some(ts.isSpreadElement))return true;
+   if(p&&topConst(p)&&p.initializer===expr&&!exported(p.parent.parent)){
+    const linked=sym(p.name);if(!linked||linked.declarations?.length!==1)return false;
+    importAliases.set(linked,{...imp,name:methodHint});return closeImport(linked,depth+1,next);
+   }
+   return false;
+  };
+  for(const r of refs){if(r===d.name)continue;const expr=outer(r),p=expr?.parent,m=member(p);
+   if(acceptsImportUse(expr,imp.name))continue;
+   if(m&&m.base===unwrap(expr)&&!['__proto__','prototype','constructor'].includes(m.name)){
+    if(['crypto','node:crypto'].includes(imp.pkg)&&(imp.name==='*'||imp.name==='default')&&!providerNames.has(m.name))return false;
+    const q=outer(p),parent=q.parent;
+    if(parent&&(ts.isCallExpression(parent)||ts.isNewExpression(parent))&&parent.expression===q&&!ts.isOptionalChain(parent)&&!parent.arguments?.some(ts.isSpreadElement))continue;
+    if((imp.name==='*'||imp.name==='default'&&['express','crypto','node:crypto','https','node:https'].includes(imp.pkg))&&acceptsImportuse(p,m.name))continue;
+    // Closed enum and builder member references used by pre-existing Nest
+    // and Next roles are not callable providers themselves. No authority is
+    // inferred from these names; still reject assignment targets.
+    if(imp.pkg==='@nestjs/common'&&imp.name==='Scope'&&m.name==='REQUEST'&&ts.isPropertyAssignment(p.parent)&&p.parent.initializer===p)continue;
+   }
+   return false;
+  }
+  return true;
+ };
+ for(const [symbol,imp]of mods){
+  if(!closeImport(symbol))invalid.add(symbol);
+ }
+ // Aliases are only installed after complete provenance validation of their
+ // root. If any root escaped, conservatively withdraw its descendants too.
+ for(const [symbol,alias]of importAliases){const d=symbol.declarations?.[0],v=unwrap(d?.initializer),m=member(v),source=sym(m?m.base:v);if(!source||invalid.has(source)||!closeImport(symbol))invalid.add(symbol);else mods.set(symbol,alias);}
  // Exact recognized module replacement is only a source-level uncertainty.
  // Direct eval and with suppress lexical authority for that file.
  for(const u of units.values()){
   if(u.row.status!=='parsed')continue;
   let replacement=false,dynamic=false;
+  const globalId=(n,key)=>n&&ts.isIdentifier(n)&&n.text===key&&!sym(n)?.declarations?.length;
+  const mockGlobals=['jest','vi'],mockMembers=['mock','doMock','unstable_mockModule'];
+  const dynamicMember=n=>{if(!n)return null;if(ts.isPropertyAccessExpression(n))return {base:unwrap(n.expression),name:n.name.text};if(ts.isElementAccessExpression(n)&&ts.isStringLiteral(n.argumentExpression))return {base:unwrap(n.expression),name:n.argumentExpression.text};return null;};
   for(const n of u.lex){
    if(ts.isWithStatement(n))dynamic=true;
+   const m0=dynamicMember(n);if(m0&&globalId(m0.base,'globalThis')&&m0.name==='eval')dynamic=true;
+   if(m0&&mockGlobals.some(g=>globalId(m0.base,g))&&mockMembers.includes(m0.name)){const x=outer(n),p=x.parent;if(!p||!ts.isCallExpression(p)||p.expression!==x||ts.isOptionalChain(p))dynamic=true;}
+   if(ts.isIdentifier(n)&&mockGlobals.some(g=>globalId(n,g))){const p=outer(n).parent,m=dynamicMember(p);if(!(m&&m.base===n)&&!(p&&ts.isPropertyAccessExpression(p)&&p.name===n))dynamic=true;}
+   if(ts.isIdentifier(n)&&n.text==='eval'&&!sym(n)?.declarations?.length&&(!ts.isPropertyAccessExpression(n.parent)||n.parent.expression===n||ts.isIdentifier(n.parent.expression)&&n.parent.expression.text==='globalThis'&&!sym(n.parent.expression)?.declarations?.length))dynamic=true;
    if(ts.isCallExpression(n)){
     const base=unwrap(n.expression),m=member(base);
     if(id(base)==='eval'&&!sym(base)?.declarations?.length)dynamic=true;
-    if(m&&['jest','vi'].includes(id(m.base))&&!sym(m.base)?.declarations?.length&&m.name==='mock'&&['express','express-session','express-jwt','@nestjs/common'].includes(str(n.arguments[0]))){replacement=true;emit(u,n,'framework:test-replacement');}
+    if(m&&['jest','vi'].includes(id(m.base))&&!sym(m.base)?.declarations?.length&&['mock','doMock','unstable_mockModule'].includes(m.name)&&['express','express-session','express-jwt','jsonwebtoken','node:crypto','crypto','node:https','https','next/server','@nestjs/common','@nestjs/testing',null].includes(str(n.arguments[0]))){replacement=true;emit(u,n,'framework:test-replacement');}
    }
   }
   if(dynamic||replacement){u.uncertain=true;u.row.status='partial';reasons.add(dynamic?'dynamic-scope':'test-replacement');}
@@ -83,18 +138,39 @@ export function analyzeJavaScriptFrameworks(request){
   if(u.row.status!=='parsed'||u.uncertain)continue;
   for(const st of u.sf.statements)if(ts.isVariableStatement(st)&&(st.declarationList.flags&ts.NodeFlags.Const))for(const d of st.declarationList.declarations){
    if(!ts.isIdentifier(d.name)||!d.initializer)continue;
-   const s=sym(d.name),v=unwrap(d.initializer);if(!s||s.declarations?.length!==1||invalid.has(s)||!ts.isCallExpression(v)||v.questionDotToken||v.arguments.some(ts.isSpreadElement))continue;
+   const s=sym(d.name),v=unwrap(d.initializer);if(!s||s.declarations?.length!==1||invalid.has(s))continue;
+   if(ts.isIdentifier(v)){const other=apps.get(sym(v));if(other&&other.declaration.getSourceFile()===u.sf&&other.declaration.end<v.getStart(u.sf))apps.set(s,{kind:other.kind,declaration:d,root:other.root});continue;}
+   if(!ts.isCallExpression(v)||ts.isOptionalChain(v)||v.arguments.some(ts.isSpreadElement))continue;
    const imp=imported(v.expression),m=member(v.expression),owner=m&&imported(m.base);
    const kind=selected(imp,'express','default')?'app':exact(v.expression,'express','Router')||selected(owner,'express','default')&&m.name==='Router'?'router':undefined;
-   if(kind){apps.set(s,{kind, declaration:d});emit(u,v,'express:'+kind+'-declaration');}
+   if(kind){apps.set(s,{kind,declaration:d,root:s});emit(u,v,'express:'+kind+'-declaration');}
   }
  }
+ // One mutable application/router object can have several const bindings.
+ // Close the alias class before declaring route ownership. Only direct
+ // registration calls, admitted mount targets and exact HTTPS listeners may
+ // use it. Arbitrary obj escapes or writes withdraw that root, not every app.
+ const badRoots=new Set();
+ for(const [symbol,app]of apps){
+  const refs=references.get(symbol)??[];
+  if(refs.length>256||invalid.has(symbol)||exported(app.declaration.parent.parent)){badRoots.add(app.root);continue;}
+  for(const r of refs){if(r===app.declaration.name)continue;const x=outer(r),p=x.parent,m=member(p);
+   if(p&&topConst(p)&&p.initializer===x&&apps.get(sym(p.name))?.root===app.root)continue;
+   if(m&&m.base===unwrap(x)&&['set','use','listen','enable','disable','enabled','disabled','engine','param','route',...routeMethods].includes(m.name)&&ts.isCallExpression(p.parent)&&p.parent.expression===p&&!ts.isOptionalChain(p.parent)&&!p.parent.arguments.some(ts.isSpreadElement))continue;
+   if(ts.isCallExpression(p)&&!ts.isOptionalChain(p)&&!p.arguments.some(ts.isSpreadElement)){
+    const method=member(p.expression),dest=method&&apps.get(sym(method.base));
+    if(method?.name==='use'&&dest&&p.arguments.at(-1)===x)continue;
+    if(p.arguments.length===2&&p.arguments[1]===x&&['https','node:https'].some(pkg=>exact(p.expression,pkg,'createServer')))continue;
+   }
+   badRoots.add(app.root);break;
+  }
+ }
+ for(const [symbol,app]of apps)if(badRoots.has(app.root))invalid.add(symbol);
  // Separate each app/router declaration, and never resolve a later lexical
  // declaration at an earlier call site (including a pre-initialization use).
  const receiverBinding=n=>{const v=unwrap(n),s=sym(v),app=s&&!invalid.has(s)?apps.get(s):undefined;
-  return app&&app.declaration.getSourceFile()===v.getSourceFile()&&app.declaration.end<=v.getStart()?{symbol:s,kind:app.kind}:undefined;};
+  return app&&app.declaration.getSourceFile()===v.getSourceFile()&&app.declaration.end<=v.getStart()?{symbol:app.root,kind:app.kind}:undefined;};
  const receiver=n=>receiverBinding(n)?.kind;
- const providerNames=new Set(['createHash','createHmac','createSign','createVerify','generateKeyPair','generateKeyPairSync','createCipheriv','createDecipheriv']);
  const provider=n=>[...providerNames].some(name=>exact(n,'node:crypto',name)||exact(n,'crypto',name));
  for(const u of units.values()){
   if(u.row.status!=='parsed'||u.uncertain)continue;
@@ -111,7 +187,15 @@ export function analyzeJavaScriptFrameworks(request){
    if(routeMethods.has(m.name)&&n.arguments.length>=2){
     emit(u,n,'express:route-declaration',{container:kind,method:m.name});
     // Direct callback body call sites only, never infer middleware execution order.
-    for(const arg of n.arguments){if(!fn(arg)||!arg.body)continue;const visit=x=>{if(x!==arg.body&&fn(x))return;if(ts.isCallExpression(x)&&provider(x.expression)&&!x.questionDotToken)emit(u,x,'express:route-provider-reference',{provider:'node:crypto'});ts.forEachChild(x,visit);};visit(arg.body);}
+    for(const arg of n.arguments.slice(1)){if(!fn(arg)||!arg.body)continue;const todo=[arg.body];while(todo.length){const x=todo.pop();if(x!==arg.body&&(ts.isFunctionLike(x)||ts.isClassLike(x)))continue;
+      if(ts.isCallExpression(x)&&provider(x.expression)&&!ts.isOptionalChain(x)&&!x.arguments.some(ts.isSpreadElement))emit(u,x,'express:route-provider-reference',{provider:'node:crypto'});
+      if(ts.isIfStatement(x)&&bool(unwrap(x.expression))!==null){todo.push(x.expression);const branch=bool(unwrap(x.expression))?x.thenStatement:x.elseStatement;if(branch)todo.push(branch);continue;}
+      if(ts.isConditionalExpression(x)&&bool(unwrap(x.condition))!==null){todo.push(x.condition,bool(unwrap(x.condition))?x.whenTrue:x.whenFalse);continue;}
+      if(ts.isWhileStatement(x)&&bool(unwrap(x.expression))===false){todo.push(x.expression);continue;}
+      if(ts.isForStatement(x)&&bool(unwrap(x.condition))===false){if(x.condition)todo.push(x.condition);if(x.initializer)todo.push(x.initializer);continue;}
+      if(ts.isBinaryExpression(x)){const b=bool(unwrap(x.left)),op=x.operatorToken.kind;if(op===ts.SyntaxKind.AmpersandAmpersandToken&&b===false||op===ts.SyntaxKind.BarBarToken&&b===true){todo.push(x.left);continue;}}
+      const children=[];ts.forEachChild(x,c=>{children.push(c);});for(let j=children.length-1;j>=0;j--)todo.push(children[j]);}}
+
    }
   }
   const hasApp=[...apps.entries()].some(([s,app])=>!invalid.has(s)&&app.declaration.getSourceFile()===sf);

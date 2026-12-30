@@ -33,6 +33,15 @@ jobs:
           node --import tsx scripts/test-phase6-syntax.ts
           node --import tsx scripts/test-phase6-scale-native.mjs . "$(command -v python3)" 37-03
           python3 -I -B scripts/test-phase6-installed-linux.py
+      - name: Verify Phase 7 HMAC and JavaScript flow boundaries
+        env:
+          QS_PHASE7_INSTALLED: "1"
+        run: |
+          node scripts/test-phase7-hmac-key.mjs
+          node --import tsx scripts/test-phase7-flow-boundaries.mjs
+          node --import tsx scripts/test-phase7-hmac-report.mjs .
+          node --import tsx scripts/test-phase7-parser-graph-skeptic.mjs .
+          node --import tsx scripts/test-phase7-bindflow-matrix.mjs
       - name: Validate code and inventory
         run: |
           npm run lint

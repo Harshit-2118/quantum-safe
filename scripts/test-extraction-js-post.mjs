@@ -36,7 +36,8 @@ const cases=[
  ['EJSP13-web-case-insensitive',w+"subtle.digest('sha-256',b); subtle.digest('SHA3-256',b);",['SHA-256','SHA3-256']],
  ['EJSP14-web-invalid-md5',w+"subtle.digest('MD5',b);",['Digest API']],
  ['EJSP15-web-invalid-sha224',w+"subtle.digest('SHA-224',b);",['Digest API']],
- ['EJSP16-web-hmac-selector',w+"subtle.sign({name:'HMAC',hash:'SHA-512'},k,b);",['HMAC-SHA512']],
+ // WebCrypto uses the key digest for sign/verify. See test-phase7-hmac-key.mjs.
+ ['EJSP16-web-hmac-selector',w+"subtle.sign({name:'HMAC',hash:'SHA-512'},k,b);",['HMAC']],
  ['EJSP17-web-hmac-invalid-hash',w+"subtle.sign({name:'HMAC',hash:'M-D-5'},k,b);",['HMAC']],
  ['EJSP18-web-rsa-selector',w+"subtle.verify('RSASSA-PKCS1-v1_5',k,s,b);",['RSA']],
  ['EJSP19-web-explicit-aes',w+"subtle.encrypt('AES-GCM',k,b);",['AES-GCM']],

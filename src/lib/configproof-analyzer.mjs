@@ -1,4 +1,3 @@
-import {invalidSyntax} from "./javascript-syntax.mjs";
 // Configuration syntax only, intentionally independent of scoring and reference data.
 // The existing recovery scanner is used solely as an exact lexical binding gate.
 // New field/slot extraction is from TypeScript AST nodes; no runtime values,
@@ -58,6 +57,10 @@ const WEB_RULES=Object.freeze({
 // Exact option surfaces for the recognized API slot. The field spelling
 // alone never establishes applicability to another operation or algorithm.
 const select=(map,names)=>Object.fromEntries(names.map(k=>[k,map[k]]).filter(([,v])=>typeof v==='string'));
+const JWT_SIGN_FIELDS=select(JWT_FIELDS,['algorithm','allowInsecureKeySizes','allowInvalidAsymmetricKeyTypes','audience','issuer','subject','jwtid','expiresIn','notBefore','noTimestamp']);
+const JWT_VERIFY_FIELDS=select(JWT_FIELDS,['algorithms','allowInvalidAsymmetricKeyTypes','ignoreExpiration','ignoreNotBefore','complete','clockTolerance','maxAge','audience','issuer','subject','nonce','jwtid','clockTimestamp']);
+const JOSE_SIGNATURE_VERIFY_FIELDS=select(JWT_FIELDS,['algorithms']);
+const JOSE_JWT_VERIFY_FIELDS=select(JWT_FIELDS,['algorithms','issuer','audience','subject','typ','clockTolerance','requiredClaims']);
 const NODE_DIGEST=select(NODE_FIELDS,['outputLength','encoding']);
 const NODE_MAC=select(NODE_FIELDS,['encoding']);
 const NODE_KEYIMPORT=select(NODE_FIELDS,['format','type','encoding']);
@@ -124,12 +127,12 @@ function scan(source,language,{mode='isolated',modulePath,moduleSources,role}={}
  if(!['isolated','project'].includes(mode))return empty('rejected','invalid-project-input');
  const name=language==='typescript'?'source.ts':'source.js';
  const sf=ts.createSourceFile(name,source,ts.ScriptTarget.Latest,true,language==='typescript'?ts.ScriptKind.TS:ts.ScriptKind.JS);
- if(invalidSyntax(ts,sf))return empty('partial','syntax-error');
- const nodes=[],todo=[sf];
+ if(sf.parseDiagnostics.length)return empty('partial','syntax-error');
+ const nodes=[],todo=[[sf,0]];
  while(todo.length){
-  if(nodes.length>=MAX_NODES)return empty('partial','node-cap');
-  const n=todo.pop();nodes.push(n);const children=[];ts.forEachChild(n,x=>{children.push(x);});
-  for(let i=children.length-1;i>=0;i--)todo.push(children[i]);
+  const [n,depth]=todo.pop();if(nodes.length>=MAX_NODES||depth>128)return empty('partial','node-cap');
+  nodes.push(n);const children=[];ts.forEachChild(n,x=>{children.push(x);});
+  for(let i=children.length-1;i>=0;i--)todo.push([children[i],depth+1]);
  }
  // Use the existing bounded lexical scanner in its original semantics. It
  // recognizes public, package and explicit internal module requests, follows
@@ -146,7 +149,9 @@ function scan(source,language,{mode='isolated',modulePath,moduleSources,role}={}
  const opts={allowJs:true,noLib:true,noResolve:true,target:ts.ScriptTarget.Latest,types:[]};
  const host={getSourceFile:n=>n===name?sf:undefined,getDefaultLibFileName:()=>'',writeFile:()=>{},getCurrentDirectory:()=>'/',
  getCanonicalFileName:n=>n,useCaseSensitiveFileNames:()=>true,getNewLine:()=> '\n',fileExists:n=>n===name,readFile:n=>n===name?source:undefined,directoryExists:()=>false,getDirectories:()=>[]};
- const checker=ts.createProgram([name],opts,host).getTypeChecker();
+ const program=ts.createProgram([name],opts,host);
+ if(program.getSyntacticDiagnostics(sf).length)return empty('partial','syntax-error');
+ const checker=program.getTypeChecker();
  const symbol=n=>ts.isIdentifier(n)&&ts.isShorthandPropertyAssignment(n.parent)&&n.parent.name===n?checker.getShorthandAssignmentValueSymbol(n.parent):checker.getSymbolAtLocation(n);
  const declaration=n=>{const ds=(symbol(n)?.declarations??[]).filter(d=>!ts.isIdentifier(d));return ds.length===1?ds[0]:null;};
  const constDecl=n=>ts.isVariableDeclaration(n)&&ts.isIdentifier(n.name)&&n.initializer&&ts.isVariableDeclarationList(n.parent)&&(n.parent.flags&ts.NodeFlags.Const)!==0;
@@ -165,6 +170,23 @@ function scan(source,language,{mode='isolated',modulePath,moduleSources,role}={}
   const rs=references.get(symbol(n))||[];
   if(rs.length>MAX_SYMBOL_REFS||rs.some(r=>r!==d.name&&writeOf(r)))return null;
   return literalString(d.initializer,d,depth+1);
+ }
+ // Narrow numeric config source intent: a bounded, single-use immutable
+ // local const chain. This does not infer effective iterations or purpose,
+ // evaluate a getter/expression, or expose the numeric value in the report.
+ const globalEval=n=>ts.isIdentifier(n)&&n.text==='eval'&&!symbol(n)?.declarations?.length&&(!ts.isPropertyAccessExpression(n.parent)||n.parent.expression===n||ts.isIdentifier(n.parent.expression)&&n.parent.expression.text==='globalThis'&&!symbol(n.parent.expression)?.declarations?.length);
+ const dynamicScope=nodes.some(n=>ts.isWithStatement(n)||globalEval(n)||ts.isElementAccessExpression(n)&&ts.isIdentifier(n.expression)&&n.expression.text==='globalThis'&&!symbol(n.expression)?.declarations?.length&&simpleString(n.argumentExpression)==='eval');
+ function numericSelector(n,use,depth=0){
+  n=unwrap(n);if(!n||depth>MAX_DEPTH||dynamicScope)return false;
+  if(ts.isNumericLiteral(n)){const value=Number(n.text);return Number.isSafeInteger(value)&&value>0&&value<=2147483647;}
+  if(!ts.isIdentifier(n))return false;
+  const d=declaration(n);if(!d||!constDecl(d)||!precedes(d,use)||!precedes(d,n)||d.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))return false;
+  const rs=references.get(symbol(n))??[];
+  // We have no heap/argument escape model for this optional proof, so
+  // conservatively admit only the declaration and exact use. Each preceding
+  // const alias is checked the same way with the same lexical-order bound.
+  if(rs.length!==2||!rs.includes(d.name)||!rs.includes(n)||writeOf(n))return false;
+  return numericSelector(d.initializer,d,depth+1);
  }
  function writeOf(n){
   let p=n.parent;
@@ -332,7 +354,10 @@ function scan(source,language,{mode='isolated',modulePath,moduleSources,role}={}
    if(facts.length>=MAX_FACTS){reasons.add('fact-cap');return;}
    seen.add(key);facts.push(row);
   };
-  const arg=(kind,i,category,selector=false)=>{if(i!==null&&args[i])put(kind,'argument',category,args[i],completeness(args[i],n,selector));};
+  const arg=(kind,i,category,selector=false)=>{if(i!==null&&args[i]){
+   const comp=completeness(args[i],n,selector);
+   put(kind,'argument',category,args[i],comp==='uncertain'&&kind==='pbkdf2'&&category==='iterations'&&numericSelector(args[i],n)?'explicit':comp);
+  }};
   const fields=(kind,i,map,{algorithmObject=false,jwt=false,webShape=null,scrypt=false}={})=>{
    if(i===null||!args[i])return;
    const q=unwrap(args[i]);
@@ -394,7 +419,9 @@ function scan(source,language,{mode='isolated',modulePath,moduleSources,role}={}
   }
   if(old.provider==='jsonwebtoken'){
    const kind=old.operation==='signing'?'jwt-sign':old.operation==='verification'?'jwt-verify':null;
-   if(kind)fields(kind,2,JWT_FIELDS,{jwt:true});continue;
+   if(kind&&method==='sign')fields(kind,2,JWT_SIGN_FIELDS,{jwt:true});
+   if(kind&&method==='verify')fields(kind,2,JWT_VERIFY_FIELDS,{jwt:true});
+   continue;
   }
   if(old.provider==='jws'){
    const kind=old.operation==='signing'?'jws-sign':old.operation==='verification'?'jws-verify':null;
@@ -407,9 +434,10 @@ function scan(source,language,{mode='isolated',modulePath,moduleSources,role}={}
   }
   if(old.provider==='jose'){
    const kind=old.operation==='signing'?'jose-sign':old.operation==='verification'?'jose-verify':null;
-   if(kind==='jose-verify')fields(kind,2,JWT_FIELDS,{jwt:true});
-   else if(old.operation==='key-generation'){arg('key-generation',0,'algorithm-selector',true);fields('key-generation',1,nodeKeygenFields(literalString(args[0],n)));}
-   else if(old.operation==='key-import'){arg('key-import',1,'algorithm-selector',true);}
+   if(kind==='jose-verify'&&method==='jwtVerify')fields(kind,2,JOSE_JWT_VERIFY_FIELDS,{jwt:true});
+   else if(kind==='jose-verify'&&['compactVerify','flattenedVerify','generalVerify'].includes(method))fields(kind,2,JOSE_SIGNATURE_VERIFY_FIELDS,{jwt:true});
+   else if(old.operation==='key-generation'&&['generateKeyPair','generateSecret'].includes(method)){arg('key-generation',0,'algorithm-selector',true);}
+   else if(old.operation==='key-import'&&['importJWK','importSPKI','importPKCS8','importX509'].includes(method)){arg('key-import',1,'algorithm-selector',true);}
    continue;
   }
   if(old.provider==='webcrypto'){
