@@ -1,0 +1,30 @@
+{
+  "version": "phase8-field-v1",
+  "fixedBeforePredictionReview": true,
+  "coordinatePolicy": {
+    "source": "original exact UTF-8 bytes; no CRLF or Unicode normalization",
+    "span": "zero-based half-open UTF-16 code-unit offsets",
+    "ordinary": "one-based native line and UTF-16 column converted to exact start; no invented end; compare only distinct start/role labels",
+    "optional": "native zero-based half-open Unicode code-point start/end converted against the verified original bytes",
+    "configuration": "operation span and setting span separate; no promotion to call"
+  },
+  "endpoints": {
+    "operation": ["origin", "operation", "role"],
+    "owner": ["origin", "operation", "role", "provider"],
+    "family": ["origin", "operation", "role", "family"],
+    "exact": ["origin", "operation", "role", "provider", "family"],
+    "configuration": ["origin", "category", "setting", "settingState", "settingStart", "settingEnd"],
+    "purpose": ["origin", "operation", "role", "purpose"],
+    "recommendation": ["origin", "operation", "role", "recommendation"]
+  },
+  "adjudication": [
+    "One prediction and one positive label at most once in each distinct endpoint, command and mode.",
+    "Exact geometry and exact predeclared role required. Missing field, unresolved role or unknown owner is not an exact positive.",
+    "Distinct lifecycle roles may coexist at one span. A duplicate same-endpoint label is ambiguous and excluded rather than multiplied.",
+    "Extra same-key predictions are retained as duplicates; only explicitly reviewed negatives or incompatible known fields at a unique reviewed role may be false claims. All other extra predictions are unassessed.",
+    "Unknown or excluded truth, unavailable/rejected parse, missing files and incomplete review remain explicit. Counts for nonempty eligible label denominators are diagnostic recall only; precision withheld absent complete prediction adjudication.",
+    "Source reference, configuration, source invocation, owner proof, caller proof, runtime and deployment are separate. No alias/lexical inference is substituted for bound provider or runtime authority.",
+    "Matching does not expand private lookup, change V3, or promote source-only facts to ordinary bound facts.",
+    "Generated transfer, development JavaScript, first-party TypeScript and declaration controls must never be pooled as unseen-repository accuracy."
+  ]
+}

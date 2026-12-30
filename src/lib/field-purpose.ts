@@ -70,7 +70,7 @@ export function auditFieldFinding(input:unknown):FieldAdvice{
       result("bound-operation","verify-context","signature-purpose","The bound API constructs a signature context. Locate an actual sign or verify consumer before assigning a migration; a constructor does not itself establish signature use.");
   }
   if(callee==="node:crypto.createHmac"&&flow!.algorithmStatus!=="unresolved-key-type"&&
-     ["HMAC-MD5","HMAC-SHA1","HMAC-SHA256","HMAC-SHA512","SHA-256","SHA-512"].includes(flow!.algorithm as string)&&role===undefined)
+     ["HMAC-MD5","HMAC-SHA1","HMAC-SHA256","HMAC-SHA384","HMAC-SHA512","SHA-256","SHA-512"].includes(flow!.algorithm as string)&&role===undefined)
     return result("bound-operation","purpose-supported","authentication-purpose","The bound Node HMAC initializer establishes a MAC role, not a standalone digest or digital signature. Verify the selected digest, key provenance, consuming protocol and any comparison; execution and authentication success are unverified.");
   if(role==="signing"||role==="verification"||role==="signature-configuration"||role==="verification-configuration")
     return result("bound-operation","purpose-supported","signature-purpose","Review the signature key identity, signing or verification responsibility, message format and consumers. If production use and migration requirements are independently established, evaluate a supported signature migration and compatibility tests.");

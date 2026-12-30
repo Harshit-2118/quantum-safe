@@ -1,0 +1,72 @@
+/* Phase8: native lexical KDF-audit work reduction, exact real first-party digest
+ * control, unchanged project invalidation and safety limits. Input is inert. */
+import {readFileSync,mkdirSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {resolve,join,dirname} from 'node:path';
+import {tmpdir} from 'node:os';
+import {pathToFileURL} from 'node:url';
+import {createRequire} from 'node:module';
+import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+const root=resolve(process.env.QS_PHASE1_SOURCE_ROOT||'.');
+const {scanText}=await import(pathToFileURL(root+'/src/lib/scanner.ts'));
+const {annotateJavaScriptProject}=await import(pathToFileURL(root+'/src/lib/javascript-project.ts'));
+const Ajv=createRequire(root+'/package.json')('ajv'),schema=new Ajv().compile(JSON.parse(readFileSync(join(root,'schemas/inventory-1.13.schema.json'))));
+const only=process.argv[2]?new Set(process.argv[2].split(',')):null;
+const rows=[],selected=id=>!only||only.has(id);
+const test=(id,fn)=>{if(selected(id))try{const r=fn();rows.push({id,state:r.ok?'pass':'fail',...r});}catch(e){rows.push({id,state:'fail',error:e.name});}};
+const canonical=(output,callee='node:crypto.createHash')=>output.files.flatMap(f=>f.findings.flatMap((x,i)=>x.dataFlow?.resolvedCallee===callee?[{family:x.rule.name,conditional:x.dataFlow.conditional,kdf:x.dataFlow.kdf?.parameters,anchor:f.boundSourceSites?.find(a=>a.ordinal===i+1),caller:f.boundCallerSites?.find(a=>a.ordinal===i+1),file:f.path}]:[]));
+const scan=files=>annotateJavaScriptProject(Object.entries(files).map(([path,source])=>({path,source,findings:scanText(source,path)})));
+const limit=r=>Boolean(r.files[0]?.flowSummary?.project?.aggregate?.limitReached);
+const count=(r,expected,partial=false)=>{const a=canonical(r);return{ok:a.length===expected&&a.every(x=>x.family==='SHA-256'&&Boolean(x.anchor))&&limit(r)===partial,native:a.length,budget:limit(r)}};
+const decl="import {createHash as h} from 'node:crypto';\n";
+const digest="h('sha256');";
+const noise=Array.from({length:650},(_,i)=>'const pad'+i+'='+i+';').join('\n');
+const helper=Array.from({length:50},(_,i)=>'function f'+i+'(a){return {N:a};}\nf'+i+'(3);').join('\n');
+const load=noise+'\n'+helper+'\n';
+test('unrelated-ast-with-digest',()=>count(scan({'entry.ts':decl+digest+'\n'+load}),1));
+test('unrelated-ast-digest-after-helpers',()=>count(scan({'entry.ts':decl+load+digest}),1));
+test('unrelated-project-ast-digest',()=>count(scan({'entry.ts':decl+digest,'noise.ts':load}),1));
+test('fresh-scan-replays-identical-budget',()=>{const a=count(scan({'entry.ts':decl+digest+load}),1),b=count(scan({'entry.ts':decl+digest+load}),1);return{ok:a.ok&&b.ok&&JSON.stringify(a)===JSON.stringify(b),a,b};});
+test('changed-owner-same-graph',()=>count(scan({'entry.ts':decl.replace('node:crypto','foreign')+digest,'noise.ts':load}),0));
+test('local-name-shadow-same-graph',()=>count(scan({'entry.ts':decl+"function f(h){h('sha256');}",'noise.ts':load}),0));
+test('provider-mutation-large-ast',()=>count(scan({'entry.ts':"import * as c from 'node:crypto'; c.createHash('sha256'); c.createHash=opaque;"+load}),0));
+test('provider-escape-sibling-file',()=>count(scan({'entry.ts':decl+digest,'noise.ts':"import * as c from 'node:crypto'; opaque(c);"+load}),0));
+test('unbound-eval-sibling-file',()=>count(scan({'entry.ts':decl+digest,'noise.ts':"eval(opaque);"+load}),0));
+test('local-eval-name-in-sibling',()=>count(scan({'entry.ts':decl+digest,'noise.ts':"const evalLocal=x=>x;evalLocal(0);"+load}),1));
+test('cross-module-alias-selector',()=>count(scan({'entry.ts':decl+"import {sel} from './settings.ts';h(sel);",'settings.ts':"export const sel='sha256';",'noise.ts':load}),1));
+test('missing-selector-module',()=>count(scan({'entry.ts':decl+"import {sel} from './settings.ts';h(sel);",'noise.ts':load}),0));
+test('invalid-emitted-selector-module',()=>count(scan({'entry.ts':decl+"import {sel} from './settings.js';h(sel);",'settings.js':"export const sel:string='sha256';",'settings.ts':"export const sel='sha256';",'noise.ts':load}),0));
+const scrypt=(r,defined)=>{const hit=canonical(r,'node:crypto.scryptSync');return{ok:hit.length===1&&Boolean(hit[0]?.kdf?.N===4096)===defined&&!limit(r),N:hit[0]?.kdf?.N??null,native:hit.length,budget:limit(r)}};
+test('canonical-kdf-direct-unchanged',()=>scrypt(scan({'entry.ts':"import {scryptSync as go} from 'node:crypto';const cfg={N:4096};go(p,s,32,cfg);"+load}),true));
+test('canonical-kdf-mutated-option',()=>scrypt(scan({'entry.ts':"import {scryptSync as go} from 'node:crypto';const cfg={N:4096};cfg.N=8192;go(p,s,32,cfg);"+load}),false));
+test('canonical-kdf-escaped-option',()=>scrypt(scan({'entry.ts':"import {scryptSync as go} from 'node:crypto';const cfg={N:4096};opaque(cfg);go(p,s,32,cfg);"+load}),false));
+test('canonical-kdf-module-symbol',()=>scrypt(scan({'entry.ts':"import {scryptSync as go} from 'node:crypto';import {cfg as alias} from './settings.ts';go(p,s,32,alias);",'settings.ts':"export const cfg={N:4096};",'noise.ts':load}),true));
+test('canonical-kdf-module-symbol-escape',()=>scrypt(scan({'entry.ts':"import {scryptSync as go} from 'node:crypto';import {cfg as alias} from './settings.ts';opaque(alias);go(p,s,32,alias);",'settings.ts':"export const cfg={N:4096};",'noise.ts':load}),false));
+test('canonical-kdf-dynamic-member',()=>scrypt(scan({'entry.ts':"import {scryptSync as go} from 'node:crypto';import {cfg} from './settings.ts';import * as ns from './settings.ts';ns[unknown];go(p,s,32,cfg);",'settings.ts':"export const cfg={N:4096};",'noise.ts':load}),false));
+test('literal-kdf-module-member-safe',()=>scrypt(scan({'entry.ts':"import {scryptSync as go} from 'node:crypto';import {cfg} from './settings.ts';import * as ns from './settings.ts';ns['other'];go(p,s,32,cfg);",'settings.ts':"export const cfg={N:4096};export const other=0;",'noise.ts':load}),true));
+test('ambiguous-helper-callers',()=>{const r=scan({'entry.ts':"import {go} from './helper.ts';go('sha256');go(unknown);",'helper.ts':decl+"export function go(a){return h(a);}",'noise.ts':load}),a=canonical(r);return{ok:a.length===1&&a[0].conditional&&Boolean(a[0].caller)&&!limit(r),native:a.length,conditional:a[0]?.conditional??null};});
+test('budget-call-limit-preserved',()=>{const many=Array.from({length:2100},()=>digest).join('\n');return count(scan({'entry.ts':decl+many}),0,true);});
+const files=['cli-evidence','export-formats','report-contracts','javascript-project','javascript-scale-project','python-source-context'].map(x=>'src/lib/'+x+'.ts');
+const real=Object.fromEntries(files.map(path=>[path,readFileSync(resolve(root,path),'utf8')]));
+const expected=[1,0,1,1,1,2],publicExpected=[0,0,1,1,0,0];
+const sha=s=>createHash('sha256').update(s).digest('hex');
+const cli=(input,expected,expectedAggregate,expectedExit=2)=>{const d=mkdtempSync(join(tmpdir(),'phase8-binding-'));
+ try{
+  for(const [p,s] of Object.entries(input)){mkdirSync(dirname(join(d,p)),{recursive:true});writeFileSync(join(d,p),s);}
+  const run=spawnSync(process.execPath,['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON','--import',process.env.QS_PHASE8_INSTALLED==='1'?'tsx':'./scripts/test-phase1-writer-loader.mjs','scripts/cli.ts',d,'--format','json'],{cwd:root,env:{...process.env,QS_PHASE1_RUNTIME:root,QS_PHASE1_SOURCE_ROOT:root},encoding:'utf8',timeout:90000,maxBuffer:16*1024*1024});
+  const report=JSON.parse(run.stdout||'{}'),valid=schema(report);
+  const found=(report.inventory||[]).filter(v=>v.algorithm==='SHA-256').flatMap(v=>(v.locations||[]).filter(l=>l.dataFlow?.resolvedCallee==='node:crypto.createHash'));
+  const syntax=report.syntaxAnalysis?.files||[],aggregate=syntax[0]?.flow?.project?.aggregate;
+  const exactCounters=aggregate?.resolvedCalls===expectedAggregate&&aggregate?.limitReached===false&&syntax.every(f=>f.status==='parsed');
+  return{ok:valid&&run.status===expectedExit&&found.length===expected&&exactCounters,valid,exit:run.status,publicBound:found.length,nativeAggregate:aggregate?.resolvedCalls??null,budget:aggregate?.limitReached??null,stderrSha256:sha(run.stderr||'')};
+ }finally{rmSync(d,{recursive:true,force:true});}};
+for(const [i,path] of files.entries()){
+ test('real-own-ts-'+(i+1)+'-isolated',()=>({...count(scan({[path]:real[path]}),expected[i]),inputSha256:sha(real[path])}));
+ test('real-own-ts-'+(i+1)+'-cli',()=>({...cli({[path]:real[path]},publicExpected[i],expected[i]),inputSha256:sha(real[path])}));
+}
+test('real-own-project-native',()=>({...count(scan(real),6),inputSha256:sha(JSON.stringify(Object.entries(real).map(([p,s])=>[p,sha(s)])))}));
+test('real-own-project-cli',()=>cli(real,0,6));
+test('ordinary-public-cli-unrelated-ast',()=>cli({'entry.ts':decl+digest+load},1,1,0));
+if(only&&only.size!==rows.length)throw Error('unknown case');
+console.log(JSON.stringify({rows,pass:rows.filter(x=>x.state==='pass').length,fail:rows.filter(x=>x.state==='fail').length}));
+process.exitCode=rows.every(r=>r.state==='pass')?0:1;

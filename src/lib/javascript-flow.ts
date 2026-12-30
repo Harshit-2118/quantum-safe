@@ -3,7 +3,7 @@
 import ts from "typescript";
 import {analyzeKdf,type KdfInput} from "./kdf-parameters";
 import type { JavaScriptGraph, ExportTarget, ModuleIssue } from "./javascript-project-graph";
-import { AES_API_RULE, SHA384_API_RULE, HMAC_SHA256_API_RULE, HMAC_SHA512_API_RULE, DETECTION_RULES, type Finding } from "./crypto-rules";
+import { AES_API_RULE, SHA384_API_RULE, HMAC_SHA256_API_RULE, HMAC_SHA384_API_RULE, HMAC_SHA512_API_RULE, DETECTION_RULES, type Finding } from "./crypto-rules";
 import { classifyNodeApi, isNodeAdaptableCallback, nodeDigestParameterIndex, isInventoryRule, API_REVIEW_REASON, type CryptoOperation } from "./crypto-api";
 import { AES_EVIDENCE_VERSION, AES_MAX_OBSERVED_BYTES, aesReviewReason, type AesEvidence } from "./aes-evidence";
 import { analyzeWebCryptoAes } from "./javascript-aes-web";
@@ -611,6 +611,40 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if(!binding||!project||!(binding.flags&ts.SymbolFlags.Alias))return binding;
     try{return checker.getAliasedSymbol(binding);}catch{return binding;}
   };
+  // The KDF safety audits only inspect references to their canonical
+  // binding and (for projects) all computed member accesses. Index those
+  // immutable AST identities once, retaining original traversal order. Do
+  // not cache value resolution or decisions: a computed receiver is still
+  // rechecked on every audit, and recursive audit ancestry is unchanged.
+  type KdfAuditReference={index:number;node:ts.Node};
+  let kdfAuditRefs:Map<ts.Symbol,KdfAuditReference[]>|undefined;
+  let kdfComputedRefs:KdfAuditReference[]=[];
+  const kdfReferences=(binding:ts.Symbol):Iterable<ts.Node>=>{
+    if(!kdfAuditRefs){
+      const refs=new Map<ts.Symbol,KdfAuditReference[]>(),computed:KdfAuditReference[]=[];
+      for(let index=0;index<nodes.length;index++){
+        if(++resolutions>100000*scale){summary.limitReached=true;return [];}
+        const node=nodes[index],entry={index,node};
+        if(project&&ts.isElementAccessExpression(node))computed.push(entry);
+        const key=ts.isExportSpecifier(node)?kdfCanonical(checker.getExportSpecifierLocalTargetSymbol(node)):
+          ts.isIdentifier(node)?kdfCanonical(symbol(node)):undefined;
+        if(key){
+          const references=refs.get(key);
+          if(references)references.push(entry);else refs.set(key,[entry]);
+        }
+      }
+      kdfAuditRefs=refs;kdfComputedRefs=computed;
+    }
+    const indexed=kdfAuditRefs.get(kdfCanonical(binding)!)||[],computed=kdfComputedRefs;
+    // Stream a stable merge, avoiding repeated whole-project copies/sorts.
+    return (function*(){
+      let i=0,j=0;
+      while(i<indexed.length||j<computed.length){
+        if(j===computed.length||(i<indexed.length&&indexed[i].index<computed[j].index))yield indexed[i++].node;
+        else yield computed[j++].node;
+      }
+    })();
+  };
   const kdfWritten=(binding:ts.Symbol)=>[...writes].some(item=>kdfCanonical(item)===kdfCanonical(binding));
   const checkingKdfFactories=new Set<Fn>();
   const safeKdfUse=(expression:ts.Node):boolean=>{
@@ -650,7 +684,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     const binding=symbol(declaration.name);if(!binding||kdfWritten(binding))return false;
     checkingKdfFactories.add(fn);
     try{
-      for(const ref of nodes){
+      for(const ref of kdfReferences(binding)){
         if(++resolutions>100000*scale){summary.limitReached=true;return false;}
         if(ts.isExportSpecifier(ref)&&kdfCanonical(checker.getExportSpecifierLocalTargetSymbol(ref))===kdfCanonical(binding)){if(project)continue;return false;}
         if(project&&ts.isElementAccessExpression(ref)){
@@ -667,14 +701,14 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         const use=ts.isPropertyAccessExpression(ref.parent)&&ref.parent.name===ref?ref.parent:ref;
         if(!ts.isCallExpression(use.parent)||use.parent.expression!==use||!safeKdfUse(use.parent))return false;
       }
-      return true;
+      return !summary.limitReached;
     }finally{checkingKdfFactories.delete(fn);}
   };
   const safeKdfBinding=(binding:ts.Symbol,seen=new Set<ts.Symbol>()):boolean=>{
     binding=kdfCanonical(binding)!;
     if(seen.has(binding)||seen.size>=20||kdfWritten(binding))return false;
     const next=new Set(seen);next.add(binding);
-    for(const ref of nodes){
+    for(const ref of kdfReferences(binding)){
       if(++resolutions>100000*scale){summary.limitReached=true;return false;}
       if(ts.isExportSpecifier(ref)&&kdfCanonical(checker.getExportSpecifierLocalTargetSymbol(ref))===kdfCanonical(binding)){if(project)continue;return false;}
       if(project&&ts.isElementAccessExpression(ref)){
@@ -720,7 +754,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       }
       return false;
     }
-    return true;
+    return !summary.limitReached;
   };
   // Only static data modules. Validate every captured consumer before linking any use.
   const commonOptions=new Map<ts.Node,ts.Expression>();
@@ -1065,6 +1099,18 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
           if(ts.isFunctionLike(p)||ts.isClassLike(p)||ts.isModuleDeclaration(p))return;
         const item=lift(ref);
         if(ts.isCallExpression(item.parent)&&item.parent.expression===item&&!item.parent.questionDotToken)continue;
+        // Reading the current function into a local const does not mutate
+        // the binding. Require every use of that copy to be a direct call.
+        const copy=item.parent;
+        if(ts.isVariableDeclaration(copy)&&copy.initializer===item&&ts.isIdentifier(copy.name)&&
+           ts.isVariableDeclarationList(copy.parent)&&(copy.parent.flags&ts.NodeFlags.Const)&&
+           ts.isVariableStatement(copy.parent.parent)&&ts.isSourceFile(copy.parent.parent.parent)&&
+           !copy.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)){
+          const alias=symbol(copy.name),uses=alias&&orderedRefs.get(alias);
+          if(alias&&!writes.has(alias)&&runtimeDeclarations(alias).length===1&&uses&&uses.length<=32&&
+             uses.every(r=>r===copy.name||(r.getSourceFile()===file&&r.getStart()>copy.getEnd()&&
+               ts.isCallExpression(r.parent)&&r.parent.expression===r&&!r.parent.questionDotToken)))continue;
+        }
         if(!ts.isBinaryExpression(item.parent)||item.parent.left!==item||
            item.parent.operatorToken.kind!==ts.SyntaxKind.EqualsToken)return;
         let root:ts.Node=item.parent;
@@ -2036,6 +2082,13 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if(factory)return invoke(node,{kind:"function",fn:factory,text:"commonjs-factory",evidence:[]},frame);
     if (!providerTainted && recordNodeMethod(node, frame)) return;
     const callee = resolve(node.expression, 0, frame);
+    // A rooted call of the same helper may supply an unknown, foreign or
+    // local callable in place of a proven Node API. Preserve the known
+    // caller's coordinates, but do not present its site as unconditional.
+    // An unrooted declaration-body visit is not a separate caller.
+    if(frame?.rooted&&callee?.kind!=="callee"){
+      unresolvedCallerSites.add(node);qualifyCallerRows(node);
+    }
     if (callee?.kind === 'function') return invoke(node, callee, frame);
     if (callee?.kind !== 'callee') { count("unresolvedCalls",node); return; }
     if (providerTainted) { count("unresolvedCalls",node); skip('provider-mutation-or-escape'); return; }
@@ -2064,10 +2117,11 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     const observation=classifyNodeApi(callee.text,argument?.kind==="literal"?argument.text:undefined,size?.bits);
     const digest = ["createHash","createHmac","hash"].includes(callee.text)&&argument?.kind === "literal" ? HASHES[argument.text.toLowerCase()] : undefined;
     const algorithm = callee.text === "createHmac" ? ({ MD5: "HMAC-MD5", "SHA-1": "HMAC-SHA1",
-      "SHA-256": "HMAC-SHA256", "SHA-512": "HMAC-SHA512" } as Record<string, string>)[digest || ""] : digest;
+      "SHA-256": "HMAC-SHA256", "SHA-384": "HMAC-SHA384", "SHA-512": "HMAC-SHA512" } as Record<string, string>)[digest || ""] : digest;
     const rule = DETECTION_RULES.find(rule => rule.name === (observation?.rule||algorithm))||
       (algorithm==="SHA-384"&&["createHash","hash"].includes(callee.text)?SHA384_API_RULE:
        callee.text==="createHmac"&&algorithm==="HMAC-SHA256"?HMAC_SHA256_API_RULE:
+       callee.text==="createHmac"&&algorithm==="HMAC-SHA384"?HMAC_SHA384_API_RULE:
        callee.text==="createHmac"&&algorithm==="HMAC-SHA512"?HMAC_SHA512_API_RULE:undefined);
     if (!rule) {
       if(frame?.rooted&&["createHash","createHmac","hash"].includes(callee.text)){
@@ -2100,7 +2154,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         ...(observation?.keySizeStatus==="literal-configuration"&&size?[trace(size.node,"key-size-literal")]:[]),trace(node, "call")].slice(-16),
       ...(observation?{operation:observation.operation,algorithmStatus:observation.algorithmStatus,
         keySizeStatus:observation.keySizeStatus,...(observation.keySizeBits!==undefined?{keySizeBits:observation.keySizeBits}:{})}:
-        rule===HMAC_SHA256_API_RULE||rule===HMAC_SHA512_API_RULE?{algorithmStatus:"known-family",keySizeStatus:"unverified"}:{}),
+        rule===HMAC_SHA256_API_RULE||rule===HMAC_SHA384_API_RULE||rule===HMAC_SHA512_API_RULE?{algorithmStatus:"known-family",keySizeStatus:"unverified"}:{}),
       conditional: Boolean(frame?.conditional || callee.conditional || argument?.conditional || conditionalCall(node)),
       method: "bounded-javascript-static-bindings" };
     const callChains = chains([...(frame?.chain.length ? [frame.chain] : []), ...(frame?.history || []),
@@ -2134,7 +2188,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
           // its enclosing canonical MAC carries the selector's source trace.
           // Preserve other references, independent digest calls and unknown
           // selectors, and discard nothing if the analyzer hits a limit.
-          if(callee.text==="createHmac"&&(rule===HMAC_SHA256_API_RULE||rule===HMAC_SHA512_API_RULE)&&finding.rule.name===digest){
+          if(callee.text==="createHmac"&&(rule===HMAC_SHA256_API_RULE||rule===HMAC_SHA384_API_RULE||rule===HMAC_SHA512_API_RULE)&&finding.rule.name===digest){
             absorbedMacSelectors.add(finding);
             const selectorPos=operationSource.getLineAndCharacterOfPosition(literal.getStart());
             // The selector's exact column is native/private evidence. The
@@ -2186,7 +2240,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     else {const emitted:Finding={ id: `js-flow-${position.line}-${position.character}-${rule.name}${siteRows.size?"-"+callee.text:""}`, file: operationSource.fileName,
       line: position.line + 1, column: position.character + 1, matchedText: operationSource.text.slice(node.getStart(), Math.min(node.end, node.getStart() + 512)), rule, dataFlow,
       sourceContext: { kind: "resolved-call", analyzerVersion, parserVersion: ts.version },
-      assessment: (rule===SHA384_API_RULE||rule===HMAC_SHA256_API_RULE||rule===HMAC_SHA512_API_RULE||isInventoryRule(rule.name)) ? "inventory-only" : "needs-review",
+      assessment: (rule===SHA384_API_RULE||rule===HMAC_SHA256_API_RULE||rule===HMAC_SHA384_API_RULE||rule===HMAC_SHA512_API_RULE||isInventoryRule(rule.name)) ? "inventory-only" : "needs-review",
       assessmentReason: observation?API_REVIEW_REASON:"Static bindings identify a digest call. Review purpose and runtime provider identity; no code was executed.",
       explanation: "Bounded source bindings resolve this call to " + dataFlow.resolvedCallee + "." };
       result.push(emitted);siteRows.set(rowKey,emitted);boundAnchors.set(emitted,node);

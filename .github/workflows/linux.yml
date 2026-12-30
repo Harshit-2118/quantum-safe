@@ -42,6 +42,14 @@ jobs:
           node --import tsx scripts/test-phase7-hmac-report.mjs .
           node --import tsx scripts/test-phase7-parser-graph-skeptic.mjs .
           node --import tsx scripts/test-phase7-bindflow-matrix.mjs
+      - name: Verify Phase 8 source roles and conservative boundaries
+        env:
+          QS_PHASE8_INSTALLED: "1"
+        run: |
+          node --import tsx scripts/test-phase8-installed-boundaries.mjs
+          node --import tsx scripts/test-phase8-skeptic-audit.mjs .
+          node --import tsx scripts/test-phase8-evidence-separation.mjs .
+          node --import tsx scripts/test-phase8-library-matrix.mjs . 15-19 22-07
       - name: Validate code and inventory
         run: |
           npm run lint

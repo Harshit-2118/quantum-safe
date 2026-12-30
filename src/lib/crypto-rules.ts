@@ -128,6 +128,12 @@ export const HMAC_SHA256_API_RULE:DetectionRule={
   contentProvenance:{version:"authored-2026-12-23",license:"MIT",method:"Typed-only source-bound MAC inventory; excluded from lexical catalog."},
 };
 
+export const HMAC_SHA384_API_RULE:DetectionRule={
+  ...HMAC_SHA256_API_RULE,
+  name:"HMAC-SHA384",
+  explanation:"A bound Node createHmac call selects SHA-384. Key strength, message use and verification remain unverified.",
+  commonLocation:"Node createHmac with a static SHA-384 selector.",
+};
 export const HMAC_SHA512_API_RULE:DetectionRule={
   ...HMAC_SHA256_API_RULE,
   name:"HMAC-SHA512",

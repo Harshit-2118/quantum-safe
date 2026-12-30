@@ -1,0 +1,31 @@
+#!/bin/bash
+# Original source-only synthetic suites, run unchanged; not external accuracy.
+set -u
+root=$(realpath "${1:?scanner root}")
+dest=$(realpath -m "${2:?new destination}")
+mkdir "$dest" || exit 1
+cd "$root" || exit 1
+export QS_PHASE1_SOURCE_ROOT="$PWD" QS_PHASE1_RUNTIME="$PWD"
+loader=(node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/pq-test-register.mjs)
+run(){
+ local key=$1;shift
+ "${loader[@]}" "$@" >"$dest/$key.stdout" 2>"$dest/$key.stderr"
+ echo $? >"$dest/$key.exit"
+}
+run binding264 scripts/test-phase6-binding-challenge.mjs --out "$dest/binding264.jsonl" &
+a=$!
+run family408 scripts/test-phase6-family-oracle.mjs "$PWD" &
+b=$!
+run blind400 scripts/test-phase7-blind-challenge.mjs "$PWD" tests/xxl/phase7-blind-challenge.json "$dest/blind400.jsonl" &
+c=$!
+run safety48 scripts/test-phase7-blind-challenge.mjs "$PWD" tests/xxl/phase7-blind-safety.json "$dest/safety48.jsonl" &
+d=$!
+run family-adjudicated scripts/test-phase6-family-adjudicated.mjs "$PWD" &&
+run binding-adjudicated scripts/test-phase6-binding-adjudicated.mjs --out "$dest/binding-adjudicated.jsonl"
+wait "$a" "$b" "$c" "$d"
+overall=0
+for key in binding264 family408 blind400 safety48 family-adjudicated binding-adjudicated; do
+ rc=$(cat "$dest/$key.exit") || exit 1
+ if ((rc==1));then overall=1;elif ((rc!=0&&overall==0)); then overall=2;fi
+done
+exit "$overall"

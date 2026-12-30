@@ -234,6 +234,15 @@ export function analyzeJavaScriptFrameworks(request){
     }
     if(version===2&&/^(?:src\/)?middleware\.[jt]s$/.test(sf.fileName)&&ts.isVariableStatement(st)&&exported(st)&&
        (st.declarationList.flags&ts.NodeFlags.Const))for(const d of st.declarationList.declarations){
+      if(id(d.name)==='middleware'&&sym(d.name)?.declarations?.length===1&&!invalid.has(sym(d.name))&&
+         d.initializer&&ts.isArrowFunction(d.initializer)){
+        const fn=d.initializer,call=fn.body;
+        if(ts.isCallExpression(call)&&!ts.isOptionalChain(call)&&!call.arguments.some(ts.isSpreadElement)){
+          const m=member(call.expression);
+          if(m?.name==='redirect'&&exact(m.base,'next/server','NextResponse'))
+            emit(u,call,'next:middleware-redirect-declaration');
+        }
+      }
       if(id(d.name)!=='config'||sym(d.name)?.declarations?.length!==1||invalid.has(sym(d.name)))continue;
       const fields=props(d.initializer),matcher=fields&&unwrap(fields.get('matcher'));
       if(fields&&!fields.has('matcher'))continue;

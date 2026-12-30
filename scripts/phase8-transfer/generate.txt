@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Entirely synthetic, source-only; nothing generated is executed or imported.
+here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+out=$(realpath -m "$1")
+mkdir -m 700 "$out"
+python "$here/generate_base.py" "$out"
+python "$here/normalize.py" "$out"
+python "$here/add_scaffolds.py" "$out"
+python "$here/verify_generated.py" "$out" "$here/../../tests/xxl/phase8-transfer/v2-seal.json"

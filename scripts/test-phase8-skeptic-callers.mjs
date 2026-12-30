@@ -1,0 +1,21 @@
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
+const root=resolve(process.argv[2]);
+const {scanText}=await import(pathToFileURL(root+'/src/lib/scanner.ts'));
+const {annotateJavaScriptProject:annotate}=await import(pathToFileURL(root+'/src/lib/javascript-project.ts'));
+const p="import {createHash as h, createHmac as m} from 'node:crypto'; function f(fn){return fn('sha256');}";
+const rows=[];
+const sha=s=>createHash('sha256').update(s).digest('hex');
+function c(id,s,want,others={}){const files={'entry.ts':p+s,...others};const r=annotate(Object.entries(files).map(([path,source])=>({path,source,findings:scanText(source,path)})));const a=r.files.flatMap(f=>f.findings.filter(x=>x.dataFlow?.resolvedCallee==='node:crypto.createHash').map(x=>({conditional:!!x.dataFlow.conditional,assessment:x.assessment,anchors:!!f.boundSourceSites?.find(y=>f.findings.indexOf(x)===y.ordinal-1),callers:!!f.boundCallerSites?.find(y=>f.findings.indexOf(x)===y.ordinal-1)})));const v=a.map(x=>x.conditional);rows.push({id,sourceSha256:sha(JSON.stringify(files)),expected:want,actual:a,state:JSON.stringify(v)===JSON.stringify(want)&&a.every(x=>x.anchors&&x.callers&&(!x.conditional||x.assessment==='inventory-only'))?'pass':'fail'});}
+c('known-only',"f(h);",[false]);
+c('unknown-alternative-after',"f(h);f(unknown);",[true]);
+c('unknown-alternative-before',"f(unknown);f(h);",[true]);
+c('local-alternative',"function local(a){return a}f(local);f(h);",[true]);
+c('foreign-alternative',"import {createHash as g} from 'foreign';f(h);f(g);",[true]);
+c('same-alternative-twice',"f(h);f(h);",[false]);
+c('other-helper-noise',"function other(fn){fn('sha256')}other(unknown);f(h);",[false]);
+c('rooted-wrapper-alternative',"function wrapper(g){return f(g)}wrapper(h);wrapper(unknown);",[true]);
+c('rooted-wrapper-known',"function wrapper(g){return f(g)}wrapper(h);",[false]);
+c('cross-module-local-alternative',"import {foreign} from './other.ts';f(h);f(foreign);",[true],{'other.ts':"export function foreign(a){return a}"});
+console.log(JSON.stringify({rows,pass:rows.filter(r=>r.state==='pass').length,fail:rows.filter(r=>r.state==='fail').length}));

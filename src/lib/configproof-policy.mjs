@@ -96,6 +96,16 @@ export function scanPolicySyntax(ctx){
   }
   return null;
  };
+ // Named local ESM export specifiers can have a distinct checker alias
+ // symbol from the declaration. Reject syntactic top-level exports explicitly
+ // (including a renamed local export), rather than trusting the reference index.
+ function exportedConst(d){
+  if(!d||!ts.isVariableDeclaration(d)||!ts.isIdentifier(d.name)||!ts.isVariableStatement(d.parent?.parent)||d.parent.parent.parent!==sf)return false;
+  if(d.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))return true;
+  return sf.statements.some(st=>ts.isExportDeclaration(st)&&!st.moduleSpecifier&&!st.isTypeOnly&&
+    st.exportClause&&ts.isNamedExports(st.exportClause)&&st.exportClause.elements.some(e=>!e.isTypeOnly&&(e.propertyName??e.name).text===d.name.text)||
+    ts.isExportAssignment(st)&&!st.isExportEquals&&ts.isIdentifier(st.expression)&&st.expression.text===d.name.text);
+ }
  const immutable=n=>{const s=symbol(n),rs=references.get(s)??[];return s&&rs.length<=MAX_REFS&&!rs.some(r=>writeOf(r));};
  const byUnit=new Map(),cryptoUnits=new Set(),envelopes=new Map();
  for(const n of nodes){
@@ -207,7 +217,7 @@ export function scanPolicySyntax(ctx){
   return false;
  }
  for(const [d,value]of locals){
-  if(!constDecl(d)||!immutable(d.name))continue;
+  if(!constDecl(d)||!immutable(d.name)||exportedConst(d))continue;
   const s=symbol(d.name),n=unwrap(value),kind=collection(n);
   if(kind){
    if(candidates.size>=MAX_POLICIES){reasons.add('object-budget');break;}
@@ -319,9 +329,94 @@ export function scanPolicySyntax(ctx){
  // Reject escapes/writes to collection provenance except exact proved syntax
  // uses, bounded declaration aliases, and locally recognized static mutations.
  // A lexical use inside a parameter or opaque call cannot promote a policy.
+ // Two terminal diagnostic read patterns are not mutable collection escapes:
+ // an absent selected map entry tested before an abrupt guard, and a value
+ // formatted only in the throw branch of the *same* proved membership/curve
+ // comparison. Neither establishes a selected value, effective policy, or
+ // runtime enforcement. Any other call, assignment, template consumer or
+ // non-terminal branch remains an escape.
+ function onlyThrow(guard){
+  if(!guard||!ts.isIfStatement(guard))return null;
+  const body=guard.thenStatement;
+  const statement=ts.isBlock(body)&&body.statements.length===1?body.statements[0]:body;
+  return ts.isThrowStatement(statement)?statement:null;
+ }
+ // This new diagnostic-only allowance deliberately withholds on any
+ // used builtin/global-object alias or mutation surface.
+ // This is a closed source filter, not a claim that a pristine runtime exists.
+ const moduleShadowed=nodes.some(n=>(ts.isVariableDeclaration(n)||ts.isBindingElement(n)||ts.isFunctionDeclaration(n)||ts.isClassDeclaration(n)||ts.isImportClause(n)||ts.isImportSpecifier(n)||ts.isNamespaceImport(n)||ts.isImportEqualsDeclaration(n))&&n.name&&ts.isIdentifier(n.name)&&n.name.text==='module'&&unit(n.parent)===sf);
+ // A bare const copy with no other occurrence cannot affect this guard.
+ // Count spellings conservatively to cover shorthand, exports and shadows.
+ const identifierCounts=new Map();
+ for(const n of nodes)if(ts.isIdentifier(n))identifierCounts.set(n.text,(identifierCounts.get(n.text)||0)+1);
+ const diagnosticUnsafe=nodes.some(n=>{
+  if(ts.isWithStatement(n)||n.kind===ts.SyntaxKind.ThisKeyword||ts.isDeleteExpression(n))return true;
+  if((ts.isPrefixUnaryExpression(n)||ts.isPostfixUnaryExpression(n))&&[ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(n.operator)&&!ts.isIdentifier(unwrap(n.operand)))return true;
+  if((ts.isForInStatement(n)||ts.isForOfStatement(n))&&!ts.isVariableDeclarationList(n.initializer)&&!ts.isIdentifier(unwrap(n.initializer)))return true;
+  if(ts.isNewExpression(n)&&!(ts.isIdentifier(n.expression)&&n.expression.text==='Error'&&!declaration(n.expression)))return true;
+  if(ts.isElementAccessExpression(n)&&lit(n.argumentExpression)===null&&!ts.isNumericLiteral(n.argumentExpression)){
+   const selected=lookup(n,n);
+   if(!selected||!['selected-allowlist','selected-curve'].includes(selected.kind))return true;
+  }
+  if(ts.isIdentifier(n)&&!declaration(n)){
+   if(['Array','Object','Reflect','Function','Proxy','Symbol','eval','globalThis','global','window','self'].includes(n.text))return true;
+   if(n.text==='Error'){
+    const p=n.parent;
+    if(p&&ts.isVariableDeclaration(p)&&p.initializer===n&&ts.isIdentifier(p.name)&&
+       ts.isVariableDeclarationList(p.parent)&&(p.parent.flags&ts.NodeFlags.Const)&&
+       ts.isVariableStatement(p.parent.parent)&&p.parent.parent.parent===sf&&
+       !p.parent.parent.modifiers?.length&&!declaration(n)&&identifierCounts.get(p.name.text)===1)return false;
+    if(!(p&&(ts.isCallExpression(p)||ts.isNewExpression(p))&&p.expression===n))return true;
+   }
+  }
+  if((ts.isPropertyAccessExpression(n)||ts.isElementAccessExpression(n))&&['constructor','prototype','__proto__','__defineGetter__','__defineSetter__'].includes(prop(n)))return true;
+  if(ts.isBinaryExpression(n)&&n.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&n.operatorToken.kind<=ts.SyntaxKind.LastAssignment){
+   const left=unwrap(n.left);
+   if(!ts.isIdentifier(left)){
+    const owner=receiver(left);
+    if(!(prop(left)==='exports'&&ts.isIdentifier(owner)&&owner.text==='module'&&!moduleShadowed&&(!declaration(owner)||declaration(owner)===n)&&unit(n)===sf))return true;
+   }
+  }
+  return false;
+ });
+ function terminalDiagnostic(expr,value,kind){
+  if(diagnosticUnsafe||!value?.selected)return false;
+  const span=expr.parent,template=span?.parent;
+  if(!span||!ts.isTemplateSpan(span)||span.expression!==expr||!template||!ts.isTemplateExpression(template))return false;
+  const error=template.parent,statement=error?.parent;
+  if(!error||!(ts.isCallExpression(error)||ts.isNewExpression(error))||
+     !ts.isIdentifier(error.expression)||error.expression.text!=='Error'||declaration(error.expression)||
+     error.arguments?.length!==1||error.arguments[0]!==template||!statement||!ts.isThrowStatement(statement)||statement.expression!==error)return false;
+  return checks.some(c=>c.kind===kind&&c.p?.policy===value.policy&&c.p.selected===value.selected&&onlyThrow(negativeMembership(c.n))===statement);
+ }
+ function harmlessSelectedRead(r,s){
+  const p=r.parent;
+  if(!p)return false;
+  if(ts.isPrefixUnaryExpression(p)&&p.operator===ts.SyntaxKind.ExclamationToken&&p.operand===r&&
+     ts.isIfStatement(p.parent)&&p.parent.expression===p&&onlyThrow(p.parent)){
+   const value=lookup(r,r);return value?.policy===s&&value.kind==='selected-allowlist';
+  }
+  // Only a closed scalar curve selection directly interpolated into Error.
+  if(ts.isTemplateSpan(p)&&p.expression===r){
+   const value=lookup(r,r);
+   return value?.policy===s&&value.kind==='selected-curve'&&terminalDiagnostic(r,value,'curve');
+  }
+  // Read-only formatting of the selected list after the comparison, in the
+  // same terminating diagnostic branch. Do not admit arbitrary methods or
+  // opaque arguments and never label a join as a crypto operation.
+  if(ts.isPropertyAccessExpression(p)&&p.expression===r&&!ts.isOptionalChain(p)&&p.name.text==='join'){
+   const call=p.parent;
+   if(!call||!ts.isCallExpression(call)||ts.isOptionalChain(call)||call.expression!==p||
+      call.arguments.length>1||call.arguments.length===1&&lit(call.arguments[0])===null)return false;
+   const value=lookup(r,r);
+   return value?.policy===s&&value.kind==='selected-allowlist'&&terminalDiagnostic(call,value,'allowlist');
+  }
+  return false;
+ }
  function allowedRef(r,s,depth=0){
   if(depth>DEPTH)return false;
   const d=declaration(r);if(d&&d.name===r)return true;
+  if(harmlessSelectedRead(r,s))return true;
   let n=r,p=r.parent;
   for(let i=0;p&&i<DEPTH;i++){
    if(policyUses.get(s)?.has(n))return true;
@@ -330,7 +425,7 @@ export function scanPolicySyntax(ctx){
    }
    if(ts.isVariableDeclaration(p)&&p.initializer===n&&constDecl(p)){
     const alias=symbol(p.name),rs=references.get(alias)??[];
-    if(!alias||rs.length>MAX_REFS||!immutable(p.name))return false;
+    if(!alias||rs.length>MAX_REFS||!immutable(p.name)||exportedConst(p))return false;
     return rs.every(x=>x===p.name||allowedRef(x,s,depth+1));
    }
    // A declared source policy may select one literal map entry, then be

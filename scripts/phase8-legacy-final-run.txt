@@ -1,0 +1,23 @@
+#!/bin/bash
+# Runs original Phase7/8 replay against final exact tree. All outputs private.
+set -euo pipefail
+root=$(realpath "${1:?scanner root}")
+outer=$(realpath "${2:?outer kit}")
+ref=$(realpath "${3:?reference}")
+base=$(realpath "${4:?baseline}")
+dest=$(realpath -m "${5:?new output directory}")
+mkdir "$dest"
+python3 -I -B "$outer/tools/cohort.py" "$root" "$ref" "$dest/ordinary" >"$dest/ordinary.stdout" 2>&1 &
+ordinary=$!
+python3 -I -B "$root/scripts/phase8-scale-cohort.py" "$root" "$ref" "$outer" "$dest/scale" >"$dest/scale.stdout" 2>&1 &
+scale=$!
+python3 -I -B "$root/scripts/extraction-replay.py" --handoff "$ref" --base "$base" --tree "$root" --phase final --out "$dest/v3" --python "$(command -v python3)" >"$dest/v3.stdout" 2>&1 &
+v3=$!
+set +e
+wait "$ordinary"; e1=$?
+wait "$scale"; e2=$?
+wait "$v3"; e3=$?
+printf '{"ordinary":%s,"scale":%s,"v3":%s}\n' "$e1" "$e2" "$e3" >"$dest/exits.json"
+if ((e1||e2||e3));then exit 1;fi
+set -e
+python3 -I -B "$root/scripts/test-phase7-real-replay.py" --source "$root" --reference "$ref" --outer "$outer" --phase final --ordinary "$dest/ordinary" --scale "$dest/scale" --v3 "$dest/v3" --audit "$dest/audit.jsonl" >"$dest/audit.stdout" 2>&1

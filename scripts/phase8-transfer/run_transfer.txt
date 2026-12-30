@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Usage: run_transfer.txt CHECKOUT SEALED_TRANSFER PRIVATE_CAPTURE_DIR CANONICAL_CAPTURE CANONICAL_SCORER
+# The trusted checkout's native scanner/CLI execute; fixture source never does.
+root=$(realpath "$1"); sealed=$(realpath "$2"); out=$(realpath -m "$3"); capture=$(realpath "$4"); scorer=$(realpath "$5")
+here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+mkdir -m 700 "$out"
+python "$here/make_manifest.py" "$sealed" "$out/manifest-private.json"
+cd "$root"
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/pq-test-register.mjs "$capture" "$root" "$out/manifest-private.json" "$out/ordinary" ordinary > "$out/ordinary.log" 2>&1 & a=$!
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/pq-test-register.mjs "$capture" "$root" "$out/manifest-private.json" "$out/optional" optional > "$out/optional.log" 2>&1 & b=$!
+set +e; wait "$a"; ar=$?; wait "$b"; br=$?; set -e
+printf 'ordinary=%s optional=%s\n' "$ar" "$br" > "$out/process-exits.txt"
+# Preserve accepted/rejected per-project receipts, even with nonzero capture exits.
+python "$here/score_transfer.py" --sealed "$sealed" --manifest "$out/manifest-private.json" --capture-ordinary "$out/ordinary" --capture-optional "$out/optional" --scorer "$scorer" --out "$out/scored"

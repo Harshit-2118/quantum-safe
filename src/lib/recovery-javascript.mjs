@@ -58,7 +58,7 @@ const JOSE_ALGS=new Map([
  ['RS256','RSA'],['RS384','RSA'],['RS512','RSA'],
  ['PS256','RSA-PSS'],['PS384','RSA-PSS'],['PS512','RSA-PSS'],
  ['ES256','ECDSA'],['ES384','ECDSA'],['ES512','ECDSA'],['EdDSA','EdDSA']]);
-function closedProperty(n,key){
+function closedProperty(n,key,shorthand=false){
  // Erased wrappers do not change the literal. Other data properties may
  // use shorthand syntax; selected fields still require explicit assignments.
  for(let depth=0;n&&depth<16&&(ts.isParenthesizedExpression(n)||ts.isAsExpression(n)||ts.isTypeAssertionExpression(n)||
@@ -67,6 +67,7 @@ function closedProperty(n,key){
    !(ts.isPropertyAssignment(p)||ts.isShorthandPropertyAssignment(p)&&!p.objectAssignmentInitializer)||
    ts.isComputedPropertyName(p.name)||p.name.text==='__proto__'))return null;
  const matching=n.properties.filter(p=>p.name.text===key);
+ if(shorthand&&matching.length===1&&ts.isShorthandPropertyAssignment(matching[0]))return matching[0].name;
  return matching.length===1&&ts.isPropertyAssignment(matching[0])?matching[0].initializer:null;
 }
 const api=(family,operation,role,origin='call')=>({family,operation,role,origin});
@@ -407,8 +408,52 @@ function scan(source, language, options={}){
     }
     const key=spelling(WEB_SPELLINGS,staticString(n,0,bindings));return HASH.get(key)??ALGS.get(key)??null;
   }
+  // Only locally closed descriptor tables with distinct, one-read entries
+  // can establish a generateKey configuration. The table itself never
+  // escapes: every reference is an exact entry read passed directly to a
+  // proven, unmodified WebCrypto generateKey receiver in the same unit.
+  // A shared entry might have been mutated by an earlier call; do not
+  // borrow its original initializer. Never apply this rule to sign/verify.
+  const descriptorTables=new Map();
+  function keyDescriptor(n){
+    while(n&&transparent(n))n=n.expression;
+    if(!n||ts.isOptionalChain(n)||member(n)===null||!ts.isIdentifier(n.expression))return null;
+    const name=n.expression,k=symbol(name),d=declaration(name);
+    if(!d||!ts.isVariableDeclaration(d)||!ts.isVariableDeclarationList(d.parent)||
+       !(d.parent.flags&ts.NodeFlags.Const)||!ts.isExternalModule(sf)||
+       exportedSymbols.has(k)||d.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))return null;
+    if(descriptorTables.has(k))return descriptorTables.get(k)?.get(member(n))??null;
+    descriptorTables.set(k,null);
+    const unit=executionUnit(d),refs=refNodes.get(k)??[];
+    let table=d.initializer;while(table&&transparent(table))table=table.expression;
+    if(!table||!ts.isObjectLiteralExpression(table)||refs.length>65||!closedFresh(table))return null;
+    const entries=new Map();
+    for(const ref of refs){
+      if(ref===d.name)continue;
+      const access=ref.parent;
+      if(!access||access.expression!==ref||ts.isOptionalChain(access)||executionUnit(access)!==unit||
+         laterDeclaration(d,ref)||loops(access,unit).size)return null;
+      const key=member(access);
+      if(key===null||entries.has(key))return null;
+      let arg=access;while(arg.parent&&transparent(arg.parent)&&arg.parent.expression===arg)arg=arg.parent;
+      const call=arg.parent;
+      if(!call||!ts.isCallExpression(call)||call.questionDotToken||call.arguments[0]!==arg||
+         call.arguments.some(ts.isSpreadElement))return null;
+      const b=resolve(call.expression);
+      if(!b||b.p!=='node:crypto'||b.receiver||
+         !['subtle.generateKey','webcrypto.subtle.generateKey'].includes(b.prop.join('.'))||
+         !exactWebReceiver(call.expression,b.prop.slice(0,-1).join('.'),'generateKey')||
+         dirty.has(b.p)||invalidMutation(b,call)||invalidEscape(b,call))return null;
+      const entry=closedProperty(table,key);
+      if(!entry)return null;
+      entries.set(key,entry);
+    }
+    descriptorTables.set(k,entries);
+    return entries.get(member(n))??null;
+  }
   const algorithmAt=(n,method)=>{
-    const family=staticAlgorithm(n,0,new Map(),method);
+    const family=staticAlgorithm(n,0,new Map(),method)??
+      (method==='generateKey'?staticAlgorithm(keyDescriptor(n),0,new Map(),method):null);
     // HMAC operation's hash belongs to the key, not an extra property on
     // the sign/verify algorithm object. Report generic HMAC without proof.
     return ['sign','verify'].includes(method)&&family?.startsWith('HMAC-')?'HMAC':family;
@@ -417,8 +462,8 @@ function scan(source, language, options={}){
   // syntactic use within its initialization execution unit. Exports,
   // aliases, repeated/loop/captured uses, other side effects and any
   // mutation/escape remain generic. Existing direct literal path is kept.
-  function jwtAlgorithmProperty(n){
-    const direct=closedProperty(n,'algorithm');if(direct)return direct;
+  function jwtAlgorithmProperty(n,key='algorithm'){
+    const direct=closedProperty(n,key);if(direct)return direct;
     if(!n||!ts.isIdentifier(n))return null;
     const d=declaration(n),k=symbol(n),init=constInitializer(n,true);
     if(!d||!init||!ts.isVariableDeclaration(d)||executionUnit(d)!==executionUnit(n)||loops(n,executionUnit(n)).size)return null;
@@ -426,9 +471,29 @@ function scan(source, language, options={}){
     for(const node of nodes)if(ts.isExportSpecifier(node)&&checker.getExportSpecifierLocalTargetSymbol(node)===k)return null;
     let object=init;while(object&&transparent(object))object=object.expression;
     if(!object||!ts.isObjectLiteralExpression(object)||!closedFresh(object))return null;
-    return closedProperty(object,'algorithm');
+    return closedProperty(object,key);
   }
-  const digestAt=(n,bindings=new Map())=>HASH.get(spelling(HASH_SPELLINGS,staticString(n,0,bindings)))??null;
+  // A digest selector may be a direct property of a closed data literal
+  // or a one-read local constant holding that literal. No getters, spreads,
+  // computed key evaluation, escapes, exported dictionaries, loops or
+  // shared/parameter-owned objects are assumed immutable. Keep this specific
+  // to Node digest selectors rather than widening general provider resolution.
+  function nodeDigestSelector(n,bindings){
+    const direct=staticString(n,0,bindings);if(direct!==null)return direct;
+    while(n&&transparent(n))n=n.expression;
+    if(!n||ts.isOptionalChain(n))return null;
+    const key=member(n);if(key===null)return null;
+    let object=n.expression;while(object&&transparent(object))object=object.expression;
+    if(object&&ts.isIdentifier(object)){
+      const d=declaration(object);
+      if(!d||executionUnit(d)!==executionUnit(n)||loops(n,executionUnit(n)).size)return null;
+      object=constInitializer(object,true);
+      while(object&&transparent(object))object=object.expression;
+    }
+    if(!object||!ts.isObjectLiteralExpression(object)||!closedFresh(object,bindings,0,n))return null;
+    return staticString(closedProperty(object,key),0,bindings);
+  }
+  const digestAt=(n,bindings=new Map())=>HASH.get(spelling(HASH_SPELLINGS,nodeDigestSelector(n,bindings)))??null;
   // Resolve an immutable alias of the unshadowed CommonJS require symbol,
   // never a lookalike function, module.require or computed global name.
   function requireReference(n,depth=0){
@@ -1261,7 +1326,7 @@ function scan(source, language, options={}){
       // selected algorithm from an allowed list or an arbitrary identifier.
       let selected=null;
       if(b.p==='jws'&&['sign','createSign'].includes(method))
-        selected=closedProperty(closedProperty(n.arguments[0],'header'),'alg');
+        selected=jwtAlgorithmProperty(closedProperty(n.arguments[0],'header',true),'alg');
       if(b.p==='jws'&&method==='verify')selected=n.arguments[1];
       if(b.p==='jws'&&method==='decode'&&n.arguments.length>=1)spec=api('Signature API','token-decoding','token-decoding');
       if(b.p==='jsonwebtoken'&&method==='sign')selected=jwtAlgorithmProperty(n.arguments[2]);
