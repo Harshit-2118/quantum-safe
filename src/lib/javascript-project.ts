@@ -34,8 +34,11 @@ export function annotateJavaScriptProject(input:JavaScriptInput[], sizeLimitReac
         project:{hash,modules:sorted.length,issues,incomplete:true,countersScope:"per-file fallback; project linking omitted"}}};
   }),issues,hash});
   if(limited||issues.length) return fallback();
-  const annotated=sorted.map(file=>({path:file.path,...annotateSource(file.source,file.path,file.findings,true)}));
-  const sources=sorted.filter((file,index)=>annotated[index].status==="parsed").map(file=>ts.createSourceFile(file.path,file.source,ts.ScriptTarget.Latest,true));
+  // Reuse validated trees only within this invocation. Binding mutates TypeScript nodes.
+  const sources: ts.SourceFile[] = [];
+  const annotated=sorted.map(file=>({path:file.path,...annotateSource(
+    file.source,file.path,file.findings,true,source=>sources.push(source)
+  )}));
   for(const file of annotated) if(file.status!=="parsed") issues.push({path:file.path,module:"",reason:file.status});
   if(!sources.length) return {files:annotated,issues,hash};
   try {

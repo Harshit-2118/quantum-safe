@@ -164,6 +164,19 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
     for (const statement of source.statements) if ((ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) &&
       statement.moduleSpecifier && ts.isStringLiteral(statement.moduleSpecifier) && !typeOnly(statement)) resolve(source.fileName,statement.moduleSpecifier.text);
     const visit = (node: ts.Node) => {
+      // A TypeScript import-equals with an external module reference is a
+      // potential CommonJS load unless explicitly type-only. The AST uses
+      // ExternalModuleReference, not CallExpression, so the ordinary graph
+      // used to omit the edge while the above-cap index recognized it.
+      // Record dependencies/refusals in the existing closed-CJS lane; mere
+      // presence of this edge does not authorize a value or provider.
+      if(ts.isImportEqualsDeclaration(node)&&!node.isTypeOnly&&ts.isExternalModuleReference(node.moduleReference)){
+        const request=node.moduleReference.expression;
+        if(!request||!ts.isStringLiteral(request))issue(source.fileName,"<import-equals>","unsupported-import-equals");
+        else if(request.text.startsWith("."))commonJsRequests.push({from:source.fileName,specifier:request.text,target:resolve(source.fileName,request.text)});
+        else if(/^(?:@\/|~\/|#)/.test(request.text))issue(source.fileName,request.text,"unsupported-path-alias");
+        else if(!request.text||request.text.startsWith("/")||request.text.includes("\\"))issue(source.fileName,request.text,"unsupported-specifier");
+      }
       if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "require" &&
         node.arguments[0] && ts.isStringLiteral(node.arguments[0]) && node.arguments[0].text.startsWith(".")) {
         commonJsRequests.push({from:source.fileName,specifier:node.arguments[0].text,target:resolve(source.fileName,node.arguments[0].text)});
@@ -230,14 +243,20 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
          !["crypto","node:crypto"].includes(rhs.arguments[0].text))return false;
       allowedSpecial.add(rhs.expression);return true;
     };
+    // Erased .cts declarations cannot replace the CommonJS wrapper or
+    // execute an initializer. Use one predicate for both the closed subset
+    // and the last executable statement check; a trailing type declaration
+    // must not make the preceding static module.exports replacement opaque.
+    // Still audit special names across the whole source, including types.
+    // This does not erase ordinary import-equals or any value declaration.
+    const erasedCts=(statement:ts.Statement)=>source.fileName.endsWith(".cts")&&
+      (ts.isTypeAliasDeclaration(statement)||ts.isInterfaceDeclaration(statement)||
+       (ts.isImportDeclaration(statement)||ts.isExportDeclaration(statement))&&typeOnly(statement)||
+       ts.isImportEqualsDeclaration(statement)&&statement.isTypeOnly);
+    let lastExecutable:ts.Statement|undefined;
+    for(const statement of source.statements)if(!erasedCts(statement)&&!ts.isEmptyStatement(statement))lastExecutable=statement;
     for(const statement of source.statements){
-      // Erased .cts declarations cannot replace the CommonJS wrapper or
-      // execute an initializer. Still audit special names across the whole
-      // source below, including the types themselves. Never accept JS-only
-      // parse recovery as authority, or erase an ordinary import.
-      if(source.fileName.endsWith(".cts")&&
-         (ts.isTypeAliasDeclaration(statement)||ts.isInterfaceDeclaration(statement)||
-          (ts.isImportDeclaration(statement)||ts.isExportDeclaration(statement))&&typeOnly(statement)))continue;
+      if(erasedCts(statement))continue;
       if(ts.isEmptyStatement(statement)||ts.isExpressionStatement(statement)&&ts.isStringLiteral(statement.expression))continue;
       if(ts.isVariableStatement(statement)&&!statement.modifiers?.length&&(statement.declarationList.flags&ts.NodeFlags.Const)){
         for(const d of statement.declarationList.declarations){
@@ -303,7 +322,7 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
           if(!valid)break;
           // The replacement must be the last executable top-level statement,
           // so a subsequent export write cannot stale the closed snapshot.
-          if(source.statements[source.statements.length-1]!==statement){valid=false;break;}
+          if(lastExecutable!==statement){valid=false;break;}
           allowedSpecial.add(left.expression);allowedSpecial.add(left.name);
           for(const [name,value] of fields)exported.set(name,value);
           continue;
@@ -364,6 +383,30 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
     let statementOrder:Map<ts.Statement,number>|undefined;
     type OverloadGroup={first:ts.FunctionDeclaration;implementation:ts.FunctionDeclaration};
     const overloadGroups=new Map<ts.Symbol,OverloadGroup|null>();
+    const ambientOverloadGroups=new Map<ts.Symbol,ts.FunctionDeclaration|null>();
+    // A .d.ts/.d.mts/.d.cts overload set is a declaration, not a second
+    // executable definition. Recognize only one exact lexical symbol whose
+    // contiguous, equally modified top-level functions all lack bodies.
+    // Record its occupied export name as unresolved: a declaration-only
+    // signature is never runtime authority, even if consumed elsewhere.
+    const auditedAmbientOverloads=(statement:ts.FunctionDeclaration,binding:ts.Symbol|undefined):ts.FunctionDeclaration|undefined=>{
+      if(!source.isDeclarationFile||!binding||!statement.name||statement.body)return;
+      const declarations=binding.declarations||[];
+      if(declarations.length<2||declarations.length>64)return;
+      if(ambientOverloadGroups.has(binding))return ambientOverloadGroups.get(binding)||undefined;
+      ambientOverloadGroups.set(binding,null);
+      const order=statementOrder??=new Map(source.statements.map((node,index)=>[node,index]));
+      const name=statement.name.text,flags=ts.getCombinedModifierFlags(statement);
+      const allowed=ts.ModifierFlags.Export|ts.ModifierFlags.Ambient|ts.ModifierFlags.Default;
+      if(!(flags&ts.ModifierFlags.Export)||(flags&~allowed)!==0)return;
+      if(!declarations.every((decl):decl is ts.FunctionDeclaration=>
+        ts.isFunctionDeclaration(decl)&&decl.getSourceFile()===source&&decl.parent===source&&
+        decl.name?.text===name&&!decl.body&&!decl.asteriskToken&&ts.getCombinedModifierFlags(decl)===flags&&order.has(decl)))return;
+      const ordered=[...declarations].sort((a,b)=>order.get(a)!-order.get(b)!);
+      const firstIndex=order.get(ordered[0])!;
+      if(!ordered.every((decl,index)=>order.get(decl)===firstIndex+index))return;
+      ambientOverloadGroups.set(binding,ordered[0]);return ordered[0];
+    };
     const auditedOverloads=(statement:ts.FunctionDeclaration,binding:ts.Symbol|undefined):OverloadGroup|undefined=>{
       if(!binding||source.isDeclarationFile||!/\.(?:[cm]?ts|tsx)$/.test(source.fileName))return;
       const declarations=binding.declarations||[];
@@ -437,10 +480,15 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
         if (ts.isFunctionDeclaration(statement)) {
           const binding=statement.name?checker.getSymbolAtLocation(statement.name):undefined;
           const name=isDefault?"default":statement.name?.text||"<anonymous>";
-          const overloads=auditedOverloads(statement,binding);
-          if(overloads){
-            if(statement===overloads.first)add(name,{node:overloads.implementation,binding,overloadImplementation:true});
-          }else add(name,{node:statement,binding});
+          const ambient=auditedAmbientOverloads(statement,binding);
+          if(ambient){
+            if(statement===ambient)add(name,{node:statement,unresolved:true});
+          }else{
+            const overloads=auditedOverloads(statement,binding);
+            if(overloads){
+              if(statement===overloads.first)add(name,{node:overloads.implementation,binding,overloadImplementation:true});
+            }else add(name,{node:statement,binding});
+          }
         }
         if (ts.isVariableStatement(statement)) {
           // Binding patterns export their lexical names, not property keys.

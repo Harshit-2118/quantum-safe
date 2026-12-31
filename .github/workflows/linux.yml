@@ -41,7 +41,7 @@ jobs:
           node --import tsx scripts/test-phase7-flow-boundaries.mjs
           node --import tsx scripts/test-phase7-hmac-report.mjs .
           node --import tsx scripts/test-phase7-parser-graph-skeptic.mjs .
-          node --import tsx scripts/test-phase7-bindflow-matrix.mjs
+          node --import tsx scripts/test-phase7-bindflow-matrix.mjs --overloads implemented
       - name: Verify Phase 8 source roles and conservative boundaries
         env:
           QS_PHASE8_INSTALLED: "1"
@@ -57,6 +57,11 @@ jobs:
           node --import tsx scripts/test-phase9-integration-cross-cjs.mjs .
           node --import tsx scripts/test-phase9-cross-cjs-late.mjs .
           node --import tsx scripts/test-phase9-project-routing.mjs .
+      - name: Verify configuration and TypeScript import boundaries
+        run: |
+          node --import tsx scripts/test-phase10-policy-skeptic.mjs .
+          node --import tsx scripts/test-phase10-project-import-equals.mjs .
+          node --import tsx scripts/test-phase10-flow-import-equals-skeptic.mjs .
       - name: Validate code and inventory
         run: |
           npm run lint

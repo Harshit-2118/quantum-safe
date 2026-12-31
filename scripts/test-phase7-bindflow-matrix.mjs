@@ -148,6 +148,13 @@ assert.equal(defs.size,96);
 // dynamic import with unknown owner. Mark the actual inner returned-closure
 // call rather than passing merely because its outer wrapper is not crypto.
 if(args['--first-oracle']!=='yes'){
+ // Phase 10 resolves the executable identity overload. Keep the historical
+ // oracle above, and require both ambient and foreign controls to stay absent.
+ if(args['--overloads']==='implemented'){
+   const direct=defs.get('05-36').direct;
+   direct.expect='positive';
+   direct.boundary='single concrete identity implementation with erased signature';
+ }
  defs.get('01-01').uncertain=one("const {createHash:h}=await import(provider); "+SITE+"h('sha512');",'absent','mts',B,'unknown dynamic import owner');
  for(const [id,ext] of [['03-11','cjs'],['03-16','cts']]){
    defs.get(id).uncertain=project({['entry.'+ext]:"const m=require('./dir');"+SITE+"m.run('sha512');",'dir/index.cjs':"exports.run=require('node:crypto').createHash;",'dir/index.cts':"exports.run=x=>x;"},'entry.'+ext,'absent','two admitted directory candidates compete',{requiresIssues:['ambiguous-local-module']});

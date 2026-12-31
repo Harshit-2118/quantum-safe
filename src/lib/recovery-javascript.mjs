@@ -249,11 +249,10 @@ function scan(source, language, options={}){
   // parameters. This is finite lexical substitution, never execution.
   // Reject defaults/rest/destructuring, writes, asynchronous/generator
   // wrappers, recursive exhaustion and ambiguous declarations.
-  function simpleReturn(n,args,bindings,useSite=null){
-    if(!ts.isIdentifier(n)||args.some(ts.isSpreadElement))return null;
+  function localFunction(n,useSite=null){
+    if(!ts.isIdentifier(n))return null;
     let d=declaration(n),target=n;
-    // Immutable local function aliases preserve their unique implementation;
-    // never chase a mutable binding or a member/getter as a helper alias.
+    // Immutable local function aliases preserve their unique implementation.
     for(let depth=0;d&&ts.isVariableDeclaration(d)&&ts.isVariableDeclarationList(d.parent)&&d.initializer&&ts.isIdentifier(d.initializer);depth++){
       if(depth>=8||!(d.parent.flags&ts.NodeFlags.Const)||laterDeclaration(d,target,useSite))return null;
       target=d.initializer;d=declaration(target);
@@ -262,8 +261,13 @@ function scan(source, language, options={}){
       if(laterDeclaration(d,target,useSite))return null;
       d=d.initializer;
     }
-    if(!d||!(ts.isFunctionDeclaration(d)||ts.isFunctionExpression(d)||ts.isArrowFunction(d))||
-      d.parameters.length!==args.length||d.asteriskToken||d.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword)||!d.body)return null;
+    return d&&(ts.isFunctionDeclaration(d)||ts.isFunctionExpression(d)||ts.isArrowFunction(d))&&d.body?d:null;
+  }
+  function simpleReturn(n,args,bindings,useSite=null,awaited=false){
+    if(!ts.isIdentifier(n)||args.some(ts.isSpreadElement))return null;
+    const d=localFunction(n,useSite);
+    if(!d||d.parameters.length!==args.length||d.asteriskToken||
+      Boolean(d.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword))!==awaited)return null;
     const next=new Map(bindings);
     for(let i=0;i<d.parameters.length;i++){
       const p=d.parameters[i];
@@ -910,40 +914,353 @@ function scan(source, language, options={}){
     if(!prop.length)return {localNamespace:path,prop:[]};
     return null;
   };
-  // Direct relative ESM identity helper: prove a closed module of simple
-  // exported identity declarations/type-only imports. No execution or
-  // inference from a name, arbitrary return body, parameters or dependencies.
+  // Direct relative ESM value projection: prove a closed module of
+  // exported single-return ordinary functions/type-only imports. Only
+  // returning one actual parameter is allowed; no execution, defaults,
+  // rest, unknown dependencies or arbitrary parameter-use body.
   const identityMemo=new Map();
-  function projectIdentity(callee){
+  function projectProjection(call){
+    if(!ts.isCallExpression(call)||call.questionDotToken||call.arguments.some(ts.isSpreadElement))return null;
+    let callee=call.expression;
     while(callee&&transparent(callee))callee=callee.expression;
-    if(!callee||!ts.isIdentifier(callee))return false;
+    if(!callee||!ts.isIdentifier(callee))return null;
     const d=declaration(callee);
-    if(!d||!ts.isImportSpecifier(d)||d.isTypeOnly||d.parent.parent.isTypeOnly)return false;
+    if(!d||!ts.isImportSpecifier(d)||d.isTypeOnly||d.parent.parent.isTypeOnly)return null;
     const path=localPath(options.modulePath,literal(d.parent.parent.parent.moduleSpecifier));
-    if(!path||path.endsWith('.cjs'))return false;
+    if(!path||path.endsWith('.cjs'))return null;
     if(!identityMemo.has(path)){
       identityMemo.set(path,null);
-      const file=moduleFile(path), names=new Set();
-      if(!file||file.statements.length>64)return false;
+      const file=moduleFile(path), names=new Map();
+      if(!file||file.statements.length>64)return null;
       for(const st of file.statements){
         if(ts.isEmptyStatement(st)||ts.isImportDeclaration(st)&&st.importClause?.isTypeOnly)continue;
         if(!ts.isFunctionDeclaration(st)||!st.name||names.has(st.name.text)||
            !st.modifiers?.some(x=>x.kind===ts.SyntaxKind.ExportKeyword)||
            st.modifiers.some(x=>x.kind!==ts.SyntaxKind.ExportKeyword)||st.asteriskToken||
-           st.parameters.length!==1||!st.body||st.body.statements.length!==1)return false;
-        const p=st.parameters[0],r=st.body.statements[0];
-        if(!ts.isIdentifier(p.name)||p.initializer||p.dotDotDotToken||p.name.text==='this'||
-           !ts.isReturnStatement(r)||!r.expression||!ts.isIdentifier(r.expression)||r.expression.text!==p.name.text)return false;
-        names.add(st.name.text);
+           st.parameters.length<1||st.parameters.length>8||!st.body||st.body.statements.length!==1)return null;
+        const parameters=new Map();
+        for(const [i,p] of st.parameters.entries()){
+          if(!ts.isIdentifier(p.name)||p.initializer||p.dotDotDotToken||p.name.text==='this'||p.modifiers?.length||parameters.has(p.name.text))return null;
+          parameters.set(p.name.text,i);
+        }
+        const r=st.body.statements[0];let expr=ts.isReturnStatement(r)?r.expression:null;
+        while(expr&&transparent(expr))expr=expr.expression;
+        if(!expr||!ts.isIdentifier(expr)||!parameters.has(expr.text))return null;
+        names.set(st.name.text,{arity:parameters.size,index:parameters.get(expr.text)});
       }
       identityMemo.set(path,names);
     }
-    return identityMemo.get(path)?.has((d.propertyName??d.name).text)===true;
+    const result=identityMemo.get(path)?.get((d.propertyName??d.name).text);
+    if(!result||result.arity!==call.arguments.length)return null;
+    // For ignored actuals, prove side-effect-free syntax rather than
+    // skipping evaluation of a getter, arbitrary call or host global.
+    // A lexical binding's value may be unknown, but reading it cannot
+    // change the provider argument selected by this closed function.
+    for(const [i,a] of call.arguments.entries())if(i!==result.index){
+      let value=a;while(value&&transparent(value))value=value.expression;
+      if(!value||!(ts.isIdentifier(value)&&declaration(value)||
+         literal(value)!==null||ts.isNumericLiteral(value)||
+         [ts.SyntaxKind.TrueKeyword,ts.SyntaxKind.FalseKeyword,ts.SyntaxKind.NullKeyword].includes(value.kind)))return null;
+    }
+    return result.index;
+  }
+  // A local, unexported constant table can preserve an exact provider value.
+  // It must be a closed data literal (or a fresh zero-argument, one-return
+  // helper result), and every reference must select its known own property.
+  // Never infer provider ownership from an object's name, shape, annotation,
+  // getter, prototype, arbitrary factory, escaped table or reassigned field.
+  // Provider tables have their own closed literal grammar. Shorthand
+  // property syntax is a lexical value read, not an accessor; resolve its
+  // distinct checker value symbol via the same declaration identity.
+  function providerEntries(object){
+    if(!object||!ts.isObjectLiteralExpression(object)||object.properties.length>64)return null;
+    const entries=new Map();
+    for(const p of object.properties){
+      if(!(ts.isPropertyAssignment(p)||ts.isShorthandPropertyAssignment(p)&&!p.objectAssignmentInitializer)||
+         ts.isComputedPropertyName(p.name)||['__proto__','constructor','prototype'].includes(p.name.text)||entries.has(p.name.text))return null;
+      entries.set(p.name.text,ts.isPropertyAssignment(p)?p.initializer:p.name);
+    }
+    return entries;
+  }
+  function providerKey(n){
+    const direct=member(n);if(direct!==null)return direct;
+    if(!ts.isElementAccessExpression(n)||ts.isOptionalChain(n))return null;
+    let key=n.argumentExpression;while(key&&transparent(key))key=key.expression;
+    // Only a fixed lexical constant selector. Don't widen to a getter,
+    // dynamic parameter or mutable selector, even if its name is familiar.
+    return key&&ts.isIdentifier(key)&&constInitializer(key)?staticString(key):null;
+  }
+  function namedSnapshot(v,site,depth=0){
+    if(!v||depth>8)return false;
+    if(transparent(v))return namedSnapshot(v.expression,site,depth+1);
+    if(snapshotFunction(v))return true;
+    if(!ts.isIdentifier(v))return false;
+    const d=declaration(v);
+    if(!d||laterDeclaration(d,v,site))return false;
+    return namedSnapshot(constInitializer(v),site,depth+1);
+  }
+  const providerTableMemo=new Map();let hasProviderTable=false;
+  function providerTable(n){
+    const key=providerKey(n),target=n.expression;
+    if(key===null||['__proto__','constructor','prototype'].includes(key)||!ts.isIdentifier(target))return null;
+    const d=declaration(target),k=symbol(target);
+    if(!d||!k||!ts.isVariableDeclaration(d)||!ts.isVariableDeclarationList(d.parent)||
+       !(d.parent.flags&ts.NodeFlags.Const)||!ts.isExternalModule(sf)||laterDeclaration(d,target)||
+       exportedSymbols.has(k)||d.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))return null;
+    if(providerTableMemo.has(k))return providerTableMemo.get(k)?.get(key)??null;
+    providerTableMemo.set(k,null);
+    let initial=d.initializer;
+    while(initial&&transparent(initial))initial=initial.expression;
+    if(!initial)return null;
+    let bindings=new Map(),site=initial;
+    if(ts.isCallExpression(initial)&&!initial.questionDotToken&&initial.arguments.length===0){
+      const result=simpleReturn(initial.expression,initial.arguments,new Map(),initial);
+      if(!result)return null;
+      initial=result.expr;bindings=result.bindings;
+      while(initial&&transparent(initial))initial=initial.expression;
+    }
+    if(!initial||!ts.isObjectLiteralExpression(initial))return null;
+    const props=providerEntries(initial),refs=refNodes.get(k)??[];
+    if(!props||refs.length>129||!props.has(key))return null;
+    // Only primitive/syntactically direct lexical provider fields, with no
+    // object allocation effects, no getter and no calls in a field value.
+    const results=new Map();
+    function directRead(v,depth=0){
+      if(!v||depth>8)return false;
+      if(transparent(v))return directRead(v.expression,depth+1);
+      if(ts.isIdentifier(v))return true;
+      const m=member(v);
+      return m!==null&&!['constructor','prototype','__proto__'].includes(m)&&directRead(v.expression,depth+1);
+    }
+    for(const [name,value] of props){
+      if(['__proto__','constructor','prototype'].includes(name))return null;
+      if(purePrimitive(value,bindings,0,site))continue;
+      if(!directRead(value))return null;
+      const r=resolve(value,0,false,bindings,site);
+      // Mix closed public provider namespaces with exact *named*
+      // receiver-independent Node callable snapshots. A saved WebCrypto
+      // method still requires its original receiver and cannot qualify.
+      const callable=namedSnapshot(value,site)&&r?.p==='node:crypto'&&!r.namespace&&!r.receiver&&r.prop.length===1&&Object.hasOwn(NODE,r.prop[0]);
+      const namespace=r?.p==='node:crypto'&&r.namespace&&!r.receiver&&['','webcrypto','subtle','webcrypto.subtle'].includes(r.prop.join('.'));
+      if(!callable&&!namespace)return null;
+      results.set(name,{...r,tableSource:true,...(callable?{tableCallable:true}:{}),...(r.lookupNode&&executionUnit(r.lookupNode)===executionUnit(initial)&&site!==initial?{lookupNode:site}:{})});
+    }
+    // Reject a direct write/assignment-pattern target, including a nested
+    // destructuring target, for the table's selected property. Subsequent
+    // accesses on the selected *provider* are tracked independently by the
+    // existing mutation and escape analysis. Whole-table exposure is unsafe.
+    function directWrite(v){
+      for(let q=v,p=v.parent;p;q=p,p=p.parent){
+        if(transparent(p)&&p.expression===q)continue;
+        if(ts.isDeleteExpression(p)&&p.expression===q||
+           (ts.isPrefixUnaryExpression(p)||ts.isPostfixUnaryExpression(p))&&
+              [ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(p.operator)&&p.operand===q||
+           isAssignment(p)&&p.left===q||
+           (ts.isForInStatement(p)||ts.isForOfStatement(p))&&p.initializer===q)return true;
+        if(ts.isArrayLiteralExpression(p)||ts.isObjectLiteralExpression(p)||
+           ts.isPropertyAssignment(p)&&p.initializer===q||ts.isSpreadElement(p)||ts.isSpreadAssignment(p))continue;
+        return false;
+      }
+      return false;
+    }
+    const unit=executionUnit(d);
+    for(const ref of refs){
+      if(ref===d.name)continue;
+      let v=ref;while(v.parent&&transparent(v.parent)&&v.parent.expression===v)v=v.parent;
+      const access=v.parent,selected=access?.expression===v?providerKey(access):null;
+      if(selected===null||!props.has(selected)||directWrite(access)||laterDeclaration(d,ref)||
+         loops(ref,executionUnit(ref)).size)return null;
+      // A selected field is a value, not exposure of the private table;
+      // every reference still has exact own-member geometry.
+    }
+    providerTableMemo.set(k,results);if(results.size)hasProviderTable=true;return results.get(key)??null;
+  }
+  // A returned provider-valued closure is not a general executor. Admit a
+  // direct, immutable, local one-use factory, returning a zero-argument arrow
+  // with only closed const captures. A passed/exported/reassigned closure or
+  // opaque body may expose or replace that provider and remains unresolved.
+  let hasProviderClosure=false,hasAsyncValue=false;
+  function providerClosure(n){
+    if(!ts.isCallExpression(n)||n.questionDotToken||n.arguments.length||!ts.isIdentifier(n.expression))return null;
+    const d=declaration(n.expression),k=symbol(n.expression),unit=executionUnit(n);
+    if(!d||!k||!ts.isVariableDeclaration(d)||!ts.isVariableDeclarationList(d.parent)||
+       !(d.parent.flags&ts.NodeFlags.Const)||executionUnit(d)!==unit||laterDeclaration(d,n.expression,n)||
+       exportedSymbols.has(k)||d.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)||loops(n,unit).size)return null;
+    const refs=refNodes.get(k)??[];
+    if(refs.length>129||refs.some(ref=>ref!==d.name&&
+       (executionUnit(ref)!==unit||loops(ref,unit).size||
+        !ts.isCallExpression(ref.parent)||ref.parent.expression!==ref||ref.parent.questionDotToken||ref.parent.arguments.length)))return null;
+    let init=d.initializer;while(init&&transparent(init))init=init.expression;
+    if(!init||!ts.isCallExpression(init)||init.questionDotToken||init.arguments.length||!ts.isIdentifier(init.expression))return null;
+    const factory=localFunction(init.expression,init),factorySym=symbol(init.expression);
+    if(!factory||!factorySym||factory.parameters.length||factory.asteriskToken||
+       factory.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword||m.kind===ts.SyntaxKind.ExportKeyword)||exportedSymbols.has(factorySym)||
+       valueRefs.get(factorySym)!==2||!ts.isFunctionDeclaration(factory)||!factory.name||symbol(factory.name)!==factorySym)return null;
+    if(!ts.isBlock(factory.body)||factory.body.statements.length<1||factory.body.statements.length>9)return null;
+    const statements=factory.body.statements, last=statements.at(-1);
+    if(!ts.isReturnStatement(last)||!last.expression)return null;
+    const captureBindings=new Map();
+    for(const statement of statements.slice(0,-1)){
+      if(!ts.isVariableStatement(statement)||statement.modifiers?.length||!(statement.declarationList.flags&ts.NodeFlags.Const)||
+         statement.declarationList.declarations.length!==1)return null;
+      const x=statement.declarationList.declarations[0],id=ts.isIdentifier(x.name)?symbol(x.name):null;
+      if(!id||writes.has(id)||!x.initializer||captureBindings.has(id))return null;
+      // Only primitive values or an exact direct lexical provider read, no
+      // calls, accessors or unresolved values in a capture initializer.
+      if(!purePrimitive(x.initializer,captureBindings,0,init)){
+        let v=x.initializer;while(v&&transparent(v))v=v.expression;
+        if(!v||!ts.isIdentifier(v))return null;
+        const b=resolve(v,0,false,captureBindings,init);
+        if(!b||b.p!=='node:crypto'||!b.namespace||b.receiver||!['','webcrypto','subtle','webcrypto.subtle'].includes(b.prop.join('.')))return null;
+      }
+      captureBindings.set(id,{node:x.initializer,bindings:new Map(captureBindings)});
+    }
+    let fn=last.expression;while(fn&&transparent(fn))fn=fn.expression;
+    if(!fn||!ts.isArrowFunction(fn)||fn.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword)||fn.parameters.length)return null;
+    let expr=ts.isBlock(fn.body)?fn.body.statements.length===1&&ts.isReturnStatement(fn.body.statements[0])?fn.body.statements[0].expression:null:fn.body;
+    while(expr&&transparent(expr))expr=expr.expression;
+    if(!expr||!ts.isIdentifier(expr))return null;
+    const result=resolve(expr,0,false,captureBindings,init);
+    if(result?.p==='node:crypto'&&result.namespace&&!result.receiver&&['','webcrypto','subtle','webcrypto.subtle'].includes(result.prop.join('.'))){hasProviderClosure=true;return {...result,closureSource:true};}
+    return null;
+  }
+  // A single private forwarding helper can bind the formal parameter of
+  // its direct inline callback. Prove the helper's complete call-reference
+  // set, unique declaration, exact sole return cb(value), ordinary callback
+  // parameter and lexical provider value before using any such binding.
+  // Exported/aliased/opaque helpers, multiple call sites and callback writes
+  // do not establish this contextual parameter identity.
+  const callbackValues=new Map(),knownInlineCalls=new Set();
+  function indexInlineCallbacks(){
+    for(const call of nodes){
+      if(!ts.isCallExpression(call)||call.questionDotToken||call.arguments.length!==1||!ts.isIdentifier(call.expression))continue;
+      let cb=call.arguments[0];while(cb&&transparent(cb))cb=cb.expression;
+      if(!cb||!(ts.isArrowFunction(cb)||ts.isFunctionExpression(cb))||cb.asteriskToken||
+         cb.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword)||cb.parameters.length!==1)continue;
+      const formal=cb.parameters[0],id=ts.isIdentifier(formal.name)?symbol(formal.name):null;
+      if(!id||writes.has(id)||formal.dotDotDotToken||formal.initializer)continue;
+      const factory=localFunction(call.expression,call),factorySym=symbol(call.expression);
+      if(!factory||!factorySym||!ts.isFunctionDeclaration(factory)||!factory.name||symbol(factory.name)!==factorySym||
+         valueRefs.get(factorySym)!==2||exportedSymbols.has(factorySym)||
+         factory.modifiers?.length||factory.parameters.length!==1||factory.asteriskToken)continue;
+      const fp=factory.parameters[0],fpid=ts.isIdentifier(fp.name)?symbol(fp.name):null;
+      if(!fpid||writes.has(fpid)||fp.dotDotDotToken||fp.initializer||valueRefs.get(fpid)!==2)continue;
+      const ret=simpleReturn(call.expression,call.arguments,new Map(),call);
+      let returned=ret?.expr;while(returned&&transparent(returned))returned=returned.expression;
+      if(!returned||!ts.isCallExpression(returned)||returned.questionDotToken||returned.arguments.length!==1||
+         !ts.isIdentifier(returned.expression)||symbol(returned.expression)!==fpid||ts.isSpreadElement(returned.arguments[0]))continue;
+      let arg=returned.arguments[0];while(arg&&transparent(arg))arg=arg.expression;
+      if(!arg||!ts.isIdentifier(arg))continue;
+      const value=resolve(arg,0,false,ret.bindings,call);
+      if(!value||value.p!=='node:crypto'||!value.namespace||value.receiver||!['','webcrypto','subtle','webcrypto.subtle'].includes(value.prop.join('.')))continue;
+      callbackValues.set(id,{...value,callbackSource:true,...(value.lookupNode&&executionUnit(value.lookupNode)===factory?{lookupNode:call}:{})});
+      knownInlineCalls.add(returned);
+    }
+  }
+  // Awaited provider values additionally depend on Promise's thenable
+  // assimilation. An own-prop mutation check alone cannot exclude an
+  // inherited then override via Object.prototype, reflective mutation,
+  // dynamic prototype selection or host-global replacement. A bounded
+  // whole-file hazard check withholds only the optional async-return
+  // proof; direct provider bindings and independent operations survive.
+  let asyncProtocolMemo=null,asyncProtocolRefusal=false;
+  function asyncProtocolHazard(){
+    if(asyncProtocolMemo!==null)return asyncProtocolMemo;
+    asyncProtocolMemo=false;
+    const proto=new Set(['prototype','__proto__','getPrototypeOf','setPrototypeOf']);
+    const hostNames=['Object','Reflect','Promise','globalThis','global','window','self'];
+    function hostRef(n,name,depth=0){
+      if(!n||depth>8)return false;
+      if(transparent(n))return hostRef(n.expression,name,depth+1);
+      if(!ts.isIdentifier(n))return false;
+      if(hostGlobal(n,name))return true;
+      // The no-lib JS checker may synthesize an identifier declaration at
+      // the use of globalThis in a property assignment. This is not a
+      // lexical declaration. Keep genuinely declared local shadows out of
+      // the host guard while recognizing those synthesized globals.
+      if(n.text===name&&!symbol(n)?.declarations?.some(d=>!ts.isIdentifier(d))&&
+         (name!=='globalThis'||!scriptGlobalThis))return true;
+      return hostRef(constInitializer(n),name,depth+1);
+    }
+    function globalRoot(n){
+      for(let i=0;n&&i<8;i++){
+        while(n&&transparent(n))n=n.expression;
+        if(!n)return false;
+        if(hostNames.some(name=>hostRef(n,name)))return true;
+        if(!(ts.isPropertyAccessExpression(n)||ts.isElementAccessExpression(n)))return false;
+        n=n.expression;
+      }
+      return false;
+    }
+    function writeContext(v){
+      for(let q=v,p=v.parent;p;q=p,p=p.parent){
+        if(transparent(p)&&p.expression===q)continue;
+        if(ts.isDeleteExpression(p)&&p.expression===q||
+           (ts.isPrefixUnaryExpression(p)||ts.isPostfixUnaryExpression(p))&&
+             [ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(p.operator)&&p.operand===q||
+           isAssignment(p)&&p.left===q||
+           (ts.isForInStatement(p)||ts.isForOfStatement(p))&&p.initializer===q)return true;
+        if(ts.isArrayLiteralExpression(p)||ts.isObjectLiteralExpression(p)||
+           ts.isPropertyAssignment(p)&&p.initializer===q||ts.isSpreadElement(p)||ts.isSpreadAssignment(p))continue;
+        return false;
+      }
+      return false;
+    }
+    function reflectiveMethod(fn,depth=0){
+      if(!fn||depth>8)return null;
+      if(transparent(fn))return reflectiveMethod(fn.expression,depth+1);
+      if(ts.isIdentifier(fn))return reflectiveMethod(constInitializer(fn),depth+1);
+      return ts.isPropertyAccessExpression(fn)||ts.isElementAccessExpression(fn)?rawMember(fn):null;
+    }
+    function containsThenProperty(v,depth=0){
+      if(!v||depth>8)return false;
+      if(transparent(v))return containsThenProperty(v.expression,depth+1);
+      if(ts.isIdentifier(v))return containsThenProperty(constInitializer(v),depth+1);
+      if(!ts.isObjectLiteralExpression(v))return false;
+      return v.properties.some(p=>p.name&&(ts.isComputedPropertyName(p.name)?staticString(p.name.expression)==='then':p.name.text==='then'));
+    }
+    for(const node of nodes){
+      if(ts.isPropertyAccessExpression(node)||ts.isElementAccessExpression(node)){
+        const key=rawMember(node);
+        if(proto.has(key)||key===null&&globalRoot(node.expression)||writeContext(node)&&(key==='then'||globalRoot(node))){
+          asyncProtocolMemo=true;break;
+        }
+      }
+      if(ts.isCallExpression(node)){
+        const method=reflectiveMethod(node.expression),args=node.arguments;
+        if(proto.has(method)||
+           method==='get'&&args.length>=2&&proto.has(staticString(args[1]))||
+           ['defineProperty','set','deleteProperty'].includes(method)&&args.length>=(method==='deleteProperty'?2:3)&&
+             (staticString(args[1])==='then'||proto.has(staticString(args[1])))||
+           ['defineProperties','assign'].includes(method)&&args.length>=2&&args.slice(1).some(x=>containsThenProperty(x))){
+          asyncProtocolMemo=true;break;
+        }
+      }
+      if(isAssignment(node)&&ts.isIdentifier(node.left)&&hostNames.some(name=>hostRef(node.left,name))){
+        asyncProtocolMemo=true;break;
+      }
+    }
+    return asyncProtocolMemo;
   }
   function resolve(n,depth=0,mutation=false,bindings=new Map(),useSite=null){
     if(!n||ts.isOptionalChain(n))return null;
     if(depth>16||--resolutionRemaining<0){resolutionLimit=true;return null;}
     if(transparent(n))return resolve(n.expression,depth+1,mutation,bindings,useSite);
+    if(ts.isAwaitExpression(n)){
+      let call=n.expression;while(call&&transparent(call))call=call.expression;
+      if(!call||!ts.isCallExpression(call)||call.questionDotToken||call.arguments.length)return null;
+      const returned=simpleReturn(call.expression,call.arguments,bindings,useSite??call,true);
+      if(!returned)return null;
+      let expr=returned.expr;while(expr&&transparent(expr))expr=expr.expression;
+      if(!expr||!ts.isIdentifier(expr))return null;
+      const r=resolve(expr,depth+1,mutation,returned.bindings,useSite??call);
+      if(!r||r.p!=='node:crypto'||!r.namespace||r.receiver||!['','webcrypto','subtle','webcrypto.subtle'].includes(r.prop.join('.')))return null;
+      if(asyncProtocolHazard()){asyncProtocolRefusal=true;return null;}
+      // Await uses the actual value's thenable protocol. Preserve an
+      // extra mutation/escape check for its 'then' lookup at this site.
+      hasAsyncValue=true;
+      return {...r,asyncSource:true,awaited:[...(r.awaited??[]),{p:r.p,prop:[...r.prop,'then'],site:n}]};
+    }
     if(ts.isConditionalExpression(n)){
       let a=n.whenTrue,b=n.whenFalse;
       while(a&&transparent(a))a=a.expression;while(b&&transparent(b))b=b.expression;
@@ -958,16 +1275,33 @@ function scan(source, language, options={}){
       }
       // Only identical lexical snapshots on both branches; no unknown
       // alternatives, dynamic property evaluations or receiver synthesis.
-      if(ts.isIdentifier(a)&&ts.isIdentifier(b)&&symbol(a)&&symbol(a)===symbol(b))
-        return resolve(a,depth+1,mutation,bindings,useSite);
+      // A repeated static property path rooted in the same lexical binding
+      // also agrees. Only literal own provider member paths are considered:
+      // dynamic element reads or different roots don't prove agreement.
+      function samePath(x,y,remaining=5){
+        while(x&&transparent(x))x=x.expression;while(y&&transparent(y))y=y.expression;
+        if(!x||!y||remaining<0)return false;
+        if(ts.isIdentifier(x)&&ts.isIdentifier(y))return !!symbol(x)&&symbol(x)===symbol(y);
+        const xm=providerKey(x),ym=providerKey(y);
+        return xm!==null&&xm===ym&&!['__proto__','prototype','constructor'].includes(xm)&&samePath(x.expression,y.expression,remaining-1);
+      }
+      if(samePath(a,b)){
+        const r=resolve(a,depth+1,mutation,bindings,useSite);
+        // A namespace/member access occurs after the condition. Preserve
+        // the selection/lookup time for an ordered mutation check.
+        return r&&r.namespace&&r.lookupNode&&!ts.isIdentifier(a)?{...r,lookupNode:n}:r;
+      }
       return null;
     }
-    if(ts.isCallExpression(n)&&!n.questionDotToken&&n.arguments.length===1&&!ts.isSpreadElement(n.arguments[0])&&projectIdentity(n.expression))
-      return resolve(n.arguments[0],depth+1,mutation,bindings,useSite);
+    if(ts.isCallExpression(n)&&!n.questionDotToken){
+      const selected=projectProjection(n);
+      if(selected!==null)return resolve(n.arguments[selected],depth+1,mutation,bindings,useSite);
+    }
 
     if(ts.isPropertyAccessExpression(n)||ts.isElementAccessExpression(n)){
       const selected=tableMember(n,'function',bindings);
       if(selected)return resolve(selected,depth+1,mutation,bindings,useSite);
+      const stored=providerTable(n);if(stored)return stored;
     }
     let m=member(n);if(m===null&&ts.isElementAccessExpression(n)&&!ts.isOptionalChain(n))m=staticString(n.argumentExpression,0,bindings);
     if(m!==null){
@@ -989,6 +1323,7 @@ function scan(source, language, options={}){
     // A receiver's exact constructor is enough for syntax-level finalizer
     // provenance, without making any claim that it ran.
     if(ts.isCallExpression(n)&&!n.questionDotToken){
+      const closed=providerClosure(n);if(closed)return closed;
       const returned=simpleReturn(n.expression,n.arguments,bindings,useSite);
       if(returned){
         const r=resolve(returned.expr,depth+1,mutation,returned.bindings,useSite??n);
@@ -1039,6 +1374,7 @@ function scan(source, language, options={}){
     }
     if(!ts.isIdentifier(n))return null;
     const actual=bindings.get(symbol(n));if(actual)return resolve(actual.node,depth+1,mutation,actual.bindings,useSite);
+    const contextual=callbackValues.get(symbol(n));if(contextual&&!writes.has(symbol(n)))return contextual;
     const d=declaration(n,mutation);if(!d)return null;
     if(ts.isNamespaceImport(d)){if(d.parent.isTypeOnly)return null;const p=d.parent.parent.moduleSpecifier;return provider(literal(p));}
     if(ts.isImportSpecifier(d)){
@@ -1161,6 +1497,7 @@ function scan(source, language, options={}){
     const requested=staticString(parent.arguments[0]);
     return requested===null||PROVIDERS.has(requested);
   }
+  indexInlineCallbacks();
   for(const n of nodes){
     if(isAssignment(n)){mark(n.left,n);if(ts.isIdentifier(n.left)&&n.left.text==='require'&&!symbol(n.left)?.declarations?.length)dynamic=true;}
     if(ts.isDeleteExpression(n))mark(n.expression,n);
@@ -1212,7 +1549,7 @@ function scan(source, language, options={}){
         const result=resolve(call);
         if(result?.adapter?.call===call&&result.prop[0]===value.method)adapterUse=result.adapter.origin;
       }
-      escapes.push({...value,call,sourceEvent:call,unit:executionUnit(call),end:call.end,...(adapterUse?{adapterUse,adapterCall:call}:{})});return;
+      escapes.push({...value,call,unit:executionUnit(call),end:call.end,...(adapterUse?{adapterUse,adapterCall:call}:{})});return;
     }
     if(transparent(n)||ts.isSpreadElement(n)||ts.isSpreadAssignment(n))return collectEscape(n.expression,call,depth+1);
     if(ts.isConditionalExpression(n)){
@@ -1249,7 +1586,10 @@ function scan(source, language, options={}){
   // unsupported expressions/calls keep the conservative escape rule.
   function pureForward(n){
     if(!ts.isCallExpression(n))return false;
-    if(!n.questionDotToken&&n.arguments.length===1&&!ts.isSpreadElement(n.arguments[0])&&projectIdentity(n.expression)){
+    // The only callback invocation in a proven single-use helper activates
+    // the exact inline function already analyzed with its contextual formal.
+    if(knownInlineCalls.has(n))return true;
+    if(projectProjection(n)!==null){
       const b=resolve(n);return !!b?.p&&!b.receiver;
     }
     const r=simpleReturn(n.expression,n.arguments,new Map());if(!r)return false;
@@ -1377,6 +1717,18 @@ function scan(source, language, options={}){
       if(!expr||escapeCap)return;
       if(depth>8||--callbackFuel<0){escapeCap=true;return;}
       const target=localCallee(expr);if(target){addSite(target,event,kind);return;}
+      // The table proof has already distinguished a returned data field
+      // from a returned callback. Walking into the factory expression here
+      // would invent an opaque callback activation for an exact provider
+      // receiver or its recognized method. Actual namespace escape is
+      // still collected separately (arguments, writes and exports).
+      const value=hasProviderTable||hasProviderClosure||hasAsyncValue?resolve(expr):null;
+      if(value?.tableCallable&&value.p==='node:crypto'&&!value.receiver&&value.prop.length===1&&Object.hasOwn(NODE,value.prop[0]))return;
+      if((value?.tableSource||value?.closureSource||value?.asyncSource)&&value.p==='node:crypto'&&value.namespace&&!value.receiver){
+        const path=value.prop.join('.');
+        if(['','webcrypto','subtle','webcrypto.subtle'].includes(path)||
+           ['subtle','webcrypto.subtle'].includes(value.prop.slice(0,-1).join('.'))&&Object.hasOwn(WEB,value.prop.at(-1)))return;
+      }
       if(transparent(expr)||ts.isSpreadElement(expr)||ts.isSpreadAssignment(expr))return callbackUses(expr.expression,event,depth+1,kind);
       if(ts.isConditionalExpression(expr)){
         callbackUses(expr.whenTrue,event,depth+1,kind);callbackUses(expr.whenFalse,event,depth+1,kind);return;
@@ -1408,7 +1760,7 @@ function scan(source, language, options={}){
       if((ts.isCallExpression(n)||ts.isNewExpression(n))&&!n.questionDotToken){
         const target=localCallee(n.expression);
         if(target){if(target.asteriskToken)generatorUses(target,n);else addSite(target,n);}
-        else callbackUses(n.expression,n);
+        else if(!hasProviderClosure||!providerClosure(n))callbackUses(n.expression,n);
         // Unknown callbacks, Promise.then and constructors are possible
         // activations; do not assume a callback is never invoked.
         for(const arg of n.arguments??[])callbackUses(arg,n);
@@ -1457,9 +1809,6 @@ function scan(source, language, options={}){
       // source interval starts inside the enclosing call. Do not count
       // the call's own event as an earlier escape.
       if(e.callbackReturn)continue;
-      // A proven local return or immediate callback transfer is internal
-      // to this receiver only. Preserve every other event and consumer.
-      if(b.internalTransfer&&e.sourceEvent===b.internalTransfer)continue;
       const unit=executionUnit(n),same=unit===e.unit;
       // An event in a lexically enclosing execution unit may precede this
       // nested invocation. Uninvoked/unknown sibling bodies are not
@@ -1524,100 +1873,36 @@ function scan(source, language, options={}){
   // SubtleCrypto and nested WebCrypto methods are receiver-sensitive.
   // A saved method reference (including a wrapper-returned bare method)
   // does not establish a call on its original admitted receiver.
-  // Only recover a receiver at the terminal source call. Each local value
-  // must have a closed chain of reads, with no other callers or escapes.
-  function closedWebCall(call,access){
-    if(!ts.isCallExpression(call)||call.questionDotToken||!ts.isPropertyAccessExpression(access)||
-       ts.isOptionalChain(access)||!Object.hasOwn(WEB,access.name.text))return null;
-    let internalTransfer;
-    const subtle=access.expression;
-    if(!ts.isPropertyAccessExpression(subtle)||subtle.name.text!=='subtle'||ts.isOptionalChain(subtle))return null;
-    function unique(ref,twin){
-      const d=declaration(ref),k=symbol(ref);
-      if(!d||!k||exportedSymbols.has(k)||!d.name||!ts.isIdentifier(d.name))return;
-      const refs=refNodes.get(k);
-      if(!refs||refs.length!==(twin?3:2)||!refs.every(x=>x===d.name||x===ref||x===twin))return;
-      if(ts.isVariableDeclaration(d)&&(!constInitializer(ref)||d.parent.parent.modifiers?.length))return;
-      return d;
-    }
-    function helper(c,arity,asyncRequired=false){
-      if(!c||!ts.isCallExpression(c)||!ts.isIdentifier(c.expression)||c.questionDotToken||c.arguments.length!==arity)return;
-      const fn=unique(c.expression);
-      if(!fn||!ts.isFunctionDeclaration(fn)||!fn.body||fn.asteriskToken||fn.parameters.length!==arity||
-         !!fn.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword)!==asyncRequired||
-         fn.modifiers?.some(m=>m.kind!==ts.SyntaxKind.AsyncKeyword))return;
-      return fn;
-    }
-    function returned(fn){
-      const list=fn?.body?.statements;
-      if(list?.length===1&&ts.isReturnStatement(list[0]))return list[0].expression;
-    }
-    function root(ref,twin){
-      if(!ref||!ts.isIdentifier(ref))return;
-      const d=unique(ref,twin);
-      if(!d||!ts.isImportSpecifier(d))return;
-      const b=resolve(ref);
-      if(b?.p==='node:crypto'&&!b.receiver&&b.prop.join('.')==='webcrypto')return b;
-    }
-    function trace(v,depth=0,twin=null){
-      if(!v||depth>8)return;
-      if(ts.isConditionalExpression(v)){
-        const a=v.whenTrue,b=v.whenFalse;
-        if(ts.isIdentifier(a)&&ts.isIdentifier(b)&&symbol(a)===symbol(b))return trace(a,depth+1,b);
-        if(ts.isPropertyAccessExpression(a)&&ts.isPropertyAccessExpression(b)&&!ts.isOptionalChain(b)&&
-           a.name.text===b.name.text&&ts.isIdentifier(a.expression)&&ts.isIdentifier(b.expression)&&
-           symbol(a.expression)===symbol(b.expression))return trace(a,depth+1,b.expression);
-        return;
+  // Optional WebCrypto access is a source-only potential call on an
+  // already known receiver, not evidence that the call executes. No optional
+  // result is fed back into generic resolve (including detached/stored methods).
+  function optionalWebBinding(call,access){
+    if(!ts.isCallExpression(call)||(!ts.isOptionalChain(access)&&!call.questionDotToken))return null;
+    while(access&&transparent(access))access=access.expression;
+    if(!access||!(ts.isPropertyAccessExpression(access)||ts.isElementAccessExpression(access)))return null;
+    const last=ts.isPropertyAccessExpression(access)?access.name.text:literal(access.argumentExpression);
+    if(!last||!Object.hasOwn(WEB,last))return null;
+    const path=[last];let base=access.expression;
+    for(let i=0;base&&i<4;i++){
+      while(base&&transparent(base))base=base.expression;
+      if(!base)return null;
+      const b=resolve(base);
+      if(b){
+        // A local CommonJS namespace can be replaced before an optional
+        // lookup. Require a direct import for an unselected namespace.
+        if(!b.prop.length){
+          const local=ts.isIdentifier(base)&&declaration(base);
+          if(!local||!(ts.isImportClause(local)||ts.isNamespaceImport(local)))return null;
+        }
+        const parts=[...b.prop,...path];
+        return b.p==='node:crypto'&&b.namespace&&!b.receiver&&['subtle','webcrypto.subtle'].includes(parts.slice(0,-1).join('.'))?
+          {...b,prop:parts,lookupNode:access}:null;
       }
-      if(ts.isPropertyAccessExpression(v)&&!ts.isOptionalChain(v)&&ts.isIdentifier(v.expression)){
-        const obj=unique(v.expression,twin);
-        if(!obj||!ts.isVariableDeclaration(obj))return;
-        const init=obj.initializer;
-        const literal=ts.isObjectLiteralExpression(init)?init:returned(helper(init,0));
-        if(!literal||!ts.isObjectLiteralExpression(literal)||literal.properties.length!==1||v.name.text==='__proto__')return;
-        if(literal!==init)internalTransfer=literal.parent;
-        return root(closedProperty(literal,v.name.text));
-      }
-      if(ts.isAwaitExpression(v))return root(returned(helper(v.expression,0,true)));
-      if(ts.isCallExpression(v)&&!v.questionDotToken){
-        if(v.arguments.length===1&&projectIdentity(v.expression))return trace(v.arguments[0],depth+1);
-        if(v.arguments.length||!ts.isIdentifier(v.expression))return;
-        const getter=unique(v.expression);
-        if(!getter||!ts.isVariableDeclaration(getter))return;
-        const factory=helper(getter.initializer,0),list=factory?.body.statements;
-        if(list?.length!==2||!ts.isVariableStatement(list[0])||!ts.isReturnStatement(list[1]))return;
-        const arrow=list[1].expression;
-        if(!arrow||!ts.isArrowFunction(arrow)||arrow.parameters.length||arrow.modifiers?.length||!ts.isIdentifier(arrow.body))return;
-        const saved=unique(arrow.body);
-        if(saved&&ts.isVariableDeclaration(saved)&&saved.parent.parent===list[0]&&saved.parent.declarations.length===1)
-          {internalTransfer=arrow;return root(saved.initializer);}
-        return;
-      }
-      if(!ts.isIdentifier(v))return;
-      const d=unique(v,twin);
-      if(!d)return;
-      if(ts.isImportSpecifier(d))return root(v,twin);
-      if(ts.isVariableDeclaration(d)&&executionUnit(d)===executionUnit(v))return trace(d.initializer,depth+1);
-      if(!ts.isParameter(d)||d.initializer||d.dotDotDotToken||!ts.isArrowFunction(d.parent)||d.parent.parameters.length!==1)return;
-      const invoke=d.parent.parent,fn=helper(invoke,1),r=returned(fn);
-      if(!fn||invoke.arguments[0]!==d.parent||!r||!ts.isCallExpression(r)||r.questionDotToken||r.arguments.length!==1||
-         !ts.isIdentifier(r.expression)||unique(r.expression)!==fn.parameters[0]||
-         fn.parameters[0].initializer||fn.parameters[0].dotDotDotToken)return;
-      internalTransfer=r;return root(r.arguments[0]);
+      const prop=ts.isPropertyAccessExpression(base)?base.name.text:ts.isElementAccessExpression(base)?literal(base.argumentExpression):null;
+      if(!prop||!['webcrypto','subtle'].includes(prop))return null;
+      path.unshift(prop);base=base.expression;
     }
-    const owner=trace(subtle.expression);
-    return owner?{...owner,internalTransfer,prop:['webcrypto','subtle',access.name.text],lookupNode:access}:null;
-  }
-  // Retain the syntactic receiver only for direct optional calls.
-  function optionalWebMember(access){
-    if(!access||!ts.isPropertyAccessExpression(access)||!access.questionDotToken||
-       !Object.hasOwn(WEB,access.name.text))return null;
-    const receiver=access.expression;
-    if(!ts.isPropertyAccessExpression(receiver)||receiver.name.text!=='subtle'||
-       !receiver.questionDotToken||!ts.isIdentifier(receiver.expression))return null;
-    const owner=resolve(receiver.expression);
-    if(owner?.p!=='node:crypto'||owner.receiver||owner.prop.join('.')!=='webcrypto')return null;
-    return {...owner,prop:['webcrypto','subtle',access.name.text],lookupNode:access};
+    return null;
   }
   function exactWebReceiver(expression,path,method){
     while(expression&&transparent(expression))expression=expression.expression;
@@ -1739,18 +2024,17 @@ function scan(source, language, options={}){
     if(!instanceCheck&&!constructing&&(!ts.isCallExpression(n)||n.arguments.some(ts.isSpreadElement)))continue;
     if(constructing&&n.arguments?.some(ts.isSpreadElement))continue;
     const expression=instanceCheck?n.right:n.expression;
-    const optionalWeb=!constructing&&!instanceCheck&&!n.questionDotToken&&optionalWebMember(expression);
-    const resolved=optionalWeb||resolve(expression)||optionalComparison(n,expression);
-    const closedWeb=!resolved&&closedWebCall(n,expression);
-    const direct=resolved||closedWeb;
+    const optionalWeb=optionalWebBinding(n,expression);
+    const direct=resolve(expression)??optionalComparison(n,expression)??optionalWeb;
     const forwarded=direct?null:forwardedOperation(n);
     const b=direct??forwarded?.binding;if(!b||dirty.has(b.p)||invalidMutation(b,n)||
       b.adapter&&(dirty.has(b.adapter.origin.p)||invalidMutation(b.adapter.origin,b.adapter.call))||
       b.lineage?.some(({site,copy})=>invalidMutation({...b,receiverSite:site},copy)))continue;
-    if(invalidEscape(b,n)||b.adapter&&(invalidEscape(b.adapter.origin,b.adapter.call)||invalidAdaptedTarget(b.adapter))||b.lineage?.some(({site,copy})=>invalidEscape({...b,receiverSite:site},copy))){reasons.add('provider-escape');continue;}
+    if(b.awaited?.some(({p,prop,site})=>invalidMutation({...b,p,prop,lookupNode:site},site)||invalidEscape({...b,p,prop,lookupNode:site},site))||
+       invalidEscape(b,n)||b.adapter&&(invalidEscape(b.adapter.origin,b.adapter.call)||invalidAdaptedTarget(b.adapter))||b.lineage?.some(({site,copy})=>invalidEscape({...b,receiverSite:site},copy))){reasons.add('provider-escape');continue;}
     const path=b.prop.join('.'), method=b.prop.at(-1);let spec=null, owner=b.p;
     // Conditional calls are source-only. Never forward an optional result.
-    if(n.questionDotToken&&(!ts.isIdentifier(expression)||b.p!=='node:crypto'||
+    if(n.questionDotToken&&!optionalWeb&&(!ts.isIdentifier(expression)||b.p!=='node:crypto'||
        path!=='randomUUID'||b.receiver||n.arguments.length!==0))continue;
     if(instanceCheck){
       if(b.p==='node:crypto'&&path==='KeyObject')spec=api('Key API','configuration','key-type-check','configuration');
@@ -1818,7 +2102,7 @@ function scan(source, language, options={}){
       }
     }else if(b.p==='node:crypto'&&['webcrypto.subtle','subtle'].includes(b.prop.slice(0,-1).join('.'))){
       owner='webcrypto';spec=Object.hasOwn(WEB,method)?WEB[method]:null;if(spec){
-        if(!optionalWeb&&!closedWeb&&!exactWebReceiver(expression,b.prop.slice(0,-1).join('.'),method)){
+        if(!optionalWeb&&!exactWebReceiver(expression,b.prop.slice(0,-1).join('.'),method)){
           reasons.add('unbound-webcrypto-method');continue;
         }
         const idx=method==='importKey'?2:method==='unwrapKey'||method==='wrapKey'?3:0;
@@ -1899,6 +2183,7 @@ function scan(source, language, options={}){
       uncertainty:'provider-runtime-unverified',explanation:forwarded?'Bounded lexical wrapper invocation of a recognized provider operation; no execution or effective protection claim.':b.cjsAuthority?'Exact admitted static CommonJS export and provider API syntax; no execution or effective protection claim.':b.reexport?'Exact admitted re-export chain and provider API syntax; no execution or effective protection claim.':'Explicit lexical import and recognized API syntax; no execution or effective protection claim.'});
     if(facts.length>=MAX_FACTS){reasons.add('fact-cap');break;}
   }
+  if(asyncProtocolRefusal)reasons.add('provider-escape');
   if(selectorLimit)reasons.add('selector-analysis-cap');
   if(resolutionLimit)reasons.add('binding-resolution-cap');
   return profiled({status:reasons.size?'partial':'parsed',reasons:[...reasons].sort(),facts});

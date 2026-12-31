@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+const root=resolve(process.argv[2]??'.'),selection=process.argv[3]??'all';
+const {scanRecoveryJavaScript:scan}=await import(pathToFileURL(resolve(root,'src/lib/recovery-javascript.mjs')));
+const rows=[];
+const web=(family,operation='digest',role=operation)=>[family,operation,role,'call','webcrypto'];
+const node=(family,operation='digest',role=operation,origin='call')=>[family,operation,role,origin,'node:crypto'];
+const imports="import {webcrypto as w,hash} from 'node:crypto';";
+const sent="hash('sha512', data);";
+const d="w.subtle.digest('SHA-256', data)";
+const check=(phase,id,src,target,expect,lang='javascript',extra={})=>{
+ if(selection!=='all'&&!selection.split(',').includes(phase))return;
+ const source=imports+sent+src, idx=source.lastIndexOf(target), start=[...source.slice(0,idx)].length, end=start+[...target].length;
+ const sha=createHash('sha256').update(source).digest('hex');
+ let status,actual=[],sentinel=0;
+ try{
+  assert(idx>=0);
+  const r=scan(source,lang,{modulePath:lang==='typescript'?'src/entry.ts':'src/entry.js',...extra});status=r.status;
+  actual=r.facts.filter(f=>f.start===start&&f.end===end).map(f=>[f.family,f.operation,f.role,f.origin,f.provider]);
+  sentinel=r.facts.filter(f=>f.start===imports.length&&f.end===imports.length+sent.length-1&&f.family==='SHA-512'&&f.operation==='digest').length;
+  assert.equal(sentinel,1);
+  assert.deepEqual(actual,expect);
+  assert(r.facts.every(f=>f.evidenceTier==='source-only'&&f.uncertainty==='provider-runtime-unverified'));
+  rows.push({id,phase,state:'pass',status,actual,sentinel,fixtureSha256:sha});
+ }catch(e){rows.push({id,phase,state:'fail',status,actual,sentinel,fixtureSha256:sha,reason:String(e.message).slice(0,500)});}
+};
+// Cycle 1: exact optional access; no optional result or detached method promotion.
+check('access','optional-web-owner',"function use(data){return w?.subtle?.digest('SHA-256', data)}","w?.subtle?.digest('SHA-256', data)",[web('SHA-256')]);
+check('access','optional-web-call',"function use(data){return w.subtle.digest?.('SHA-256', data)}","w.subtle.digest?.('SHA-256', data)",[web('SHA-256')]);
+check('access','optional-web-computed',"function use(data: Uint8Array){return w?.['subtle']?.['digest']('SHA-256', data)}","w?.['subtle']?.['digest']('SHA-256', data)",[web('SHA-256')],'typescript');
+check('access','optional-shadow',"function use(w,data){return w?.subtle?.digest('SHA-256', data)}","w?.subtle?.digest('SHA-256', data)",[]);
+check('access','optional-detached',"const f=w.subtle.digest; f?.('SHA-256',data);","f?.('SHA-256',data)",[]);
+check('access','optional-mutated',"w.subtle.digest=other; w?.subtle?.digest('SHA-256',data);","w?.subtle?.digest('SHA-256',data)",[]);
+check('access','optional-escaped',"opaque(w.subtle); w?.subtle?.digest('SHA-256',data);","w?.subtle?.digest('SHA-256',data)",[]);
+check('access','optional-unresolved-member',"w?.[selector]?.digest('SHA-256',data);","w?.[selector]?.digest('SHA-256',data)",[]);
+check('access','optional-store-no-forward',"const s=w?.subtle; s.digest('SHA-256',data);","s.digest('SHA-256',data)",[]);
+check('access','branch-identical-property',"function use(flag,data){const s=flag?w.subtle:w.subtle;return s.digest('SHA-256',data)}","s.digest('SHA-256',data)",[web('SHA-256')]);
+check('access','branch-identical-property-ts',"function use(flag: boolean,data: Uint8Array){const s=flag?w['subtle']:(w.subtle as any);return s.digest('SHA-256',data)}","s.digest('SHA-256',data)",[web('SHA-256')],'typescript');
+check('access','branch-conflict',"const s=flag?w.subtle:other.subtle;s.digest('SHA-256',data);","s.digest('SHA-256',data)",[]);
+check('access','branch-mutated',"w.subtle.digest=other;const s=flag?w.subtle:w.subtle;s.digest('SHA-256',data);","s.digest('SHA-256',data)",[]);
+check('access','branch-escaped',"opaque(w);const s=flag?w.subtle:w.subtle;s.digest('SHA-256',data);","s.digest('SHA-256',data)",[]);
+// Cycle 2: provider snapshot held in own data property, direct local returned object/closure/await.
+// One exact unrelated sentinel in every file is never credited for the target.
+check('container','table-direct',"const box={owner:w};function f(data){return box.owner.subtle.digest('SHA-256',data)}","box.owner.subtle.digest('SHA-256',data)",[web('SHA-256')]);
+check('container','table-ts-alias',"const box={owner:w} as const;function f(data: Uint8Array){const alias=box.owner;return alias.subtle.digest('SHA-256',data)}","alias.subtle.digest('SHA-256',data)",[web('SHA-256')],'typescript');
+check('container','table-property-branch',"const box={owner:w};const alias=flag?box.owner:box.owner;alias.subtle.digest('SHA-256',data);","alias.subtle.digest('SHA-256',data)",[web('SHA-256')]);
+check('container','table-mutated',"const box={owner:w};box.owner=other;box.owner.subtle.digest('SHA-256',data);","box.owner.subtle.digest('SHA-256',data)",[]);
+check('container','table-escaping',"const box={owner:w};opaque(box);box.owner.subtle.digest('SHA-256',data);","box.owner.subtle.digest('SHA-256',data)",[]);
+check('container','table-getter',"const box={get owner(){return w}};box.owner.subtle.digest('SHA-256',data);","box.owner.subtle.digest('SHA-256',data)",[]);
+check('container','table-proto',"const box={__proto__:{owner:w}};box.owner.subtle.digest('SHA-256',data);","box.owner.subtle.digest('SHA-256',data)",[]);
+check('container','table-destructuring-write',"const box={owner:w};({owner:box.owner}=other);box.owner.subtle.digest('SHA-256',data);","box.owner.subtle.digest('SHA-256',data)",[]);
+check('container','table-nested-mutation',"const box={owner:w};box.owner.subtle.digest=other;box.owner.subtle.digest('SHA-256',data);","box.owner.subtle.digest('SHA-256',data)",[]);
+check('container','table-scoped-escape',"const box={owner:w};function f(data){opaque(box.owner);return box.owner.subtle.digest('SHA-256',data)}","box.owner.subtle.digest('SHA-256',data)",[]);
+check('container','table-exported',"export const box={owner:w};box.owner.subtle.digest('SHA-256',data);","box.owner.subtle.digest('SHA-256',data)",[]);
+check('container','table-duplicate',"const box={owner:w,owner:other};box.owner.subtle.digest('SHA-256',data);","box.owner.subtle.digest('SHA-256',data)",[]);
+check('container','table-factory',"function holder(){return {owner:w}} function f(data){const box=holder();return box.owner.subtle.digest('SHA-256',data)}","box.owner.subtle.digest('SHA-256',data)",[web('SHA-256')]);
+check('container','table-factory-touches-opaque',"function holder(){opaque(w);return {owner:w}} const box=holder();box.owner.subtle.digest('SHA-256',data);","box.owner.subtle.digest('SHA-256',data)",[]);
+check('container','table-factory-unknown-field',"function holder(){return {owner:w,unknown:opaque()}} const box=holder();box.owner.subtle.digest('SHA-256',data);","box.owner.subtle.digest('SHA-256',data)",[]);
+check('container','table-factory-escaped',"function holder(){return {owner:w}} const box=holder();opaque(box);box.owner.subtle.digest('SHA-256',data);","box.owner.subtle.digest('SHA-256',data)",[]);
+check('container','table-factory-rebound',"let holder=()=>({owner:w});holder=other;const box=holder();box.owner.subtle.digest('SHA-256',data);","box.owner.subtle.digest('SHA-256',data)",[]);
+check('factory-recheck','table-factory-exported-caller',"function holder(){return {owner:w}} export function f(data){const box=holder();return box.owner.subtle.digest('SHA-256',data)}","box.owner.subtle.digest('SHA-256',data)",[web('SHA-256')]);
+check('factory-recheck','table-factory-opaque-selected',"function holder(){return {owner:w}} export function f(data){const box=holder();opaque(box.owner);return box.owner.subtle.digest('SHA-256',data)}","box.owner.subtle.digest('SHA-256',data)",[]);
+check('factory-recheck','table-factory-unknown-callback',"function holder(){return {owner:w}} opaque(holder);export function f(data){const box=holder();return box.owner.subtle.digest('SHA-256',data)}","box.owner.subtle.digest('SHA-256',data)",[]);
+check('factory-recheck','table-factory-project-forward',"function holder(){return {owner:w}} import {pass} from './pass.js'; export function f(data){const box=holder();const owner=pass(box.owner);return owner.subtle.digest('SHA-256',data)}","owner.subtle.digest('SHA-256',data)",[web('SHA-256')],'javascript',{moduleSources:new Map([['src/pass.js','export function pass(x){return x;}']])});
+// Cycle 3: local awaited identity and closed immutable closure result.
+check('value','async-return',"async function supply(){return w} async function f(data){const ready=await supply();return ready.subtle.digest('SHA-256',data)}","ready.subtle.digest('SHA-256',data)",[web('SHA-256')]);
+check('value','async-return-ts',"const supply=async()=>w;async function f(data: Uint8Array){const ready=await supply();return ready.subtle.digest('SHA-256',data)}","ready.subtle.digest('SHA-256',data)",[web('SHA-256')],'typescript');
+check('value','async-no-await',"async function supply(){return w} async function f(data){const ready=supply();return ready.subtle.digest('SHA-256',data)}","ready.subtle.digest('SHA-256',data)",[]);
+check('value','async-opaque',"async function supply(){opaque(w);return w} async function f(data){const ready=await supply();return ready.subtle.digest('SHA-256',data)}","ready.subtle.digest('SHA-256',data)",[]);
+check('value','async-return-mutated',"async function supply(){return w} async function f(data){w.subtle.digest=other;const ready=await supply();return ready.subtle.digest('SHA-256',data)}","ready.subtle.digest('SHA-256',data)",[]);
+check('value','async-return-escaped',"async function supply(){return w} async function f(data){const ready=await supply();opaque(ready);return ready.subtle.digest('SHA-256',data)}","ready.subtle.digest('SHA-256',data)",[]);
+check('value','closure-provider',"function hold(){const own=w; return ()=>own} function f(data){const get=hold();const ready=get();return ready.subtle.digest('SHA-256',data)}","ready.subtle.digest('SHA-256',data)",[web('SHA-256')]);
+check('value','closure-provider-ts',"function hold(){const own=w; return ()=>own} function f(data: Uint8Array){const get=hold(); const ready=get(); return ready.subtle.digest('SHA-256',data)}","ready.subtle.digest('SHA-256',data)",[web('SHA-256')],'typescript');
+check('value','closure-mutable-capture',"function hold(){let own=w;return ()=>{own=other;return own}} const get=hold(); const ready=get();ready.subtle.digest('SHA-256',data);","ready.subtle.digest('SHA-256',data)",[]);
+check('value','closure-escaped',"function hold(){const own=w; return ()=>own} const get=hold();opaque(get);const ready=get();ready.subtle.digest('SHA-256',data);","ready.subtle.digest('SHA-256',data)",[]);
+check('value','closure-exported',"function hold(){const own=w; return ()=>own} export const get=hold();const ready=get();ready.subtle.digest('SHA-256',data);","ready.subtle.digest('SHA-256',data)",[]);
+check('value','callback-direct',"function use(cb){return cb(w)} function f(data){return use(received=>received.subtle.digest('SHA-256',data))}","received.subtle.digest('SHA-256',data)",[web('SHA-256')]);
+check('value','callback-other',"function use(cb){return cb(other)} function f(data){return use(received=>received.subtle.digest('SHA-256',data))}","received.subtle.digest('SHA-256',data)",[]);
+check('value','callback-exported',"export function use(cb){return cb(w)} function f(data){return use(received=>received.subtle.digest('SHA-256',data))}","received.subtle.digest('SHA-256',data)",[web('SHA-256')]); // exact inline callback, helper still returns only its own argument
+check('value','callback-helper-mutating',"function use(cb){w.subtle.digest=other;return cb(w)} function f(data){return use(received=>received.subtle.digest('SHA-256',data))}","received.subtle.digest('SHA-256',data)",[]);
+check('value','callback-mutates-param',"function use(cb){return cb(w)} function f(data){return use(received=>{received=other;return received.subtle.digest('SHA-256',data)})}","received.subtle.digest('SHA-256',data)",[]);
+check('value','callback-passes-param',"function use(cb){return cb(w)} function f(data){return use(received=>{opaque(received);return received.subtle.digest('SHA-256',data)})}","received.subtle.digest('SHA-256',data)",[]);
+check('value','callback-branch',"function use(cb){return cb(w)} function f(data,flag){return use(received=>{const chosen=flag?received:received;return chosen.subtle.digest('SHA-256',data)})}","chosen.subtle.digest('SHA-256',data)",[web('SHA-256')]);
+check('value-late','async-mutable-then',"async function supply(){return w} async function f(data){w.then=other;const ready=await supply();return ready.subtle.digest('SHA-256',data)}","ready.subtle.digest('SHA-256',data)",[]);
+check('value-late','async-prior-escape',"async function supply(){return w} async function f(data){opaque(w);const ready=await supply();return ready.subtle.digest('SHA-256',data)}","ready.subtle.digest('SHA-256',data)",[]);
+check('value-late','closure-factory-opaque',"function hold(){const own=w; return ()=>own} opaque(hold);const get=hold();const ready=get();ready.subtle.digest('SHA-256',data);","ready.subtle.digest('SHA-256',data)",[]);
+check('value-late','closure-exported-caller',"function hold(){const own=w; return ()=>own} export function f(data){const get=hold();const ready=get();return ready.subtle.digest('SHA-256',data)}","ready.subtle.digest('SHA-256',data)",[web('SHA-256')]);
+check('value-late','closure-mutated-owner',"function hold(){const own=w; return ()=>own} const get=hold();const ready=get();ready.subtle.digest=other;ready.subtle.digest('SHA-256',data);","ready.subtle.digest('SHA-256',data)",[]);
+check('value-late','callback-helper-opaque',"function use(cb){return cb(w)} opaque(use);function f(data){return use(received=>received.subtle.digest('SHA-256',data))}","received.subtle.digest('SHA-256',data)",[]);
+check('value-late','callback-provider-mutated',"function use(cb){return cb(w)} w.subtle.digest=other;function f(data){return use(received=>received.subtle.digest('SHA-256',data))}","received.subtle.digest('SHA-256',data)",[]);
+check('value-late','callback-parameter-property-write',"function use(cb){return cb(w)} function f(data){return use(received=>{received.subtle.digest=other;return received.subtle.digest('SHA-256',data)})}","received.subtle.digest('SHA-256',data)",[]);
+check('value-late','callback-other-call-site',"function use(cb){return cb(w)} use(opaque);function f(data){return use(received=>received.subtle.digest('SHA-256',data))}","received.subtle.digest('SHA-256',data)",[]);
+check('value-late','callback-two-local',"function use(cb){return cb(w)} function f(data){use(x=>opaque(x));return use(received=>received.subtle.digest('SHA-256',data))}","received.subtle.digest('SHA-256',data)",[]);
+console.log(JSON.stringify({rows,pass:rows.filter(x=>x.state==='pass').length,fail:rows.filter(x=>x.state==='fail').length}));
+if(rows.some(x=>x.state==='fail'))process.exitCode=1;

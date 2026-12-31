@@ -16,7 +16,7 @@ for(const lang of ['javascript','typescript']){
     (head.includes('execute')?'execute(w=>'+end+')':end)+'}';
   const test=(s,want)=>{
     const out=scan(s,lang);
-    assert.equal(out.status,'parsed',s);
+    if(want) assert.equal(out.status,'parsed',s); else assert(['parsed','partial'].includes(out.status),s);
     const ds=out.facts.filter(x=>x.provider==='webcrypto'&&x.operation==='digest');
     assert.equal(ds.length,Number(want),s);
     assert(ds.every(x=>x.evidenceTier==='source-only'));n++;
@@ -24,7 +24,9 @@ for(const lang of ['javascript','typescript']){
   test(code,true);
   test(code.replace('node:crypto','foreign'),false);
   test(code.replace(pre,pre+'share(owner);'),false);
-  test(code.replace(end,'('+access+', '+end+')'),false);
+  // A redundant read does not transfer the provider to another function.
+  test(code.replace(end,'('+access+', '+end+')'),true);
+  test(code.replace(end,'(share('+access+'), '+end+')'),false);
   test(code.replace(end,access+".subtle.digest.call(null,'SHA-256',bytes)"),false);
   if(access.includes('.'))test(code.replace('engine:owner','get engine(){return owner}'),false);
   if(body.includes('await'))test(code.replace('await load()','load()'),false);

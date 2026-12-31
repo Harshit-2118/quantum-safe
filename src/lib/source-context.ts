@@ -20,7 +20,7 @@ function contains(spans: Span[], position: number) {
 }
 
 /** Add syntax evidence without executing the scanned project. */
-export function annotateSource(content: string, file: string, findings: Finding[], syntaxOnly = false) {
+export function annotateSource(content: string, file: string, findings: Finding[], syntaxOnly = false, onParsed?: (source: ts.SourceFile) => void) {
   if (!/\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i.test(file)) {
     return { status: "unsupported-language", findings };
   }
@@ -81,7 +81,11 @@ export function annotateSource(content: string, file: string, findings: Finding[
         }
         return { ...finding, sourceContext: context };
       });
-    if(syntaxOnly) return {status:"parsed",findings:annotated.map(applyFieldPurpose)};
+    if(syntaxOnly) {
+      const result = {status:"parsed",findings:annotated.map(applyFieldPurpose)};
+      onParsed?.(source);
+      return result;
+    }
     const flow = analyzeJavaScript(source, annotated, SOURCE_CONTEXT_VERSION);
     return { status: "parsed", findings: flow.findings.map(applyFieldPurpose), flowSummary: flow.summary, boundSourceSites: flow.boundSourceSites, boundCallerSites:flow.boundCallerSites };
   } catch {

@@ -107,6 +107,22 @@ export function scanPolicySyntax(ctx){
     ts.isExportAssignment(st)&&!st.isExportEquals&&ts.isIdentifier(st.expression)&&st.expression.text===d.name.text);
  }
  const immutable=n=>{const s=symbol(n),rs=references.get(s)??[];return s&&rs.length<=MAX_REFS&&!rs.some(r=>writeOf(r));};
+ // A declaration in a switch clause need not dominate the whole function.
+ // It does dominate a later statement in that same clause when the const
+ // declaration is a direct clause statement. Do not cross a case label,
+ // branch-local declaration, function boundary, or an earlier use. This
+ // only proves lexical source configuration, not runtime reachability.
+ function policyPrecedes(d,n){
+  if(precedes(d,n))return true;
+  if(!d||!n||unit(d)!==unit(n)||d.end>=n.getStart(sf)||!constDecl(d))return false;
+  const st=d.parent?.parent,clause=st?.parent;
+  if(!st||!ts.isVariableStatement(st)||!clause||!(ts.isCaseClause(clause)||ts.isDefaultClause(clause)))return false;
+  let next=n;
+  for(let i=0;next?.parent&&next.parent!==clause&&i<DEPTH;i++)next=next.parent;
+  if(next?.parent!==clause)return false;
+  const a=clause.statements.indexOf(st),b=clause.statements.indexOf(next);
+  return a>=0&&b>a;
+ }
  const byUnit=new Map(),cryptoUnits=new Set(),envelopes=new Map();
  for(const n of nodes){
   const u=unit(n);
@@ -135,7 +151,7 @@ export function scanPolicySyntax(ctx){
   if(prop(n)===field&&lexicalRoot(receiver(n)))return receiver(n);
   if(!ts.isIdentifier(n)||!immutable(n))return null;
   const d=declaration(n);if(!d)return null;
-  if(constDecl(d)&&precedes(d,n))return propertyOrigin(d.initializer,field,depth+1);
+  if(constDecl(d)&&policyPrecedes(d,n))return propertyOrigin(d.initializer,field,depth+1);
   if(ts.isBindingElement(d)&&!d.initializer&&!d.dotDotDotToken&&ts.isObjectBindingPattern(d.parent)&&
      (d.propertyName??d.name).text===field&&ts.isVariableDeclaration(d.parent.parent)){
    const vd=d.parent.parent;
@@ -180,7 +196,7 @@ export function scanPolicySyntax(ctx){
    if(!d||active.has(s)||!constDecl(d)||!immutable(n))return null;
    // Parent source-unit constants may be referenced inside a function; source
    // declaration validity (not invocation ordering) is the claimed evidence.
-   if(unit(d)===unit(n)&&!precedes(d,n))return null;
+   if(unit(d)===unit(n)&&!policyPrecedes(d,n))return null;
    if(unit(d)!==unit(n)&&unit(d)!==sf)return null;
    if(candidates.has(s))return {policy:s,kind:candidates.get(s).kind};
    if(helpers.has(s)&&precedes(d,n))return {helper:s,kind:'helper'};
@@ -229,11 +245,85 @@ export function scanPolicySyntax(ctx){
   const optionArgs=call.arguments.filter(a=>prop(unwrap(a))==='algorithms'&&lexicalRoot(receiver(unwrap(a))));
   if(optionArgs.length===1&&(!guarded||lexicalRoot(unwrap(n.left))===lexicalRoot(receiver(unwrap(optionArgs[0])))))helpers.set(s,{d,call,arg:optionArgs[0],used:false,escaped:false});
  }
- const mutationSites=[],defaults=[],checks=[];
+ const mutationSites=[],defaults=[],checks=[],registrations=[];
  const policyUses=new Map(),validOptions=new Map();
  function rememberUse(p,n){
   if(!p)return;const s=p.policy??p.helper;
   if(!policyUses.has(s))policyUses.set(s,new Set());policyUses.get(s).add(n);
+ }
+ // A closed literal list may be registered as the first argument of a
+ // membership callback. Recognize the exact source module request and local
+ // algorithm validator descriptor, not the external implementation or its
+ // execution. No new provider/operation or key assurance is emitted.
+ function ownLiteralFields(n){
+  if(!n||!ts.isObjectLiteralExpression(n)||!n.properties.length||n.properties.length>MAX_ITEMS)return false;
+  const seen=new Set();
+  return n.properties.every(p=>{const name=p.name;
+   if(!ts.isPropertyAssignment(p)||!name||ts.isComputedPropertyName(name)||!(ts.isIdentifier(name)||ts.isStringLiteral(name)))return false;
+   const k=name.text;if(k==='__proto__'||seen.has(k))return false;seen.add(k);return true;
+  });
+ }
+ const registrationProviderHazard=nodes.some(n=>ts.isWithStatement(n)||ts.isIdentifier(n)&&!declaration(n)&&['Function','Reflect','Proxy','eval','globalThis','global','window','self'].includes(n.text));
+ // A registered collection remains closed only if the local descriptor
+ // does not escape through an opaque caller or mutable alias. Permit an
+ // unused source descriptor or a direct local read-only validator consumer.
+ // The latter is a syntactic relationship, not evidence it executed.
+ function descriptorReadOnly(d){
+  if(!constDecl(d)||!immutable(d.name))return false;
+  const rs=references.get(symbol(d.name))??[];if(rs.length>MAX_REFS)return false;
+  let hasValidation=false;
+  for(const r of rs){
+   if(r===d.name)continue;
+   const p=r.parent;
+   if(ts.isPrefixUnaryExpression(p)&&p.operator===ts.SyntaxKind.ExclamationToken&&p.operand===r&&ts.isIfStatement(p.parent)&&p.parent.expression===p&&abruptGuard(p.parent.thenStatement))continue;
+   if(!ts.isPropertyAccessExpression(p)||p.expression!==r||ts.isOptionalChain(p)||writeOf(p))return false;
+   const q=p.parent;
+   if(p.name.text==='isValid'&&q&&ts.isCallExpression(q)&&q.expression===p&&!ts.isOptionalChain(q)&&q.arguments.length===1&&!q.arguments.some(ts.isSpreadElement)){hasValidation=true;continue;}
+   if(p.name.text==='message'&&q&&(ts.isNewExpression(q)||ts.isCallExpression(q))&&ts.isIdentifier(q.expression)&&q.expression.text==='Error'&&!declaration(q.expression)&&q.arguments?.length===1&&q.arguments[0]===p)continue;
+   return false;
+  }
+  return hasValidation;
+ }
+ function localReadOnlyConsumer(call,arg){
+  if(!call||!ts.isCallExpression(call)||ts.isOptionalChain(call)||!ts.isIdentifier(call.expression)||call.arguments.some(ts.isSpreadElement))return false;
+  const d=declaration(call.expression),i=call.arguments.indexOf(arg);
+  if(!d||!ts.isFunctionDeclaration(d)||!d.body||!immutable(call.expression)||d.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword||m.kind===ts.SyntaxKind.DeclareKeyword)||i<0)return false;
+  const p=d.parameters[i];if(!p||!ts.isIdentifier(p.name)||p.dotDotDotToken||p.initializer||!immutable(p.name))return false;
+  const rs=references.get(symbol(p.name))??[];if(rs.length<2||rs.length>MAX_REFS)return false;
+  return rs.every(r=>{
+   if(r===p.name)return true;
+   const read=r.parent,alias=read?.parent;
+   if(!read||!(ts.isElementAccessExpression(read)||ts.isPropertyAccessExpression(read))||read.expression!==r||ts.isOptionalChain(read)||writeOf(read)||!alias||!ts.isVariableDeclaration(alias)||alias.initializer!==read)return false;
+   return descriptorReadOnly(alias);
+  });
+ }
+ function closedRegistrationSchema(d){
+  const rs=references.get(symbol(d.name))??[];
+  return rs.length<=MAX_REFS&&rs.every(r=>r===d.name||localReadOnlyConsumer(r.parent,r));
+ }
+ function memberRegistration(n,ex,recv){
+  if(registrationProviderHazard||!cryptoUnits.size||prop(ex)!=='bind'||n.arguments.length!==2||n.arguments[0].kind!==ts.SyntaxKind.NullKeyword)return null;
+  const owner=unwrap(recv);
+  if(!owner||!ts.isIdentifier(owner)||!immutable(owner))return null;
+  const sym=symbol(owner),d=declaration(owner),rs=references.get(sym)??[];
+  if(!d||!sym||!d.name||rs.length!==2||!rs.includes(d.name)||!rs.includes(owner))return null;
+  let request=null;
+  if(ts.isImportClause(d)&&!d.isTypeOnly&&ts.isImportDeclaration(d.parent))request=lit(d.parent.moduleSpecifier);
+  else if(constDecl(d)&&policyPrecedes(d,owner)){
+   const q=unwrap(d.initializer);
+   if(q&&ts.isCallExpression(q)&&!ts.isOptionalChain(q)&&ts.isIdentifier(q.expression)&&q.expression.text==='require'&&!declaration(q.expression)&&q.arguments.length===1)request=lit(q.arguments[0]);
+  }
+  if(request!=='lodash.includes')return null;
+  // Require a statically shaped algorithm validator registration. Merely
+  // mentioning algorithm strings, passing a list to an arbitrary bind, or
+  // a duplicate/spread/getter descriptor does not establish this role.
+  const cb=n.parent,record=cb?.parent,field=record?.parent,schema=field?.parent,decl=schema?.parent;
+  if(!cb||!ts.isPropertyAssignment(cb)||cb.initializer!==n||cb.name.text!=='isValid'||!ownLiteralFields(record)||
+     !field||!ts.isPropertyAssignment(field)||field.initializer!==record||!['algorithm','algorithms'].includes(field.name.text)||!ownLiteralFields(schema)||
+     !decl||!ts.isVariableDeclaration(decl)||decl.initializer!==schema||!constDecl(decl)||!immutable(decl.name)||exportedConst(decl)||!closedRegistrationSchema(decl))return null;
+  const p=lookup(n.arguments[1],n);
+  if(p?.kind!=='allowlist')return null;
+  return p;
  }
  function knownReceiverHazard(n,depth=0,seen=new Set()){
   n=unwrap(n);if(!n||depth>DEPTH)return depth>DEPTH;
@@ -284,6 +374,7 @@ export function scanPolicySyntax(ctx){
   }
   if(!ts.isCallExpression(n)||ts.isOptionalChain(n)||!n.arguments.length||n.arguments.some(ts.isSpreadElement))continue;
   const ex=unwrap(n.expression),name=prop(ex),recv=receiver(ex);if(!recv)continue;
+  if(name==='bind'){const p=memberRegistration(n,ex,recv);if(p){registrations.push({p});rememberUse(p,n.arguments[1]);}}
   if(['push','unshift','splice'].includes(name)){
    const p=lookup(recv,n);
    if(p?.kind==='allowlist'&&!loop(n)){
@@ -551,6 +642,9 @@ export function scanPolicySyntax(ctx){
    add(c.n,anchor(c.ex),c.n.arguments[0],'policy-membership-check','validation','jwt-algorithm-allowlist');
   }
  }
+ // A registration is a source-use witness only; do not emit a validation
+ // operation or imply the foreign callable executes.
+ for(const r of registrations)markPolicyUsed(r.p);
  // A literal mutation alone may be just list maintenance, not a policy.
  // Only label mutation syntax after an independently supported consumer.
  for(const m of mutationSites){

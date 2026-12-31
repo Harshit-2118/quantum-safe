@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';import {resolve} from 'node:path';import {pathToFileURL} from 'node:url';import {createHash} from 'node:crypto';
+const root=resolve(process.argv[2]??'.');const {scanRecoveryJavaScript:scan}=await import(pathToFileURL(resolve(root,'src/lib/recovery-javascript.mjs')));
+const pre="import {hash,createHash,subtle as engine,webcrypto as w} from 'node:crypto';hash('sha512',sentinel);",rows=[];
+const sign=['HMAC','mac','mac-signing','call','webcrypto'],digest=['SHA-256','digest','digest','call','webcrypto'],nodeDigest=['SHA-256','digest','digest','call','node:crypto'];
+const cases=[];
+const add=(phase,id,src,target,truth=[],language='javascript',files=null)=>cases.push({phase,id,src:pre+src,target,truth,language,files});
+const s="choice.sign('HMAC',key,bytes)";
+add('shorthand','shorthand-agreement',"const methods={engine};const choice=flag?methods.engine:methods.engine;"+s,s,[sign]);
+add('shorthand','shorthand-agreement-ts',"const methods={engine} as const;const choice=flag?methods.engine:methods.engine;"+s,s,[sign],'typescript');
+add('shorthand','shorthand-getter',"const methods={get engine(){return engine}};const choice=flag?methods.engine:methods.engine;"+s,s);
+add('shorthand','shorthand-different',"const methods={engine};const choice=flag?methods.engine:opaque;"+s,s);
+add('shorthand','shorthand-dynamic-write',"const methods={engine};methods[name]=other;const choice=flag?methods.engine:methods.engine;"+s,s);
+add('shorthand','shorthand-reflect',"const methods={engine};Reflect.set(methods,'engine',other);const choice=flag?methods.engine:methods.engine;"+s,s);
+add('shorthand','shorthand-escape',"const methods={engine};opaque(methods);const choice=flag?methods.engine:methods.engine;"+s,s);
+add('shorthand','shorthand-shadow',"function f(engine){const methods={engine};const choice=flag?methods.engine:methods.engine;return "+s+"}",s);
+add('shorthand','shorthand-value-escape',"const methods={engine};opaque(methods.engine);const choice=flag?methods.engine:methods.engine;"+s,s);
+const target="choice.digest('SHA-256',bytes)";
+add('mixed','mixed-known-callable',"const methods={engine,hash};const choice=methods.engine;"+target,target,[digest]);
+add('mixed','mixed-known-callable-ts',"const h=hash;const methods={engine,h} as const;const choice=methods.engine;"+target,target,[digest],'typescript');
+add('mixed','mixed-select-named-function',"const methods={engine,hash};methods.hash('sha256',bytes);","methods.hash('sha256',bytes)",[nodeDigest]);
+add('mixed','mixed-static-const-key',"const methods={engine,hash};const key='engine';const choice=flag?methods[key]:methods[key];"+target,target,[digest]);
+add('mixed','mixed-static-const-alias',"const methods={engine,hash};const key='engine';const selected=key;const choice=methods[selected];"+target,target,[digest]);
+add('mixed','mixed-detached-web',"const detached=engine.digest;const methods={engine,detached};methods.detached('SHA-256',bytes);","methods.detached('SHA-256',bytes)");
+add('mixed','mixed-unknown-field',"const methods={engine,unproved:opaque()};const choice=methods.engine;"+target,target);
+add('mixed','mixed-mutated-key',"const methods={engine,hash};let key='engine';key=opaque();const choice=methods[key];"+target,target);
+add('mixed','mixed-key-write',"const methods={engine,hash};const key='engine';methods[key]=other;const choice=methods[key];"+target,target);
+add('mixed','mixed-escape-selected',"const methods={engine,hash};const key='engine';opaque(methods[key]);const choice=methods[key];"+target,target);
+add('mixed','mixed-shadowed-callable',"function f(hash){const methods={engine,hash};const choice=methods.engine;"+target+"}",target);
+const files=(source,lang='javascript')=>new Map([[lang==='typescript'?'src/choose.ts':'src/choose.js',source]]);
+const importFn="import {choose} from './choose.js';";
+add('projection','projection-first',importFn+"const choice=choose(engine, flag);"+target,target,[digest],'javascript',files('export function choose(a,b){return a;}'));
+add('projection','projection-second',importFn+"const choice=choose(flag, engine);"+target,target,[digest],'javascript',files('export function choose(a,b){return b;}'));
+add('projection','projection-three-ts',importFn+"const choice=choose(flag, engine, 'SHA-512');"+target,target,[digest],'typescript',files('export function choose<T>(a:boolean,b:T,c:string):T{return b;}','typescript'));
+add('projection','projection-wrong-return',importFn+"const choice=choose(engine, flag);"+target,target,[],'javascript',files('export function choose(a,b){return b;}'));
+add('projection','projection-default',importFn+"const choice=choose(engine, flag);"+target,target,[],'javascript',files('export function choose(a,b=opaque()){return a;}'));
+add('projection','projection-effects',importFn+"const choice=choose(engine, flag);"+target,target,[],'javascript',files('export function choose(a,b){opaque(a);return a;}'));
+add('projection','projection-rest',importFn+"const choice=choose(engine, flag);"+target,target,[],'javascript',files('export function choose(a,...b){return a;}'));
+add('projection','projection-effects-sibling',importFn+"const choice=choose(engine, flag);"+target,target,[],'javascript',files('import "./opaque.js";export function choose(a,b){return a;}'));
+add('projection','projection-opaque-argument',importFn+"const choice=choose(engine, opaque());"+target,target,[],'javascript',files('export function choose(a,b){return a;}'));
+add('projection','projection-duplicate',importFn+"const choice=choose(engine, flag);"+target,target,[],'javascript',files('export function choose(a,a){return a;}'));
+add('projection','projection-spread',importFn+"const choice=choose(...args);"+target,target,[],'javascript',files('export function choose(a,b){return a;}'));
+add('projection','projection-mutation',importFn+"engine.digest=other;const choice=choose(engine, flag);"+target,target,[],'javascript',files('export function choose(a,b){return a;}'));
+// A lexical ignored argument is a read, unlike an unbound global whose
+// host accessor cannot be established. Preserve earlier overbroad first
+// expectations rather than silently relabel them.
+add('projection-lexical','projection-first-local',importFn+"function f(flag){const choice=choose(engine, flag);return "+target+"}",target,[digest],'javascript',files('export function choose(a,b){return a;}'));
+add('projection-lexical','projection-second-local',importFn+"function f(flag){const choice=choose(flag, engine);return "+target+"}",target,[digest],'javascript',files('export function choose(a,b){return b;}'));
+add('projection-lexical','projection-three-local-ts',importFn+"function f(flag: boolean){const choice=choose(flag, engine, 'SHA-512');return "+target+"}",target,[digest],'typescript',files('export function choose<T>(a:boolean,b:T,c:string):T{return b;}','typescript'));
+add('projection-lexical','projection-ignored-field',importFn+"function f(params){const choice=choose(engine, params.value);return "+target+"}",target,[],'javascript',files('export function choose(a,b){return a;}'));
+add('projection-lexical','projection-ignored-global',importFn+"const choice=choose(engine, globalThis.choice);"+target,target,[],'javascript',files('export function choose(a,b){return a;}'));
+add('projection-lexical','projection-duplicate-param',importFn+"function f(flag){const choice=choose(engine,flag);return "+target+"}",target,[],'javascript',files('export function choose(a,a){return a;}'));
+add('projection-lexical','projection-invalidated-value',importFn+"function f(flag){opaque(engine);const choice=choose(engine,flag);return "+target+"}",target,[],'javascript',files('export function choose(a,b){return a;}'));
+for(const c of cases){const i=c.src.lastIndexOf(c.target),start=[...c.src.slice(0,i)].length,end=start+[...c.target].length;const options={modulePath:c.language==='typescript'?'src/main.ts':'src/main.js',...(c.files?{moduleSources:c.files}:{})};const r=scan(c.src,c.language,options),actual=r.facts.filter(f=>f.start===start&&f.end===end).map(f=>[f.family,f.operation,f.role,f.origin,f.provider]),sentinel=r.facts.filter(f=>f.family==='SHA-512'&&f.provider==='node:crypto'&&f.role==='digest').length;let state='pass';try{assert.equal(sentinel,1);assert.deepEqual(actual,c.truth)}catch{state='fail'}rows.push({id:c.id,phase:c.phase,state,status:r.status,expected:c.truth,actual,sentinel,fixtureSha256:createHash('sha256').update(JSON.stringify([c.src,[...(c.files??[])]])).digest('hex')})}
+console.log(JSON.stringify({rows,pass:rows.filter(r=>r.state==='pass').length,fail:rows.filter(r=>r.state==='fail').length}));if(rows.some(r=>r.state==='fail'))process.exitCode=1;

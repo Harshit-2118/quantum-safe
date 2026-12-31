@@ -123,6 +123,41 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     ["crypto", "node:crypto"].includes(node.moduleSpecifier.text);
   const utilModule = (node: ts.Node) => ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier) &&
     ["util","node:util"].includes(node.moduleSpecifier.text);
+  const commonJsImportEqualsCache=new WeakMap<ts.ImportEqualsDeclaration,string|null>();
+  const localImportEquals=(declaration:ts.ImportEqualsDeclaration,name:string):Value|undefined=>{
+    const file=declaration.getSourceFile();
+    if(!project||file.isDeclarationFile||!/\.(?:[cm]?ts|tsx)$/.test(file.fileName)||!name.startsWith(".")||
+       declaration.isTypeOnly||declaration.modifiers?.some(m=>m.kind===ts.SyntaxKind.DeclareKeyword))return;
+    if(!commonJsImportEqualsCache.has(declaration)){
+      commonJsImportEqualsCache.set(declaration,null);
+      const target=project.resolve(declaration.getSourceFile().fileName,name),binding=symbol(declaration.name);
+      if(!target||!project.commonJs(target)||!binding||binding.declarations?.length!==1)return;
+      // A TS runtime import-equals is another consumer of the same CJS
+      // module object as literal require. Even if a receiver cannot be used
+      // for definite attribution, a proved escape must invalidate competing
+      // consumers instead of silently treating the import as erased.
+      const refs=literalReferences(binding);
+      const exportedOrNested=!ts.isSourceFile(declaration.parent)||declaration.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword);
+      let safe=!exportedOrNested&&!writes.has(binding)&&!literalMutatedBindings.has(binding)&&refs.length<=64&&!summary.limitReached;
+      for(const ref of refs){
+        if(!safe)break;
+        if(++resolutions>100000*scale){summary.limitReached=true;safe=false;break;}
+        if(ref===declaration.name)continue;
+        if(!ts.isIdentifier(ref)){safe=false;break;}
+        let use:ts.Node=ref;
+        while(use.parent&&harmlessWrapper(use.parent,use))use=use.parent;
+        const key=literalAccessKey(use.parent,use);
+        const exported=key!==undefined&&!['__proto__','prototype','constructor'].includes(key)?project.exported(target,key):undefined;
+        if(!exported||exported.unresolved){safe=false;break;}
+      }
+      if(!safe){moduleObjectsUnsafe=true;return;}
+      commonJsImportEqualsCache.set(declaration,target);
+    }
+    const target=commonJsImportEqualsCache.get(declaration);
+    if(target&&/\.cts$/.test(file.fileName)&&!requireWritten&&!requireShadowFiles.has(file.fileName)&&
+       !moduleObjectsUnsafe&&!project.issues.length)
+      return {kind:"module",text:target,evidence:[trace(declaration,"commonjs-module-import")]};
+  };
   const importValue = (declaration: ts.Declaration): Value | undefined => {
     if(ts.isImportEqualsDeclaration(declaration) && !declaration.isTypeOnly &&
       ts.isSourceFile(declaration.parent) && /\.(?:ts|cts)$/i.test(declaration.getSourceFile().fileName) &&
@@ -132,6 +167,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
       ts.isStringLiteral(declaration.moduleReference.expression)) {
       const name=declaration.moduleReference.expression.text;
       if(["crypto","node:crypto"].includes(name))return {kind:"namespace",text:"node:crypto",evidence:[trace(declaration,"import")]};
+      return localImportEquals(declaration,name);
     }
     if (ts.isImportSpecifier(declaration)) {
       const clause = declaration.parent.parent;
@@ -1137,16 +1173,19 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     }
     if(target.module) return {kind:"module",text:target.module,evidence:[]};
     if(target.binding) {
-      if(writes.has(target.binding)||!target.binding.declarations?.length)return;
-      if(target.binding.declarations.length!==1){
-        const implementation=target.node,binding=target.binding,group=target.binding.declarations;
+      // The exact symbol is immutable across this synchronous declaration
+      // audit; target itself is narrowed/reassigned later in the function.
+      const binding=target.binding,group=binding.declarations;
+      if(writes.has(binding)||!group?.length)return;
+      if(group.length!==1){
+        const implementation=target.node;
         if(target.overloadImplementation&&implementation&&ts.isFunctionDeclaration(implementation)&&implementation.body&&
            group.includes(implementation)&&group.every(d=>ts.isFunctionDeclaration(d)&&!!d.name&&
              symbol(d.name)===binding&&!d.modifiers?.some(m=>m.kind===ts.SyntaxKind.DeclareKeyword)&&(!d.body||d===implementation)))
           return {kind:"function",text:"module-function",fn:implementation,evidence:[trace(implementation,"module-overload-implementation")]};
         return;
       }
-      const declaration=target.binding.declarations[0];
+      const declaration=group[0];
       const imported=importValue(declaration);
       if(imported) return imported;
       if(ts.isVariableDeclaration(declaration) && declaration.initializer) return resolve(declaration.initializer,depth+1);
@@ -1333,6 +1372,33 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     }
     return current?{...current,evidence:[...current.evidence,trace(audit.declaration,"lexical-binding"),trace(node,"ordered-callable-transfer")].slice(-12)}:undefined;
   };
+  // Isolated/same-module overload sets have the same erased-signature
+  // boundary as the project graph's audited exported sets. A type signature
+  // never supplies an argument value. Require all runtime declarations to
+  // belong to one contiguous top-level group and exactly one final body.
+  const localOverloadCache=new Map<ts.Symbol,ts.FunctionDeclaration|null>();
+  const localStatementOrder=new WeakMap<ts.SourceFile,Map<ts.Statement,number>>();
+  const localOverload=(binding:ts.Symbol,ref:ts.Identifier):ts.FunctionDeclaration|undefined=>{
+    const file=ref.getSourceFile(),declarations=binding.declarations||[];
+    if(file.isDeclarationFile||!/\.(?:[cm]?ts|tsx)$/.test(file.fileName)||dynamicScopeFiles.has(file.fileName)||
+       writes.has(binding)||declarations.length<2||declarations.length>64||declarations.some(d=>d.getSourceFile()!==file))return;
+    if(localOverloadCache.has(binding))return localOverloadCache.get(binding)||undefined;
+    localOverloadCache.set(binding,null);
+    let indexed=localStatementOrder.get(file);
+    if(!indexed){indexed=new Map(file.statements.map((node,index)=>[node,index]));localStatementOrder.set(file,indexed);}
+    const order=indexed;
+    const all=declarations.filter((d):d is ts.FunctionDeclaration=>ts.isFunctionDeclaration(d));
+    if(all.length!==declarations.length)return;
+    const flags=ts.getCombinedModifierFlags(all[0]);
+    if(flags!==ts.ModifierFlags.None&&flags!==ts.ModifierFlags.Export&&flags!==(ts.ModifierFlags.Export|ts.ModifierFlags.Default))return;
+    if(!all.every(d=>d.parent===file&&d.getSourceFile()===file&&d.name&&symbol(d.name)===binding&&
+       ts.getCombinedModifierFlags(d)===flags&&!d.asteriskToken&&order.has(d)))return;
+    const ordered=[...all].sort((a,b)=>order.get(a)!-order.get(b)!);
+    const first=order.get(ordered[0])!;
+    if(!ordered.every((d,index)=>order.get(d)===first+index&&Boolean(d.body)===(index===ordered.length-1)))return;
+    const implementation=ordered[ordered.length-1];
+    localOverloadCache.set(binding,implementation);return implementation;
+  };
   const resolve = (expression: ts.Expression, depth = 0, frame?: Frame): Value | undefined => {
     if (++resolutions > 100000 * scale || depth > 20) { summary.limitReached = true; return; }
     const node = unwrap(expression);
@@ -1499,7 +1565,11 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     for (let context = frame; context; context = context.parent)
       if (context.env.has(binding)) return context.env.get(binding);
     const declarations = runtimeDeclarations(binding);
-    if (declarations.length !== 1) return;
+    if(declarations.length!==1){
+      const implementation=localOverload(binding,node);
+      if(implementation)return {kind:"function",text:"local-function",fn:implementation,closure:frame,evidence:[trace(implementation,"local-overload-implementation")]};
+      return;
+    }
     for (const declaration of declarations) {
       const imported = importValue(declaration);
       if (imported) return imported;
@@ -1625,6 +1695,12 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if(project && mayNamespace(node,new Set(),0,"module")) moduleObjectsUnsafe=true;
   };
   if (nodes.some(node => ts.isWithStatement(node) || ts.isCallExpression(node)&&callsUnboundEval(node.expression))) providerTainted = true;
+  // Audit every reviewed runtime import-equals consumer before any binding
+  // emits a row, even when the consumer itself has no supported operations.
+  // Other CommonJS requests must not bypass its receiver escape.
+  if(project)for(const node of nodes)if(ts.isImportEqualsDeclaration(node)&&!node.isTypeOnly&&
+    ts.isExternalModuleReference(node.moduleReference)&&node.moduleReference.expression&&
+    ts.isStringLiteral(node.moduleReference.expression))localImportEquals(node,node.moduleReference.expression.text);
   for (const receiver of mutations) {
     markEscape(receiver);
     // An opaque dynamic member can itself be a native provider alias (e.g.
@@ -1782,38 +1858,63 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
           ts.SyntaxKind.QuestionQuestionToken].includes(parent.operatorToken.kind))) return true;
     return false;
   };
-  // Direct fresh literal argument transfer only. Audit the exact parameter
-  // symbol, excluding captures, mutation, receiver escapes and dynamic keys.
-  const readonlyParameter=(p:ts.ParameterDeclaration,fn:Fn):boolean=>{
-    if(!ts.isIdentifier(p.name)||p.initializer||p.dotDotDotToken)return false;
-    const b=symbol(p.name);if(!b||writes.has(b)||literalMutatedBindings.has(b))return false;
-    const refs=literalReferences(b);if(refs.length>64||summary.limitReached)return false;
+  // Audit fresh literal record paths by the exact parameter symbol. Only
+  // a static own-data path is eligible. Any write (including assignment via
+  // a destructuring target), whole-record or nested-record escape, capture,
+  // unknown selector, optional receiver, or foreign accessor stays unknown.
+  const recordMutatedRoots=new Set<ts.Symbol>();
+  for(const mutation of mutations){
+    let n=unwrap(mutation);
+    for(let i=0;i<20&&(ts.isPropertyAccessExpression(n)||ts.isElementAccessExpression(n));i++)n=unwrap(n.expression);
+    if(ts.isIdentifier(n)){const b=symbol(n);if(b)recordMutatedRoots.add(b);}
+  }
+  const readonlyParameter=(p:ts.ParameterDeclaration,fn:Fn):string[][]|undefined=>{
+    if(!ts.isIdentifier(p.name)||p.initializer||p.dotDotDotToken)return;
+    const b=symbol(p.name);if(!b||writes.has(b)||recordMutatedRoots.has(b))return;
+    const refs=literalReferences(b);if(refs.length>64||summary.limitReached)return;
+    const paths:string[][]=[];
     for(const ref of refs){
-      if(++resolutions>100000*scale){summary.limitReached=true;return false;}
+      if(++resolutions>100000*scale){summary.limitReached=true;return;}
       if(ref===p.name)continue;
-      if(!ts.isIdentifier(ref))return false;
+      if(!ts.isIdentifier(ref))return;
       let owner=ref.parent;while(owner&&!ts.isFunctionLike(owner)&&!ts.isClassLike(owner))owner=owner.parent;
-      if(owner!==fn)return false;
-      let use:ts.Node=ref;while(use.parent&&harmlessWrapper(use.parent,use))use=use.parent;
-      const access=use.parent,key=literalAccessKey(access,use);
-      if(key===undefined)return false;
-      let selected:ts.Node=access;while(selected.parent&&harmlessWrapper(selected.parent,selected))selected=selected.parent;
+      if(owner!==fn)return;
+      let selected:ts.Node=ref;
+      while(selected.parent&&harmlessWrapper(selected.parent,selected))selected=selected.parent;
+      const path:string[]=[];
+      while(ts.isPropertyAccessExpression(selected.parent)&&selected.parent.expression===selected||
+            ts.isElementAccessExpression(selected.parent)&&selected.parent.expression===selected){
+        if(path.length>=8)return;
+        const key=literalAccessKey(selected.parent,selected);
+        if(key===undefined||["__proto__","prototype","constructor"].includes(key))return;
+        path.push(key);selected=selected.parent;
+        while(selected.parent&&harmlessWrapper(selected.parent,selected))selected=selected.parent;
+      }
+      if(!path.length)return;
       const parent=selected.parent;
       if(ts.isBinaryExpression(parent)&&parent.left===selected&&parent.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&parent.operatorToken.kind<=ts.SyntaxKind.LastAssignment||
         (ts.isPrefixUnaryExpression(parent)||ts.isPostfixUnaryExpression(parent))&&[ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(parent.operator)||
-        ts.isDeleteExpression(parent)||ts.isForInStatement(parent)&&parent.initializer===selected||ts.isForOfStatement(parent)&&parent.initializer===selected)return false;
-      // No member-object access or nested write through a selected value.
-      if(ts.isPropertyAccessExpression(parent)&&parent.expression===selected||ts.isElementAccessExpression(parent)&&parent.expression===selected)return false;
+        ts.isDeleteExpression(parent)||ts.isForInStatement(parent)&&parent.initializer===selected||ts.isForOfStatement(parent)&&parent.initializer===selected)return;
+      paths.push(path);
     }
-    return true;
+    return paths;
   };
-  const freshRecord=(expression:ts.Expression,frame?:Frame):Map<string,Value|undefined>|undefined=>{
-    const obj=unwrap(expression);if(!ts.isObjectLiteralExpression(obj)||obj.properties.length>64)return;
+  // The original 64-field bound applies to the whole literal tree; adding
+  // a nested branch cannot amplify the field/work budget. Only fresh nested
+  // own data is traversed: no object-valued identifier / computed member /
+  // spread / accessor can be promoted to a trusted record.
+  const freshRecord=(expression:ts.Expression,frame?:Frame,depth=0,budget={fields:0}):Map<string,Value|undefined>|undefined=>{
+    const obj=unwrap(expression);if(!ts.isObjectLiteralExpression(obj)||obj.properties.length>64||depth>=8)return;
     const fields=new Map<string,Value|undefined>();
     for(const prop of obj.properties){
+      if(++budget.fields>64)return;
       const data=ownDataField(prop);if(!data)return;
       const key=literalMemberName(data.name),v=unwrap(data.value);
       if(key===undefined||fields.has(key)||["__proto__","prototype","constructor"].includes(key))return;
+      if(ts.isObjectLiteralExpression(v)){
+        const record=freshRecord(v,frame,depth+1,budget);if(!record)return;
+        fields.set(key,{kind:"readonly-record",text:"own-data-argument",record,evidence:[trace(v,"readonly-own-data-argument")]});continue;
+      }
       if(!ts.isStringLiteralLike(v)&&!ts.isNumericLiteral(v)&&!directProviderAlias(v)){
         if(!ts.isIdentifier(v))return;
         const binding=symbol(v),ds=binding&&runtimeDeclarations(binding);
@@ -1825,16 +1926,40 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     }
     return fields;
   };
-  const closedPattern=(p:ts.ParameterDeclaration):{binding:ts.Symbol;key:string}[]|undefined=>{
-    if(!ts.isObjectBindingPattern(p.name)||p.initializer||p.dotDotDotToken||p.name.elements.length>64)return;
-    const result:{binding:ts.Symbol;key:string}[]=[],keys=new Set<string>();
-    for(const part of p.name.elements){
-      if(!ts.isIdentifier(part.name)||part.initializer||part.dotDotDotToken)return;
-      const key=literalMemberName(part.propertyName||part.name),binding=symbol(part.name);
-      if(key===undefined||keys.has(key)||!binding||writes.has(binding)||["__proto__","prototype","constructor"].includes(key))return;
-      keys.add(key);result.push({binding,key});
+  const ownRecordLeaf=(record:Map<string,Value|undefined>,path:string[]):{value:Value|undefined}|undefined=>{
+    let fields=record;
+    for(let i=0;i<path.length;i++){
+      const key=path[i];if(!fields.has(key))return;
+      const value=fields.get(key);
+      if(i===path.length-1)return value?.kind!=="readonly-record"?{value}:undefined;
+      if(value?.kind!=="readonly-record"||!value.record)return;
+      fields=value.record;
     }
-    return result;
+  };
+  const recordPathsSafe=(record:Map<string,Value|undefined>,paths:string[][]):boolean=>{
+    const nested=[...record.values()].some(value=>value?.kind==="readonly-record");
+    return paths.every(path=>!nested&&path.length===1||!!ownRecordLeaf(record,path));
+  };
+  const closedPattern=(p:ts.ParameterDeclaration):{binding:ts.Symbol;path:string[]}[]|undefined=>{
+    if(!ts.isObjectBindingPattern(p.name)||p.initializer||p.dotDotDotToken)return;
+    const result:{binding:ts.Symbol;path:string[]}[]=[],bindings=new Set<ts.Symbol>();let fields=0;
+    const walk=(pattern:ts.ObjectBindingPattern,path:string[]):boolean=>{
+      if(path.length>=8||pattern.elements.length>64)return false;
+      const keys=new Set<string>();
+      for(const part of pattern.elements){
+        if(++fields>64||part.initializer||part.dotDotDotToken)return false;
+        const key=literalMemberName(part.propertyName||part.name);
+        if(key===undefined||keys.has(key)||["__proto__","prototype","constructor"].includes(key))return false;
+        keys.add(key);const next=[...path,key];
+        if(ts.isObjectBindingPattern(part.name)){if(!walk(part.name,next))return false;continue;}
+        if(!ts.isIdentifier(part.name))return false;
+        const binding=symbol(part.name);
+        if(!binding||writes.has(binding)||bindings.has(binding))return false;
+        bindings.add(binding);result.push({binding,path:next});
+      }
+      return true;
+    };
+    return walk(p.name,[])?result:undefined;
   };
   const invoke = (node: ts.CallExpression, value: Value, caller?: Frame): Value | undefined => {
     const fn = value.fn!;
@@ -1869,10 +1994,12 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if (unsafe) { skip('receiver-or-runtime-dependent-helper'); return; }
     const args = node.arguments.map((argument,index) => {
       const parameter=fn.parameters[index];
-      if(parameter&&ts.isObjectLiteralExpression(unwrap(argument))&&
-         (!ts.isIdentifier(parameter.name)||readonlyParameter(parameter,fn))){
-        const record=freshRecord(argument,caller);
-        if(record)return {kind:"readonly-record" as const,text:"own-data-argument",record,evidence:[trace(argument,"readonly-own-data-argument")]};
+      if(parameter&&ts.isObjectLiteralExpression(unwrap(argument))){
+        const paths=ts.isIdentifier(parameter.name)?readonlyParameter(parameter,fn):closedPattern(parameter)?.map(part=>part.path);
+        if(paths){
+          const record=freshRecord(argument,caller);
+          if(record&&recordPathsSafe(record,paths))return {kind:"readonly-record" as const,text:"own-data-argument",record,evidence:[trace(argument,"readonly-own-data-argument")]};
+        }
       }
       const ordinary=resolve(argument,0,caller);if(ordinary)return ordinary;
       const options=kdfObject(argument,node,new Set(),new Set([argument]),0,caller);
@@ -1900,8 +2027,9 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
         if(ts.isIdentifier(parameter.name))context.env.set(symbol(parameter.name)!,captured(argument));
         else {
           const parts=closedPattern(parameter)||[];
-          if(argument?.kind==="readonly-record"&&parts.every(part=>argument.record?.has(part.key)))
-            for(const part of parts)context.env.set(part.binding,captured(argument.record?.get(part.key)));
+          const record=argument?.kind==="readonly-record"?argument.record:undefined;
+          if(record&&parts.every(part=>ownRecordLeaf(record,part.path)))
+            for(const part of parts)context.env.set(part.binding,captured(ownRecordLeaf(record,part.path)?.value));
         }
       });
       const calls = bodyCalls.get(fn)!;
