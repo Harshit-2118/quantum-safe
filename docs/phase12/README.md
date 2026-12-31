@@ -8,6 +8,16 @@ Give the agent the ZIP and the contents of PASTE.md. If it has repository access
 
 > Open docs/phase12/README.md on development/kdf-inventory. Verify and extract the linked handout outside this checkout. Read PASTE.md and execute that assignment in the scoped copies only. Preserve the evaluation holdout and freeze. Return one verified incremental ZIP. No publishing or deployment.
 
+## Verify the download before starting
+
+[Get the pinned public ZIP directly](https://raw.githubusercontent.com/Harshit-2118/quantum-safe/88f1fd56ad26bf4d98478cd9b0ae10bff40398cd/docs/phase12/QuantumSafe-Phase12-RealCompletion-XXL.zip). The file is 10,649,402 bytes. It does not require a token. Use the [standalone verifier](verify.py) with Python 3.11+ from the trusted development checkout. It uses only the standard library and does not execute code from the ZIP.
+
+    python -I -B docs/phase12/verify.py --extract ../phase12-kit
+    cd ../phase12-kit
+    python -I -B tools/accuracy.py verify
+
+For a separate download, add --zip followed by the path to that file to the first command. Omit --extract to verify without writing. The verifier checks the pinned archive, internal member hashes, source hashes, command census and task consistency. Use a new destination. Continue with the init commands in START.md. For an installed run use npm ci --legacy-peer-deps as in [the engineering map](../ENGINEERING_START.md). The original ZIP is unchanged.
+
 ## Getting the exact package
 
 GitHub may preview a binary instead of downloading it. Select Download raw file on the ZIP page or use the Git command below in an existing clone with the development branch fetched. Run this from the repository root. Use Git archive rather than a full project checkout for this handoff.

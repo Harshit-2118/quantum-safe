@@ -2,7 +2,7 @@
 
 **Post-Quantum Cryptography (PQC) Risk Scanner & Migration Advisor**
 
-**New contributor or coding agent?** [Start with the Phase 12 handoff](docs/phase12/README.md) for the complete development kit, reproducible 185-command baseline, known gaps, work order and review protocol.
+**New contributor or coding agent?** [Read the engineering map](docs/ENGINEERING_START.md). [Start with the Phase 12 handoff](docs/phase12/README.md) for the complete development kit, reproducible 185-command baseline, known gaps, work order and review protocol.
 
 
 Scan source code and configuration files for weak, quantum-vulnerable cryptographic algorithms and get actionable, NIST-aligned migration guidance — including a multi-factor **Quantum Readiness Score**.
@@ -16,12 +16,13 @@ Built with **Next.js 16 · TypeScript · Tailwind CSS 4 · shadcn/ui · Recharts
 
 ### Development branch
 
-The consolidated scanner through FieldProof 270 is on
+The integrated scanner through Phase 11 and the Phase 12 engineering handoff are on
 [development/kdf-inventory](https://github.com/Harshit-2118/quantum-safe/tree/development/kdf-inventory).
-GitHub opens main by default. To try this branch after installation, run
+GitHub opens main by default. For an existing clean clone, switch branches before installing dependencies.
 
 ~~~sh
 git switch development/kdf-inventory
+npm ci --legacy-peer-deps
 npm run scan -- tests/kdf-development --python-syntax python
 ~~~
 

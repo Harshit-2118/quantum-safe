@@ -1,5 +1,7 @@
 # Installation and supported environments
 
+The default clone below opens main. For the integrated scanner use the [development installation](ENGINEERING_START.md#branches-and-sources-of-truth). For the [offline assignment](phase12/README.md), use the packaged parser instead of npm.
+
 Use a repository checkout with Node.js 24 and npm. The application minimum is
 Node.js 20.9. Python is optional for runtime collection. OpenSSL 3.5.x is required
 for the supported staging migration recipe. Other OpenSSL versions may support

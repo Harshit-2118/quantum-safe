@@ -1,5 +1,7 @@
 # QuantumSafe product requirements
 
+For the current implementation status, branch history and outstanding evidence gaps, see the [engineering map](ENGINEERING_START.md). This document records requirements and earlier checkpoints.
+
 Version 1.8 - bounded JS/TS ES-module flow, December 10, 2026
 
 The owner has prioritized scanner quality, starting with Python and
