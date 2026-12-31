@@ -50,6 +50,13 @@ jobs:
           node --import tsx scripts/test-phase8-skeptic-audit.mjs .
           node --import tsx scripts/test-phase8-evidence-separation.mjs .
           node --import tsx scripts/test-phase8-library-matrix.mjs . 15-19 22-07
+      - name: Verify Phase 9 optional receivers and module resolution
+        run: |
+          node --import tsx scripts/test-phase9-closed-web.mjs
+          node --import tsx scripts/test-phase9-optional-receiver.mjs
+          node --import tsx scripts/test-phase9-integration-cross-cjs.mjs .
+          node --import tsx scripts/test-phase9-cross-cjs-late.mjs .
+          node --import tsx scripts/test-phase9-project-routing.mjs .
       - name: Validate code and inventory
         run: |
           npm run lint

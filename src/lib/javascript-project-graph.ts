@@ -5,7 +5,7 @@ import { VirtualPackageAuthority } from "./virtual-package-authority";
 import { JavaScriptProjectResolver } from "./javascript-project-resolver";
 
 export type ModuleIssue = { path: string; module: string; reason: string };
-export type ExportTarget = { node?: ts.Node; binding?: ts.Symbol; module?: string; provider?: "node:crypto" | "node:util"; providerName?: string; unresolved?: true };
+export type ExportTarget = { node?: ts.Node; binding?: ts.Symbol; module?: string; provider?: "node:crypto" | "node:util"; providerName?: string; providerNamespace?: true; overloadImplementation?: true; unresolved?: true };
 export type JavaScriptGraph = { sources: ts.SourceFile[]; checker: ts.TypeChecker; issues: ModuleIssue[];
   resolve: (from: string, specifier: string) => string | undefined;
   exported: (file: string, name: string) => ExportTarget | undefined; awaitedImport:(node:ts.AwaitExpression)=>string|undefined; experimentalAwaitedLiteralImport:boolean; commonJs: (file:string)=>boolean; hash: string };
@@ -154,9 +154,9 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
   };
   const typeOnly = (node: ts.ImportDeclaration | ts.ExportDeclaration) => ts.isImportDeclaration(node)
     ? Boolean(node.importClause?.isTypeOnly || (node.importClause && !node.importClause.name &&
-      node.importClause.namedBindings && ts.isNamedImports(node.importClause.namedBindings) &&
+      node.importClause.namedBindings && ts.isNamedImports(node.importClause.namedBindings) && node.importClause.namedBindings.elements.length>0 &&
       node.importClause.namedBindings.elements.every(member=>member.isTypeOnly)))
-    : Boolean(node.isTypeOnly || (node.exportClause && ts.isNamedExports(node.exportClause) && node.exportClause.elements.every(member=>member.isTypeOnly)));
+    : Boolean(node.isTypeOnly || (node.exportClause && ts.isNamedExports(node.exportClause) && node.exportClause.elements.length>0 && node.exportClause.elements.every(member=>member.isTypeOnly)));
   for (const source of sources) {
     // Keep classic scripts isolated as file modules; do not invent shared globals.
     const isolated = source as ts.SourceFile & { externalModuleIndicator?: ts.Node | true };
@@ -231,7 +231,14 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
       allowedSpecial.add(rhs.expression);return true;
     };
     for(const statement of source.statements){
-      if(ts.isExpressionStatement(statement)&&ts.isStringLiteral(statement.expression))continue;
+      // Erased .cts declarations cannot replace the CommonJS wrapper or
+      // execute an initializer. Still audit special names across the whole
+      // source below, including the types themselves. Never accept JS-only
+      // parse recovery as authority, or erase an ordinary import.
+      if(source.fileName.endsWith(".cts")&&
+         (ts.isTypeAliasDeclaration(statement)||ts.isInterfaceDeclaration(statement)||
+          (ts.isImportDeclaration(statement)||ts.isExportDeclaration(statement))&&typeOnly(statement)))continue;
+      if(ts.isEmptyStatement(statement)||ts.isExpressionStatement(statement)&&ts.isStringLiteral(statement.expression))continue;
       if(ts.isVariableStatement(statement)&&!statement.modifiers?.length&&(statement.declarationList.flags&ts.NodeFlags.Const)){
         for(const d of statement.declarationList.declarations){
           if(!d.initializer){valid=false;break;}
@@ -332,19 +339,64 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
     issue(request.from,request.specifier,"unsupported-commonjs-module");
   const checker = ts.createProgram([...files.keys()],{ noLib:true,allowJs:true,target:ts.ScriptTarget.Latest,module:ts.ModuleKind.ESNext },host).getTypeChecker();
   const explicit = new Map<string,Map<string,ExportTarget>>();
+  // A TS type-only explicit name may hide an apparent runtime star candidate
+  // from a TypeScript consumer (e.g. TS2693). It grants no value authority.
+  // An actual explicit runtime value still wins: separate type/value exports
+  // can legally share a lexical name.
+  const typeNames=new Map<string,Set<string>>();
   // Repeating the same star declaration adds no export candidate. Use
   // an insertion-ordered set to prevent quadratic list copying during graph
   // construction on repeated admitted specifiers.
   const stars = new Map<string,Set<string>>();
   const unresolvedStars = new Set<string>();
+  const builtinStars = new Map<string,Map<"node:crypto"|"node:util",ts.ExportDeclaration>>();
+  // Exact source APIs also admitted by the flow binder. This is not an
+  // exhaustive Node export inventory: unknown members of a builtin star
+  // remain unresolved, including potentially competing names.
+  const builtinStarCryptoMembers=new Set(["pbkdf2","pbkdf2Sync","scrypt","scryptSync","hkdf","hkdfSync",
+    "createHash","createHmac","hash","generateKeyPair","generateKeyPairSync","createCipheriv","createDecipheriv",
+    "randomBytes","createSign","createVerify","sign","verify"]);
+  const builtinStarMember=(provider:"node:crypto"|"node:util",name:string)=>
+    provider==="node:crypto"?builtinStarCryptoMembers.has(name):name==="promisify";
   for (const source of sources) {
     const exports = new Map<string,ExportTarget>(); explicit.set(source.fileName,exports);
+    const erased=new Set<string>();typeNames.set(source.fileName,erased);
+    let statementOrder:Map<ts.Statement,number>|undefined;
+    type OverloadGroup={first:ts.FunctionDeclaration;implementation:ts.FunctionDeclaration};
+    const overloadGroups=new Map<ts.Symbol,OverloadGroup|null>();
+    const auditedOverloads=(statement:ts.FunctionDeclaration,binding:ts.Symbol|undefined):OverloadGroup|undefined=>{
+      if(!binding||source.isDeclarationFile||!/\.(?:[cm]?ts|tsx)$/.test(source.fileName))return;
+      const declarations=binding.declarations||[];
+      if(declarations.length<2||declarations.length>64||!statement.name)return;
+      if(overloadGroups.has(binding))return overloadGroups.get(binding)||undefined;
+      overloadGroups.set(binding,null);
+      const order=statementOrder??=new Map(source.statements.map((node,index)=>[node,index]));
+      const name=statement.name.text;
+      const flags=ts.getCombinedModifierFlags(statement);
+      const expected=flags&ts.ModifierFlags.Default?ts.ModifierFlags.Export|ts.ModifierFlags.Default:ts.ModifierFlags.Export;
+      // Type declarations are erased, but not executable substitutes for an
+      // implementation. Only one ordinary, contiguous top-level overload set
+      // can be collapsed. Non-function symbol merges, ambient/generator/async
+      // functions, modifier mismatches and multiple bodies remain unsupported.
+      if(!declarations.every((decl):decl is ts.FunctionDeclaration=>
+        ts.isFunctionDeclaration(decl)&&decl.getSourceFile()===source&&decl.parent===source&&
+        decl.name?.text===name&&ts.getCombinedModifierFlags(decl)===expected&&!decl.asteriskToken&&order.has(decl)))return;
+      const ordered=[...declarations].sort((a,b)=>order.get(a)!-order.get(b)!);
+      const firstIndex=order.get(ordered[0])!;
+      if(!ordered.every((decl,index)=>order.get(decl)===firstIndex+index&&
+         Boolean(decl.body)===(index===ordered.length-1)))return;
+      const result={first:ordered[0],implementation:ordered[ordered.length-1]};
+      overloadGroups.set(binding,result);return result;
+    };
     const add = (name:string,target:ExportTarget) => {
       if (exports.has(name)) { blocked.add(source.fileName);issue(source.fileName,name,"duplicate-export"); }
       exports.set(name,target);
     };
     for(const [name,node] of commonJsModules.get(source.fileName)||[])add(name,{node});
     for (const statement of source.statements) {
+      if(ts.isExportDeclaration(statement)&&statement.exportClause&&ts.isNamedExports(statement.exportClause)){
+        for(const member of statement.exportClause.elements)if(statement.isTypeOnly||member.isTypeOnly)erased.add(member.name.text);
+      }
       if (ts.isExportAssignment(statement) && !statement.isExportEquals) add("default",{node:statement.expression});
       else if (ts.isExportDeclaration(statement) && !typeOnly(statement)) {
         const target = statement.moduleSpecifier && ts.isStringLiteral(statement.moduleSpecifier) ? resolve(source.fileName,statement.moduleSpecifier.text) : undefined;
@@ -358,22 +410,60 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
             let links=stars.get(source.fileName);
             if(!links)stars.set(source.fileName,links=new Set());
             links.add(target);
+          }else if(provider){
+            let providers=builtinStars.get(source.fileName);
+            if(!providers)builtinStars.set(source.fileName,providers=new Map());
+            if(!providers.has(provider))providers.set(provider,statement);
           }else unresolvedStars.add(source.fileName);
         }
         else if (ts.isNamespaceExport(statement.exportClause)) {
-          add(statement.exportClause.name.text,target?{module:target}:{unresolved:true,node:statement.exportClause});
+          add(statement.exportClause.name.text,target?{module:target}:provider?
+            {provider,providerNamespace:true,node:statement.exportClause}:{unresolved:true,node:statement.exportClause});
         }
         else for (const member of statement.exportClause.elements) if (!member.isTypeOnly) {
           if (target) add(member.name.text,{module:target,node:member});
-          else if (provider) add(member.name.text,{provider,providerName:(member.propertyName||member.name).text,node:member});
-          else if (!statement.moduleSpecifier) add(member.name.text,{binding:checker.getExportSpecifierLocalTargetSymbol(member)});
+          else if (provider) {
+            const name=(member.propertyName||member.name).text;
+            add(member.name.text,name==="default"?{provider,providerNamespace:true,node:member}:{provider,providerName:name,node:member});
+          }
+          else if (!statement.moduleSpecifier) {
+            const binding=checker.getExportSpecifierLocalTargetSymbol(member);
+            add(member.name.text,binding?{binding}:{unresolved:true,node:member});
+          }
           else add(member.name.text,{unresolved:true,node:member});
         }
       } else if (ts.canHaveModifiers(statement) && ts.getModifiers(statement)?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)) {
         const isDefault = ts.getModifiers(statement)?.some(m=>m.kind===ts.SyntaxKind.DefaultKeyword);
-        if (ts.isFunctionDeclaration(statement)) add(isDefault?"default":statement.name?.text||"<anonymous>",{node:statement,binding:statement.name?checker.getSymbolAtLocation(statement.name):undefined});
-        if (ts.isVariableStatement(statement)) for (const declaration of statement.declarationList.declarations)
-          if(ts.isIdentifier(declaration.name)) add(declaration.name.text,{binding:checker.getSymbolAtLocation(declaration.name)});
+        if (ts.isFunctionDeclaration(statement)) {
+          const binding=statement.name?checker.getSymbolAtLocation(statement.name):undefined;
+          const name=isDefault?"default":statement.name?.text||"<anonymous>";
+          const overloads=auditedOverloads(statement,binding);
+          if(overloads){
+            if(statement===overloads.first)add(name,{node:overloads.implementation,binding,overloadImplementation:true});
+          }else add(name,{node:statement,binding});
+        }
+        if (ts.isVariableStatement(statement)) {
+          // Binding patterns export their lexical names, not property keys.
+          // Preserve every occupied name even if its initializer is opaque;
+          // a known star may not bypass an explicit unsupported binding.
+          const bindingNames=(name:ts.BindingName):void=>{
+            if(ts.isIdentifier(name)){
+              const binding=checker.getSymbolAtLocation(name);
+              add(name.text,binding?{binding}:{unresolved:true,node:name});
+            }else for(const part of name.elements)if(ts.isBindingElement(part))bindingNames(part.name);
+          };
+          for(const declaration of statement.declarationList.declarations)bindingNames(declaration.name);
+        }
+        // Runtime exports unsupported by flow still occupy the corresponding
+        // runtime name. Conservatively keep ambient/const-enum declarations
+        // unresolved rather than route around a possibly competing value.
+        if(ts.isClassDeclaration(statement)||ts.isEnumDeclaration(statement)||ts.isModuleDeclaration(statement)||
+           ts.isImportEqualsDeclaration(statement)){
+          const name=isDefault?"default":statement.name?.text;
+          if(name)add(name,{unresolved:true,node:statement});
+        }
+        if(ts.isTypeAliasDeclaration(statement)||ts.isInterfaceDeclaration(statement))
+          erased.add(isDefault?"default":statement.name.text);
       }
     }
   }
@@ -413,9 +503,15 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
       return complete(target||{unresolved:true,node:own.node});
     }
     if(own)return complete(own);
+    if(typeNames.get(file)?.has(name))return unresolved();
     if(name==="default")return complete();
     const matches:ExportTarget[]=[];
     let unknown=unresolvedStars.has(file);
+    for(const [provider,node] of builtinStars.get(file)||[]){
+      if(++budget.work>EXPORT_EXPANSION_LIMIT){budget.limited=true;return unresolved();}
+      if(builtinStarMember(provider,name))matches.push({provider,providerName:name,node});
+      else unknown=true;
+    }
     for(const target of stars.get(file)||[]){
       if(budget.limited)return unresolved();
       // Count an unsupported CJS star edge as an expansion as well.
@@ -428,7 +524,7 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
       else if(candidate)matches.push(candidate);
     }
     if(budget.limited)return unresolved();
-    const unique=[...new Set(matches.map(target=>target.provider?target.provider+":"+target.providerName:target.binding||target.node||target.module))];
+    const unique=[...new Set(matches.map(target=>target.provider?JSON.stringify([target.provider,Boolean(target.providerNamespace),target.providerName]):target.binding||target.node||target.module))];
     if(unique.length>1||unknown&&unique.length>0){
       issue(file,name,"ambiguous-star-export");return unresolved();
     }

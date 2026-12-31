@@ -1,0 +1,45 @@
+#!/bin/bash
+set -u
+root=$(realpath "$1"); dest=$(realpath -m "$2")
+mkdir -p "$dest"; cd "$root"
+export QS_PHASE1_RUNTIME="$root" QS_PHASE1_SOURCE_ROOT="$root" QS_PHASE1_PYTHON="$(command -v python3)"
+n=(node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/test-phase1-writer-loader.mjs)
+run(){ local id="$1";shift; "$@" >"$dest/$id.stdout" 2>"$dest/$id.stderr";echo $? >"$dest/$id.exit"; }
+run library-full node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-phase8-library-matrix.mjs .
+run flow-full "${n[@]}" scripts/test-phase8-flow-matrix.mjs .
+run node-matrix "${n[@]}" scripts/test-phase8-node-matrix.mjs --root=.
+run matcher python3 -I -B scripts/test-phase8-matcher-matrix.py
+run parser-graph "${n[@]}" scripts/test-phase7-parser-graph-skeptic.mjs .
+run caller "${n[@]}" scripts/test-phase8-ambiguous-callers.mjs
+run skeptic-caller "${n[@]}" scripts/test-phase8-skeptic-callers.mjs .
+run node-web "${n[@]}" scripts/test-phase7-nodeweb.mjs
+run descriptors "${n[@]}" scripts/test-phase8-node-web-descriptors.mjs .
+run config-policy node scripts/test-configproof-policy-context.mjs
+run config-analyzer node scripts/test-configproof-analyzer.mjs
+run policy node scripts/test-phase8-policy-diagnostics.mjs .
+run canaries "${n[@]}" scripts/test-phase8-consumer-canaries.mjs .
+run binding-budget "${n[@]}" scripts/test-phase8-binding-budget.mjs
+run index "${n[@]}" scripts/test-phase8-skeptic-index.mjs .
+run recovery node scripts/test-recovery-javascript.mjs
+run review "${n[@]}" scripts/test-phase7-review-consumer.mjs . "$(command -v python3)"
+run consumers "${n[@]}" scripts/test-phase7-consumers.mjs . "$(command -v python3)"
+run schema node scripts/test-phase7-release-schema.mjs .
+run hmac "${n[@]}" scripts/test-phase7-hmac-report.mjs .
+run separation "${n[@]}" scripts/test-phase8-evidence-separation.mjs .
+run coordinates "${n[@]}" scripts/test-precision-python-coordinates.mjs "$(command -v python3)"
+run depth-alt python3 -I -B scripts/test-phase7-depth-offline.py . "$dest/depth-alt"
+run sec-upload node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/test-phase1-upload-register.mjs scripts/test-phase1-upload.mjs
+run sec-analyst "${n[@]}" scripts/test-phase1-analyst.mjs
+run sec-writer "${n[@]}" scripts/test-phase1-writer-core.mjs
+run sec-perm "${n[@]}" scripts/test-phase1-writer-permissions.mjs
+run sec-integration "${n[@]}" scripts/test-phase1-integration.mjs
+run sec-web "${n[@]}" scripts/test-web-scan-coverage.ts
+run plan node scripts/test-scale-independent-plan.mjs
+run scale-state "${n[@]}" scripts/test-phase7-scale-state.mjs .
+run disconnected "${n[@]}" scripts/test-phase8-disconnected.mjs .
+run worker-timeout node scripts/test-phase8-worker-timeout.mjs .
+run timeout node scripts/test-jsproof-timeout.mjs "$(command -v python3)"
+if [ "$#" -ge 4 ]; then
+ run firstparty "${n[@]}" scripts/test-phase8-firstparty-probes.mjs . "$(realpath "$3")" "$(realpath "$4")"
+ run realjs node scripts/test-phase8-real-js.mjs . "$(realpath "$3")"
+fi

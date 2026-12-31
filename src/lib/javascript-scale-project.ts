@@ -66,8 +66,8 @@ function candidates(from:string,specifier:string,all:Set<string>):string[]|undef
 function typeOnly(node:ts.ImportDeclaration|ts.ExportDeclaration){
   return ts.isImportDeclaration(node)
     ?Boolean(node.importClause?.isTypeOnly||(node.importClause&&!node.importClause.name&&node.importClause.namedBindings&&
-      ts.isNamedImports(node.importClause.namedBindings)&&node.importClause.namedBindings.elements.every(x=>x.isTypeOnly)))
-    :Boolean(node.isTypeOnly||(node.exportClause&&ts.isNamedExports(node.exportClause)&&node.exportClause.elements.every(x=>x.isTypeOnly)));
+      ts.isNamedImports(node.importClause.namedBindings)&&node.importClause.namedBindings.elements.length>0&&node.importClause.namedBindings.elements.every(x=>x.isTypeOnly)))
+    :Boolean(node.isTypeOnly||(node.exportClause&&ts.isNamedExports(node.exportClause)&&node.exportClause.elements.length>0&&node.exportClause.elements.every(x=>x.isTypeOnly)));
 }
 const nativeModule=(s:string)=>["crypto","node:crypto","util","node:util"].includes(s);
 const riskName=new Set(["eval","globalThis","window","self","crypto","Array","Object","Reflect","Symbol","Buffer","Uint8Array","require"]);

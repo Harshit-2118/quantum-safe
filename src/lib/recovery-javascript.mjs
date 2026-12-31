@@ -304,6 +304,109 @@ function scan(source, language, options={}){
       ts.isTypeAssertionExpression(n)||ts.isSatisfiesExpression(n);
   }
   let selectorLimit=false, resolutionLimit=false, resolutionRemaining=Math.min(500000,Math.max(8192,nodes.length*32));
+  // Local literal table reads carry primitive data or snapshots of a narrow
+  // set of receiver-independent imported functions. Type assertions do not
+  // create immutability. Prove the actual table construction and every prior
+  // reference instead: no aliases/whole-object escapes, dynamic writes, loops,
+  // captures, exports, accessors, spreads or prototype selectors.
+  function tableKey(n){
+    while(n&&transparent(n))n=n.expression;
+    if(!n||ts.isOptionalChain(n))return null;
+    if(ts.isPropertyAccessExpression(n))return n.name.text;
+    if(!ts.isElementAccessExpression(n))return null;
+    let a=n.argumentExpression;
+    while(a&&transparent(a))a=a.expression;
+    return a&&ts.isNumericLiteral(a)&&/^(0|[1-9][0-9]{0,2})$/.test(a.text)?a.text:literal(a);
+  }
+  function literalEntries(n){
+    while(n&&transparent(n))n=n.expression;
+    if(!n)return null;
+    const entries=new Map();
+    if(ts.isArrayLiteralExpression(n)){
+      if(n.elements.length>64)return null;
+      for(const [i,x] of n.elements.entries()){
+        if(ts.isSpreadElement(x)||ts.isOmittedExpression(x))return null;
+        entries.set(String(i),x);
+      }
+    }else if(ts.isObjectLiteralExpression(n)){
+      if(n.properties.length>64)return null;
+      for(const p of n.properties){
+        if(!ts.isPropertyAssignment(p)||ts.isComputedPropertyName(p.name)||p.name.text==='__proto__'||entries.has(p.name.text))return null;
+        entries.set(p.name.text,p.initializer);
+      }
+    }else return null;
+    return entries;
+  }
+  function snapshotFunction(n){
+    while(n&&transparent(n))n=n.expression;
+    if(!n||!ts.isIdentifier(n))return false;
+    const d=declaration(n);
+    if(d&&ts.isImportSpecifier(d)&&!d.isTypeOnly&&!d.parent.parent.isTypeOnly){
+      const name=(d.propertyName??d.name).text, providerName=literal(d.parent.parent.parent.moduleSpecifier);
+      return CRYPTO.has(providerName)&&['createHash','createHmac','hash','pbkdf2','pbkdf2Sync','scrypt','scryptSync','hkdf','hkdfSync','sign','verify'].includes(name);
+    }
+    return false;
+  }
+  function tablePrimitive(v,site,depth=0){
+    if(!v||depth>8)return false;
+    if(transparent(v))return tablePrimitive(v.expression,site,depth+1);
+    if(literal(v)!==null||ts.isNumericLiteral(v)||[ts.SyntaxKind.TrueKeyword,ts.SyntaxKind.FalseKeyword,ts.SyntaxKind.NullKeyword].includes(v.kind))return true;
+    if(!ts.isIdentifier(v))return false;
+    const d=declaration(v);
+    return !!d&&ts.isVariableDeclaration(d)&&executionUnit(d)===executionUnit(site)&&
+      !laterDeclaration(d,v,site)&&tablePrimitive(constInitializer(v),site,depth+1);
+  }
+  const tableMemo=new Map();
+  function tableMember(n,kind,bindings=new Map()){
+    const key=tableKey(n);if(key===null||key==='__proto__'||key==='prototype'||key==='constructor')return null;
+    let target=n.expression;while(target&&transparent(target))target=target.expression;
+    if(!target||!ts.isIdentifier(target))return null;
+    const d=declaration(target),k=symbol(target),unit=executionUnit(n);
+    if(!d||!ts.isVariableDeclaration(d)||!ts.isVariableDeclarationList(d.parent)||
+       !(d.parent.flags&ts.NodeFlags.Const)||!ts.isExternalModule(sf)||
+       !ts.isIdentifier(d.name)||symbol(d.name)!==k||
+       exportedSymbols.has(k)||d.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)||
+       executionUnit(d)!==unit||laterDeclaration(d,target)||loops(d,unit).size||loops(n,unit).size)return null;
+    const cacheKey=kind==='primitive'?'p':'f';
+    let memo=tableMemo.get(k);
+    if(!memo){memo=new Map();tableMemo.set(k,memo);}
+    if(!memo.has(cacheKey)){
+      const entries=literalEntries(d.initializer),refs=refNodes.get(k)??[];
+      if(!entries||refs.length>129||[...entries.values()].some(v=>kind==='primitive'?!tablePrimitive(v,d):!snapshotFunction(v))){
+        memo.set(cacheKey,null);return null;
+      }
+      let earliestUnsafe=Infinity, crossUnit=false;
+      for(const ref of refs){
+        if(ref===d.name)continue;
+        if(executionUnit(ref)!==unit||loops(ref,unit).size){crossUnit=true;break;}
+        let value=ref;
+        while(value.parent&&transparent(value.parent)&&value.parent.expression===value)value=value.parent;
+        const access=value.parent,selected=access?.expression===value?tableKey(access):null;
+        let use=access;
+        while(use?.parent&&transparent(use.parent)&&use.parent.expression===use)use=use.parent;
+        const parent=use?.parent;
+        const read=selected!==null&&entries.has(selected)&&selected!=='prototype'&&selected!=='constructor'&&selected!=='__proto__'&&parent&&
+           (ts.isVariableDeclaration(parent)&&parent.initializer===use||
+            ts.isCallExpression(parent)&&!parent.questionDotToken&&
+              (parent.arguments.includes(use)||kind==='function'&&parent.expression===use));
+        if(!read)earliestUnsafe=Math.min(earliestUnsafe,ref.getStart(sf));
+      }
+      memo.set(cacheKey,crossUnit?null:{entries,earliestUnsafe});
+    }
+    const m=memo.get(cacheKey);return m&&m.earliestUnsafe>n.getStart(sf)?m.entries.get(key)??null:null;
+  }
+  function literalBinding(n){
+    const d=declaration(n);
+    if(!d||!ts.isBindingElement(d)||d.dotDotDotToken||d.initializer)return null;
+    const pat=d.parent,decl=pat.parent;
+    if(!ts.isVariableDeclaration(decl)||!ts.isVariableDeclarationList(decl.parent)||
+       !(decl.parent.flags&ts.NodeFlags.Const)||laterDeclaration(decl,n))return null;
+    const entries=literalEntries(decl.initializer);
+    if(!entries||[...entries.values()].some(v=>!tablePrimitive(v,decl)))return null;
+    const key=ts.isArrayBindingPattern(pat)?String(pat.elements.indexOf(d)):
+      !d.propertyName?d.name.text:!ts.isComputedPropertyName(d.propertyName)?d.propertyName.text:null;
+    return key===null?null:entries.get(key)??null;
+  }
   function staticString(n,depth=0,bindings=new Map(),fuel={remaining:80}){
     if(!n||ts.isOptionalChain(n))return null;
     if(depth>16||--fuel.remaining<0){selectorLimit=true;return null;}
@@ -311,7 +414,7 @@ function scan(source, language, options={}){
     if(transparent(n))return staticString(n.expression,depth+1,bindings,fuel);
     if(ts.isIdentifier(n)){
       const actual=bindings.get(symbol(n));
-      return actual?staticString(actual.node,depth+1,actual.bindings,fuel):staticString(constInitializer(n),depth+1,bindings,fuel);
+      return actual?staticString(actual.node,depth+1,actual.bindings,fuel):staticString(constInitializer(n)??literalBinding(n),depth+1,bindings,fuel);
     }
     if(ts.isCallExpression(n)&&!n.questionDotToken){
       const returned=simpleReturn(n.expression,n.arguments,bindings);
@@ -482,6 +585,7 @@ function scan(source, language, options={}){
     const direct=staticString(n,0,bindings);if(direct!==null)return direct;
     while(n&&transparent(n))n=n.expression;
     if(!n||ts.isOptionalChain(n))return null;
+    const table=tableMember(n,'primitive',bindings);if(table)return staticString(table,0,bindings);
     const key=member(n);if(key===null)return null;
     let object=n.expression;while(object&&transparent(object))object=object.expression;
     if(object&&ts.isIdentifier(object)){
@@ -622,6 +726,172 @@ function scan(source, language, options={}){
     }
     return found.length===1?found[0]:null;
   }
+  // A CommonJS bridge is not an ESM namespace. Admit only explicit .cjs
+  // source in the supplied graph, with a terminal single module.exports
+  // data object and direct immutable crypto require bindings. Every sibling
+  // declaration/export must be supported. No execution, arbitrary module
+  // loading, property accessors, assignment aliases or path guessing.
+  // Unrelated admitted files may still access the CommonJS loader or
+  // mutate its provider/object before this consumer. Do not infer their
+  // effects from a search for require spellings: accept only a tiny closed,
+  // inert declaration subset. No getters, calls, member reads, aliases from
+  // other files, globals, computed keys, IIFEs or reflective expressions.
+  function inertCjsSibling(file){
+    const names=new Set();let fuel=512;
+    function value(n,depth=0){
+      if(!n||depth>8||--fuel<0)return false;
+      if(transparent(n))return value(n.expression,depth+1);
+      if(literal(n)!==null||ts.isNumericLiteral(n)||[ts.SyntaxKind.TrueKeyword,ts.SyntaxKind.FalseKeyword,ts.SyntaxKind.NullKeyword].includes(n.kind))return true;
+      if(ts.isIdentifier(n))return names.has(n.text);
+      if(ts.isObjectLiteralExpression(n)){
+        const fields=new Set();
+        return n.properties.length<=64&&n.properties.every(p=>{
+          const key=p.name?.text;
+          if(!key||['__proto__','constructor','prototype'].includes(key)||fields.has(key)||ts.isComputedPropertyName(p.name))return false;
+          fields.add(key);
+          if(ts.isShorthandPropertyAssignment(p))return !p.objectAssignmentInitializer&&names.has(key);
+          return ts.isPropertyAssignment(p)&&value(p.initializer,depth+1);
+        });
+      }
+      const entries=literalEntries(n);
+      return !!entries&&[...entries.values()].every(x=>value(x,depth+1));
+    }
+    const sts=file.statements.filter(st=>!ts.isEmptyStatement(st));
+    if(sts.length>64)return false;
+    for(const [i,st] of sts.entries()){
+      if(ts.isImportDeclaration(st)&&st.importClause?.isTypeOnly||
+         ts.isExportDeclaration(st)&&st.isTypeOnly)continue;
+      if(ts.isVariableStatement(st)&&(!st.modifiers?.length||st.modifiers.every(m=>m.kind===ts.SyntaxKind.ExportKeyword))&&
+         st.declarationList.flags&ts.NodeFlags.Const){
+        for(const d of st.declarationList.declarations){
+          if(!ts.isIdentifier(d.name)||['require','module','exports','global','globalThis','process'].includes(d.name.text)||
+             names.has(d.name.text)||!value(d.initializer))return false;
+          names.add(d.name.text);
+        }
+        continue;
+      }
+      if(i===sts.length-1&&ts.isExpressionStatement(st)&&isAssignment(st.expression)&&st.expression.operatorToken.kind===ts.SyntaxKind.EqualsToken){
+        const {left,right}=st.expression;
+        if(ts.isPropertyAccessExpression(left)&&left.name.text==='exports'&&ts.isIdentifier(left.expression)&&left.expression.text==='module'&&value(right))continue;
+      }
+      if(i===sts.length-1&&ts.isExportAssignment(st)&&!st.isExportEquals&&value(st.expression))continue;
+      return false;
+    }
+    return true;
+  }
+  const cjsGraphMemo=new Map();
+  function cjsGraphSafe(bridge){
+    if(cjsGraphMemo.has(bridge))return cjsGraphMemo.get(bridge);
+    cjsGraphMemo.set(bridge,false);
+    // Unlike ESM immutable binding syntax, an exported CommonJS object
+    // may be mutated by any other importer. Require an uncontested admitted
+    // bridge and reject dynamic/unresolved loading or provider access in
+    // sibling files, before granting the current consumer local provenance.
+    let fuel=MAX_NODES;
+    for(const path of modules.keys()){
+      if(path===bridge)continue;
+      const current=path===options.modulePath;
+      const file=current?sf:moduleFile(path);if(!file)return false;
+      if(!current){if(!inertCjsSibling(file))return false;continue;}
+      const request=spec=>{
+        if(spec===null)return false;
+        if(spec.startsWith('./')||spec.startsWith('../')){
+          const target=localPath(path,spec);return !!target&&(current||target!==bridge);
+        }
+        // Another module with a runtime provider request may patch the live
+        // provider before our CommonJS snapshot is created. Do not infer
+        // inter-module execution order. Current-file explicit crypto imports
+        // are checked separately against ordered mutation/escape evidence.
+        return current&&PROVIDERS.has(spec);
+      };
+      const todo=[file];
+      while(todo.length){
+        if(--fuel<0){resolutionLimit=true;return false;}
+        const n=todo.pop();
+        if(ts.isImportDeclaration(n)&&!n.importClause?.isTypeOnly&&!request(literal(n.moduleSpecifier)))return false;
+        if(ts.isExportDeclaration(n)&&n.moduleSpecifier&&!n.isTypeOnly&&!request(literal(n.moduleSpecifier)))return false;
+        if(ts.isImportEqualsDeclaration(n)&&!n.isTypeOnly)return false;
+        if(ts.isCallExpression(n)&&n.expression.kind===ts.SyntaxKind.ImportKeyword)return false;
+        if(ts.isIdentifier(n)&&n.text==='require'){
+          const call=n.parent;
+          if(!ts.isCallExpression(call)||call.expression!==n||call.questionDotToken||call.arguments.length!==1||
+             !request(literal(call.arguments[0])))return false;
+        }
+        if(ts.isIdentifier(n)&&['eval','Function','global','globalThis','process'].includes(n.text))return false;
+        if((ts.isPropertyAccessExpression(n)||ts.isElementAccessExpression(n))&&
+           ['constructor','prototype','__proto__'].includes(member(n)))return false;
+        if(ts.isIdentifier(n)&&n.text==='module'&&
+           !(ts.isPropertyAccessExpression(n.parent)&&n.parent.expression===n&&n.parent.name.text==='exports'))return false;
+        ts.forEachChild(n,x=>{todo.push(x);});
+      }
+    }
+    cjsGraphMemo.set(bridge,true);return true;
+  }
+  const cjsMemo=new Map();
+  function cjsExports(from){
+    if(!from?.endsWith('.cjs')||!modules||!validPath(from))return null;
+    if(cjsMemo.has(from))return cjsMemo.get(from);
+    cjsMemo.set(from,null);
+    if([...modules.keys()].some(key=>!validPath(key)||key!==from&&key.toLowerCase()===from.toLowerCase())||!cjsGraphSafe(from))return null;
+    const file=moduleFile(from);if(!file||file.statements.length>64)return null;
+    const bindings=new Map(), blocked=new Set(['require','module','exports','__proto__','constructor','prototype']);
+    const bind=(id,value)=>{
+      if(!ts.isIdentifier(id)||blocked.has(id.text)||bindings.has(id.text))return false;
+      bindings.set(id.text,value);return true;
+    };
+    const directRequire=n=>{
+      if(!n||!ts.isCallExpression(n)||n.questionDotToken||!ts.isIdentifier(n.expression)||n.expression.text!=='require'||
+         n.arguments.length!==1||!CRYPTO.has(literal(n.arguments[0])))return null;
+      return {p:'node:crypto',prop:[],namespace:true};
+    };
+    const callable=(base,key)=>{
+      if(!base?.namespace||key===null||!Object.hasOwn(NODE,key))return null;
+      return {p:'node:crypto',prop:[key],namespace:false,reexport:true,cjsAuthority:true};
+    };
+    function ref(n){
+      if(ts.isIdentifier(n)){const b=bindings.get(n.text);return b&&!b.namespace?b:null;}
+      const sel=member(n);
+      if(sel===null||!ts.isIdentifier(n.expression))return null;
+      return callable(bindings.get(n.expression.text),sel);
+    }
+    let output=null;
+    const sts=file.statements.filter(x=>!ts.isEmptyStatement(x));
+    for(const [i,st] of sts.entries()){
+      if(ts.isExpressionStatement(st)&&i===sts.length-1&&isAssignment(st.expression)&&
+         st.expression.operatorToken.kind===ts.SyntaxKind.EqualsToken){
+        const {left,right}=st.expression;
+        if(!ts.isPropertyAccessExpression(left)||left.name.text!=='exports'||!ts.isIdentifier(left.expression)||left.expression.text!=='module'||
+           !ts.isObjectLiteralExpression(right)||right.properties.length>64)return null;
+        output=new Map();
+        for(const prop of right.properties){
+          const key=prop.name?.text;
+          if(!key||blocked.has(key)||output.has(key)||ts.isComputedPropertyName(prop.name))return null;
+          const value=ts.isPropertyAssignment(prop)?ref(prop.initializer):
+            ts.isShorthandPropertyAssignment(prop)&&!prop.objectAssignmentInitializer?ref(prop.name):null;
+          if(!value)return null;
+          output.set(key,value);
+        }
+        continue;
+      }
+      if(!ts.isVariableStatement(st)||st.modifiers?.length||!(st.declarationList.flags&ts.NodeFlags.Const))return null;
+      for(const d of st.declarationList.declarations){
+        if(!d.initializer)return null;
+        const base=directRequire(d.initializer);
+        if(ts.isIdentifier(d.name)){
+          const value=base??ref(d.initializer);
+          if(!value||!bind(d.name,value))return null;
+        }else if(base&&ts.isObjectBindingPattern(d.name)){
+          for(const e of d.name.elements){
+            if(e.dotDotDotToken||e.initializer||!ts.isIdentifier(e.name)||e.propertyName&&ts.isComputedPropertyName(e.propertyName))return null;
+            const value=callable(base,(e.propertyName??e.name).text);
+            if(!value||!bind(e.name,value))return null;
+          }
+        }else return null;
+      }
+    }
+    if(!output?.size)return null;
+    cjsMemo.set(from,output);return output;
+  }
   function exportReference(from,name){
     const key=from+'\0'+name;
     if(exportMemo.has(key)){profile.reexportMemoHits++;return exportMemo.get(key);}
@@ -640,14 +910,69 @@ function scan(source, language, options={}){
     if(!prop.length)return {localNamespace:path,prop:[]};
     return null;
   };
+  // Direct relative ESM identity helper: prove a closed module of simple
+  // exported identity declarations/type-only imports. No execution or
+  // inference from a name, arbitrary return body, parameters or dependencies.
+  const identityMemo=new Map();
+  function projectIdentity(callee){
+    while(callee&&transparent(callee))callee=callee.expression;
+    if(!callee||!ts.isIdentifier(callee))return false;
+    const d=declaration(callee);
+    if(!d||!ts.isImportSpecifier(d)||d.isTypeOnly||d.parent.parent.isTypeOnly)return false;
+    const path=localPath(options.modulePath,literal(d.parent.parent.parent.moduleSpecifier));
+    if(!path||path.endsWith('.cjs'))return false;
+    if(!identityMemo.has(path)){
+      identityMemo.set(path,null);
+      const file=moduleFile(path), names=new Set();
+      if(!file||file.statements.length>64)return false;
+      for(const st of file.statements){
+        if(ts.isEmptyStatement(st)||ts.isImportDeclaration(st)&&st.importClause?.isTypeOnly)continue;
+        if(!ts.isFunctionDeclaration(st)||!st.name||names.has(st.name.text)||
+           !st.modifiers?.some(x=>x.kind===ts.SyntaxKind.ExportKeyword)||
+           st.modifiers.some(x=>x.kind!==ts.SyntaxKind.ExportKeyword)||st.asteriskToken||
+           st.parameters.length!==1||!st.body||st.body.statements.length!==1)return false;
+        const p=st.parameters[0],r=st.body.statements[0];
+        if(!ts.isIdentifier(p.name)||p.initializer||p.dotDotDotToken||p.name.text==='this'||
+           !ts.isReturnStatement(r)||!r.expression||!ts.isIdentifier(r.expression)||r.expression.text!==p.name.text)return false;
+        names.add(st.name.text);
+      }
+      identityMemo.set(path,names);
+    }
+    return identityMemo.get(path)?.has((d.propertyName??d.name).text)===true;
+  }
   function resolve(n,depth=0,mutation=false,bindings=new Map(),useSite=null){
     if(!n||ts.isOptionalChain(n))return null;
     if(depth>16||--resolutionRemaining<0){resolutionLimit=true;return null;}
     if(transparent(n))return resolve(n.expression,depth+1,mutation,bindings,useSite);
+    if(ts.isConditionalExpression(n)){
+      let a=n.whenTrue,b=n.whenFalse;
+      while(a&&transparent(a))a=a.expression;while(b&&transparent(b))b=b.expression;
+      // Equal branches can select the same builtin WebCrypto object.
+      // Exclude arbitrary getter reads, computed names and optional owners.
+      if(ts.isPropertyAccessExpression(a)&&ts.isPropertyAccessExpression(b)&&
+         !ts.isOptionalChain(a)&&!ts.isOptionalChain(b)&&a.name.text==='webcrypto'&&b.name.text==='webcrypto'&&
+         ts.isIdentifier(a.expression)&&ts.isIdentifier(b.expression)&&symbol(a.expression)&&
+         symbol(a.expression)===symbol(b.expression)){
+        const proven=resolve(a,depth+1,mutation,bindings,useSite);
+        if(proven?.p==='node:crypto'&&!proven.receiver&&proven.prop.join('.')==='webcrypto')return proven;
+      }
+      // Only identical lexical snapshots on both branches; no unknown
+      // alternatives, dynamic property evaluations or receiver synthesis.
+      if(ts.isIdentifier(a)&&ts.isIdentifier(b)&&symbol(a)&&symbol(a)===symbol(b))
+        return resolve(a,depth+1,mutation,bindings,useSite);
+      return null;
+    }
+    if(ts.isCallExpression(n)&&!n.questionDotToken&&n.arguments.length===1&&!ts.isSpreadElement(n.arguments[0])&&projectIdentity(n.expression))
+      return resolve(n.arguments[0],depth+1,mutation,bindings,useSite);
+
+    if(ts.isPropertyAccessExpression(n)||ts.isElementAccessExpression(n)){
+      const selected=tableMember(n,'function',bindings);
+      if(selected)return resolve(selected,depth+1,mutation,bindings,useSite);
+    }
     let m=member(n);if(m===null&&ts.isElementAccessExpression(n)&&!ts.isOptionalChain(n))m=staticString(n.argumentExpression,0,bindings);
     if(m!==null){
       const b=resolve(n.expression,depth+1,mutation,bindings,useSite);
-      if(b?.localNamespace){const r=exportReference(b.localNamespace,m);return r?{...r,localNamespaceOrigin:b.localNamespace,lookupNode:n}:null;}
+      if(b?.localNamespace){const r=b.cjsNamespace?cjsExports(b.localNamespace)?.get(m):exportReference(b.localNamespace,m);return r?{...r,localNamespaceOrigin:b.localNamespace,lookupNode:n}:null;}
       // Keep a receiver's original factory lookup, not its later method
       // access: an opaque namespace escape must not resurrect a factory
       // acquired after escape, nor invalidate an earlier genuine snapshot.
@@ -656,7 +981,10 @@ function scan(source, language, options={}){
     if(ts.isCallExpression(n)&&n.arguments.some(ts.isSpreadElement))return null;
     if(ts.isCallExpression(n)&&!n.questionDotToken&&n.arguments.length===1&&requireReference(n.expression)){
       if(/\.m[jt]s$/i.test(options.modulePath??''))return null;
-      const req=staticString(n.arguments[0],0,bindings);return PROVIDERS.has(req)?provider(req):null;
+      const req=staticString(n.arguments[0],0,bindings);
+      if(PROVIDERS.has(req))return provider(req);
+      const p=options.modulePath?.endsWith('.cjs')?localPath(options.modulePath,req):null;
+      return p&&cjsExports(p)?{localNamespace:p,cjsNamespace:true,prop:[]}:null;
     }
     // A receiver's exact constructor is enough for syntax-level finalizer
     // provenance, without making any claim that it ran.
@@ -723,7 +1051,7 @@ function scan(source, language, options={}){
     if(ts.isBindingElement(d)&&ts.isObjectBindingPattern(d.parent)&&ts.isVariableDeclaration(d.parent.parent)&&
       ts.isVariableDeclarationList(d.parent.parent.parent)&&
       !d.dotDotDotToken&&!d.initializer&&(!d.propertyName||ts.isIdentifier(d.propertyName)||ts.isStringLiteral(d.propertyName)||ts.isComputedPropertyName(d.propertyName))){
-      const b=!mutation&&laterDeclaration(d.parent.parent,n,useSite)?null:resolve(d.parent.parent.initializer,depth+1,mutation,bindings,useSite);const member=d.propertyName&&ts.isComputedPropertyName(d.propertyName)?staticString(d.propertyName.expression,0,bindings):(d.propertyName??d.name).text;if(member===null)return null;if(b?.localNamespace){const r=exportReference(b.localNamespace,member);return r?{...r,localNamespaceOrigin:b.localNamespace,lookupNode:d}:null;}return b?{...b,prop:[...b.prop,member],...(b.namespace?{lookupNode:d}:{})}:null;
+      const b=!mutation&&laterDeclaration(d.parent.parent,n,useSite)?null:resolve(d.parent.parent.initializer,depth+1,mutation,bindings,useSite);const member=d.propertyName&&ts.isComputedPropertyName(d.propertyName)?staticString(d.propertyName.expression,0,bindings):(d.propertyName??d.name).text;if(member===null)return null;if(b?.localNamespace){const r=b.cjsNamespace?cjsExports(b.localNamespace)?.get(member):exportReference(b.localNamespace,member);return r?{...r,localNamespaceOrigin:b.localNamespace,lookupNode:d}:null;}return b?{...b,prop:[...b.prop,member],...(b.namespace?{lookupNode:d}:{})}:null;
     }
     return null;
   }
@@ -884,7 +1212,7 @@ function scan(source, language, options={}){
         const result=resolve(call);
         if(result?.adapter?.call===call&&result.prop[0]===value.method)adapterUse=result.adapter.origin;
       }
-      escapes.push({...value,call,unit:executionUnit(call),end:call.end,...(adapterUse?{adapterUse,adapterCall:call}:{})});return;
+      escapes.push({...value,call,sourceEvent:call,unit:executionUnit(call),end:call.end,...(adapterUse?{adapterUse,adapterCall:call}:{})});return;
     }
     if(transparent(n)||ts.isSpreadElement(n)||ts.isSpreadAssignment(n))return collectEscape(n.expression,call,depth+1);
     if(ts.isConditionalExpression(n)){
@@ -921,6 +1249,9 @@ function scan(source, language, options={}){
   // unsupported expressions/calls keep the conservative escape rule.
   function pureForward(n){
     if(!ts.isCallExpression(n))return false;
+    if(!n.questionDotToken&&n.arguments.length===1&&!ts.isSpreadElement(n.arguments[0])&&projectIdentity(n.expression)){
+      const b=resolve(n);return !!b?.p&&!b.receiver;
+    }
     const r=simpleReturn(n.expression,n.arguments,new Map());if(!r)return false;
     function simpleRead(x,depth=0,bindings=new Map()){
       if(!x||depth>8)return false;
@@ -1126,6 +1457,9 @@ function scan(source, language, options={}){
       // source interval starts inside the enclosing call. Do not count
       // the call's own event as an earlier escape.
       if(e.callbackReturn)continue;
+      // A proven local return or immediate callback transfer is internal
+      // to this receiver only. Preserve every other event and consumer.
+      if(b.internalTransfer&&e.sourceEvent===b.internalTransfer)continue;
       const unit=executionUnit(n),same=unit===e.unit;
       // An event in a lexically enclosing execution unit may precede this
       // nested invocation. Uninvoked/unknown sibling bodies are not
@@ -1141,7 +1475,7 @@ function scan(source, language, options={}){
       if(lookupUnit!==e.unit&&!isWithin(e.unit,b.lookupNode))continue;
       if(e.kind==='local'&&b.localNamespaceOrigin===e.path)return true;
       const prop=b.prop.join('.');
-      if(e.kind==='namespace'&&b.namespace&&b.p===e.p&&prefixAffected(b.p,e.prefix,prop))return true;
+      if(e.kind==='namespace'&&(b.namespace||b.cjsAuthority)&&b.p===e.p&&prefixAffected(b.p,e.prefix,prop))return true;
     }
     return false;
   }
@@ -1173,9 +1507,10 @@ function scan(source, language, options={}){
       }
       const prop=b.prop.join('.');
       const affected=e.kind==='local'&&b.localNamespaceOrigin===e.path||
-        e.kind==='namespace'&&b.namespace&&b.p===e.p&&prefixAffected(b.p,e.prefix,prop);
+        e.kind==='namespace'&&(b.namespace||b.cjsAuthority)&&b.p===e.p&&prefixAffected(b.p,e.prefix,prop);
       if(!affected)continue;
       const lookup=b.lookupNode;
+      if(b.cjsAuthority&&e.kind==='namespace'&&e.p===b.p&&potentialPriorEvent(e,n))return true;
       if(!lookup||executionUnit(lookup)!==e.unit)return true;
       if(sharedLoop(e.call,lookup,e.unit)||e.end<=lookup.getEnd()&&!mutuallyExclusive(e.call,lookup,e.unit))return true;
     }
@@ -1189,6 +1524,101 @@ function scan(source, language, options={}){
   // SubtleCrypto and nested WebCrypto methods are receiver-sensitive.
   // A saved method reference (including a wrapper-returned bare method)
   // does not establish a call on its original admitted receiver.
+  // Only recover a receiver at the terminal source call. Each local value
+  // must have a closed chain of reads, with no other callers or escapes.
+  function closedWebCall(call,access){
+    if(!ts.isCallExpression(call)||call.questionDotToken||!ts.isPropertyAccessExpression(access)||
+       ts.isOptionalChain(access)||!Object.hasOwn(WEB,access.name.text))return null;
+    let internalTransfer;
+    const subtle=access.expression;
+    if(!ts.isPropertyAccessExpression(subtle)||subtle.name.text!=='subtle'||ts.isOptionalChain(subtle))return null;
+    function unique(ref,twin){
+      const d=declaration(ref),k=symbol(ref);
+      if(!d||!k||exportedSymbols.has(k)||!d.name||!ts.isIdentifier(d.name))return;
+      const refs=refNodes.get(k);
+      if(!refs||refs.length!==(twin?3:2)||!refs.every(x=>x===d.name||x===ref||x===twin))return;
+      if(ts.isVariableDeclaration(d)&&(!constInitializer(ref)||d.parent.parent.modifiers?.length))return;
+      return d;
+    }
+    function helper(c,arity,asyncRequired=false){
+      if(!c||!ts.isCallExpression(c)||!ts.isIdentifier(c.expression)||c.questionDotToken||c.arguments.length!==arity)return;
+      const fn=unique(c.expression);
+      if(!fn||!ts.isFunctionDeclaration(fn)||!fn.body||fn.asteriskToken||fn.parameters.length!==arity||
+         !!fn.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword)!==asyncRequired||
+         fn.modifiers?.some(m=>m.kind!==ts.SyntaxKind.AsyncKeyword))return;
+      return fn;
+    }
+    function returned(fn){
+      const list=fn?.body?.statements;
+      if(list?.length===1&&ts.isReturnStatement(list[0]))return list[0].expression;
+    }
+    function root(ref,twin){
+      if(!ref||!ts.isIdentifier(ref))return;
+      const d=unique(ref,twin);
+      if(!d||!ts.isImportSpecifier(d))return;
+      const b=resolve(ref);
+      if(b?.p==='node:crypto'&&!b.receiver&&b.prop.join('.')==='webcrypto')return b;
+    }
+    function trace(v,depth=0,twin=null){
+      if(!v||depth>8)return;
+      if(ts.isConditionalExpression(v)){
+        const a=v.whenTrue,b=v.whenFalse;
+        if(ts.isIdentifier(a)&&ts.isIdentifier(b)&&symbol(a)===symbol(b))return trace(a,depth+1,b);
+        if(ts.isPropertyAccessExpression(a)&&ts.isPropertyAccessExpression(b)&&!ts.isOptionalChain(b)&&
+           a.name.text===b.name.text&&ts.isIdentifier(a.expression)&&ts.isIdentifier(b.expression)&&
+           symbol(a.expression)===symbol(b.expression))return trace(a,depth+1,b.expression);
+        return;
+      }
+      if(ts.isPropertyAccessExpression(v)&&!ts.isOptionalChain(v)&&ts.isIdentifier(v.expression)){
+        const obj=unique(v.expression,twin);
+        if(!obj||!ts.isVariableDeclaration(obj))return;
+        const init=obj.initializer;
+        const literal=ts.isObjectLiteralExpression(init)?init:returned(helper(init,0));
+        if(!literal||!ts.isObjectLiteralExpression(literal)||literal.properties.length!==1||v.name.text==='__proto__')return;
+        if(literal!==init)internalTransfer=literal.parent;
+        return root(closedProperty(literal,v.name.text));
+      }
+      if(ts.isAwaitExpression(v))return root(returned(helper(v.expression,0,true)));
+      if(ts.isCallExpression(v)&&!v.questionDotToken){
+        if(v.arguments.length===1&&projectIdentity(v.expression))return trace(v.arguments[0],depth+1);
+        if(v.arguments.length||!ts.isIdentifier(v.expression))return;
+        const getter=unique(v.expression);
+        if(!getter||!ts.isVariableDeclaration(getter))return;
+        const factory=helper(getter.initializer,0),list=factory?.body.statements;
+        if(list?.length!==2||!ts.isVariableStatement(list[0])||!ts.isReturnStatement(list[1]))return;
+        const arrow=list[1].expression;
+        if(!arrow||!ts.isArrowFunction(arrow)||arrow.parameters.length||arrow.modifiers?.length||!ts.isIdentifier(arrow.body))return;
+        const saved=unique(arrow.body);
+        if(saved&&ts.isVariableDeclaration(saved)&&saved.parent.parent===list[0]&&saved.parent.declarations.length===1)
+          {internalTransfer=arrow;return root(saved.initializer);}
+        return;
+      }
+      if(!ts.isIdentifier(v))return;
+      const d=unique(v,twin);
+      if(!d)return;
+      if(ts.isImportSpecifier(d))return root(v,twin);
+      if(ts.isVariableDeclaration(d)&&executionUnit(d)===executionUnit(v))return trace(d.initializer,depth+1);
+      if(!ts.isParameter(d)||d.initializer||d.dotDotDotToken||!ts.isArrowFunction(d.parent)||d.parent.parameters.length!==1)return;
+      const invoke=d.parent.parent,fn=helper(invoke,1),r=returned(fn);
+      if(!fn||invoke.arguments[0]!==d.parent||!r||!ts.isCallExpression(r)||r.questionDotToken||r.arguments.length!==1||
+         !ts.isIdentifier(r.expression)||unique(r.expression)!==fn.parameters[0]||
+         fn.parameters[0].initializer||fn.parameters[0].dotDotDotToken)return;
+      internalTransfer=r;return root(r.arguments[0]);
+    }
+    const owner=trace(subtle.expression);
+    return owner?{...owner,internalTransfer,prop:['webcrypto','subtle',access.name.text],lookupNode:access}:null;
+  }
+  // Retain the syntactic receiver only for direct optional calls.
+  function optionalWebMember(access){
+    if(!access||!ts.isPropertyAccessExpression(access)||!access.questionDotToken||
+       !Object.hasOwn(WEB,access.name.text))return null;
+    const receiver=access.expression;
+    if(!ts.isPropertyAccessExpression(receiver)||receiver.name.text!=='subtle'||
+       !receiver.questionDotToken||!ts.isIdentifier(receiver.expression))return null;
+    const owner=resolve(receiver.expression);
+    if(owner?.p!=='node:crypto'||owner.receiver||owner.prop.join('.')!=='webcrypto')return null;
+    return {...owner,prop:['webcrypto','subtle',access.name.text],lookupNode:access};
+  }
   function exactWebReceiver(expression,path,method){
     while(expression&&transparent(expression))expression=expression.expression;
     let selected=member(expression);
@@ -1206,6 +1636,100 @@ function scan(source, language, options={}){
     if(owner?.p!=='node:crypto'||!owner.namespace||owner.receiver||owner.prop.length)return null;
     return {...owner,prop:[access.name.text],lookupNode:access};
   }
+  // Resolve a CryptoKey through an exact awaited key-producing call (or
+  // immutable same-unit aliases of that result). The operation dictionary is
+  // never a digest selector for sign/verify; the requested key algorithm and
+  // usage must both be established at the actual key factory. No promise,
+  // external key, unawaited result, dynamic usage or detached subtle method.
+  function hmacKeyFamily(value,site,operation,depth=0){
+    if(!value||depth>8)return null;
+    while(value&&transparent(value))value=value.expression;
+    if(ts.isIdentifier(value)){
+      const d=declaration(value);
+      if(!d||!ts.isVariableDeclaration(d)||!ts.isVariableDeclarationList(d.parent)||
+         !(d.parent.flags&ts.NodeFlags.Const)||executionUnit(d)!==executionUnit(site)||
+         laterDeclaration(d,value,site)||exportedSymbols.has(symbol(value))||
+         d.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))return null;
+      return hmacKeyFamily(d.initializer,site,operation,depth+1);
+    }
+    if(!ts.isAwaitExpression(value)||executionUnit(value)!==executionUnit(site))return null;
+    let invoke=value.expression;while(invoke&&transparent(invoke))invoke=invoke.expression;
+    if(!invoke||!ts.isCallExpression(invoke)||invoke.questionDotToken||invoke.arguments.some(ts.isSpreadElement))return null;
+    const b=resolve(invoke.expression),method=b?.prop.at(-1),path=b?.prop.slice(0,-1).join('.');
+    if(!b||b.p!=='node:crypto'||!['subtle','webcrypto.subtle'].includes(path)||
+       !['importKey','generateKey'].includes(method)||!exactWebReceiver(invoke.expression,path,method)||
+       dirty.has(b.p)||invalidMutation(b,invoke)||invalidEscape(b,invoke))return null;
+    const imported=method==='importKey';
+    if(invoke.arguments.length!==(imported?5:3)||
+       imported&&!['raw','jwk'].includes(staticString(invoke.arguments[0])))return null;
+    let usage=invoke.arguments[imported?4:2];
+    while(usage&&transparent(usage))usage=usage.expression;
+    if(!usage||!ts.isArrayLiteralExpression(usage))return null;
+    const names=usage.elements.map(literal);
+    if(!names.includes(operation)||names.some(x=>!['sign','verify'].includes(x))||new Set(names).size!==names.length)return null;
+    const family=algorithmAt(invoke.arguments[imported?2:0],method);
+    return ['HMAC-SHA1','HMAC-SHA256','HMAC-SHA384','HMAC-SHA512'].includes(family)?family:null;
+  }
+  // A directly invoked local immutable closure returned by a simple helper
+  // can retain the captured primitive selector. Only a lexical direct call
+  // is considered: no alias/export/opaque callback activation inference.
+  function closureReturn(n){
+    if(!ts.isIdentifier(n.expression))return null;
+    const d=declaration(n.expression),k=symbol(n.expression),unit=executionUnit(n);
+    if(!d||!ts.isVariableDeclaration(d)||!ts.isVariableDeclarationList(d.parent)||
+       !(d.parent.flags&ts.NodeFlags.Const)||executionUnit(d)!==unit||laterDeclaration(d,n.expression,n)||
+       exportedSymbols.has(k)||d.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)||
+       loops(n,unit).size)return null;
+    const refs=refNodes.get(k)??[];if(refs.length>129)return null;
+    for(const ref of refs){
+      if(ref===d.name||ref===n.expression)continue;
+      if(executionUnit(ref)!==unit||loops(ref,unit).size)return null;
+      if(ref.getStart(sf)<n.getStart(sf)&&(!ts.isCallExpression(ref.parent)||ref.parent.expression!==ref||ref.parent.questionDotToken))return null;
+    }
+    let init=d.initializer;while(init&&transparent(init))init=init.expression;
+    if(!init||!ts.isCallExpression(init)||init.questionDotToken)return null;
+    const outer=simpleReturn(init.expression,init.arguments,new Map(),init);
+    let fn=outer?.expr;while(fn&&transparent(fn))fn=fn.expression;
+    if(!fn||!ts.isArrowFunction(fn)||fn.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword)||fn.parameters.length!==n.arguments.length)return null;
+    const next=new Map(outer.bindings);
+    for(const [i,p] of fn.parameters.entries()){
+      if(!ts.isIdentifier(p.name)||p.dotDotDotToken||p.initializer)return null;
+      const id=symbol(p.name);if(!id||writes.has(id)||next.has(id))return null;
+      next.set(id,{node:n.arguments[i],bindings:new Map()});
+    }
+    const expr=!ts.isBlock(fn.body)?fn.body:fn.body.statements.length===1&&ts.isReturnStatement(fn.body.statements[0])?fn.body.statements[0].expression:null;
+    return expr?{expr,bindings:next}:null;
+  }
+  // A direct wrapper call can preserve the distinct operation in its exact
+  // single return expression. Configuration remains configuration, update
+  // remains update, and only a known fresh digest finalizer has terminal role.
+  // A detached/shared receiver or unresolved selector is not promoted.
+  function forwardedOperation(n){
+    if(!ts.isCallExpression(n)||n.questionDotToken||n.arguments.some(ts.isSpreadElement))return null;
+    const r=simpleReturn(n.expression,n.arguments,new Map(),n)??closureReturn(n);
+    if(!r)return null;
+    let terminal=r.expr;while(terminal&&transparent(terminal))terminal=terminal.expression;
+    if(!terminal||!ts.isCallExpression(terminal)||terminal.questionDotToken||terminal.arguments.some(ts.isSpreadElement))return null;
+    let b=resolve(terminal.expression,0,false,r.bindings,n);
+    if(!b||b.p!=='node:crypto'||b.adapter||b.lineage)return null;
+    if(!b.receiver){
+      const method=b.prop.join('.');
+      // A wrapper returning an unkeyed hash object is not another
+      // digest operation. The constructor and actual finalizer own their sites.
+      if(!['createHmac','hash'].includes(method)||
+         terminal.arguments.length<2||!digestAt(terminal.arguments[0],r.bindings))return null;
+    }else{
+      const method=b.prop.at(-1);
+      if(!b.algorithm||!b.receiverSite||!isWithin(terminal,b.receiverSite)||
+         !['createHash.digest','createHmac.digest','createHash.update','createHmac.update'].includes(b.prop.join('.'))||
+         method==='digest'&&terminal.arguments.length>1||method==='update'&&!(terminal.arguments.length>=1&&terminal.arguments.length<=2)||
+         !exactReceiver(terminal.expression,b,r.bindings))return null;
+    }
+    // A lookup evaluated in the wrapper is at the invocation, not the
+    // declaration. Preserve earlier immutable snapshots outside it.
+    if(b.lookupNode&&executionUnit(b.lookupNode)===executionUnit(terminal))b={...b,lookupNode:n};
+    return {binding:b,expression:terminal.expression,args:terminal.arguments,bindings:r.bindings};
+  }
   const facts=[], reasons=new Set();if(internal)reasons.add('privileged-binding-unverified');
   if(dirty.size||mutations.length)reasons.add('provider-mutation');
   const points=new Uint32Array(source.length+1);let count=0;for(let i=0;i<source.length;){const size=source.codePointAt(i)>0xffff?2:1;points[i]=count;if(size===2)points[i+1]=count;i+=size;points[i]=++count;}const cp=n=>points[n];
@@ -1215,7 +1739,12 @@ function scan(source, language, options={}){
     if(!instanceCheck&&!constructing&&(!ts.isCallExpression(n)||n.arguments.some(ts.isSpreadElement)))continue;
     if(constructing&&n.arguments?.some(ts.isSpreadElement))continue;
     const expression=instanceCheck?n.right:n.expression;
-    const b=resolve(expression)??optionalComparison(n,expression);if(!b||dirty.has(b.p)||invalidMutation(b,n)||
+    const optionalWeb=!constructing&&!instanceCheck&&!n.questionDotToken&&optionalWebMember(expression);
+    const resolved=optionalWeb||resolve(expression)||optionalComparison(n,expression);
+    const closedWeb=!resolved&&closedWebCall(n,expression);
+    const direct=resolved||closedWeb;
+    const forwarded=direct?null:forwardedOperation(n);
+    const b=direct??forwarded?.binding;if(!b||dirty.has(b.p)||invalidMutation(b,n)||
       b.adapter&&(dirty.has(b.adapter.origin.p)||invalidMutation(b.adapter.origin,b.adapter.call))||
       b.lineage?.some(({site,copy})=>invalidMutation({...b,receiverSite:site},copy)))continue;
     if(invalidEscape(b,n)||b.adapter&&(invalidEscape(b.adapter.origin,b.adapter.call)||invalidAdaptedTarget(b.adapter))||b.lineage?.some(({site,copy})=>invalidEscape({...b,receiverSite:site},copy))){reasons.add('provider-escape');continue;}
@@ -1231,7 +1760,7 @@ function scan(source, language, options={}){
       if(b.p==='internal/crypto/keys'&&!b.receiver&&path==='InternalCryptoKey'&&n.arguments?.length===4)spec=api('Key API','configuration','key-preparation','configuration');
     }else if(b.p==='node:crypto'&&!b.receiver&&b.prop.length===1){
       spec=Object.hasOwn(NODE,method)?NODE[method]:null;if(spec&&['createHash','hash','createHmac'].includes(method)){
-        const alg=digestAt(n.arguments[0]);
+        const alg=digestAt((forwarded?.args??n.arguments)[0],forwarded?.bindings);
         if(alg&&[...HASH.values()].includes(alg))spec={...spec,family:method==='createHmac'?'HMAC-'+alg.replace('SHA-','SHA'):alg};
       }
       // RSA byte operations do not establish signing, verification, padding
@@ -1260,7 +1789,7 @@ function scan(source, language, options={}){
         else{const family=cipherFamily(staticString(n.arguments[0]));if(family)spec={...spec,family};}
       }
     }else if(b.p==='node:crypto'&&b.receiver&&b.prop.length===2){
-      if(!exactReceiver(expression,b)){continue;}
+      if(!exactReceiver(forwarded?.expression??expression,b)){continue;}
       const create=b.prop[0];
       if(['createHash','createHmac'].includes(create)&&['digest','update'].includes(method))
         spec=api(create==='createHmac'?(b.algorithm?'HMAC-'+b.algorithm.replace('SHA-','SHA'):'HMAC'):(b.algorithm??'Digest API'),create==='createHmac'?'mac':'digest',method==='update'?'update':create==='createHmac'?'mac':'digest');
@@ -1289,14 +1818,19 @@ function scan(source, language, options={}){
       }
     }else if(b.p==='node:crypto'&&['webcrypto.subtle','subtle'].includes(b.prop.slice(0,-1).join('.'))){
       owner='webcrypto';spec=Object.hasOwn(WEB,method)?WEB[method]:null;if(spec){
-        if(!exactWebReceiver(expression,b.prop.slice(0,-1).join('.'),method)){
+        if(!optionalWeb&&!closedWeb&&!exactWebReceiver(expression,b.prop.slice(0,-1).join('.'),method)){
           reasons.add('unbound-webcrypto-method');continue;
         }
         const idx=method==='importKey'?2:method==='unwrapKey'||method==='wrapKey'?3:0;
         const alg=algorithmAt(n.arguments[idx],method);
         if(validWebFamily(method,alg)){
           spec={...spec,family:alg};
-          if(alg.startsWith('HMAC')&&['sign','verify'].includes(method))spec={...spec,operation:'mac',role:method==='sign'?'mac-signing':'mac-verification'};
+          if(alg.startsWith('HMAC')&&['sign','verify'].includes(method)){
+            // Preserve the optional inventory's established MAC taxonomy.
+            // A proven key refines only the family, not a runtime result.
+            const keyFamily=n.arguments.length===(method==='sign'?3:4)?hmacKeyFamily(n.arguments[1],n,method):null;
+            spec={...spec,family:keyFamily??'HMAC',operation:'mac',role:method==='sign'?'mac-signing':'mac-verification'};
+          }
         }
       }
     }else if(b.p==='node:crypto'&&['webcrypto.getRandomValues','webcrypto.randomUUID'].includes(path)){
@@ -1362,7 +1896,7 @@ function scan(source, language, options={}){
     const a=selector(expression), start=cp(n.getStart(sf)),end=cp(n.getEnd());
     const anchorStart=cp(a.getStart(sf)),anchorEnd=cp(a.getEnd());
     facts.push({...spec,start,end,anchorStart,anchorEnd,provider:owner,evidenceTier:'source-only',
-      uncertainty:'provider-runtime-unverified',explanation:b.reexport?'Exact admitted re-export chain and provider API syntax; no execution or effective protection claim.':'Explicit lexical import and recognized API syntax; no execution or effective protection claim.'});
+      uncertainty:'provider-runtime-unverified',explanation:forwarded?'Bounded lexical wrapper invocation of a recognized provider operation; no execution or effective protection claim.':b.cjsAuthority?'Exact admitted static CommonJS export and provider API syntax; no execution or effective protection claim.':b.reexport?'Exact admitted re-export chain and provider API syntax; no execution or effective protection claim.':'Explicit lexical import and recognized API syntax; no execution or effective protection claim.'});
     if(facts.length>=MAX_FACTS){reasons.add('fact-cap');break;}
   }
   if(selectorLimit)reasons.add('selector-analysis-cap');
