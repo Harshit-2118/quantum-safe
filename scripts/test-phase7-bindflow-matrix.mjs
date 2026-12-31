@@ -60,7 +60,7 @@ add(4,3,'default fallback',unsafe("const {run=h}={};"+SITE+"run('sha512');",'mis
 add(4,4,'nested binding',local("const {box:{run}}={box:{run:h}};"+SITE+"run('sha512');"),unsafe("const {box:{run}}={box:opaque};"+SITE+"run('sha512');",'nested owner unknown'));
 add(4,5,'aliased key',one("import c from 'node:crypto';const key='createHash';const {[key]:run}=c;"+SITE+"run('sha512');"),one("import c from 'node:crypto';let key='createHash';key=opaque;const {[key]:run}=c;"+SITE+"run('sha512');",'absent','ts',B,'computed key is mutable'));
 add(4,6,'index lookup',local("const fields=[7,h];"+SITE+"fields[1]('sha512');"),unsafe("const fields=[7,h];"+SITE+"fields[k]('sha512');",'dynamic array index'));
-add(4,7,'parameter pattern',unsafe("function f({run}){"+SITE+"run('sha512')}f({run:h});",'unsupported destructured callable frame; no owner assertion'),unsafe("function f({run}){"+SITE+"run('sha512')}f(opaque);",'unknown argument pattern'));
+add(4,7,'parameter pattern',{...local("function f({run}){"+SITE+"run('sha512')}f({run:h});"),callerCount:1},unsafe("function f({run}){"+SITE+"run('sha512')}f(opaque);",'unknown argument pattern'));
 add(4,8,'renamed return',local("function give(x){return x}const renamed=give(h);"+SITE+"renamed('sha512');"),unsafe("function give(x){return flag?x:opaque}const renamed=give(h);"+SITE+"renamed('sha512');",'ambiguous return owner'));
 // 05: TypeScript wrappers erased at runtime, no authority from types alone.
 add(5,1,'as expression',local("const run=h as typeof h;"+SITE+"run('sha512');"),unsafe("const run=opaque as typeof h;"+SITE+"run('sha512');",'type assertion cannot grant runtime owner'));
