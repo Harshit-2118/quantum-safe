@@ -2,6 +2,9 @@
 
 **Post-Quantum Cryptography (PQC) Risk Scanner & Migration Advisor**
 
+**New contributor or coding agent?** [Start with the Phase 12 handoff](docs/phase12/README.md) for the complete development kit, reproducible 185-command baseline, known gaps, work order and review protocol.
+
+
 Scan source code and configuration files for weak, quantum-vulnerable cryptographic algorithms and get actionable, NIST-aligned migration guidance — including a multi-factor **Quantum Readiness Score**.
 
 Built with **Next.js 16 · TypeScript · Tailwind CSS 4 · shadcn/ui · Recharts**.

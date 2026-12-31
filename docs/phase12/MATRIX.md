@@ -1,0 +1,43 @@
+# Outcome index
+
+1659 assertions. Indexed by the first two digits of each task ID.
+
+- 01 Reproduce / 64
+- 02 Reproduce / 15
+- 03 Causal control / 64
+- 04 Causal control / 15
+- 05 Disposition / 64
+- 06 Disposition / 15
+- 07 Safety / 64
+- 08 Safety / 15
+- 09 Preservation / 64
+- 10 Preservation / 42
+- 11 Original field sites isolated / 64
+- 12 Original field sites isolated / 64
+- 13 Original field sites isolated / 64
+- 14 Original field sites isolated / 64
+- 15 Original field sites isolated / 59
+- 16 Original field sites project / 64
+- 17 Original field sites project / 64
+- 18 Original field sites project / 64
+- 19 Original field sites project / 64
+- 20 Original field sites project / 59
+- 21 Python provider / 32
+- 22 Python caller / 32
+- 23 Python branch / 32
+- 24 Python budget / 32
+- 25 Python module / 32
+- 26 Python configuration / 32
+- 27 JS provider / 32
+- 28 JS caller / 32
+- 29 JS branch / 32
+- 30 JS budget / 32
+- 31 JS module / 32
+- 32 JS configuration / 32
+- 33 TS provider / 32
+- 34 TS caller / 32
+- 35 TS branch / 32
+- 36 TS budget / 32
+- 37 TS module / 32
+- 38 TS configuration / 32
+- 39 Gate / 31

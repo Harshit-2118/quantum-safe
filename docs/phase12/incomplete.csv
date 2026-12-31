@@ -1,0 +1,80 @@
+key,fileIds,signals
+ordinary/default-python-syntax/isolated/R01,R01,command-reported-incomplete
+ordinary/default-python-syntax/isolated/R03,R03,command-reported-incomplete
+ordinary/default-python-syntax/isolated/R04,R04,command-reported-incomplete
+ordinary/default-python-syntax/isolated/R05,R05,command-reported-incomplete
+ordinary/default-python-syntax/isolated/R06,R06,command-reported-incomplete
+ordinary/default-python-syntax/isolated/R07,R07,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-python-syntax/isolated/R08,R08,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-python-syntax/isolated/R10,R10,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-python-syntax/isolated/R11,R11,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-python-syntax/isolated/R12,R12,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-python-syntax/isolated/R17,R17,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-python-syntax/isolated/R18,R18,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-python-syntax/isolated/R19,R19,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-python-syntax/isolated/R21,R21,command-reported-incomplete
+ordinary/default-python-syntax/isolated/R29,R29,command-reported-incomplete
+ordinary/default-python-syntax/isolated/R30,R30,command-reported-incomplete
+ordinary/default-python-syntax/isolated/R31,R31,command-reported-incomplete metadata-only-report
+ordinary/default-python-syntax/project/auth0/node-jsonwebtoken,R15 R16 R17 R18 R19,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-python-syntax/project/django/django,R01 R02 R03 R04 R05 R06,command-reported-incomplete
+ordinary/default-python-syntax/project/mitmproxy/mitmproxy,R20 R21 R22,source-attribution-withheld
+ordinary/default-python-syntax/project/panva/jose,R07 R08 R09 R10 R11 R12 R13 R14,excluded-by-native-policy
+ordinary/default-python-syntax/project/psf/requests,R29 R30 R31,source-attribution-withheld
+ordinary/default-scan/isolated/R07,R07,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-scan/isolated/R08,R08,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-scan/isolated/R10,R10,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-scan/isolated/R11,R11,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-scan/isolated/R12,R12,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-scan/isolated/R17,R17,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-scan/isolated/R18,R18,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-scan/isolated/R19,R19,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-scan/project/auth0/node-jsonwebtoken,R15 R16 R17 R18 R19,command-reported-incomplete native-flow-or-project-limit
+ordinary/default-scan/project/panva/jose,R07 R08 R09 R10 R11 R12 R13 R14,excluded-by-native-policy
+ordinary/source-inventory/isolated/R23,R23,privileged-binding-unverified
+ordinary/source-inventory/isolated/R24,R24,privileged-binding-unverified
+ordinary/source-inventory/isolated/R25,R25,privileged-binding-unverified
+ordinary/source-inventory/isolated/R26,R26,privileged-binding-unverified
+ordinary/source-inventory/isolated/R27,R27,privileged-binding-unverified
+ordinary/source-inventory/isolated/R28,R28,other-native-reason-withheld privileged-binding-unverified
+ordinary/source-inventory/project/auth0/node-jsonwebtoken,R15 R16 R17 R18 R19,project-cross-file-authority-bounded
+ordinary/source-inventory/project/django/django,R01 R02 R03 R04 R05 R06,project-cross-file-authority-bounded
+ordinary/source-inventory/project/mitmproxy/mitmproxy,R20 R21 R22,project-cross-file-authority-bounded
+ordinary/source-inventory/project/nodejs/node,R23 R24 R25 R26 R27 R28,other-native-reason-withheld privileged-binding-unverified
+ordinary/source-inventory/project/panva/jose,R07 R08 R09 R10 R11 R12 R13 R14,declaration-only-no-execution project-cross-file-authority-bounded
+ordinary/source-inventory/project/psf/requests,R29 R30 R31,project-cross-file-authority-bounded
+scaled/default-python-syntax/isolated/R01,R01,command-reported-incomplete
+scaled/default-python-syntax/isolated/R02,R02,command-reported-incomplete
+scaled/default-python-syntax/isolated/R03,R03,command-reported-incomplete
+scaled/default-python-syntax/isolated/R04,R04,command-reported-incomplete
+scaled/default-python-syntax/isolated/R05,R05,command-reported-incomplete
+scaled/default-python-syntax/isolated/R06,R06,command-reported-incomplete
+scaled/default-python-syntax/isolated/R07,R07,command-reported-incomplete native-flow-or-project-limit
+scaled/default-python-syntax/isolated/R08,R08,command-reported-incomplete native-flow-or-project-limit
+scaled/default-python-syntax/isolated/R10,R10,command-reported-incomplete native-flow-or-project-limit
+scaled/default-python-syntax/isolated/R11,R11,command-reported-incomplete native-flow-or-project-limit
+scaled/default-python-syntax/isolated/R12,R12,command-reported-incomplete native-flow-or-project-limit
+scaled/default-python-syntax/isolated/R17,R17,command-reported-incomplete native-flow-or-project-limit
+scaled/default-python-syntax/isolated/R18,R18,command-reported-incomplete native-flow-or-project-limit
+scaled/default-python-syntax/isolated/R19,R19,command-reported-incomplete native-flow-or-project-limit
+scaled/default-python-syntax/isolated/R20,R20,command-reported-incomplete
+scaled/default-python-syntax/isolated/R21,R21,command-reported-incomplete
+scaled/default-python-syntax/isolated/R22,R22,command-reported-incomplete metadata-only-report
+scaled/default-python-syntax/isolated/R29,R29,command-reported-incomplete
+scaled/default-python-syntax/isolated/R30,R30,command-reported-incomplete
+scaled/default-python-syntax/isolated/R31,R31,command-reported-incomplete metadata-only-report
+scaled/default-python-syntax/project/auth0/node-jsonwebtoken,R15 R16 R17 R18 R19,command-reported-incomplete native-flow-or-project-limit
+scaled/default-python-syntax/project/django/django,R01 R02 R03 R04 R05 R06,command-reported-incomplete
+scaled/default-python-syntax/project/mitmproxy/mitmproxy,R20 R21 R22,source-attribution-withheld
+scaled/default-python-syntax/project/panva/jose,R07 R08 R09 R10 R11 R12 R13 R14,excluded-by-native-policy
+scaled/default-python-syntax/project/psf/requests,R29 R30 R31,source-attribution-withheld
+scaled/default-scan/isolated/R07,R07,command-reported-incomplete native-flow-or-project-limit
+scaled/default-scan/isolated/R08,R08,command-reported-incomplete native-flow-or-project-limit
+scaled/default-scan/isolated/R10,R10,command-reported-incomplete native-flow-or-project-limit
+scaled/default-scan/isolated/R11,R11,command-reported-incomplete native-flow-or-project-limit
+scaled/default-scan/isolated/R12,R12,command-reported-incomplete native-flow-or-project-limit
+scaled/default-scan/isolated/R17,R17,command-reported-incomplete native-flow-or-project-limit
+scaled/default-scan/isolated/R18,R18,command-reported-incomplete native-flow-or-project-limit
+scaled/default-scan/isolated/R19,R19,command-reported-incomplete native-flow-or-project-limit
+scaled/default-scan/project/auth0/node-jsonwebtoken,R15 R16 R17 R18 R19,command-reported-incomplete native-flow-or-project-limit
+scaled/default-scan/project/panva/jose,R07 R08 R09 R10 R11 R12 R13 R14,excluded-by-native-policy
