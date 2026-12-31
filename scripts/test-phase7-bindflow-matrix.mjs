@@ -155,6 +155,13 @@ if(args['--first-oracle']!=='yes'){
    direct.expect='positive';
    direct.boundary='single concrete identity implementation with erased signature';
  }
+ // Only a closed single-return own data record qualifies. The historical
+ // abstention is still available without the current factory contract.
+ if(args['--factory']==='closed'){
+   const direct=defs.get('09-16').direct;
+   direct.expect='positive';
+   direct.boundary='immutable local record with an exact returned callable';
+ }
  defs.get('01-01').uncertain=one("const {createHash:h}=await import(provider); "+SITE+"h('sha512');",'absent','mts',B,'unknown dynamic import owner');
  for(const [id,ext] of [['03-11','cjs'],['03-16','cts']]){
    defs.get(id).uncertain=project({['entry.'+ext]:"const m=require('./dir');"+SITE+"m.run('sha512');",'dir/index.cjs':"exports.run=require('node:crypto').createHash;",'dir/index.cts':"exports.run=x=>x;"},'entry.'+ext,'absent','two admitted directory candidates compete',{requiresIssues:['ambiguous-local-module']});

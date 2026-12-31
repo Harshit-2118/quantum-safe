@@ -20,7 +20,8 @@ function contains(spans: Span[], position: number) {
 }
 
 /** Add syntax evidence without executing the scanned project. */
-export function annotateSource(content: string, file: string, findings: Finding[], syntaxOnly = false, onParsed?: (source: ts.SourceFile) => void) {
+function annotateSourceInternal(content: string, file: string, findings: Finding[], syntaxOnly: boolean,
+  onParsed?: (source: ts.SourceFile) => void) {
   if (!/\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i.test(file)) {
     return { status: "unsupported-language", findings };
   }
@@ -82,7 +83,7 @@ export function annotateSource(content: string, file: string, findings: Finding[
         return { ...finding, sourceContext: context };
       });
     if(syntaxOnly) {
-      const result = {status:"parsed",findings:annotated.map(applyFieldPurpose)};
+      const result={status:"parsed",findings:annotated.map(applyFieldPurpose)};
       onParsed?.(source);
       return result;
     }
@@ -91,4 +92,18 @@ export function annotateSource(content: string, file: string, findings: Finding[
   } catch {
     return { status: "parse-error", findings };
   }
+}
+
+/** Existing isolated/lexical annotation API. No parse tree escapes this call. */
+export function annotateSource(content: string, file: string, findings: Finding[], syntaxOnly = false) {
+  return annotateSourceInternal(content,file,findings,syntaxOnly);
+}
+
+/** Internal JS/TS project seam: return a successfully syntax-checked,
+ * not-yet-bound tree, owned by one annotation pass and one project binder.
+ * Neither the tree nor a cache is part of the annotation/report. */
+export function annotateJavaScriptProjectSource(content: string, file: string, findings: Finding[]) {
+  let source:ts.SourceFile|undefined;
+  const annotation=annotateSourceInternal(content,file,findings,true,parsed=>{source=parsed;});
+  return {annotation,source};
 }

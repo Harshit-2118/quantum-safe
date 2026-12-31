@@ -30,8 +30,12 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
   const edges = new Map<string, Set<string>>();
   const blocked = new Set<string>();
   const commonJsModules = new Map<string,Map<string,ts.Node>>();
+  // A direct CJS callable has no synthetic ESM default or named export.
+  // Distinguish structural admission of a closed provider-free callable
+  // from the existing module-object binding/attribution lane.
+  const closedDefaultCjs = new Set<string>();
   const awaitedImports = new Map<ts.AwaitExpression,string>();
-  const commonJsRequests: {from:string;specifier:string;target?:string}[]=[];
+  const commonJsRequests: {from:string;specifier:string;target?:string;node:ts.CallExpression|ts.ImportEqualsDeclaration}[]=[];
   const issue = (file: string, module: string, reason: string) => {
     module=module.slice(0,256);
     if(issues.length>=256) {
@@ -173,13 +177,13 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
       if(ts.isImportEqualsDeclaration(node)&&!node.isTypeOnly&&ts.isExternalModuleReference(node.moduleReference)){
         const request=node.moduleReference.expression;
         if(!request||!ts.isStringLiteral(request))issue(source.fileName,"<import-equals>","unsupported-import-equals");
-        else if(request.text.startsWith("."))commonJsRequests.push({from:source.fileName,specifier:request.text,target:resolve(source.fileName,request.text)});
+        else if(request.text.startsWith("."))commonJsRequests.push({from:source.fileName,specifier:request.text,target:resolve(source.fileName,request.text),node});
         else if(/^(?:@\/|~\/|#)/.test(request.text))issue(source.fileName,request.text,"unsupported-path-alias");
         else if(!request.text||request.text.startsWith("/")||request.text.includes("\\"))issue(source.fileName,request.text,"unsupported-specifier");
       }
       if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "require" &&
         node.arguments[0] && ts.isStringLiteral(node.arguments[0]) && node.arguments[0].text.startsWith(".")) {
-        commonJsRequests.push({from:source.fileName,specifier:node.arguments[0].text,target:resolve(source.fileName,node.arguments[0].text)});
+        commonJsRequests.push({from:source.fileName,specifier:node.arguments[0].text,target:resolve(source.fileName,node.arguments[0].text),node});
       }
       if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
         // Experimental and off by default; parser integration needs native review.
@@ -227,7 +231,7 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
   // literal aliases, or function declarations. No dynamic export inference.
   for(const source of sources) if(/\.(?:cts|cjs)$/.test(source.fileName)&&!blocked.has(source.fileName)){
     const allowedSpecial=new Set<ts.Node>(), names=new Set<string>(), exported=new Map<string,ts.Node>();
-    let valid=true;
+    let valid=true,defaultCallable=false,hasExecutable=false;
     const safeName=(name:string)=>!["module","exports","require"].includes(name)&&!names.has(name);
     // Named builtin member selection from an exact literal require is a
     // closed RHS, just like a prior const namespace's named member. Admit
@@ -253,11 +257,29 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
       (ts.isTypeAliasDeclaration(statement)||ts.isInterfaceDeclaration(statement)||
        (ts.isImportDeclaration(statement)||ts.isExportDeclaration(statement))&&typeOnly(statement)||
        ts.isImportEqualsDeclaration(statement)&&statement.isTypeOnly);
+    // Provider-free, side-effect-free function body. This proves a closed
+    // dependency shape only, never that a call executes or returns a
+    // provider, nor that the callable has any named property.
+    const inertDefault=(value:ts.Expression):boolean=>{
+      if(!(ts.isFunctionExpression(value)||ts.isArrowFunction(value))||value.asteriskToken||value.modifiers?.length||value.parameters.length>8)return false;
+      const parameters=new Set<string>();
+      for(const p of value.parameters){
+        if(!ts.isIdentifier(p.name)||p.name.text==="this"||parameters.has(p.name.text)||p.initializer||p.dotDotDotToken||p.modifiers?.length)return false;
+        parameters.add(p.name.text);
+      }
+      let result:ts.Expression|undefined=!ts.isBlock(value.body)?value.body:
+        value.body.statements.length===1&&ts.isReturnStatement(value.body.statements[0])?value.body.statements[0].expression:undefined;
+      for(let depth=0;result&&depth<8&&(ts.isParenthesizedExpression(result)||ts.isAsExpression(result)||ts.isTypeAssertionExpression(result)||
+          ts.isNonNullExpression(result)||ts.isSatisfiesExpression(result));depth++)result=result.expression;
+      return !!result&&(ts.isStringLiteralLike(result)||ts.isNumericLiteral(result)||ts.isIdentifier(result)&&parameters.has(result.text)||
+        [ts.SyntaxKind.TrueKeyword,ts.SyntaxKind.FalseKeyword,ts.SyntaxKind.NullKeyword].includes(result.kind));
+    };
     let lastExecutable:ts.Statement|undefined;
     for(const statement of source.statements)if(!erasedCts(statement)&&!ts.isEmptyStatement(statement))lastExecutable=statement;
     for(const statement of source.statements){
       if(erasedCts(statement))continue;
       if(ts.isEmptyStatement(statement)||ts.isExpressionStatement(statement)&&ts.isStringLiteral(statement.expression))continue;
+      const firstExecutable=!hasExecutable;hasExecutable=true;
       if(ts.isVariableStatement(statement)&&!statement.modifiers?.length&&(statement.declarationList.flags&ts.NodeFlags.Const)){
         for(const d of statement.declarationList.declarations){
           if(!d.initializer){valid=false;break;}
@@ -296,6 +318,10 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
       }
       if(ts.isExpressionStatement(statement)&&ts.isBinaryExpression(statement.expression)&&statement.expression.operatorToken.kind===ts.SyntaxKind.EqualsToken){
         const {left,right}=statement.expression;
+        if(firstExecutable&&lastExecutable===statement&&ts.isPropertyAccessExpression(left)&&!left.questionDotToken&&
+           ts.isIdentifier(left.expression)&&left.expression.text==="module"&&left.name.text==="exports"&&inertDefault(right)){
+          allowedSpecial.add(left.expression);allowedSpecial.add(left.name);defaultCallable=true;continue;
+        }
         // One complete, closed replacement in explicit CJS file forms.
         // Reject mixed/late replacement, computed keys, accessors, spreads,
         // duplicate/prototype keys and any initializer with arbitrary effects.
@@ -352,11 +378,56 @@ export function buildJavaScriptGraph(sources: ts.SourceFile[], hash: string, opt
       if(ts.isWithStatement(node))valid=false;
       ts.forEachChild(node,check);
     };
-    if(valid&&exported.size){check(source);if(valid)commonJsModules.set(source.fileName,exported);}
+    if(valid&&(exported.size||defaultCallable)){
+      check(source);
+      if(valid){if(defaultCallable)closedDefaultCjs.add(source.fileName);else commonJsModules.set(source.fileName,exported);}
+    }
   }
-  for(const request of commonJsRequests)if(!request.target||!/\.(?:cts|cjs)$/.test(request.from)||!commonJsModules.has(request.target))
-    issue(request.from,request.specifier,"unsupported-commonjs-module");
   const checker = ts.createProgram([...files.keys()],{ noLib:true,allowJs:true,target:ts.ScriptTarget.Latest,module:ts.ModuleKind.ESNext },host).getTypeChecker();
+  // A call-only consumer may admit the structural edge to an inert default
+  // callable. A namespace selection, assignment, escaping alias, shadowed
+  // loader or export remains unresolved. Audit each affected source at most
+  // once, with a bounded lexical population; do not spend graph effort on
+  // the normal module-object lane.
+  const callerAudits=new Map<ts.SourceFile,Map<string,ts.Identifier[]>|null>();
+  const auditedCalls=(source:ts.SourceFile)=>{
+    if(callerAudits.has(source))return callerAudits.get(source);
+    let fuel=50000,valid=true;
+    const ids=new Map<string,ts.Identifier[]>(),todo:ts.Node[]=[source];
+    while(todo.length){
+      if(--fuel<0){valid=false;break;}
+      const n=todo.pop()!;
+      if(ts.isIdentifier(n)){
+        if(n.text==="require"){
+          const call=n.parent;
+          if(!ts.isCallExpression(call)||call.expression!==n||call.questionDotToken||call.arguments.length!==1||
+             !ts.isStringLiteral(call.arguments[0])||checker.getSymbolAtLocation(n)?.declarations?.length){valid=false;break;}
+        }
+        let refs=ids.get(n.text);if(!refs){refs=[];ids.set(n.text,refs);}refs.push(n);
+      }
+      ts.forEachChild(n,child=>{todo.push(child);});
+    }
+    const result=valid?ids:null;callerAudits.set(source,result);return result;
+  };
+  const callOnlyDefault=(request:typeof commonJsRequests[number]):boolean=>{
+    const load=request.node;if(!ts.isCallExpression(load)||load.questionDotToken||!ts.isIdentifier(load.expression)||
+       checker.getSymbolAtLocation(load.expression)?.declarations?.length||load.arguments.length!==1||!ts.isStringLiteral(load.arguments[0]))return false;
+    const source=load.getSourceFile(),audit=auditedCalls(source);
+    if(!audit)return false;
+    const parent=load.parent;
+    const directCall=(node:ts.Node)=>ts.isCallExpression(node.parent)&&node.parent.expression===node&&!node.parent.questionDotToken&&
+      !node.parent.arguments.some(ts.isSpreadElement);
+    if(directCall(load))return true;
+    if(!ts.isVariableDeclaration(parent)||parent.initializer!==load||!ts.isIdentifier(parent.name)||!ts.isVariableDeclarationList(parent.parent)||
+       !(parent.parent.flags&ts.NodeFlags.Const)||parent.parent.declarations.length!==1||!ts.isVariableStatement(parent.parent.parent)||
+       parent.parent.parent.modifiers?.length||parent.parent.parent.parent!==source)return false;
+    const binding=checker.getSymbolAtLocation(parent.name),refs=audit.get(parent.name.text)??[];
+    if(!binding||binding.declarations?.length!==1||refs.length>129)return false;
+    return refs.every(ref=>ref===parent.name||checker.getSymbolAtLocation(ref)===binding&&ref.getStart()>parent.getEnd()&&directCall(ref));
+  };
+  for(const request of commonJsRequests)if(!request.target||!/\.(?:cts|cjs)$/.test(request.from)||
+     !commonJsModules.has(request.target)&&!(closedDefaultCjs.has(request.target)&&callOnlyDefault(request)))
+    issue(request.from,request.specifier,"unsupported-commonjs-module");
   const explicit = new Map<string,Map<string,ExportTarget>>();
   // A TS type-only explicit name may hide an apparent runtime star candidate
   // from a TypeScript consumer (e.g. TS2693). It grants no value authority.

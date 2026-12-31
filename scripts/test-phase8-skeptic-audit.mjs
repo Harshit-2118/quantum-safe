@@ -68,7 +68,13 @@ n('digest-eval-alias',crypto+d+"const e=eval;e('dict.v=other');c.createHash(dict
 n('digest-shadowed-eval',crypto+d+"function foo(eval){eval('dict.v=other')}c.createHash(dict.v);",['SHA-512']);
 n('descriptor-eval-mutation',web+t+"eval('table.a.hash=other');"+calls,[]);
 n('digest-cjs-export', "const c=require('node:crypto');"+d+"module.exports=dict;c.createHash(dict.v);",['Digest API']);
-n('digest-captured-constant',crypto+d+"function later(){c.createHash(dict.v)}later();",['Digest API']);
+if(process.argv[3]==='--closed-capture'){
+  const body="function later(){c.createHash(dict.v)}";
+  n('digest-captured-constant',crypto+d+body+"later();",['SHA-512']);
+  n('digest-captured-write',crypto+d+body+"dict.v=other;later();",['Digest API']);
+  n('digest-captured-escape',crypto+d+body+"consume(dict);later();",['Digest API']);
+  n('digest-captured-getter',crypto+"const dict={get v(){return 'sha512'}};"+body+"later();",['Digest API']);
+}else n('digest-captured-constant',crypto+d+"function later(){c.createHash(dict.v)}later();",['Digest API']);
 n('digest-reflect-provider',crypto+d+"Object.assign(c,{createHash:other});c.createHash(dict.v);",[]);
 console.log(JSON.stringify({rows,pass:rows.filter(r=>r.state==='pass').length,fail:rows.filter(r=>r.state==='fail').length}));
 

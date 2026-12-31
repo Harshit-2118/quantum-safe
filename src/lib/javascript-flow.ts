@@ -628,6 +628,365 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     }
     if(member.kind==="literal")return {kind:"literal",text:member.text,evidence:[trace(member.node,"literal"),trace(container.declaration,"binding"),trace(node,"member")],conditional:container.conditional};
   };
+  // A private const table in one ordered lexical statement list may carry
+  // a reviewed free callable alongside inert, uncalled fallback values.
+  // This is deliberately narrower than evaluating a general object. Audit
+  // the table's complete symbol-reference set before selecting an own field.
+  // Never infer a receiver method, invoke an unknown function, or follow a
+  // whole-table alias/capture. Source member values are resolved afresh in
+  // each caller frame; only immutable structural audit decisions are cached.
+  type PrivateField={node:ts.Expression;kind:"candidate"|"literal"|"inert"};
+  type PrivateCallableTable={declaration:ts.VariableDeclaration;members:Map<string,PrivateField>;projectFactory:boolean};
+  const privateTableMemo=new Map<ts.Symbol,PrivateCallableTable|null>();
+  type PrivatePatternProof={members:Map<string,PrivateField>;projectFactory:boolean};
+  const privatePatternMemo=new Map<ts.VariableDeclaration,PrivatePatternProof|null>();
+  const privateConst=(d:ts.Declaration):d is ts.VariableDeclaration & {name:ts.Identifier;initializer:ts.Expression}=>
+    ts.isVariableDeclaration(d)&&ts.isIdentifier(d.name)&&Boolean(d.initializer)&&
+    ts.isVariableDeclarationList(d.parent)&&Boolean(d.parent.flags&ts.NodeFlags.Const)&&
+    ts.isVariableStatement(d.parent.parent)&&!d.parent.parent.modifiers?.length&&
+    (ts.isSourceFile(d.parent.parent.parent)||ts.isBlock(d.parent.parent.parent));
+  const statementList=(n:ts.Node):ts.Block|ts.SourceFile|undefined=>{
+    for(let p:ts.Node|undefined=n;p?.parent;p=p.parent){
+      if(ts.isFunctionLike(p)||ts.isClassLike(p)||ts.isModuleDeclaration(p))return;
+      if(ts.isStatement(p))return ts.isBlock(p.parent)||ts.isSourceFile(p.parent)?p.parent:undefined;
+    }
+  };
+  const orderedLocal=(d:ts.VariableDeclaration,n:ts.Node):boolean=>
+    d.getSourceFile()===n.getSourceFile()&&d.getEnd()<n.getStart()&&
+    d.parent.parent.parent===statementList(n);
+  // Immutable outer lexical values are snapshots on every path reaching
+  // the read (a premature invocation would hit TDZ, not a different value).
+  // Keep the source-order and exact ancestor checks; never resolve siblings,
+  // later declarations, or a mutable capture.
+  const privateReadBefore=(d:ts.VariableDeclaration,n:ts.Node):boolean=>{
+    if(d.getSourceFile()!==n.getSourceFile()||d.getEnd()>=n.getStart())return false;
+    const owner=d.parent.parent.parent;
+    for(let p:ts.Node|undefined=n;p;p=p.parent)if(p===owner)return true;
+    return false;
+  };
+  const privateUnwrap=(expression:ts.Expression):ts.Expression|undefined=>{
+    let n=expression;
+    while(true){
+      if(ts.isParenthesizedExpression(n)){n=n.expression;continue;}
+      if(ts.isAsExpression(n)||ts.isTypeAssertionExpression(n)||ts.isSatisfiesExpression(n)||ts.isNonNullExpression(n)||typeScriptInstantiation(n)){
+        if(!/\.(?:[cm]?ts)$/i.test(n.getSourceFile().fileName))return;
+        n=n.expression;continue;
+      }
+      return n;
+    }
+  };
+  const privateComputedKey=(expression:ts.Expression):string|undefined=>{
+    let key=privateUnwrap(expression);if(!key)return;
+    if(ts.isIdentifier(key)){
+      const b=symbol(key),ds=b&&runtimeDeclarations(b);
+      if(!b||writes.has(b)||ds?.length!==1||!privateConst(ds[0])||!orderedLocal(ds[0],key))return;
+      key=privateUnwrap(ds[0].initializer);if(!key)return;
+    }
+    return ts.isStringLiteralLike(key)&&key.text.length<=256?key.text:undefined;
+  };
+  const privateKey=(access:ts.Node,base:ts.Node):string|undefined=>{
+    if(ts.isPropertyAccessExpression(access)&&access.expression===base&&!access.questionDotToken)return access.name.text;
+    if(ts.isElementAccessExpression(access)&&access.expression===base&&!access.questionDotToken&&access.argumentExpression)
+      return privateComputedKey(access.argumentExpression);
+  };
+  const privateBindingKeys=(pattern:ts.ObjectBindingPattern):Map<ts.BindingElement,string>|undefined=>{
+    if(pattern.elements.length<1||pattern.elements.length>64)return;
+    const keys=new Set<string>(),out=new Map<ts.BindingElement,string>();
+    for(const el of pattern.elements){
+      if(el.initializer||el.dotDotDotToken||!ts.isIdentifier(el.name))return;
+      const name=el.propertyName||el.name;
+      const key=ts.isComputedPropertyName(name)?privateComputedKey(name.expression):literalMemberName(name);
+      if(key===undefined||keys.has(key)||["__proto__","constructor","prototype"].includes(key))return;
+      keys.add(key);out.set(el,key);
+    }
+    return out;
+  };
+  const privateBinding=(d:ts.VariableDeclaration):d is ts.VariableDeclaration & {name:ts.ObjectBindingPattern;initializer:ts.Expression}=>
+    ts.isObjectBindingPattern(d.name)&&Boolean(d.initializer)&&ts.isVariableDeclarationList(d.parent)&&
+    Boolean(d.parent.flags&ts.NodeFlags.Const)&&ts.isVariableStatement(d.parent.parent)&&
+    !d.parent.parent.modifiers?.length&&(ts.isBlock(d.parent.parent.parent)||ts.isSourceFile(d.parent.parent.parent));
+  // All initializer expressions are inert reads of lexical values, never
+  // accessor calls, object spreading, arbitrary lookups or local factory
+  // evaluation. A declared function is an inert fallback even if its body
+  // is receiver-dependent, since this lane will not invoke it or detach it.
+  const privateFieldKind=(expression:ts.Expression,depth=0):PrivateField["kind"]|undefined=>{
+    if(++resolutions>100000*scale){summary.limitReached=true;return;}
+    if(depth>8)return;
+    const n=privateUnwrap(expression);if(!n)return;
+    if(ts.isStringLiteralLike(n)||ts.isNumericLiteral(n))return "literal";
+    if([ts.SyntaxKind.TrueKeyword,ts.SyntaxKind.FalseKeyword,ts.SyntaxKind.NullKeyword].includes(n.kind)||
+       ts.isFunctionExpression(n)||ts.isArrowFunction(n))return "inert";
+    if(ts.isPropertyAccessExpression(n)&&directProviderAlias(n))return "candidate";
+    if(!ts.isIdentifier(n))return;
+    const b=symbol(n),ds=b&&runtimeDeclarations(b);
+    if(!b||writes.has(b)||ds?.length!==1)return;
+    const d=ds[0];
+    if(ts.isFunctionDeclaration(d)&&d.body&&d.getSourceFile()===n.getSourceFile()&&
+       (ts.isSourceFile(d.parent)||ts.isBlock(d.parent)))return "inert";
+    if(ts.isImportSpecifier(d)&&!d.isTypeOnly&&!d.parent.parent.isTypeOnly)return "candidate";
+    if(privateConst(d)&&privateReadBefore(d,n))return privateFieldKind(d.initializer,depth+1);
+    if(ts.isBindingElement(d)&&ts.isObjectBindingPattern(d.parent)&&!d.initializer&&!d.dotDotDotToken&&
+       ts.isVariableDeclaration(d.parent.parent)){
+      const v=d.parent.parent;
+      if(!privateBinding(v)||!privateReadBefore(v,n))return;
+      const req=privateUnwrap(v.initializer);if(!req)return;
+      if(ts.isCallExpression(req)&&!req.questionDotToken&&ts.isIdentifier(req.expression)&&req.expression.text==="require"&&
+         !symbol(req.expression)?.declarations?.length&&!requireWritten&&req.arguments.length===1&&
+         ts.isStringLiteral(req.arguments[0])&&!/\.(?:mjs|mts)$/i.test(n.getSourceFile().fileName))return "candidate";
+    }
+  };
+  const privateObjectFields=(object:ts.Expression):Map<string,PrivateField>|undefined=>{
+    const file=object.getSourceFile(),expr=privateUnwrap(object);
+    if(!expr||!ts.isObjectLiteralExpression(expr)||expr.properties.length<1||expr.properties.length>64||
+       file.isDeclarationFile||dynamicScopeFiles.has(file.fileName)||prototypeTouchedFiles.has(file.fileName)||
+       !/\.[cm]?[jt]s$/i.test(file.fileName)||!ts.isExternalModule(file)&&!/\.(?:cjs|cts)$/i.test(file.fileName))return;
+    const members=new Map<string,PrivateField>();
+    for(const prop of expr.properties){
+      const f=ownDataField(prop);if(!f)return;
+      const key=literalMemberName(f.name),kind=privateFieldKind(f.value);
+      if(key===undefined||!kind||["__proto__","constructor","prototype"].includes(key)||members.has(key))return;
+      members.set(key,{node:f.value,kind});
+    }
+    return [...members.values()].some(v=>v.kind==="candidate")?members:undefined;
+  };
+  // A zero-argument single-return factory creates fresh own data rather
+  // than invoking a provider. For an imported factory require its exact
+  // supplied named export in a declarative module with no executable
+  // initialization or unknown runtime dependency. The normal project
+  // namespace-escape audit remains authoritative even after caching shape.
+  const privateFactoryObject=(call:ts.Expression):{object:ts.Expression;projectFactory:boolean}|undefined=>{
+    if(!ts.isCallExpression(call)||call.questionDotToken||call.arguments.length||!ts.isIdentifier(call.expression))return;
+    const binding=symbol(call.expression),ds=binding&&runtimeDeclarations(binding);
+    if(!binding||writes.has(binding)||ds?.length!==1||dynamicScopeFiles.has(call.getSourceFile().fileName))return;
+    const d=ds[0];
+    let fn:Fn|undefined,projectFactory=false;
+    if(ts.isFunctionDeclaration(d)&&d.body&&!conditionalDeclaration(d)&&
+       d.getSourceFile()===call.getSourceFile()&&!d.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))fn=d;
+    else if(privateConst(d)&&privateReadBefore(d,call)){
+      const value=privateUnwrap(d.initializer);
+      if(value&&(ts.isFunctionExpression(value)||ts.isArrowFunction(value)))fn=value;
+    }else if(project&&!moduleObjectsUnsafe&&ts.isImportSpecifier(d)&&!d.isTypeOnly&&!d.parent.parent.isTypeOnly){
+      const spec=d.parent.parent.parent.moduleSpecifier;
+      if(!ts.isStringLiteral(spec)||!spec.text.startsWith("."))return;
+      const target=project.resolve(call.getSourceFile().fileName,spec.text);
+      if(!target||project.issues.some(i=>i.path===target||i.path==="<project>"))return;
+      const exported=project.exported(target,(d.propertyName||d.name).text);
+      const declaration=exported?.binding?.declarations;
+      const direct=exported?.node&&ts.isFunctionDeclaration(exported.node)?exported.node:
+        declaration?.length===1&&ts.isFunctionDeclaration(declaration[0])?declaration[0]:undefined;
+      // Do not chase arbitrary exported initializers or facade aliases here;
+      // only the named local declaration itself is a factory witness.
+      if(!direct||direct.getSourceFile().fileName!==target||exported?.unresolved)return;
+      const resolved=resolveTarget(exported);
+      if(resolved?.kind!=="function"||resolved.conditional||resolved.closure||resolved.fn!==direct)return;
+      fn=resolved.fn;
+      const file=fn.getSourceFile();
+      if(file.fileName!==target||!ts.isSourceFile(fn.parent)||file.statements.length>64||
+         !fn.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)||dynamicScopeFiles.has(target))return;
+      for(const statement of file.statements){
+        if(++resolutions>100000*scale){summary.limitReached=true;return;}
+        if(statement===fn||ts.isEmptyStatement(statement))continue;
+        if(ts.isImportDeclaration(statement)&&statement.importClause&&
+           (statement.importClause.isTypeOnly&&/\.[cm]?ts$/i.test(file.fileName)||moduleName(statement)))continue;
+        if(/\.[cm]?ts$/i.test(file.fileName)&&(ts.isTypeAliasDeclaration(statement)||ts.isInterfaceDeclaration(statement)))continue;
+        return;
+      }
+      projectFactory=true;
+    }
+    if(!fn?.body||fn.parameters.length||("asteriskToken" in fn&&fn.asteriskToken)||
+       fn.modifiers?.some(m=>m.kind!==ts.SyntaxKind.ExportKeyword))return;
+    if(ts.isFunctionDeclaration(fn)){
+      const b=fn.name&&symbol(fn.name);
+      if(!b||writes.has(b)||runtimeDeclarations(b).length!==1)return;
+    }
+    let value:ts.Expression|undefined;
+    if(ts.isBlock(fn.body)){
+      const st=fn.body.statements;
+      if(st.length!==1||!ts.isReturnStatement(st[0]))return;
+      value=st[0].expression;
+    }else value=fn.body;
+    const object=value&&privateUnwrap(value);
+    if(!object||!ts.isObjectLiteralExpression(object))return;
+    return {object,projectFactory};
+  };
+  // Reserve capacity conservatively for every source-level declaration
+  // that the existing closed-container lane might admit, before spending
+  // any of its 128*scale slots on the new private-table lane. We do not
+  // populate, evict or reorder the legacy memo. Count over-approximations
+  // (e.g. a later rejected mutation) rather than displace a valid old
+  // table or bypass an old over-cap refusal with the new proof.
+  let legacyTableReserve:number|undefined,privateTableAttempts=0;
+  const privateTableCapacity=():number=>{
+    const cap=128*scale;
+    if(legacyTableReserve!==undefined)return cap-legacyTableReserve;
+    let potential=0;legacyTableReserve=cap;
+    for(const file of project?.sources??[source])for(const st of file.statements){
+      if(++resolutions>100000*scale){summary.limitReached=true;return 0;}
+      if(ts.isEnumDeclaration(st)&&!st.modifiers?.some(m=>[ts.SyntaxKind.ExportKeyword,ts.SyntaxKind.DefaultKeyword,ts.SyntaxKind.DeclareKeyword].includes(m.kind)))potential++;
+      if(ts.isVariableStatement(st)&&(st.declarationList.flags&ts.NodeFlags.Const)&&
+         !st.modifiers?.some(m=>[ts.SyntaxKind.ExportKeyword,ts.SyntaxKind.DefaultKeyword,ts.SyntaxKind.DeclareKeyword].includes(m.kind))){
+        for(const d of st.declarationList.declarations){
+          if(++resolutions>100000*scale){summary.limitReached=true;return 0;}
+          if(ts.isObjectBindingPattern(d.name)&&d.name.elements.some(el=>!!el.dotDotDotToken)){potential++;continue;}
+          if(!ts.isIdentifier(d.name)||!d.initializer)continue;
+          let expr=d.initializer,asserted=false;
+          // Match the original declaration aperture, not its full costly
+          // use audit. Unsupported wrappers are counted conservatively.
+          for(let i=0;i<20;i++){
+            if((ts.isAsExpression(expr)||ts.isTypeAssertionExpression(expr))&&ts.isTypeReferenceNode(expr.type)&&
+               ts.isIdentifier(expr.type.typeName)&&expr.type.typeName.text==="const"&&!expr.type.typeArguments?.length)asserted=true;
+            if(ts.isParenthesizedExpression(expr)||ts.isAsExpression(expr)||ts.isTypeAssertionExpression(expr)||
+               ts.isNonNullExpression(expr)||ts.isSatisfiesExpression(expr))expr=expr.expression;
+            else break;
+          }
+          if(ts.isArrayLiteralExpression(expr)||ts.isCallExpression(expr)&&(objectFreeze(expr)||objectAssign(expr)))potential++;
+          else if(ts.isObjectLiteralExpression(expr)){
+            if(asserted||expr.properties.some(ts.isSpreadAssignment))potential++;
+            else if(expr.properties.length){
+              const fields=expr.properties.map(ownDataField);
+              if(expr.properties.every(prop=>ts.isPropertyAssignment(prop)&&ts.isStringLiteralLike(prop.initializer))||
+                 fields.every(f=>!!f&&inertOwnValue(f.value))&&fields.some(f=>!!f&&callableField(f.value)))potential++;
+            }
+          }
+          if(potential>=cap)return 0;
+        }
+      }
+      if(potential>=cap)return 0;
+    }
+    legacyTableReserve=potential;return cap-potential;
+  };
+  const privateTable=(b:ts.Symbol):PrivateCallableTable|undefined=>{
+    if(privateTableMemo.has(b))return privateTableMemo.get(b)||undefined;
+    if(privateTableMemo.size+privatePatternMemo.size>=128*scale||writes.has(b)||literalMutatedBindings.has(b)||b.declarations?.length!==1)return;
+    const d=b.declarations[0];
+    if(!privateConst(d))return;
+    const file=d.getSourceFile(),initializer=privateUnwrap(d.initializer);
+    if(!initializer||!ts.isObjectLiteralExpression(initializer)&&!ts.isCallExpression(initializer))return;
+    const factory=ts.isCallExpression(initializer)?privateFactoryObject(initializer):undefined;
+    // An unrelated call result is not a table candidate and must not consume
+    // this bounded memo. Imported factories were checked without interpreting
+    // an arbitrary initializer, so the structural decision cannot recurse.
+    if(ts.isCallExpression(initializer)&&!factory)return;
+    // Keep the new narrow structural memo separate from the original
+    // closed-container admission map. Even an unsuccessful candidate audit
+    // must not displace earlier supported proofs from that map. All work
+    // still charges the unchanged global resolution limit.
+    privateTableMemo.set(b,null);
+    const object=factory?.object??initializer;
+    const members=privateObjectFields(object);
+    if(!members||privateTableAttempts>=privateTableCapacity()||summary.limitReached)return;
+    privateTableAttempts++;
+    const refs=literalReferences(b);
+    if(summary.limitReached||refs.length>129)return;
+    const accessible=(key:string|undefined)=>key!==undefined&&
+      (members.get(key)?.kind==="candidate"||members.get(key)?.kind==="literal");
+    for(const ref of refs){
+      if(++resolutions>100000*scale){summary.limitReached=true;return;}
+      if(ref===d.name)continue;
+      if(!ts.isIdentifier(ref)||symbol(ref)!==b||!orderedLocal(d,ref))return;
+      let base:ts.Node=ref;
+      // Value-preserving wrappers are permitted in a true TS source; JS
+      // admits only parentheses, never recovered invalid TS syntax.
+      while(base.parent&&harmlessWrapper(base.parent,base)){
+        if(!/\.(?:[cm]?ts)$/i.test(file.fileName)&&!ts.isParenthesizedExpression(base.parent))return;
+        base=base.parent;
+      }
+      if(ts.isVariableDeclaration(base.parent)&&privateBinding(base.parent)&&base.parent.initializer===base&&
+         base.parent.parent.parent.parent===d.parent.parent.parent){
+        const keys=privateBindingKeys(base.parent.name);
+        if(!keys||![...keys.values()].every(accessible))return;
+        continue;
+      }
+      const access=base.parent,key=access&&privateKey(access,base);
+      if(!accessible(key))return;
+      let use:ts.Node=access;
+      while(use.parent&&harmlessWrapper(use.parent,use)){
+        if(!/\.(?:[cm]?ts)$/i.test(file.fileName)&&!ts.isParenthesizedExpression(use.parent))return;
+        use=use.parent;
+      }
+      const direct=members.get(key!)?.kind==="candidate"&&ts.isCallExpression(use.parent)&&use.parent.expression===use&&!use.parent.questionDotToken;
+      const capture=ts.isVariableDeclaration(use.parent)&&privateConst(use.parent)&&use.parent.initializer===use&&
+        use.parent.parent.parent.parent===d.parent.parent.parent;
+      if(!direct&&!capture)return;
+    }
+    if(summary.limitReached)return;
+    const table={declaration:d,members,projectFactory:!!factory?.projectFactory};
+    privateTableMemo.set(b,table);return table;
+  };
+  const privateFieldValue=(m:PrivateField|undefined,depth:number,frame?:Frame):Value|undefined=>{
+    if(!m||m.kind==="inert")return;
+    const v=resolve(m.node,depth+1,frame);
+    if(m.kind==="candidate")return v?.kind==="callee"&&!v.adaptedCallback?v:undefined;
+    return v&&(v.kind==="literal"||v.kind==="integer")?v:undefined;
+  };
+  const resolvePrivateCallableMember=(node:ts.PropertyAccessExpression|ts.ElementAccessExpression,depth:number,frame?:Frame):Value|undefined=>{
+    const base=privateUnwrap(node.expression);
+    if(!base||!ts.isIdentifier(base)||node.questionDotToken)return;
+    const b=symbol(base);
+    if(!b||b.declarations?.length!==1||!privateConst(b.declarations[0]))return;
+    const key=privateKey(node,node.expression);
+    if(key===undefined)return;
+    const table=privateTable(b);
+    if(!table||table.projectFactory&&moduleObjectsUnsafe||!orderedLocal(table.declaration,node))return;
+    const v=privateFieldValue(table.members.get(key),depth,frame);
+    return v&&{...v,evidence:[...v.evidence,trace(table.declaration,"binding"),trace(node,"closed-private-callable-member")].slice(-12)};
+  };
+  // A direct fresh literal/factory destructuring is also a new private
+  // container proof. Reserve its declaration once from the same remaining
+  // capacity; repeated field reads and caller frames must neither advance
+  // the admission counter nor bypass it. No value is cached across frames.
+  const directPrivatePattern=(d:ts.VariableDeclaration,source:ts.Expression):PrivatePatternProof|undefined=>{
+    if(privatePatternMemo.has(d)){
+      const proof=privatePatternMemo.get(d);
+      return proof&&(!proof.projectFactory||!moduleObjectsUnsafe)?proof:undefined;
+    }
+    if(privateTableMemo.size+privatePatternMemo.size>=128*scale||
+       !ts.isObjectLiteralExpression(source)&&!ts.isCallExpression(source))return;
+    const factory=ts.isCallExpression(source)?privateFactoryObject(source):undefined;
+    if(ts.isCallExpression(source)&&!factory)return;
+    privatePatternMemo.set(d,null);
+    const members=privateObjectFields(factory?.object??source);
+    if(!members||privateTableAttempts>=privateTableCapacity()||summary.limitReached)return;
+    privateTableAttempts++;
+    const proof={members,projectFactory:!!factory?.projectFactory};
+    privatePatternMemo.set(d,proof);
+    return proof.projectFactory&&moduleObjectsUnsafe?undefined:proof;
+  };
+  const resolvePrivateDestructure=(el:ts.BindingElement,depth:number,frame?:Frame):Value|undefined=>{
+    if(!ts.isObjectBindingPattern(el.parent)||!ts.isVariableDeclaration(el.parent.parent))return;
+    const d=el.parent.parent;
+    if(!privateBinding(d))return;
+    const keys=privateBindingKeys(d.name),key=keys?.get(el),source=privateUnwrap(d.initializer);
+    if(key===undefined||!keys||!source)return;
+    let fields:Map<string,PrivateField>|undefined;
+    if(ts.isIdentifier(source)){
+      const b=symbol(source),table=b&&privateTable(b);
+      if(!table||table.projectFactory&&moduleObjectsUnsafe||!orderedLocal(table.declaration,source))return;
+      fields=table.members;
+    }else fields=directPrivatePattern(d,source)?.members;
+    if(!fields||![...keys.values()].every(k=>fields!.get(k)?.kind==="candidate"||fields!.get(k)?.kind==="literal"))return;
+    const v=privateFieldValue(fields.get(key),depth,frame);
+    return v&&{...v,evidence:[...v.evidence,trace(el,"closed-private-callable-destructure")].slice(-12)};
+  };
+  // Agreement across an opaque condition is valid only for the very same
+  // immutable lexical snapshot; unlike a live import or property lookup,
+  // evaluating the condition cannot replace that local function reference.
+  // The ordinary provider mutation and dynamic-scope guards still apply.
+  const identicalPrivateSnapshot=(a:ts.Expression,b:ts.Expression,at:ts.Node):boolean=>{
+    const x=privateUnwrap(a),y=privateUnwrap(b);
+    if(!x||!y||!ts.isIdentifier(x)||!ts.isIdentifier(y))return false;
+    const binding=symbol(x),ds=binding&&runtimeDeclarations(binding);
+    if(!binding||binding!==symbol(y)||writes.has(binding)||ds?.length!==1||
+       dynamicScopeFiles.has(at.getSourceFile().fileName))return false;
+    const d=ds[0];
+    if(privateConst(d))return privateReadBefore(d,at);
+    if(ts.isBindingElement(d)&&ts.isObjectBindingPattern(d.parent)&&ts.isVariableDeclaration(d.parent.parent)&&
+       !d.initializer&&!d.dotDotDotToken&&ts.isIdentifier(d.name)){
+      const v=d.parent.parent;
+      return privateBinding(v)&&privateReadBefore(v,at)&&Boolean(privateBindingKeys(v.name));
+    }
+    return false;
+  };
   // Direct destructuring of a fresh, closed literal does not require
   // interpreting arbitrary object methods or runtime types. Restrict this
   // separate proof to ordered top-level const bindings and ordinary own
@@ -1437,6 +1796,10 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     if(ts.isConditionalExpression(node)){
       const t=truth(node.condition);
       if(t!==undefined)return selected(resolve(t?node.whenTrue:node.whenFalse,depth+1,frame),"literal-conditional-selection");
+      if(identicalPrivateSnapshot(node.whenTrue,node.whenFalse,node)){
+        const value=resolve(node.whenTrue,depth+1,frame);
+        if(value?.kind==="callee"&&!value.adaptedCallback)return selected(value,"identical-private-callable-snapshot");
+      }
       // An unknown condition can itself alter provider/module state. Do not
       // recover identity on unknown condition by matching branch labels.
       if(ts.isIdentifier(unwrap(node.condition))){
@@ -1541,6 +1904,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
     }
     if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
       const literalMember=resolveLiteralMember(node,depth,frame);if(literalMember)return literalMember;
+      const privateMember=resolvePrivateCallableMember(node,depth,frame);if(privateMember)return privateMember;
       const base = resolve(node.expression, depth + 1, frame);
       const key = ts.isElementAccessExpression(node) && node.argumentExpression ? resolve(node.argumentExpression, depth + 1, frame) : undefined;
       const property = ts.isPropertyAccessExpression(node) ? node.name.text :
@@ -1613,6 +1977,7 @@ export function analyzeJavaScript(source: ts.SourceFile, findings: Finding[], an
   const resolveDestructured = (declaration:ts.BindingElement,depth:number,frame?:Frame,ordered=false):Value|undefined=>{
     let value=resolveClosedDestructure(declaration);
     if(!value&&ordered&&!frame)value=resolveFreshCallableDestructure(declaration,depth,frame);
+    if(!value)value=resolvePrivateDestructure(declaration,depth,frame);
     if (!value && !declaration.initializer && !declaration.dotDotDotToken &&
       ts.isObjectBindingPattern(declaration.parent) && ts.isVariableDeclaration(declaration.parent.parent)) {
       const variable = declaration.parent.parent;

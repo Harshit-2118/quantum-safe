@@ -1,8 +1,8 @@
 // Copyright (c) 2026 QuantumSafe Scanner Contributors
 // SPDX-License-Identifier: MIT
-import ts from "typescript";
+import type ts from "typescript";
 import { createHash } from "node:crypto";
-import { annotateSource, SOURCE_CONTEXT_VERSION } from "./source-context";
+import { annotateSource, annotateJavaScriptProjectSource, SOURCE_CONTEXT_VERSION } from "./source-context";
 import { analyzeJavaScript, type BoundJavaScriptSourceSite, type BoundJavaScriptCallerSite, type JavaScriptFlowSummary } from "./javascript-flow";
 import { buildJavaScriptGraph, type ModuleIssue, type JavaScriptGraphOptions } from "./javascript-project-graph";
 import type { Finding } from "./crypto-rules";
@@ -34,11 +34,12 @@ export function annotateJavaScriptProject(input:JavaScriptInput[], sizeLimitReac
         project:{hash,modules:sorted.length,issues,incomplete:true,countersScope:"per-file fallback; project linking omitted"}}};
   }),issues,hash});
   if(limited||issues.length) return fallback();
-  // Reuse validated trees only within this invocation. Binding mutates TypeScript nodes.
-  const sources: ts.SourceFile[] = [];
-  const annotated=sorted.map(file=>({path:file.path,...annotateSource(
-    file.source,file.path,file.findings,true,source=>sources.push(source)
-  )}));
+  const sources:ts.SourceFile[]=[];
+  const annotated=sorted.map(file=>{
+    const {annotation,source}=annotateJavaScriptProjectSource(file.source,file.path,file.findings);
+    if(source) sources.push(source);
+    return {path:file.path,...annotation};
+  });
   for(const file of annotated) if(file.status!=="parsed") issues.push({path:file.path,module:"",reason:file.status});
   if(!sources.length) return {files:annotated,issues,hash};
   try {
@@ -50,15 +51,20 @@ export function annotateJavaScriptProject(input:JavaScriptInput[], sizeLimitReac
     const summary:JavaScriptFlowSummary={resolvedCalls:0,unresolvedCalls:0,interproceduralCalls:0,skippedCalls:{},limitReached:flow.summary.limitReached,project};
     const anchors=new Map(flow.boundSourceSites.map(site=>[site.ordinal,site]));
     const callers=new Map(flow.boundCallerSites.map(site=>[site.ordinal,site]));
+    // The original per-file projection filtered the whole ordered flow output.
+    // Partition it once, keeping those global indexes for anchor/caller lookup
+    // and preserving the exact per-file relative order and local ordinals.
+    const grouped=new Map<string,{findings:Finding[];boundSourceSites:BoundJavaScriptSourceSite[];boundCallerSites:BoundJavaScriptCallerSite[]}>();
+    for(const file of annotated) grouped.set(file.path,{findings:[],boundSourceSites:[],boundCallerSites:[]});
+    flow.findings.forEach((finding,index)=>{
+      const group=grouped.get(finding.file);if(!group)return;
+      group.findings.push(applyFieldPurpose(finding));
+      const anchor=anchors.get(index+1);
+      if(anchor)group.boundSourceSites.push({...anchor,ordinal:group.findings.length});
+      const caller=callers.get(index+1);if(caller)group.boundCallerSites.push({...caller,ordinal:group.findings.length});
+    });
     return {files:annotated.map(file=>{
-      const findings:Finding[]=[],boundSourceSites:BoundJavaScriptSourceSite[]=[],boundCallerSites:BoundJavaScriptCallerSite[]=[];
-      flow.findings.forEach((finding,index)=>{
-        if(finding.file!==file.path)return;
-        findings.push(applyFieldPurpose(finding));
-        const anchor=anchors.get(index+1);
-        if(anchor)boundSourceSites.push({...anchor,ordinal:findings.length});
-        const caller=callers.get(index+1);if(caller)boundCallerSites.push({...caller,ordinal:findings.length});
-      });
+      const {findings,boundSourceSites,boundCallerSites}=grouped.get(file.path)!;
       return {...file,findings,boundSourceSites,boundCallerSites,flowSummary:{...summary,...("fileSummaries" in flow?flow.fileSummaries?.get(file.path):undefined),project}};
     }),issues,hash,...(inspectScaleIsolation?{scaleIsolationUnsafe:!("scaleIsolationUnsafe" in flow)||flow.scaleIsolationUnsafe!==false}: {})};
   } catch {
