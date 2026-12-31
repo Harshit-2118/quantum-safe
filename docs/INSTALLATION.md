@@ -1,5 +1,7 @@
 # Installation and supported environments
 
+**Just trying the scanner?** [Run the no-clone smoke test](phase12/FIRST_RUN.md) on seven bundled development files. It requires no evaluation data or npm installation.
+
 The default clone below opens main. For the integrated scanner use the [development installation](ENGINEERING_START.md#branches-and-sources-of-truth). For the [offline assignment](phase12/README.md), use the packaged parser instead of npm.
 
 Use a repository checkout with Node.js 24 and npm. The application minimum is

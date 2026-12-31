@@ -1,5 +1,7 @@
 # QuantumSafe engineering start
 
+**Just trying the scanner?** [Run the no-clone smoke test](phase12/FIRST_RUN.md) on seven bundled development files. It requires no evaluation data or npm installation.
+
 A developer should be able to take over with this repository and no chat history. The reference point for this page is the Phase 12 handoff. Check the current commit before treating historical counts as current results.
 
 ## Choose a workflow

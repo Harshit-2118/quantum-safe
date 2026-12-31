@@ -1,5 +1,7 @@
 # Phase 12 | Start a new agent here
 
+**Just trying the scanner?** [Run the no-clone smoke test](FIRST_RUN.md) on seven bundled development files. It requires no evaluation data or npm installation.
+
 **Purpose.** Help a new engineer improve real-source coverage in QuantumSafe without relying on private chat history or any earlier download. The work is preparatory. Phase 11 is integrated. Phase 12 is assigned for implementation.
 
 [Download the full handoff ZIP](./QuantumSafe-Phase12-RealCompletion-XXL.zip?raw=true) · [Full prompt](PASTE.md) · [Startup instructions](START.md) · [Engineering plan](PLAN.md) · [Boundaries](CONTRACT.md) · [Return protocol](RETURN.md) · [79-command queue](incomplete.csv) · [Task index](MATRIX.md)

@@ -2,6 +2,8 @@
 
 **Post-Quantum Cryptography (PQC) Risk Scanner & Migration Advisor**
 
+[Run a local example without cloning or npm](docs/phase12/FIRST_RUN.md) · Python 3.11+ and Node 24 · seven development files
+
 **New contributor or coding agent?** [Read the engineering map](docs/ENGINEERING_START.md). [Start with the Phase 12 handoff](docs/phase12/README.md) for the complete development kit, reproducible 185-command baseline, known gaps, work order and review protocol.
 
 

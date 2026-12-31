@@ -1,5 +1,7 @@
 # Two-minute scanner walkthrough
 
+**Just trying the scanner?** [Run the no-clone smoke test](phase12/FIRST_RUN.md) on seven bundled development files. It requires no evaluation data or npm installation.
+
 Install first using [the quickstart](INSTALLATION.md). This walkthrough evaluates
 the scanner against pinned public source; it does not migrate a deployed app.
 

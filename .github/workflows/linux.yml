@@ -26,6 +26,10 @@ jobs:
           node --version
           openssl version
           python3 --version
+      - name: Check standalone onboarding before npm installation
+        run: |
+          python3 -I -B docs/phase12/verify.py
+          python3 -I -B docs/phase12/quickstart.py "$RUNNER_TEMP/qs-start" --zip docs/phase12/QuantumSafe-Phase12-RealCompletion-XXL.zip
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
       - name: Check Phase 6 parser boundaries and mixed worker visibility
