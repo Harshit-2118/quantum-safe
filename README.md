@@ -1,5 +1,7 @@
 # QuantumSafe Scanner 🔬
 
+**Contributors and coding agents** can find the integrated Phase 11 scanner and Phase 12 assignment on [the development branch](https://github.com/Harshit-2118/quantum-safe/blob/development/kdf-inventory/docs/ENGINEERING_START.md). The [standalone handoff](https://github.com/Harshit-2118/quantum-safe/tree/development/kdf-inventory/docs/phase12) includes the work order, approved development inputs and verification tools. The instructions below describe main.
+
 Inventory cryptographic operations in a codebase and plan a migration to post-quantum cryptography. The local CLI traces supported Python and JavaScript/TypeScript calls across files without executing the scanned project. It reports skipped inputs and can [export a restricted JSON report](docs/REPORTS_AND_ACTIONS.md#restricted-sharing) that omits source code and paths.
 
 **What changed in the analyzer?** It now traces arguments through JavaScript helpers, identifying two previously missed algorithm choices at a shared call. The scanner now finds 14 of 14 labeled operations, up from 12, across [five pinned development files](docs/SCANNER_QUALITY.md). Independent review is pending. These results do not measure precision on new projects. A high readiness score cannot establish that a deployment is protected.
